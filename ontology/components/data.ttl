@@ -61,6 +61,11 @@ c:TableRuns a iv:View ;
     iv:perQuery c:query ; iv:referrerClass c:Table ;
     iv:strategy iv:Auto ; iv:materialize iv:ResultSet ;
     iv:reads iv:Everything ; iv:writeEach iv:Tick .
+c:NoRowsPhrase a c:Phrase ; rdfs:label "No rows."@en , "Немає рядків."@uk , "Keine Zeilen."@de , "لا توجد صفوف."@ar .
+c:TableQueryFailedPhrase a c:Phrase ; rdfs:label "Query {name} failed: {error}"@en , "Запит {name} не вдався: {error}"@uk , "Abfrage {name} fehlgeschlagen: {error}"@de , "فشل الاستعلام {name}: {error}"@ar .
+c:NoQueryPhrase a c:Phrase ; rdfs:label "No query."@en , "Немає запиту."@uk , "Keine Abfrage."@de , "لا يوجد استعلام."@ar .
+c:TablesNeedSparqlPhrase a c:Phrase ; rdfs:label "Tables run SPARQL; choose a store with SPARQL."@en , "Таблиці виконують SPARQL; виберіть сховище з SPARQL."@uk , "Tabellen führen SPARQL aus; wählen Sie einen Speicher mit SPARQL."@de , "تنفّذ الجداول SPARQL؛ اختر مخزنًا يدعم SPARQL."@ar .
+c:CountMorePhrase a c:Phrase ; rdfs:label "{n} more"@en , "ще {n}"@uk , "{n} weitere"@de , "{n} أخرى"@ar .
 c:TableRendering a sem:Rendering ; sem:targets c:Table ; sem:stratum 0 ;
     sem:follows c:dataset , ( iv:run rs:solution rs:binding ) , ( iv:run iv:column ) , ( c:tableColumns [ sem:zeroOrMore rdf:rest ] rdf:first ) .
 c:TableRendering-fn a sem:Rule ; sem:implements c:TableRendering ; sem:function "data:table" .
@@ -93,9 +98,12 @@ WHERE {
   OPTIONAL { FILTER(!BOUND(?captionLocal)) ?captionAt l10n:of $this ; l10n:label ?captionTwin }
   OPTIONAL { FILTER(!BOUND(?captionLocal) && !BOUND(?captionTwin)) $this c:label ?captionOnly FILTER(isLiteral(?captionOnly)) }
   BIND(STR(COALESCE(?captionLocal, ?captionTwin, ?captionOnly)) AS ?caption)
+  OPTIONAL { ?tableWordAt l10n:of c:TableToolsPhrase ; l10n:name ?tableWord0 } OPTIONAL { c:TableToolsPhrase rdfs:label ?tableWord1 FILTER(LANGMATCHES(LANG(?tableWord1), "en")) }
+  BIND(STR(COALESCE(?tableWord0, ?tableWord1)) AS ?tableWord)
   OPTIONAL { ?emptyAt l10n:of $this ; l10n:emptyText ?emptyPicked }
   OPTIONAL { FILTER(!BOUND(?emptyPicked)) $this c:emptyText ?emptyOnly FILTER(isLiteral(?emptyOnly)) }
-  BIND(STR(COALESCE(?emptyPicked, ?emptyOnly, "No rows.")) AS ?emptyText)
+  OPTIONAL { ?noRowsAt l10n:of c:NoRowsPhrase ; l10n:name ?noRows0 } OPTIONAL { c:NoRowsPhrase rdfs:label ?noRows1 FILTER(LANGMATCHES(LANG(?noRows1), "en")) }
+  BIND(STR(COALESCE(?emptyPicked, ?emptyOnly, ?noRows0, ?noRows1)) AS ?emptyText)
   # The run (c:TableRuns): its rows, or the error it ended in.
   $this iv:run ?run . ?run a rs:ResultSet .
   OPTIONAL { ?run iv:error ?error }
@@ -106,6 +114,8 @@ WHERE {
   OPTIONAL { ?queryRAt l10n:of ?queryN ; l10n:name ?queryR }
   OPTIONAL { FILTER(!BOUND(?queryR)) ?queryN rdfs:label ?queryROnly FILTER(isLiteral(?queryROnly)) }
   BIND(STR(COALESCE(?queryC, ?queryCOnly, ?queryR, ?queryROnly, REPLACE(STR(?query), "^.*[#/]", ""))) AS ?queryLabel)
+  OPTIONAL { ?failWordAt l10n:of c:TableQueryFailedPhrase ; l10n:name ?failWord0 } OPTIONAL { c:TableQueryFailedPhrase rdfs:label ?failWord1 FILTER(LANGMATCHES(LANG(?failWord1), "en")) }
+  BIND(STR(COALESCE(?failWord0, ?failWord1)) AS ?failPattern)
   # The column it is sorted by, when it is one of its sortable columns.
   OPTIONAL {
     $this c:sortColumn ?sortBy .
@@ -125,7 +135,7 @@ WHERE {
     # A failed run: a line that says so.
     FILTER(BOUND(?error))
     BIND(?root AS ?el) BIND(?root AS ?shownRoot) BIND(rdfhtml:P AS ?tag) BIND("sem-empty" AS ?cls)
-    BIND(IRI(CONCAT(?me, "/~empty")) AS ?textNode) BIND(CONCAT("Query ", ?queryLabel, " failed: ", STR(?error)) AS ?data)
+    BIND(IRI(CONCAT(?me, "/~empty")) AS ?textNode) BIND(CONCAT(STRBEFORE(?failPattern, "{name}"), ?queryLabel, STRAFTER(?failPattern, "{name}")) AS ?failName) BIND(CONCAT(STRBEFORE(?failName, "{error}"), STR(?error), STRAFTER(?failName, "{error}")) AS ?data)
   } UNION {
     # The scrolling region, the table and its head and body.
     FILTER(!BOUND(?error))
@@ -141,7 +151,7 @@ WHERE {
       VALUES (?attrOf ?attrName ?attrKind) { ("root" "role" "region") ("root" "aria-label" "caption-or-table") ("table" "aria-label" "caption") ("table" "aria-rowcount" "rows") }
       FILTER(?attrOf = ?local && (?attrKind != "caption" || BOUND(?caption)))
       BIND(IRI(CONCAT(?me, "/~", ?local, "-", ?attrName)) AS ?attr)
-      BIND(IF(?attrKind = "region", "region", IF(?attrKind = "rows", STR(?rowCount + 1), COALESCE(?caption, "Table"))) AS ?attrValue)
+      BIND(IF(?attrKind = "region", "region", IF(?attrKind = "rows", STR(?rowCount + 1), COALESCE(?caption, ?tableWord))) AS ?attrValue)
     } }
   } UNION {
     # A header cell per column: a button that sorts by it (c:sorts), or its label.
@@ -375,9 +385,12 @@ WHERE {
   OPTIONAL { FILTER(!BOUND(?captionLocal)) ?captionAt l10n:of $this ; l10n:label ?captionTwin }
   OPTIONAL { FILTER(!BOUND(?captionLocal) && !BOUND(?captionTwin)) $this c:label ?captionOnly FILTER(isLiteral(?captionOnly)) }
   BIND(STR(COALESCE(?captionLocal, ?captionTwin, ?captionOnly)) AS ?caption)
+  OPTIONAL { ?moreWordAt l10n:of c:CountMorePhrase ; l10n:name ?moreWord0 } OPTIONAL { c:CountMorePhrase rdfs:label ?moreWord1 FILTER(LANGMATCHES(LANG(?moreWord1), "en")) }
+  BIND(STR(COALESCE(?moreWord0, ?moreWord1)) AS ?morePattern)
   OPTIONAL { ?emptyAt l10n:of $this ; l10n:emptyText ?emptyPicked }
   OPTIONAL { FILTER(!BOUND(?emptyPicked)) $this c:emptyText ?emptyOnly FILTER(isLiteral(?emptyOnly)) }
-  BIND(STR(COALESCE(?emptyPicked, ?emptyOnly, "No rows.")) AS ?emptyText)
+  OPTIONAL { ?noRowsAt l10n:of c:NoRowsPhrase ; l10n:name ?noRows0 } OPTIONAL { c:NoRowsPhrase rdfs:label ?noRows1 FILTER(LANGMATCHES(LANG(?noRows1), "en")) }
+  BIND(STR(COALESCE(?emptyPicked, ?emptyOnly, ?noRows0, ?noRows1)) AS ?emptyText)
   # The run (c:TableRuns): its rows, or the error it ended in.
   $this iv:run ?run . ?run a rs:ResultSet .
   OPTIONAL { ?run iv:error ?error }
@@ -388,6 +401,8 @@ WHERE {
   OPTIONAL { ?queryRAt l10n:of ?queryN ; l10n:name ?queryR }
   OPTIONAL { FILTER(!BOUND(?queryR)) ?queryN rdfs:label ?queryROnly FILTER(isLiteral(?queryROnly)) }
   BIND(STR(COALESCE(?queryC, ?queryCOnly, ?queryR, ?queryROnly, REPLACE(STR(?query), "^.*[#/]", ""))) AS ?queryLabel)
+  OPTIONAL { ?failWordAt l10n:of c:TableQueryFailedPhrase ; l10n:name ?failWord0 } OPTIONAL { c:TableQueryFailedPhrase rdfs:label ?failWord1 FILTER(LANGMATCHES(LANG(?failWord1), "en")) }
+  BIND(STR(COALESCE(?failWord0, ?failWord1)) AS ?failPattern)
   # The column it is sorted by, when it is one of its sortable columns.
   OPTIONAL {
     $this c:sortColumn ?sortBy .
@@ -407,7 +422,7 @@ WHERE {
     # A failed run: a line that says so.
     FILTER(BOUND(?error))
     BIND(?root AS ?el) BIND(?root AS ?shownRoot) BIND(rdfhtml:P AS ?tag) BIND("sem-empty" AS ?cls)
-    BIND(IRI(CONCAT(?me, "/~empty")) AS ?textNode) BIND(CONCAT("Query ", ?queryLabel, " failed: ", STR(?error)) AS ?data)
+    BIND(IRI(CONCAT(?me, "/~empty")) AS ?textNode) BIND(CONCAT(STRBEFORE(?failPattern, "{name}"), ?queryLabel, STRAFTER(?failPattern, "{name}")) AS ?failName) BIND(CONCAT(STRBEFORE(?failName, "{error}"), STR(?error), STRAFTER(?failName, "{error}")) AS ?data)
   } UNION {
     FILTER(!BOUND(?error))
     BIND(?root AS ?el) BIND(?root AS ?shownRoot) BIND(rdfhtml:Div AS ?tag)
@@ -601,7 +616,7 @@ WHERE {
     BIND(IF(BOUND(?afterLocal), IRI(CONCAT(?me, "/~", IF(?afterLocal = "rows", "rows", CONCAT("line-", ?afterLocal)))), ?none) AS ?after)
     BIND(IF(?local = "rows", ?none, IRI(CONCAT(?me, "/~line-", ?local, "-text"))) AS ?textNode)
     BIND(IF(?local = "caption", ?caption, IF(?local = "header", REPLACE(?headerLine0, " +$", ""), IF(?local = "rule", REPLACE(?ruleLine0, " +$", ""),
-      IF(?local = "more", CONCAT("… ", STR(?rowCount - 12), " more"), ?emptyText)))) AS ?data)
+      IF(?local = "more", CONCAT("… ", STRBEFORE(?morePattern, "{n}"), STR(?rowCount - 12), STRAFTER(?morePattern, "{n}")), ?emptyText)))) AS ?data)
   } UNION {
     # A line per row shown, in the rows' group, placed by its order key.
     FILTER(!BOUND(?error))
@@ -1124,6 +1139,7 @@ WHERE {
   BIND(IRI(CONCAT(STR($this), "/~pair-", ?key)) AS ?pair)
   BIND(IRI(CONCAT(STR($this), "/~pair-", ?key, ?suffix)) AS ?piece)
 }""" .
+c:NothingToDescribePhrase a c:Phrase ; rdfs:label "Nothing to describe."@en , "Нічого описувати."@uk , "Nichts zu beschreiben."@de , "لا شيء للوصف."@ar .
 c:DescriptionListRendering a sem:Rendering ; sem:targets c:DescriptionList ; sem:stratum 0 ; sem:readsMinted true .
 c:DescriptionListRendering-fn a sem:Rule ; sem:implements c:DescriptionListRendering ; sem:function "data:description-list" .
 c:DescriptionListRendering-sparql-screen a sem:Rule ;
@@ -1147,7 +1163,8 @@ WHERE {
   OPTIONAL { FILTER(!BOUND(?emptyPicked)) $this c:emptyText ?emptyOnly FILTER(isLiteral(?emptyOnly)) }
   BIND(IF(?some, ?none, "sem-empty") AS ?emptyClass)
   BIND(IF(?some, ?none, IRI(CONCAT(STR($this), "/~empty"))) AS ?empty)
-  BIND(IF(?some, ?none, COALESCE(STR(?emptyPicked), STR(?emptyOnly), "Nothing to describe.")) AS ?emptyData)
+  OPTIONAL { ?nothingWordAt l10n:of c:NothingToDescribePhrase ; l10n:name ?nothingWord0 } OPTIONAL { c:NothingToDescribePhrase rdfs:label ?nothingWord1 FILTER(LANGMATCHES(LANG(?nothingWord1), "en")) }
+  BIND(IF(?some, ?none, COALESCE(STR(?emptyPicked), STR(?emptyOnly), STR(COALESCE(?nothingWord0, ?nothingWord1)))) AS ?emptyData)
   BIND(IF(?some, rdfhtml:Dl, rdfhtml:P) AS ?rootType)
   OPTIONAL {
     ?pair c:pairOf $this ; c:term ?term ; c:pairOrder ?order .
@@ -1183,7 +1200,8 @@ WHERE {
   OPTIONAL { FILTER(!BOUND(?emptyPicked)) $this c:emptyText ?emptyOnly FILTER(isLiteral(?emptyOnly)) }
   BIND(IF(?some, ?none, "sem-empty") AS ?emptyClass)
   BIND(IF(?some, ?none, IRI(CONCAT(STR($this), "/~empty"))) AS ?empty)
-  BIND(IF(?some, ?none, COALESCE(STR(?emptyPicked), STR(?emptyOnly), "Nothing to describe.")) AS ?emptyData)
+  OPTIONAL { ?nothingWordAt l10n:of c:NothingToDescribePhrase ; l10n:name ?nothingWord0 } OPTIONAL { c:NothingToDescribePhrase rdfs:label ?nothingWord1 FILTER(LANGMATCHES(LANG(?nothingWord1), "en")) }
+  BIND(IF(?some, ?none, COALESCE(STR(?emptyPicked), STR(?emptyOnly), STR(COALESCE(?nothingWord0, ?nothingWord1)))) AS ?emptyData)
   BIND(IF(?some, rdfhtml:Div, rdfhtml:P) AS ?rootType)
   # Terms are padded to the longest, in characters.
   { SELECT (MAX(STRLEN(?anyTerm)) AS ?width) WHERE { ?anyTermPair c:pairOf $this ; c:term ?anyTerm } }
@@ -1456,6 +1474,8 @@ c:AvatarGroup a owl:Class ;
     rdfs:subClassOf sem:Component ;
     rdfs:comment "Overlapping avatars (c:children); past c:max, the rest are counted in a \"+N\" tile."@en ;
     sem:slug "avatar-group" .
+c:OneMemberPhrase a c:Phrase ; rdfs:label "1 member"@en , "1 учасник"@uk , "1 Mitglied"@de , "عضو واحد"@ar .
+c:MembersPhrase a c:Phrase ; rdfs:label "{n} members"@en , "Учасників: {n}"@uk , "{n} Mitglieder"@de , "الأعضاء: {n}"@ar .
 c:AvatarGroupRendering a sem:Rendering ; sem:targets c:AvatarGroup ; sem:stratum 0 .
 c:AvatarGroupRendering-fn a sem:Rule ; sem:implements c:AvatarGroupRendering ; sem:function "data:avatar-group" .
 # A member's position is the number of named entries before it in the list (rdf:rest*
@@ -1491,7 +1511,10 @@ WHERE {
   OPTIONAL { $this l10n:label ?localLabel }
   OPTIONAL { ?rawLabelAt l10n:of $this ; l10n:label ?rawLabel }
   OPTIONAL { { $this l10n:label ?rawLabel } UNION { ?l10nAt_rawLabel l10n:of $this ; l10n:label ?rawLabel } } OPTIONAL { $this c:label ?rawLabel FILTER(lang(?rawLabel) = "") FILTER(NOT EXISTS { $this l10n:label ?l10nPick } && NOT EXISTS { ?l10nAt l10n:of $this ; l10n:label ?l10nPick }) }
-  BIND(STR(COALESCE(?localLabel, ?rawLabel, CONCAT(STR(?count), IF(?count = 1, " member", " members")))) AS ?label)
+  OPTIONAL { ?oneMemberAt l10n:of c:OneMemberPhrase ; l10n:name ?oneMember0 } OPTIONAL { c:OneMemberPhrase rdfs:label ?oneMember1 FILTER(LANGMATCHES(LANG(?oneMember1), "en")) }
+  OPTIONAL { ?membersAt l10n:of c:MembersPhrase ; l10n:name ?members0 } OPTIONAL { c:MembersPhrase rdfs:label ?members1 FILTER(LANGMATCHES(LANG(?members1), "en")) }
+  BIND(STR(COALESCE(?members0, ?members1)) AS ?membersPattern)
+  BIND(STR(COALESCE(?localLabel, ?rawLabel, IF(?count = 1, STR(COALESCE(?oneMember0, ?oneMember1)), CONCAT(STRBEFORE(?membersPattern, "{n}"), STR(?count), STRAFTER(?membersPattern, "{n}"))))) AS ?label)
   BIND(IRI(CONCAT(STR($this), "/~root-role")) AS ?role)
   BIND(IRI(CONCAT(STR($this), "/~root-aria-label")) AS ?name)
   LATERAL {
@@ -1527,7 +1550,9 @@ WHERE {
       BIND(IRI(CONCAT(STR($this), "/~more-text-wrap-aria-hidden")) AS ?wrapHidden)
       BIND(IRI(CONCAT(STR($this), "/~more-text")) AS ?wrapText)
       BIND(CONCAT("+", STR(?rest)) AS ?plus)
-      BIND(CONCAT(STR(?rest), " more") AS ?moreLabel)
+      OPTIONAL { ?restWordAt l10n:of c:CountMorePhrase ; l10n:name ?restWord0 } OPTIONAL { c:CountMorePhrase rdfs:label ?restWord1 FILTER(LANGMATCHES(LANG(?restWord1), "en")) }
+      BIND(STR(COALESCE(?restWord0, ?restWord1)) AS ?restPattern)
+      BIND(CONCAT(STRBEFORE(?restPattern, "{n}"), STR(?rest), STRAFTER(?restPattern, "{n}")) AS ?moreLabel)
       { SELECT ?list ?max (GROUP_CONCAT(?memberLabel; separator=", ") AS ?tip) WHERE {
           { SELECT ?list ?max ?pos ?memberLabel WHERE {
               { SELECT ?list ?member (COUNT(?before) - 1 AS ?pos) WHERE {
@@ -1611,6 +1636,7 @@ c:TimelineItem a owl:Class ;
     rdfs:subClassOf sem:Component ;
     rdfs:comment "Internal: one event (c:of) of a c:Timeline."@en ;
     sem:slug "timeline-item" .
+c:NoEventsPhrase a c:Phrase ; rdfs:label "No events yet."@en , "Подій ще немає."@uk , "Noch keine Ereignisse."@de , "لا توجد أحداث بعد."@ar .
 c:TimelineRendering a sem:Rendering ; sem:targets c:Timeline ; sem:stratum 0 ; sem:follows c:of .
 c:TimelineRendering-fn a sem:Rule ; sem:implements c:TimelineRendering ; sem:function "data:timeline" .
 # The members linked back from the head are the stream's members (retired ones lose their
@@ -1643,7 +1669,8 @@ WHERE {
       BIND(?empty AS ?child)
       OPTIONAL { ?rawEmptyAt l10n:of $this ; l10n:emptyText ?rawEmpty }
   OPTIONAL { $this c:emptyText ?rawEmpty FILTER(lang(?rawEmpty) = "") FILTER(NOT EXISTS { ?l10nAt l10n:of $this ; l10n:emptyText ?l10nPick }) }
-      BIND(STR(COALESCE(?rawEmpty, "No events yet.")) AS ?emptyText)
+      OPTIONAL { ?noEventsAt l10n:of c:NoEventsPhrase ; l10n:name ?noEvents0 } OPTIONAL { c:NoEventsPhrase rdfs:label ?noEvents1 FILTER(LANGMATCHES(LANG(?noEvents1), "en")) }
+      BIND(STR(COALESCE(?rawEmpty, ?noEvents0, ?noEvents1)) AS ?emptyText)
     } UNION {
       FILTER(?any)
       BIND(rdfhtml:Ol AS ?tag)
@@ -1697,7 +1724,8 @@ WHERE {
       BIND(?empty AS ?child)
       OPTIONAL { ?rawEmptyAt l10n:of $this ; l10n:emptyText ?rawEmpty }
   OPTIONAL { $this c:emptyText ?rawEmpty FILTER(lang(?rawEmpty) = "") FILTER(NOT EXISTS { ?l10nAt l10n:of $this ; l10n:emptyText ?l10nPick }) }
-      BIND(STR(COALESCE(?rawEmpty, "No events yet.")) AS ?emptyText)
+      OPTIONAL { ?noEventsAt l10n:of c:NoEventsPhrase ; l10n:name ?noEvents0 } OPTIONAL { c:NoEventsPhrase rdfs:label ?noEvents1 FILTER(LANGMATCHES(LANG(?noEvents1), "en")) }
+      BIND(STR(COALESCE(?rawEmpty, ?noEvents0, ?noEvents1)) AS ?emptyText)
     } UNION {
       FILTER(?any)
       { SELECT ?stream ?m (COUNT(?newer) AS ?rank) WHERE {
@@ -1714,6 +1742,8 @@ WHERE {
     }
   }
 }""" .
+c:EventPhrase a c:Phrase ; rdfs:label "Event"@en , "Подія"@uk , "Ereignis"@de , "حدث"@ar .
+c:TriplesChangedPhrase a c:Phrase ; rdfs:label "{added} triples added, {removed} removed"@en , "Додано трійок: {added}, вилучено: {removed}"@uk , "{added} Tripel hinzugefügt, {removed} entfernt"@de , "أُضيفت ثلاثيات: {added}، وأُزيلت: {removed}"@ar .
 c:TimelineItemRendering a sem:Rendering ; sem:targets c:TimelineItem ; sem:stratum 0 ;
     sem:needsExtension sx:Locale .
 c:TimelineItemRendering-fn a sem:Rule ; sem:implements c:TimelineItemRendering ; sem:function "data:timeline-item" .
@@ -1749,7 +1779,8 @@ WHERE {
   OPTIONAL { ?typeRAt l10n:of ?typeN ; l10n:name ?typeR }
   OPTIONAL { FILTER(!BOUND(?typeR)) ?typeN rdfs:label ?typeROnly FILTER(isLiteral(?typeROnly)) }
   BIND(STR(COALESCE(?typeC, ?typeCOnly, ?typeR, ?typeROnly, REPLACE(STR(?type), "^.*[#/]", ""))) AS ?typeLabel)
-  BIND(COALESCE(?typeLabel, "Event") AS ?what)
+  OPTIONAL { ?eventWordAt l10n:of c:EventPhrase ; l10n:name ?eventWord0 } OPTIONAL { c:EventPhrase rdfs:label ?eventWord1 FILTER(LANGMATCHES(LANG(?eventWord1), "en")) }
+  BIND(COALESCE(?typeLabel, STR(COALESCE(?eventWord0, ?eventWord1))) AS ?what)
   OPTIONAL { ?m beh:target ?target FILTER(isIRI(?target)) }
   BIND(COALESCE(?target, <urn:semblance:none>) AS ?targetN)
   OPTIONAL { { ?targetN l10n:label ?targetC } UNION { ?targetCAt l10n:of ?targetN ; l10n:label ?targetC } }
@@ -1767,7 +1798,10 @@ WHERE {
   BIND(IF(?added != 0 || ?removed != 0, CONCAT("+", STR(?added), " −", STR(?removed)), "") AS ?effectText0)
   BIND(IF(BOUND(?at), STR(?at), ?none) AS ?atText)
   BIND(IF(?effectText0 != "", ?effectText0, ?none) AS ?effect)
-  BIND(IF(BOUND(?effect), CONCAT(STR(?added), " triples added, ", STR(?removed), " removed"), ?none) AS ?tip)
+  OPTIONAL { ?changedWordAt l10n:of c:TriplesChangedPhrase ; l10n:name ?changedWord0 } OPTIONAL { c:TriplesChangedPhrase rdfs:label ?changedWord1 FILTER(LANGMATCHES(LANG(?changedWord1), "en")) }
+  BIND(STR(COALESCE(?changedWord0, ?changedWord1)) AS ?changedPattern)
+  BIND(CONCAT(STRBEFORE(?changedPattern, "{added}"), STR(?added), STRAFTER(?changedPattern, "{added}")) AS ?changedAdded)
+  BIND(IF(BOUND(?effect), CONCAT(STRBEFORE(?changedAdded, "{removed}"), STR(?removed), STRAFTER(?changedAdded, "{removed}")), ?none) AS ?tip)
   BIND(IRI(CONCAT(STR($this), "/~root")) AS ?root)
   BIND(IRI(CONCAT(STR($this), "/~dot")) AS ?dot)
   BIND(IRI(CONCAT(STR($this), "/~dot-aria-hidden")) AS ?dotHidden)
@@ -1801,7 +1835,8 @@ WHERE {
   OPTIONAL { ?typeRAt l10n:of ?typeN ; l10n:name ?typeR }
   OPTIONAL { FILTER(!BOUND(?typeR)) ?typeN rdfs:label ?typeROnly FILTER(isLiteral(?typeROnly)) }
   BIND(STR(COALESCE(?typeC, ?typeCOnly, ?typeR, ?typeROnly, REPLACE(STR(?type), "^.*[#/]", ""))) AS ?typeLabel)
-  BIND(COALESCE(?typeLabel, "Event") AS ?what)
+  OPTIONAL { ?eventWordAt l10n:of c:EventPhrase ; l10n:name ?eventWord0 } OPTIONAL { c:EventPhrase rdfs:label ?eventWord1 FILTER(LANGMATCHES(LANG(?eventWord1), "en")) }
+  BIND(COALESCE(?typeLabel, STR(COALESCE(?eventWord0, ?eventWord1))) AS ?what)
   OPTIONAL { ?m beh:target ?target FILTER(isIRI(?target)) }
   BIND(COALESCE(?target, <urn:semblance:none>) AS ?targetN)
   OPTIONAL { { ?targetN l10n:label ?targetC } UNION { ?targetCAt l10n:of ?targetN ; l10n:label ?targetC } }
@@ -1894,6 +1929,8 @@ WHERE {
 # An item hears its tree (open nodes, the parent and detail properties, selection), its node and the
 # children pointing at it through the tree's parent property, a property in the data (sem:inverseVia).
 # Siblings are placed by their own sem:orderKey: the label in the viewer's collation, then the IRI.
+c:ExpandNamedPhrase a c:Phrase ; rdfs:label "Expand {name}"@en , "Розгорнути {name}"@uk , "{name} aufklappen"@de , "توسيع {name}"@ar .
+c:CollapseNamedPhrase a c:Phrase ; rdfs:label "Collapse {name}"@en , "Згорнути {name}"@uk , "{name} zuklappen"@de , "طي {name}"@ar .
 c:TreeItemRendering a sem:Rendering ; sem:targets c:TreeItem ; sem:stratum 0 ;
     sem:follows c:inTree , ( c:inTree c:controls ) , c:of , ( c:of [ sem:inverseVia ( c:inTree c:parentProperty ) ] ) .
 c:TreeItemRendering-fn a sem:Rule ; sem:implements c:TreeItemRendering ; sem:function "data:tree-item" .
@@ -1983,7 +2020,10 @@ WHERE {
   BIND(IF(?parent, ?node, ?none) AS ?expands)
   BIND(IRI(CONCAT(STR(?lead), IF(?parent, "-aria-label", "-aria-hidden"))) AS ?leadAttr)
   BIND(IF(?parent, "aria-label", "aria-hidden") AS ?leadAttrName)
-  BIND(IF(?parent, CONCAT(IF(?open, "Collapse ", "Expand "), ?label), "true") AS ?leadAttrValue)
+  OPTIONAL { ?expandWordAt l10n:of c:ExpandNamedPhrase ; l10n:name ?expandWord0 } OPTIONAL { c:ExpandNamedPhrase rdfs:label ?expandWord1 FILTER(LANGMATCHES(LANG(?expandWord1), "en")) }
+  OPTIONAL { ?collapseWordAt l10n:of c:CollapseNamedPhrase ; l10n:name ?collapseWord0 } OPTIONAL { c:CollapseNamedPhrase rdfs:label ?collapseWord1 FILTER(LANGMATCHES(LANG(?collapseWord1), "en")) }
+  BIND(STR(IF(?open, COALESCE(?collapseWord0, ?collapseWord1), COALESCE(?expandWord0, ?expandWord1))) AS ?twistyPattern)
+  BIND(IF(?parent, CONCAT(STRBEFORE(?twistyPattern, "{name}"), ?label, STRAFTER(?twistyPattern, "{name}")), "true") AS ?leadAttrValue)
   BIND(IF(?parent, IRI(CONCAT(STR($this), "/~twisty-icon")), ?none) AS ?icon)
   BIND(IF(?parent, IRI(CONCAT(STR($this), "/~twisty-icon-aria-hidden")), ?none) AS ?iconHidden)
   BIND(IF(?parent, IRI(CONCAT(STR($this), "/~twisty-text")), ?none) AS ?iconText)

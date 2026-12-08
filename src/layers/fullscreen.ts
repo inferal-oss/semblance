@@ -6,7 +6,7 @@ import type { ReactionContext, ReactionFn } from '../behaviour/events.ts'
 import type { FnRule, Out, RuleContext } from '../engine/context.ts'
 import { FS, H, NS, RDF_TYPE, RDFS_SUBCLASS, SEM } from '../ns.ts'
 import type { Delta } from '../rdf.ts'
-import { isTrue, named, str, text } from '../components/util.ts'
+import { isTrue, named, say, str } from '../components/util.ts'
 
 const none = (): Delta => ({ add: [], remove: [] })
 
@@ -29,8 +29,8 @@ export function fullscreenPart(ctx: Pick<RuleContext, 'object' | 'objects'>, foc
 
 /** The facts, the local names of the toggles for them, and what the toggles say and draw. */
 const KINDS = [
-  { fact: FS.fullViewport, local: 'viewport-toggle', phrase: FS.ViewportCommand, fallback: 'Fill the window', kind: 'viewport' },
-  { fact: FS.fullscreen, local: 'fullscreen-toggle', phrase: FS.ToggleCommand, fallback: 'Full screen', kind: 'screen' },
+  { fact: FS.fullViewport, local: 'viewport-toggle', phrase: FS.ViewportCommand, kind: 'viewport' },
+  { fact: FS.fullscreen, local: 'fullscreen-toggle', phrase: FS.ToggleCommand, kind: 'screen' },
 ] as const
 
 const isOn = (ctx: Pick<RuleContext, 'objects'>, focus: NamedNode) => KINDS.some((k) => ctx.objects(focus, k.fact).some(isTrue))
@@ -43,7 +43,7 @@ const isOn = (ctx: Pick<RuleContext, 'objects'>, focus: NamedNode) => KINDS.some
  */
 export function fullscreenToggles(ctx: RuleContext, o: Out, focus: NamedNode): NamedNode[] {
   return KINDS.map((k) => {
-    const label = text(ctx, ctx.nn(k.phrase), NS.rdfs + 'label') ?? k.fallback
+    const label = say(ctx, k.phrase)
     const button = o.el(k.local, 'Button', { type: 'button', class: 'sem-fullscreen-toggle', 'data-sem-kind': k.kind, 'aria-label': label })
     o.t(button, FS.toggles, focus).t(button, FS.property, ctx.nn(k.fact))
     o.tip(button, label)

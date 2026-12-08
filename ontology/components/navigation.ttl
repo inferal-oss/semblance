@@ -96,13 +96,14 @@ WHERE {
 
 c:Breadcrumbs a owl:Class ;
     rdfs:subClassOf sem:Component , c:Selector ;
-    rdfs:comment """A trail of nodes in a <nav> (c:label names it, default "Breadcrumb"): c:items, or the path
+    rdfs:comment """A trail of nodes in a <nav> (c:label names it, default the c:BreadcrumbPhrase phrase): c:items, or the path
 from the root down to c:of (or to c:property of c:controls) through c:parentProperty. The last is
 aria-current=page. With c:controls and c:property, earlier crumbs select a graph node. Otherwise,
 an earlier crumb with nav:href (where the navigation layer resolved a c:Link's c:to) or c:href is
 a link to that address."""@en ;
     sem:slug "breadcrumbs" .
 # It reads the trail the building blocks below mint under it (sem:readsMinted).
+c:BreadcrumbPhrase a c:Phrase ; rdfs:label "Breadcrumb"@en , "Навігаційний ланцюжок"@uk , "Brotkrümelnavigation"@de , "مسار التنقل"@ar .
 c:BreadcrumbsRendering a sem:Rendering ; sem:targets c:Breadcrumbs ; sem:stratum 0 ; sem:readsMinted true .
 c:BreadcrumbsRendering-fn a sem:Rule ; sem:implements c:BreadcrumbsRendering ; sem:function "nav:breadcrumbs" .
 # SPARQL twins of "nav:breadcrumbs" (src/components/navigation.ts), over the building blocks below.
@@ -152,7 +153,8 @@ WHERE {
   OPTIONAL { FILTER(!BOUND(?pickn)) ?picknAt l10n:of $this ; l10n:label ?picknT }
   OPTIONAL { FILTER(!BOUND(?pickn) && !BOUND(?picknT)) { $this l10n:label ?anyn } UNION { ?l10nAt_anyn l10n:of $this ; l10n:label ?anyn } } OPTIONAL { FILTER(!BOUND(?pickn) && !BOUND(?picknT)) $this c:label ?anyn FILTER(isLiteral(?anyn)) FILTER(NOT EXISTS { $this l10n:label ?l10nPick } && NOT EXISTS { ?l10nAt l10n:of $this ; l10n:label ?l10nPick }) }
   BIND(STR(COALESCE(?pickn, ?picknT, ?anyn)) AS ?ownName)
-  BIND(COALESCE(?ownName, "Breadcrumb") AS ?name)
+  OPTIONAL { ?trailWordAt l10n:of c:BreadcrumbPhrase ; l10n:name ?trailWord0 } OPTIONAL { c:BreadcrumbPhrase rdfs:label ?trailWord1 FILTER(LANGMATCHES(LANG(?trailWord1), "en")) }
+  BIND(COALESCE(?ownName, STR(COALESCE(?trailWord0, ?trailWord1))) AS ?name)
   LATERAL { SELECT ?crumb ?label WHERE {
     LATERAL { OPTIONAL { SELECT ?crumb ?c WHERE {
   
@@ -305,6 +307,10 @@ an ellipsis for long runs. Clicking writes c:page."""@en ;
 c:page a owl:DatatypeProperty ; rdfs:range xsd:integer ; rdfs:comment "The current page (1-based)."@en .
 c:pages a owl:DatatypeProperty ; rdfs:range xsd:integer ; rdfs:comment "How many pages there are."@en .
 c:goesTo a owl:DatatypeProperty ; rdfs:range xsd:integer ; rdfs:comment "On a rendered button: the page that activating it shows."@en .
+c:PaginationPhrase a c:Phrase ; rdfs:label "Pagination"@en , "Сторінки"@uk , "Seitennavigation"@de , "ترقيم الصفحات"@ar .
+c:PreviousPagePhrase a c:Phrase ; rdfs:label "Previous page"@en , "Попередня сторінка"@uk , "Vorherige Seite"@de , "الصفحة السابقة"@ar .
+c:NextPagePhrase a c:Phrase ; rdfs:label "Next page"@en , "Наступна сторінка"@uk , "Nächste Seite"@de , "الصفحة التالية"@ar .
+c:PagePhrase a c:Phrase ; rdfs:label "Page {n}"@en , "Сторінка {n}"@uk , "Seite {n}"@de , "الصفحة {n}"@ar .
 c:PaginationRendering a sem:Rendering ; sem:targets c:Pagination ; sem:stratum 0 .
 c:PaginationRendering-fn a sem:Rule ; sem:implements c:PaginationRendering ; sem:function "nav:pagination" .
 # The pages shown (navigation.ts pageWindow): all of them up to 7; otherwise the ends, the
@@ -350,8 +356,11 @@ WHERE {
       OPTIONAL { $this l10n:label ?localLabel }
       OPTIONAL { ?rawLabelAt l10n:of $this ; l10n:label ?rawLabel }
   OPTIONAL { { $this l10n:label ?rawLabel } UNION { ?l10nAt_rawLabel l10n:of $this ; l10n:label ?rawLabel } } OPTIONAL { $this c:label ?rawLabel FILTER(lang(?rawLabel) = "") FILTER(NOT EXISTS { $this l10n:label ?l10nPick } && NOT EXISTS { ?l10nAt l10n:of $this ; l10n:label ?l10nPick }) }
-      BIND(STR(COALESCE(?localLabel, ?rawLabel, "Pagination")) AS ?label)
-      VALUES (?step ?glyph ?buttonLabel ?delta) { ("prev" "‹" "Previous page" -1) ("next" "›" "Next page" 1) }
+      OPTIONAL { ?navWordAt l10n:of c:PaginationPhrase ; l10n:name ?navWord0 } OPTIONAL { c:PaginationPhrase rdfs:label ?navWord1 FILTER(LANGMATCHES(LANG(?navWord1), "en")) }
+      BIND(STR(COALESCE(?localLabel, ?rawLabel, ?navWord0, ?navWord1)) AS ?label)
+      VALUES (?step ?glyph ?stepPhrase ?delta) { ("prev" "‹" c:PreviousPagePhrase -1) ("next" "›" c:NextPagePhrase 1) }
+      OPTIONAL { ?stepWordAt l10n:of ?stepPhrase ; l10n:name ?stepWord0 } OPTIONAL { ?stepPhrase rdfs:label ?stepWord1 FILTER(LANGMATCHES(LANG(?stepWord1), "en")) }
+      BIND(STR(COALESCE(?stepWord0, ?stepWord1)) AS ?buttonLabel)
       BIND(?page + ?delta AS ?target)
       BIND(?target < 1 || ?target > ?pages AS ?off)
       BIND(IRI(CONCAT(STR($this), "/~", ?step, "-li")) AS ?li)
@@ -389,7 +398,9 @@ WHERE {
       BIND(?text AS ?content)
       BIND(STR(?q) AS ?data)
       BIND(IRI(CONCAT(?id, "-aria-label")) AS ?buttonName)
-      BIND(CONCAT("Page ", STR(?q)) AS ?buttonLabel)
+      OPTIONAL { ?pageWordAt l10n:of c:PagePhrase ; l10n:name ?pageWord0 } OPTIONAL { c:PagePhrase rdfs:label ?pageWord1 FILTER(LANGMATCHES(LANG(?pageWord1), "en")) }
+      BIND(STR(COALESCE(?pageWord0, ?pageWord1)) AS ?pagePattern)
+      BIND(CONCAT(STRBEFORE(?pagePattern, "{n}"), STR(?q), STRAFTER(?pagePattern, "{n}")) AS ?buttonLabel)
       BIND(IF(?q = ?page, IRI(CONCAT(?id, "-aria-current")), ?none) AS ?current)
       BIND(IF(?q = ?page, ?none, ?q) AS ?to)
       BIND(IF(?adjacent, ?li, ?none) AS ?a)
@@ -466,6 +477,7 @@ With c:navigable true, clicking a step makes it current."""@en ;
 c:steps a owl:ObjectProperty ; rdfs:range rdf:List ; rdfs:comment "The ordered steps of a stepper or a walkthrough."@en .
 c:current a owl:ObjectProperty ; rdfs:comment "Where a sequence is now: a stepper's step being worked on, a walkthrough's step being read, a gallery's image in view, the resource an RDF editor is on."@en .
 c:navigable a owl:DatatypeProperty ; rdfs:range xsd:boolean ; rdfs:comment "Steps can be visited by clicking them."@en .
+c:ProgressPhrase a c:Phrase ; rdfs:label "Progress"@en , "Поступ"@uk , "Fortschritt"@de , "التقدّم"@ar .
 c:StepperRendering a sem:Rendering ; sem:targets c:Stepper ; sem:stratum 0 .
 c:StepperRendering-fn a sem:Rule ; sem:implements c:StepperRendering ; sem:function "nav:stepper" .
 # A step's position is the number of named entries before it in c:steps (rdf:rest* pairs);
@@ -515,7 +527,8 @@ WHERE {
   OPTIONAL { $this l10n:label ?localLabel }
   OPTIONAL { ?rawLabelAt l10n:of $this ; l10n:label ?rawLabel }
   OPTIONAL { { $this l10n:label ?rawLabel } UNION { ?l10nAt_rawLabel l10n:of $this ; l10n:label ?rawLabel } } OPTIONAL { $this c:label ?rawLabel FILTER(lang(?rawLabel) = "") FILTER(NOT EXISTS { $this l10n:label ?l10nPick } && NOT EXISTS { ?l10nAt l10n:of $this ; l10n:label ?l10nPick }) }
-  BIND(STR(COALESCE(?localLabel, ?rawLabel, "Progress")) AS ?label)
+  OPTIONAL { ?progressWordAt l10n:of c:ProgressPhrase ; l10n:name ?progressWord0 } OPTIONAL { c:ProgressPhrase rdfs:label ?progressWord1 FILTER(LANGMATCHES(LANG(?progressWord1), "en")) }
+  BIND(STR(COALESCE(?localLabel, ?rawLabel, ?progressWord0, ?progressWord1)) AS ?label)
   LATERAL {
     {
       { SELECT ?list ?step (COUNT(?before) - 1 AS ?pos) WHERE {

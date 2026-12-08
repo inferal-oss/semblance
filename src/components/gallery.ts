@@ -7,8 +7,8 @@ import { BEH, C, H, MOD, NS, RDF_FIRST, SEM, XSD_INTEGER } from '../ns.ts'
 import { type Delta, mint } from '../rdf.ts'
 import { fullscreenToggles } from '../layers/fullscreen.ts'
 import { md5 } from './data.ts'
-import { decor, FB, phrase } from './feedback.ts'
-import { isTrue, named, nodes, RDFS_LABEL, str, text } from './util.ts'
+import { decor, FB } from './feedback.ts'
+import { isTrue, named, nodes, RDFS_LABEL, say, str, text } from './util.ts'
 
 const c = NS.c
 export const G = {
@@ -102,7 +102,7 @@ function currentOf(r: Reader, gallery: Term) {
 
 /** What an image is called: its alt text, its caption, else its place. */
 const nameOf = (ctx: RuleContext, img: Term, i: number, n: number) =>
-  text(ctx, img, G.alt) ?? text(ctx, img, G.caption) ?? fill(phrase(ctx, G.ImagePositionPhrase, 'Image %i of %n'), i, n)
+  text(ctx, img, G.alt) ?? text(ctx, img, G.caption) ?? fill(say(ctx, G.ImagePositionPhrase), i, n)
 
 /** An image element: its URL, alt text and size, never dragged as a file. */
 function img(ctx: RuleContext, o: Out, local: string, image: Term, name: string, lazy = true): NamedNode {
@@ -117,7 +117,7 @@ function img(ctx: RuleContext, o: Out, local: string, image: Term, name: string,
 }
 
 /** The gallery's name: its label, else "Images". */
-const galleryLabel = (ctx: RuleContext, g: Term) => text(ctx, g, C.label) ?? text(ctx, g, RDFS_LABEL) ?? phrase(ctx, G.ImagesPhrase, 'Images')
+const galleryLabel = (ctx: RuleContext, g: Term) => text(ctx, g, C.label) ?? text(ctx, g, RDFS_LABEL) ?? say(ctx, G.ImagesPhrase)
 
 const layoutOf = (ctx: RuleContext, g: Term) => {
   const lay = ctx.object(g, G.galleryLayout)
@@ -131,7 +131,7 @@ function arrow(ctx: RuleContext, o: Out, local: 'prev' | 'next'): NamedNode {
   const glyph = decor(o, o.el(`${local}-glyph`, 'Span', { class: 'sem-glyph' }, [o.text(`${local}-glyph-text`, prev ? '←' : '→')]))
   const button = o.el(local, 'Button', { type: 'button', class: `sem-${local}` }, [glyph])
   o.t(button, G.advances, int(ctx, prev ? -1 : 1))
-  o.attr(button, 'aria-label', prev ? phrase(ctx, G.PreviousImagePhrase, 'Previous image') : phrase(ctx, G.NextImagePhrase, 'Next image'))
+  o.attr(button, 'aria-label', prev ? say(ctx, G.PreviousImagePhrase) : say(ctx, G.NextImagePhrase))
   return button
 }
 
@@ -167,9 +167,9 @@ const gallery: FnRule = (ctx, focus) => {
   const root = o.node('root')
   o.attr(root, 'data-layout', layout)
   o.attr(root, 'role', layout === 'carousel' ? 'region' : 'group')
-  if (layout === 'carousel') o.attr(root, 'aria-roledescription', phrase(ctx, G.CarouselPhrase, 'carousel'))
+  if (layout === 'carousel') o.attr(root, 'aria-roledescription', say(ctx, G.CarouselPhrase))
   o.attr(root, 'aria-label', galleryLabel(ctx, focus))
-  const place = (i: number) => fill(phrase(ctx, G.SlidePositionPhrase, '%i of %n'), i, n)
+  const place = (i: number) => fill(say(ctx, G.SlidePositionPhrase), i, n)
   // An image as a button that opens the lightbox (with one), else as a plain tile; its image has
   // an id, where the lightbox grows from.
   const base = layout === 'carousel' ? 'slide' : layout === 'grid' ? 'cell' : 'photo'
@@ -189,7 +189,7 @@ const gallery: FnRule = (ctx, focus) => {
     const slides = shown.map(({ image, i }) => {
       const slide = o.el(`slide-${i}`, 'Div', { class: 'sem-slide' }, [item(i, image, `slide-${i}-item`, 'sem-slide-item')])
       o.t(slide, G.showsImage, image)
-      o.attr(slide, 'role', 'group').attr(slide, 'aria-roledescription', phrase(ctx, G.SlidePhrase, 'slide')).attr(slide, 'aria-label', place(i))
+      o.attr(slide, 'role', 'group').attr(slide, 'aria-roledescription', say(ctx, G.SlidePhrase)).attr(slide, 'aria-label', place(i))
       return slide
     })
     const track = o.el('track', 'Div', { class: 'sem-track', id: trackId }, slides)
@@ -230,7 +230,7 @@ const galleryCurrent: FnRule = (ctx, focus) => {
   const o = ctx.out(focus)
   o.attr(o.node(`slide-${i}`), 'data-sem-current', '')
   o.attr(o.node(`dot-${i}`), 'aria-current', 'true')
-  o.t(o.node('live'), H.hasChild, o.text('live-text', fill(phrase(ctx, G.ImagePositionPhrase, 'Image %i of %n'), i, n)))
+  o.t(o.node('live'), H.hasChild, o.text('live-text', fill(say(ctx, G.ImagePositionPhrase), i, n)))
   const loops = isTrue(ctx.object(focus, G.loops))
   if (!loops && i <= 1) o.t(o.node('prev'), H.ns + 'disabled', '')
   if (!loops && i >= n) o.t(o.node('next'), H.ns + 'disabled', '')
@@ -257,8 +257,8 @@ const lightbox: FnRule = (ctx, focus) => {
   if (!g || !at) return []
   const n = countOf(ctx, g)
   const { cur, i } = at
-  const title = text(ctx, focus, C.label) ?? text(ctx, g, C.label) ?? phrase(ctx, G.ImagesPhrase, 'Images')
-  const place = fill(phrase(ctx, G.ImagePositionPhrase, 'Image %i of %n'), i, n)
+  const title = text(ctx, focus, C.label) ?? text(ctx, g, C.label) ?? say(ctx, G.ImagesPhrase)
+  const place = fill(say(ctx, G.ImagePositionPhrase), i, n)
   const alt = text(ctx, cur, G.alt)
   const caption = text(ctx, cur, G.caption)
   if (ctx.modality === MOD.Text) {
@@ -273,17 +273,17 @@ const lightbox: FnRule = (ctx, focus) => {
   const src = str(ctx.object(cur, G.image))
   // The head: title, place, zoom, the original, ✕.
   const titleNode = o.node('title')
-  const zoom = o.el('zoom', 'Button', { type: 'button', class: 'sem-zoom' }, [o.text('zoom-text', phrase(ctx, G.ZoomPhrase, 'Zoom'))])
+  const zoom = o.el('zoom', 'Button', { type: 'button', class: 'sem-zoom' }, [o.text('zoom-text', say(ctx, G.ZoomPhrase))])
   o.t(zoom, G.zooms, focus).attr(zoom, 'aria-pressed', String(zoomed))
   const close = o.el('close', 'Button', { type: 'button', class: 'sem-close' }, [o.text('close-text', '✕')])
-  o.attr(close, 'aria-label', phrase(ctx, FB.Close, 'Close')).attr(close, 'data-sem-escape', '')
+  o.attr(close, 'aria-label', say(ctx, FB.Close)).attr(close, 'data-sem-escape', '')
   o.t(close, FB.closes, focus)
   const head = o.el('head', 'Header', { class: 'sem-head' }, [
     o.el('title', 'H2', { id: titleNode.value }, [o.text('title-text', title)]),
     decor(o, o.el('counter', 'Span', { class: 'sem-counter' }, [o.text('counter-text', `${i} / ${n}`)])),
     zoom,
     ...(isTrue(ctx.object(focus, G.offersOriginal)) && src !== undefined
-      ? [o.el('original', 'A', { class: 'sem-original', href: src, target: '_blank', rel: 'noopener' }, [o.text('original-text', phrase(ctx, G.OpenOriginalPhrase, 'Open original'))])]
+      ? [o.el('original', 'A', { class: 'sem-original', href: src, target: '_blank', rel: 'noopener' }, [o.text('original-text', say(ctx, G.OpenOriginalPhrase))])]
       : []),
     // Its own full-screen toggles (fs:Fullscreenable): fill the window, full screen.
     ...fullscreenToggles(ctx, o, focus),
@@ -353,7 +353,7 @@ const lightboxStrip: FnRule = (ctx, focus) => {
     return [thumb]
   })
   const strip = o.el('strip', 'Div', { class: 'sem-strip' }, thumbs)
-  o.attr(strip, 'role', 'group').attr(strip, 'aria-label', phrase(ctx, G.ThumbnailsPhrase, 'Thumbnails'))
+  o.attr(strip, 'role', 'group').attr(strip, 'aria-label', say(ctx, G.ThumbnailsPhrase))
   return o.quads
 }
 

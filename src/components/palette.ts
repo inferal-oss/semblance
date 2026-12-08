@@ -5,9 +5,9 @@ import type { NamedNode, Term } from '@rdfjs/types'
 import type { FnRule, RuleContext } from '../engine/context.ts'
 import { C, KEY, L10N, MOD, NS, RDF_TYPE, SEM } from '../ns.ts'
 import { readLocations, shows } from '../navigation.ts'
-import { decor, FB, phrase } from './feedback.ts'
+import { decor, FB } from './feedback.ts'
 import { fold } from './typeahead.ts'
-import { isTrue, labelOf, named, RDFS_COMMENT, RDFS_LABEL, rdfList, str, text, encodeForUri } from './util.ts'
+import { isTrue, labelOf, named, RDFS_COMMENT, RDFS_LABEL, rdfList, say, str, text, encodeForUri } from './util.ts'
 
 const c = (local: string) => NS.c + local
 const NAV = NS.nav
@@ -174,13 +174,13 @@ const texts: FnRule = (ctx, focus) => {
   if (!isTrue(ctx.object(focus, FB.open))) return []
   const o = ctx.out(focus)
   const words: [string, string][] = [
-    ['caption', text(ctx, focus, C.label) ?? phrase(ctx, P.Palette, 'Command palette')],
-    ['placeholder', text(ctx, focus, C.placeholder) ?? phrase(ctx, c('PalettePlaceholder'), 'Type a command or search…')],
-    ['close', phrase(ctx, FB.Close, 'Close')],
-    ['no-matches', phrase(ctx, c('NoMatches'), 'No matches')],
-    ['move', phrase(ctx, c('PaletteMovePhrase'), 'to move')],
-    ['run', phrase(ctx, c('PaletteRunPhrase'), 'to run')],
-    ['dismiss', phrase(ctx, c('PaletteClosePhrase'), 'to close')],
+    ['caption', text(ctx, focus, C.label) ?? say(ctx, P.Palette)],
+    ['placeholder', text(ctx, focus, C.placeholder) ?? say(ctx, c('PalettePlaceholder'))],
+    ['close', say(ctx, FB.Close)],
+    ['no-matches', say(ctx, c('NoMatches'))],
+    ['move', say(ctx, c('PaletteMovePhrase'))],
+    ['run', say(ctx, c('PaletteRunPhrase'))],
+    ['dismiss', say(ctx, c('PaletteClosePhrase'))],
   ]
   for (const [local, words1] of words) o.t(o.node('l10n-' + local), L10N.label, words1)
   const sections = new Map<string, Term>([[P.RecentSection, ctx.nn(P.RecentSection)]])
@@ -255,7 +255,7 @@ const palette: FnRule = (ctx, focus) => {
   const word = (local: string) => str(ctx.object(o.node('l10n-' + local), L10N.label))
   // Without the texts layer's words, English (as the SPARQL rule falls back).
   const en = (iri: string) => ctx.objects(ctx.nn(iri), RDFS_LABEL).find((t) => t.termType === 'Literal' && t.language.toLowerCase().startsWith('en'))?.value
-  const caption = word('caption') ?? en(P.Palette) ?? 'Command palette'
+  const caption = word('caption') ?? en(P.Palette) ?? ''
   if (ctx.modality === MOD.Text) {
     const typed = str(ctx.object(focus, C.value)) ?? ''
     o.renders(o.el('root', 'Div', { hidden: open ? undefined : '' }, open ? [o.text('line', `⌘ ${caption}: [${typed}_]`)] : []))
@@ -290,7 +290,7 @@ const palette: FnRule = (ctx, focus) => {
   if (caret) o.attr(input, 'data-sem-caret', caret.value)
   const glass = decor(o, o.el('glass', 'Span', { class: 'sem-cp-glass' }, [o.text('glass-text', '⌕')]))
   const close = o.el('close', 'Button', { type: 'button', class: 'sem-close' }, [o.text('close-text', '✕')])
-  o.attr(close, 'aria-label', word('close') ?? 'Close').attr(close, 'data-sem-escape', '')
+  o.attr(close, 'aria-label', word('close') ?? say(ctx, FB.Close)).attr(close, 'data-sem-escape', '')
   o.t(close, FB.closes, focus)
   const search = o.el('search', 'Div', { class: 'sem-cp-search' }, [glass, input, close])
 

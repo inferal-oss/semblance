@@ -67,6 +67,9 @@ c:jsonParent a owl:ObjectProperty ; rdfs:domain c:JsonNode ; rdfs:range c:JsonNo
 # c:expanded (a disclosure's boolean) says whether a container node is open; sem:orderKey places it
 # among its siblings (its position in its parent).
 
+c:NoPayloadPhrase a c:Phrase ; rdfs:label "No payload."@en , "Немає вмісту."@uk , "Keine Nutzdaten."@de , "لا توجد حمولة."@ar .
+c:InvalidJsonPhrase a c:Phrase ; rdfs:label "Not valid JSON; shown as text."@en , "Некоректний JSON; показано як текст."@uk , "Kein gültiges JSON; als Text angezeigt."@de , "ليس JSON صالحًا؛ يُعرض كنص."@ar .
+c:JsonRootPhrase a c:Phrase ; rdfs:label "root"@en , "корінь"@uk , "Wurzel"@de , "الجذر"@ar .
 c:JsonTreeRendering a sem:Rendering ; sem:targets c:JsonTree ; sem:stratum 0 ; sem:follows c:of , c:bindFrom .
 c:JsonTreeRendering-fn a sem:Rule ; sem:implements c:JsonTreeRendering ; sem:function "payload:json-tree" .
 # The payload read as the hex view reads it, parsed by sx:json: a node per value JSON.parse keeps,
@@ -83,7 +86,7 @@ CONSTRUCT {
   ?rootRole a rdfhtml:Attribute ; rdfhtml:attributeName "role" ; rdfhtml:attributeValue "tree" .
   ?rootName a rdfhtml:Attribute ; rdfhtml:attributeName "aria-label" ; rdfhtml:attributeValue ?caption .
   ?note a rdfhtml:P ; rdfhtml:class "sem-note" ; rdfhtml:hasChild ?noteText ; ord:immediatelyPrecedes ?rawEl .
-  ?noteText a rdfhtml:Text ; rdfhtml:data "Not valid JSON; shown as text." .
+  ?noteText a rdfhtml:Text ; rdfhtml:data ?noteData .
   ?rawEl a rdfhtml:Pre ; rdfhtml:class "sem-raw" ; rdfhtml:hasChild ?rawText .
   ?rawText a rdfhtml:Text ; rdfhtml:data ?payload .
   ?node a c:JsonNode ; c:inTree $this ; c:jsonPath ?path ; c:jsonKey ?key ; c:jsonType ?kind ; c:jsonDepth ?depth ; sem:orderKey ?orderKey ;
@@ -105,7 +108,10 @@ WHERE {
   BIND(COALESCE(xsd:double(STR(?depthRaw)), 1) AS ?openDepth)
   OPTIONAL { $this l10n:label ?labelPicked }
   OPTIONAL { FILTER(!BOUND(?labelPicked)) $this c:label ?labelOnly FILTER(isLiteral(?labelOnly)) }
-  BIND(STR(COALESCE(?labelPicked, ?labelOnly, "root")) AS ?caption)
+  OPTIONAL { ?rootWordAt l10n:of c:JsonRootPhrase ; l10n:name ?rootWord0 } OPTIONAL { c:JsonRootPhrase rdfs:label ?rootWord1 FILTER(LANGMATCHES(LANG(?rootWord1), "en")) }
+  BIND(STR(COALESCE(?labelPicked, ?labelOnly, ?rootWord0, ?rootWord1)) AS ?caption)
+  OPTIONAL { ?invalidWordAt l10n:of c:InvalidJsonPhrase ; l10n:name ?invalidWord0 } OPTIONAL { c:InvalidJsonPhrase rdfs:label ?invalidWord1 FILTER(LANGMATCHES(LANG(?invalidWord1), "en")) }
+  BIND(STR(COALESCE(?invalidWord0, ?invalidWord1)) AS ?noteData)
   BIND(IRI(CONCAT(STR($this), "/~root")) AS ?root)
   LATERAL {
     {
@@ -113,7 +119,8 @@ WHERE {
       BIND(IRI(CONCAT(STR($this), "/~empty")) AS ?empty)
       OPTIONAL { ?emptyAt l10n:of $this ; l10n:emptyText ?emptyPicked }
       OPTIONAL { FILTER(!BOUND(?emptyPicked)) $this c:emptyText ?emptyOnly FILTER(isLiteral(?emptyOnly)) }
-      BIND(STR(COALESCE(?emptyPicked, ?emptyOnly, "No payload.")) AS ?emptyText)
+      OPTIONAL { ?noPayloadAt l10n:of c:NoPayloadPhrase ; l10n:name ?noPayload0 } OPTIONAL { c:NoPayloadPhrase rdfs:label ?noPayload1 FILTER(LANGMATCHES(LANG(?noPayload1), "en")) }
+      BIND(STR(COALESCE(?emptyPicked, ?emptyOnly, ?noPayload0, ?noPayload1)) AS ?emptyText)
       BIND(rdfhtml:P AS ?rootTag)
       BIND("sem-empty" AS ?rootClass)
     } UNION {
@@ -170,7 +177,7 @@ CONSTRUCT {
   ?root a rdfhtml:Div ; sem:renders $this ; rdfhtml:class ?rootClass ; rdfhtml:hasChild ?empty , ?note , ?rawEl , ?top .
   ?empty a rdfhtml:Text ; rdfhtml:data ?emptyText .
   ?note a rdfhtml:Div ; rdfhtml:hasChild ?noteText ; ord:immediatelyPrecedes ?rawEl .
-  ?noteText a rdfhtml:Text ; rdfhtml:data "Not valid JSON; shown as text." .
+  ?noteText a rdfhtml:Text ; rdfhtml:data ?noteData .
   ?rawEl a rdfhtml:Div ; rdfhtml:hasChild ?rawText .
   ?rawText a rdfhtml:Text ; rdfhtml:data ?payload .
   ?node a c:JsonNode ; c:inTree $this ; c:jsonPath ?path ; c:jsonKey ?key ; c:jsonType ?kind ; c:jsonDepth ?depth ; sem:orderKey ?orderKey ;
@@ -192,7 +199,10 @@ WHERE {
   BIND(COALESCE(xsd:double(STR(?depthRaw)), 1) AS ?openDepth)
   OPTIONAL { $this l10n:label ?labelPicked }
   OPTIONAL { FILTER(!BOUND(?labelPicked)) $this c:label ?labelOnly FILTER(isLiteral(?labelOnly)) }
-  BIND(STR(COALESCE(?labelPicked, ?labelOnly, "root")) AS ?caption)
+  OPTIONAL { ?rootWordAt l10n:of c:JsonRootPhrase ; l10n:name ?rootWord0 } OPTIONAL { c:JsonRootPhrase rdfs:label ?rootWord1 FILTER(LANGMATCHES(LANG(?rootWord1), "en")) }
+  BIND(STR(COALESCE(?labelPicked, ?labelOnly, ?rootWord0, ?rootWord1)) AS ?caption)
+  OPTIONAL { ?invalidWordAt l10n:of c:InvalidJsonPhrase ; l10n:name ?invalidWord0 } OPTIONAL { c:InvalidJsonPhrase rdfs:label ?invalidWord1 FILTER(LANGMATCHES(LANG(?invalidWord1), "en")) }
+  BIND(STR(COALESCE(?invalidWord0, ?invalidWord1)) AS ?noteData)
   BIND(IRI(CONCAT(STR($this), "/~root")) AS ?root)
   LATERAL {
     {
@@ -200,7 +210,8 @@ WHERE {
       BIND(IRI(CONCAT(STR($this), "/~empty")) AS ?empty)
       OPTIONAL { ?emptyAt l10n:of $this ; l10n:emptyText ?emptyPicked }
       OPTIONAL { FILTER(!BOUND(?emptyPicked)) $this c:emptyText ?emptyOnly FILTER(isLiteral(?emptyOnly)) }
-      BIND(STR(COALESCE(?emptyPicked, ?emptyOnly, "No payload.")) AS ?emptyText)
+      OPTIONAL { ?noPayloadAt l10n:of c:NoPayloadPhrase ; l10n:name ?noPayload0 } OPTIONAL { c:NoPayloadPhrase rdfs:label ?noPayload1 FILTER(LANGMATCHES(LANG(?noPayload1), "en")) }
+      BIND(STR(COALESCE(?emptyPicked, ?emptyOnly, ?noPayload0, ?noPayload1)) AS ?emptyText)
       BIND("sem-empty" AS ?rootClass)
     } UNION {
       FILTER(BOUND(?payload))
@@ -364,6 +375,13 @@ c:HexView a owl:Class ;
 ASCII characters ('.' for the rest), in a scrolling region. At most c:limit bytes (default 512)
 are shown; a note counts the rest."""@en ;
     sem:slug "hex-view" .
+c:HexDumpPhrase a c:Phrase ; rdfs:label "Hex dump"@en , "Шістнадцятковий дамп"@uk , "Hex-Dump"@de , "تفريغ سداسي عشري"@ar .
+c:OffsetPhrase a c:Phrase ; rdfs:label "Offset"@en , "Зсув"@uk , "Offset"@de , "الإزاحة"@ar .
+c:HexColumnPhrase a c:Phrase ; rdfs:label "Hex"@en , "Hex"@uk , "Hex"@de , "سداسي عشري"@ar .
+c:OneBytePhrase a c:Phrase ; rdfs:label "1 byte"@en , "1 байт"@uk , "1 Byte"@de , "بايت واحد"@ar .
+c:BytesPhrase a c:Phrase ; rdfs:label "{n} bytes"@en , "Байтів: {n}"@uk , "{n} Bytes"@de , "البايتات: {n}"@ar .
+c:OneMoreBytePhrase a c:Phrase ; rdfs:label "1 more byte"@en , "ще 1 байт"@uk , "1 weiteres Byte"@de , "بايت واحد إضافي"@ar .
+c:MoreBytesPhrase a c:Phrase ; rdfs:label "{n} more bytes"@en , "ще байтів: {n}"@uk , "{n} weitere Bytes"@de , "بايتات إضافية: {n}"@ar .
 c:HexViewRendering a sem:Rendering ; sem:targets c:HexView ; sem:stratum 0 ; sem:follows c:of , c:bindFrom .
 c:HexViewRendering-fn a sem:Rule ; sem:implements c:HexViewRendering ; sem:function "payload:hex-view" .
 # The payload read as the body viewer reads it; its bytes by sx:utf8Hex (sx:Text), 16 to a row, a
@@ -380,15 +398,15 @@ CONSTRUCT {
     rdfhtml:hasChild ?empty , ?table , ?moreEl .
   ?empty a rdfhtml:Text ; rdfhtml:data ?emptyText .
   ?rootRole a rdfhtml:Attribute ; rdfhtml:attributeName "role" ; rdfhtml:attributeValue "region" .
-  ?rootName a rdfhtml:Attribute ; rdfhtml:attributeName "aria-label" ; rdfhtml:attributeValue "Hex dump" .
+  ?rootName a rdfhtml:Attribute ; rdfhtml:attributeName "aria-label" ; rdfhtml:attributeValue ?hexDumpWord .
   ?table a rdfhtml:Table ; rdfhtml:attribute ?tableName ; rdfhtml:hasChild ?thead , ?tbody ; ord:immediatelyPrecedes ?moreEl .
   ?tableName a rdfhtml:Attribute ; rdfhtml:attributeName "aria-label" ; rdfhtml:attributeValue ?count .
   ?thead a rdfhtml:Thead ; rdfhtml:hasChild ?headRow ; ord:immediatelyPrecedes ?tbody .
   ?headRow a rdfhtml:Tr ; rdfhtml:hasChild ?hOffset , ?hHex , ?hAscii .
   ?hOffset a rdfhtml:Th ; rdfhtml:scope "col" ; rdfhtml:hasChild ?hOffsetText ; ord:immediatelyPrecedes ?hHex .
-  ?hOffsetText a rdfhtml:Text ; rdfhtml:data "Offset" .
+  ?hOffsetText a rdfhtml:Text ; rdfhtml:data ?offsetWord .
   ?hHex a rdfhtml:Th ; rdfhtml:scope "col" ; rdfhtml:hasChild ?hHexText ; ord:immediatelyPrecedes ?hAscii .
-  ?hHexText a rdfhtml:Text ; rdfhtml:data "Hex" .
+  ?hHexText a rdfhtml:Text ; rdfhtml:data ?hexWord .
   ?hAscii a rdfhtml:Th ; rdfhtml:scope "col" ; rdfhtml:hasChild ?hAsciiText .
   ?hAsciiText a rdfhtml:Text ; rdfhtml:data "ASCII" .
   ?tbody a rdfhtml:Tbody ; rdfhtml:hasChild ?row .
@@ -424,13 +442,20 @@ WHERE {
       BIND(IRI(CONCAT(STR($this), "/~empty")) AS ?empty)
       OPTIONAL { ?emptyAt l10n:of $this ; l10n:emptyText ?emptyPicked }
       OPTIONAL { FILTER(!BOUND(?emptyPicked)) $this c:emptyText ?emptyOnly FILTER(isLiteral(?emptyOnly)) }
-      BIND(STR(COALESCE(?emptyPicked, ?emptyOnly, "No payload.")) AS ?emptyText)
+      OPTIONAL { ?noPayloadAt l10n:of c:NoPayloadPhrase ; l10n:name ?noPayload0 } OPTIONAL { c:NoPayloadPhrase rdfs:label ?noPayload1 FILTER(LANGMATCHES(LANG(?noPayload1), "en")) }
+      BIND(STR(COALESCE(?emptyPicked, ?emptyOnly, ?noPayload0, ?noPayload1)) AS ?emptyText)
     } UNION {
       FILTER(BOUND(?payload))
       BIND(rdfhtml:Div AS ?rootTag)
       BIND("0" AS ?tabIndex)
       BIND(IRI(CONCAT(STR($this), "/~root-role")) AS ?rootRole)
       BIND(IRI(CONCAT(STR($this), "/~root-aria-label")) AS ?rootName)
+      OPTIONAL { ?hexDumpAt l10n:of c:HexDumpPhrase ; l10n:name ?hexDump0 } OPTIONAL { c:HexDumpPhrase rdfs:label ?hexDump1 FILTER(LANGMATCHES(LANG(?hexDump1), "en")) }
+      BIND(STR(COALESCE(?hexDump0, ?hexDump1)) AS ?hexDumpWord)
+      OPTIONAL { ?offsetHeadAt l10n:of c:OffsetPhrase ; l10n:name ?offsetHead0 } OPTIONAL { c:OffsetPhrase rdfs:label ?offsetHead1 FILTER(LANGMATCHES(LANG(?offsetHead1), "en")) }
+      BIND(STR(COALESCE(?offsetHead0, ?offsetHead1)) AS ?offsetWord)
+      OPTIONAL { ?hexHeadAt l10n:of c:HexColumnPhrase ; l10n:name ?hexHead0 } OPTIONAL { c:HexColumnPhrase rdfs:label ?hexHead1 FILTER(LANGMATCHES(LANG(?hexHead1), "en")) }
+      BIND(STR(COALESCE(?hexHead0, ?hexHead1)) AS ?hexWord)
       LATERAL { OPTIONAL { $this c:limit ?limitRaw } }
       BIND(FLOOR(COALESCE(xsd:double(STR(?limitRaw)), 512)) AS ?limit0)
       BIND(IF(?limit0 > 65536, 65536, IF(?limit0 < 16, 16, ?limit0)) AS ?limit)
@@ -440,7 +465,10 @@ WHERE {
       BIND(SUBSTR(?allHex, 1, ?shown * 3 - 1) AS ?shownHex)
       BIND(xsd:integer(CEIL(?shown / 16)) AS ?rowCount)
       BIND(?bytes - ?shown AS ?rest)
-      BIND(IF(?rest > 0, CONCAT("… ", STR(?rest), " more ", IF(?rest = 1, "byte", "bytes")), ?none) AS ?more)
+      OPTIONAL { ?oneMoreByteAt l10n:of c:OneMoreBytePhrase ; l10n:name ?oneMoreByte0 } OPTIONAL { c:OneMoreBytePhrase rdfs:label ?oneMoreByte1 FILTER(LANGMATCHES(LANG(?oneMoreByte1), "en")) }
+      OPTIONAL { ?moreBytesAt l10n:of c:MoreBytesPhrase ; l10n:name ?moreBytes0 } OPTIONAL { c:MoreBytesPhrase rdfs:label ?moreBytes1 FILTER(LANGMATCHES(LANG(?moreBytes1), "en")) }
+      BIND(STR(COALESCE(?moreBytes0, ?moreBytes1)) AS ?moreBytesPattern)
+      BIND(IF(?rest > 0, CONCAT("… ", IF(?rest = 1, STR(COALESCE(?oneMoreByte0, ?oneMoreByte1)), CONCAT(STRBEFORE(?moreBytesPattern, "{n}"), STR(?rest), STRAFTER(?moreBytesPattern, "{n}")))), ?none) AS ?more)
       # The printable ASCII of each byte, '.' for the rest: a character's bytes are as many as UTF-8 takes.
       BIND(SUBSTR(?payload, 1, xsd:integer(?limit)) AS ?head)
       LATERAL { OPTIONAL { SELECT ?head (GROUP_CONCAT(?asciiPart; separator="") AS ?asciiAll) WHERE {
@@ -449,7 +477,10 @@ WHERE {
             BIND(IF(?cp >= 32 && ?cp < 127, ?asciiCh, IF(?cp < 128, ".", IF(?cp < 2048, "..", IF(?cp < 65536, "...", "....")))) AS ?asciiPart) } ORDER BY ?asciiAt }
       } GROUP BY ?head } }
       BIND(SUBSTR(COALESCE(?asciiAll, ""), 1, ?shown) AS ?ascii)
-      BIND(CONCAT(STR(?bytes), " ", IF(?bytes = 1, "byte", "bytes")) AS ?count)
+      OPTIONAL { ?oneByteAt l10n:of c:OneBytePhrase ; l10n:name ?oneByte0 } OPTIONAL { c:OneBytePhrase rdfs:label ?oneByte1 FILTER(LANGMATCHES(LANG(?oneByte1), "en")) }
+      OPTIONAL { ?bytesWordAt l10n:of c:BytesPhrase ; l10n:name ?bytesWord0 } OPTIONAL { c:BytesPhrase rdfs:label ?bytesWord1 FILTER(LANGMATCHES(LANG(?bytesWord1), "en")) }
+      BIND(STR(COALESCE(?bytesWord0, ?bytesWord1)) AS ?bytesPattern)
+      BIND(IF(?bytes = 1, STR(COALESCE(?oneByte0, ?oneByte1)), CONCAT(STRBEFORE(?bytesPattern, "{n}"), STR(?bytes), STRAFTER(?bytesPattern, "{n}"))) AS ?count)
       BIND(IRI(CONCAT(STR($this), "/~table")) AS ?table)
       BIND(IRI(CONCAT(STR($this), "/~table-aria-label")) AS ?tableName)
       BIND(IRI(CONCAT(STR($this), "/~head")) AS ?thead)
@@ -517,7 +548,8 @@ WHERE {
       BIND(IRI(CONCAT(STR($this), "/~empty")) AS ?empty)
       OPTIONAL { ?emptyAt l10n:of $this ; l10n:emptyText ?emptyPicked }
       OPTIONAL { FILTER(!BOUND(?emptyPicked)) $this c:emptyText ?emptyOnly FILTER(isLiteral(?emptyOnly)) }
-      BIND(STR(COALESCE(?emptyPicked, ?emptyOnly, "No payload.")) AS ?emptyText)
+      OPTIONAL { ?noPayloadAt l10n:of c:NoPayloadPhrase ; l10n:name ?noPayload0 } OPTIONAL { c:NoPayloadPhrase rdfs:label ?noPayload1 FILTER(LANGMATCHES(LANG(?noPayload1), "en")) }
+      BIND(STR(COALESCE(?emptyPicked, ?emptyOnly, ?noPayload0, ?noPayload1)) AS ?emptyText)
     } UNION {
       FILTER(BOUND(?payload))
       LATERAL { OPTIONAL { $this c:limit ?limitRaw } }
@@ -529,7 +561,10 @@ WHERE {
       BIND(SUBSTR(?allHex, 1, ?shown * 3 - 1) AS ?shownHex)
       BIND(xsd:integer(CEIL(?shown / 16)) AS ?rowCount)
       BIND(?bytes - ?shown AS ?rest)
-      BIND(IF(?rest > 0, CONCAT("… ", STR(?rest), " more ", IF(?rest = 1, "byte", "bytes")), ?none) AS ?more)
+      OPTIONAL { ?oneMoreByteAt l10n:of c:OneMoreBytePhrase ; l10n:name ?oneMoreByte0 } OPTIONAL { c:OneMoreBytePhrase rdfs:label ?oneMoreByte1 FILTER(LANGMATCHES(LANG(?oneMoreByte1), "en")) }
+      OPTIONAL { ?moreBytesAt l10n:of c:MoreBytesPhrase ; l10n:name ?moreBytes0 } OPTIONAL { c:MoreBytesPhrase rdfs:label ?moreBytes1 FILTER(LANGMATCHES(LANG(?moreBytes1), "en")) }
+      BIND(STR(COALESCE(?moreBytes0, ?moreBytes1)) AS ?moreBytesPattern)
+      BIND(IF(?rest > 0, CONCAT("… ", IF(?rest = 1, STR(COALESCE(?oneMoreByte0, ?oneMoreByte1)), CONCAT(STRBEFORE(?moreBytesPattern, "{n}"), STR(?rest), STRAFTER(?moreBytesPattern, "{n}")))), ?none) AS ?more)
       # The printable ASCII of each byte, '.' for the rest: a character's bytes are as many as UTF-8 takes.
       BIND(SUBSTR(?payload, 1, xsd:integer(?limit)) AS ?head)
       LATERAL { OPTIONAL { SELECT ?head (GROUP_CONCAT(?asciiPart; separator="") AS ?asciiAll) WHERE {
@@ -586,6 +621,7 @@ c:AsHex a c:Representation ; sem:slug "hex" ; sem:order 2 ;
 c:AsJson a c:Representation ; sem:slug "json" ; sem:order 3 ;
     rdfs:label "JSON"@en , "JSON"@uk , "JSON"@de , "JSON"@ar .
 
+c:RepresentationPhrase a c:Phrase ; rdfs:label "Representation"@en , "Подання"@uk , "Darstellung"@de , "العرض"@ar .
 c:BodyViewerRendering a sem:Rendering ; sem:targets c:BodyViewer ; sem:stratum 0 ; sem:follows c:of , c:bindFrom .
 c:BodyViewerRendering-fn a sem:Rule ; sem:implements c:BodyViewerRendering ; sem:function "payload:body-viewer" .
 # The size is the payload's UTF-8 length: ENCODE_FOR_URI writes every byte that is not an
@@ -600,7 +636,7 @@ CONSTRUCT {
   ?head a rdfhtml:Div ; rdfhtml:class "sem-head" ; rdfhtml:hasChild ?views, ?meta ; ord:immediatelyPrecedes ?view .
   ?views a rdfhtml:Div ; rdfhtml:class "sem-views" ; rdfhtml:hasChild ?button ; rdfhtml:attribute ?viewsRole, ?viewsLabel ; ord:immediatelyPrecedes ?meta .
   ?viewsRole a rdfhtml:Attribute ; rdfhtml:attributeName "role" ; rdfhtml:attributeValue "group" .
-  ?viewsLabel a rdfhtml:Attribute ; rdfhtml:attributeName "aria-label" ; rdfhtml:attributeValue "Representation" .
+  ?viewsLabel a rdfhtml:Attribute ; rdfhtml:attributeName "aria-label" ; rdfhtml:attributeValue ?representationWord .
   ?meta a rdfhtml:Span ; rdfhtml:class "sem-meta" ; rdfhtml:hasChild ?metaText .
   ?metaText a rdfhtml:Text ; rdfhtml:data ?metaData .
   ?view a ?viewClass ; c:value ?payload ; c:block ?block .
@@ -631,10 +667,13 @@ WHERE {
       BIND(IRI(CONCAT(STR($this), "/~empty")) AS ?empty)
       OPTIONAL { ?rawEmptyAt l10n:of $this ; l10n:emptyText ?rawEmpty }
   OPTIONAL { $this c:emptyText ?rawEmpty FILTER(lang(?rawEmpty) = "") FILTER(NOT EXISTS { ?l10nAt l10n:of $this ; l10n:emptyText ?l10nPick }) }
-      BIND(STR(COALESCE(?rawEmpty, "No payload.")) AS ?emptyText)
+      OPTIONAL { ?noPayloadAt l10n:of c:NoPayloadPhrase ; l10n:name ?noPayload0 } OPTIONAL { c:NoPayloadPhrase rdfs:label ?noPayload1 FILTER(LANGMATCHES(LANG(?noPayload1), "en")) }
+      BIND(STR(COALESCE(?rawEmpty, ?noPayload0, ?noPayload1)) AS ?emptyText)
     } UNION {
       # The header and the chosen view.
       FILTER(BOUND(?payload))
+      OPTIONAL { ?representationHeadAt l10n:of c:RepresentationPhrase ; l10n:name ?representationHead0 } OPTIONAL { c:RepresentationPhrase rdfs:label ?representationHead1 FILTER(LANGMATCHES(LANG(?representationHead1), "en")) }
+      BIND(STR(COALESCE(?representationHead0, ?representationHead1)) AS ?representationWord)
       BIND(rdfhtml:Div AS ?rootTag)
       BIND(REGEX(?payload, "^\\\\s*[\\\\[{]") AS ?json)
       OPTIONAL { $this c:representation ?stated FILTER(?json || ?stated != c:AsJson) ?stated a c:Representation }
@@ -711,7 +750,8 @@ WHERE {
   BIND(STR(COALESCE(?picke, ?anye)) AS ?ownEmpty)
   BIND(IF(BOUND(?payload), ?none, "sem-empty") AS ?rootClass)
   BIND(IF(BOUND(?payload), ?none, IRI(CONCAT(STR($this), "/~empty"))) AS ?empty)
-  BIND(IF(BOUND(?payload), ?none, COALESCE(?ownEmpty, "No payload.")) AS ?emptyText)
+  OPTIONAL { ?noPayloadAt l10n:of c:NoPayloadPhrase ; l10n:name ?noPayload0 } OPTIONAL { c:NoPayloadPhrase rdfs:label ?noPayload1 FILTER(LANGMATCHES(LANG(?noPayload1), "en")) }
+  BIND(IF(BOUND(?payload), ?none, COALESCE(?ownEmpty, STR(COALESCE(?noPayload0, ?noPayload1)))) AS ?emptyText)
   # Else the offered representations (the chosen one in brackets) and the size, then the view.
   BIND(REGEX(?payload, "^\\\\s*[\\\\[{]") AS ?json)
   OPTIONAL { $this c:representation ?stated FILTER(?json || ?stated != c:AsJson) ?stated a c:Representation }

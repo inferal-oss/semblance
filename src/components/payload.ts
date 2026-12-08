@@ -5,7 +5,7 @@ import type { ReactionFn } from '../behaviour/events.ts'
 import type { FnRule, Out, RuleContext } from '../engine/context.ts'
 import { C, H, L10N, MOD, NS, RDF_TYPE, SEM, XSD_BOOLEAN, XSD_INTEGER } from '../ns.ts'
 import { el, marked, md5Key } from './data.ts'
-import { named, num, RDFS_LABEL, str, text } from './util.ts'
+import { named, num, RDFS_LABEL, say, str, text } from './util.ts'
 
 const C_VIA = NS.c + 'via'
 const C_PAYLOAD_PROPERTY = NS.c + 'payloadProperty'
@@ -101,12 +101,12 @@ const jsonTree: FnRule = (ctx, focus) => {
   const o = ctx.out(focus)
   const source = payloadOf(ctx, focus).text
   const textMode = ctx.modality === MOD.Text
-  if (source === undefined) return message(ctx, o, focus, 'No payload.')
+  if (source === undefined) return message(ctx, o, focus, say(ctx, NS.c + 'NoPayloadPhrase'))
   let value: unknown
   try {
     value = JSON.parse(source)
   } catch {
-    const note = 'Not valid JSON; shown as text.'
+    const note = say(ctx, NS.c + 'InvalidJsonPhrase')
     if (textMode) o.renders(el(o, 'root', 'Div', {}, [el(o, 'note', 'Div', {}, [o.text('note-text', note)]), el(o, 'raw', 'Div', {}, [o.text('raw-text', source)])]))
     else o.renders(el(o, 'root', 'Div', { class: 'sem-invalid' }, [el(o, 'note', 'P', { class: 'sem-note' }, [o.text('note-text', note)]), el(o, 'raw', 'Pre', { class: 'sem-raw' }, [o.text('raw-text', source)])]))
     return o.quads
@@ -114,7 +114,7 @@ const jsonTree: FnRule = (ctx, focus) => {
   const expanded = new Set(ctx.objects(focus, C_EXPANDED_PATH).map((t) => t.value))
   const collapsed = new Set(ctx.objects(focus, C_COLLAPSED_PATH).map((t) => t.value))
   const openDepth = num(ctx, focus, C_EXPAND_DEPTH, 1)
-  const caption = text(ctx, focus, C.label) ?? 'root'
+  const caption = text(ctx, focus, C.label) ?? say(ctx, NS.c + 'JsonRootPhrase')
   const int = (n: number) => ctx.f.literal(String(n), ctx.nn(XSD_INTEGER))
   const visit = (v: unknown, path: string, key: string, depth: number, ordinal: number, parent?: NamedNode): NamedNode => {
     const node = o.node('n-' + md5Key(path))
@@ -207,7 +207,7 @@ const hex2 = (b: number) => b.toString(16).padStart(2, '0')
 const hexView: FnRule = (ctx, focus) => {
   const o = ctx.out(focus)
   const source = payloadOf(ctx, focus).text
-  if (source === undefined) return message(ctx, o, focus, 'No payload.')
+  if (source === undefined) return message(ctx, o, focus, say(ctx, NS.c + 'NoPayloadPhrase'))
   const bytes = new TextEncoder().encode(source)
   const limit = Math.min(65536, Math.max(16, Math.floor(num(ctx, focus, C.limit, 512))))
   const shown = bytes.subarray(0, limit)
@@ -220,7 +220,7 @@ const hexView: FnRule = (ctx, focus) => {
     }
   })
   const rest = bytes.length - shown.length
-  const more = rest > 0 ? `… ${rest} more ${rest === 1 ? 'byte' : 'bytes'}` : undefined
+  const more = rest > 0 ? `… ${rest === 1 ? say(ctx, NS.c + 'OneMoreBytePhrase') : say(ctx, NS.c + 'MoreBytesPhrase', { n: rest })}` : undefined
   if (ctx.modality === MOD.Text) {
     const lines = rows.map((r) => `${r.offset}  ${r.hex.padEnd(47)}  |${r.ascii}|`)
     if (more) lines.push(more)
@@ -228,7 +228,7 @@ const hexView: FnRule = (ctx, focus) => {
     return o.quads
   }
   const th = (id: string, label: string) => el(o, id, 'Th', { scope: 'col' }, [o.text(`${id}-text`, label)])
-  const head = el(o, 'head', 'Thead', {}, [el(o, 'head-row', 'Tr', {}, [th('h-offset', 'Offset'), th('h-hex', 'Hex'), th('h-ascii', 'ASCII')])])
+  const head = el(o, 'head', 'Thead', {}, [el(o, 'head-row', 'Tr', {}, [th('h-offset', say(ctx, NS.c + 'OffsetPhrase')), th('h-hex', say(ctx, NS.c + 'HexColumnPhrase')), th('h-ascii', 'ASCII')])])
   const body = el(o, 'body', 'Tbody', {}, rows.map((r, i) =>
     el(o, `r${i}`, 'Tr', {}, [
       el(o, `r${i}-offset`, 'Th', { scope: 'row', class: 'sem-offset' }, [o.text(`r${i}-offset-text`, r.offset)]),
@@ -237,9 +237,9 @@ const hexView: FnRule = (ctx, focus) => {
     ]),
   ))
   const table = el(o, 'table', 'Table', {}, [head, body])
-  o.attr(table, 'aria-label', `${bytes.length} ${bytes.length === 1 ? 'byte' : 'bytes'}`)
+  o.attr(table, 'aria-label', bytes.length === 1 ? say(ctx, NS.c + 'OneBytePhrase') : say(ctx, NS.c + 'BytesPhrase', { n: bytes.length }))
   const root = el(o, 'root', 'Div', { tabIndex: '0' }, [table, ...(more ? [el(o, 'more', 'P', { class: 'sem-more' }, [o.text('more-text', more)])] : [])])
-  o.attr(root, 'role', 'region').attr(root, 'aria-label', 'Hex dump')
+  o.attr(root, 'role', 'region').attr(root, 'aria-label', say(ctx, NS.c + 'HexDumpPhrase'))
   o.renders(root)
   return o.quads
 }
@@ -273,12 +273,12 @@ function representations(ctx: RuleContext, json: boolean): Representation[] {
 const bodyViewer: FnRule = (ctx, focus) => {
   const o = ctx.out(focus)
   const { text: source, subject, holder } = payloadOf(ctx, focus)
-  if (source === undefined) return message(ctx, o, focus, 'No payload.')
+  if (source === undefined) return message(ctx, o, focus, say(ctx, NS.c + 'NoPayloadPhrase'))
   const json = looksLikeJson(source)
   const offered = representations(ctx, json)
   const stated = ctx.object(focus, C_REPRESENTATION)
   const chosen = offered.find((r) => r.node.equals(stated)) ?? offered.find((r) => r.node.equals(ctx.nn(json ? C_AS_JSON : C_AS_TEXT))) ?? offered[0]
-  if (!chosen) return message(ctx, o, focus, 'No payload.')
+  if (!chosen) return message(ctx, o, focus, say(ctx, NS.c + 'NoPayloadPhrase'))
   const typeProperty = ctx.object(focus, C_TYPE_PROPERTY)
   const type = named(holder) && named(typeProperty) ? str(ctx.object(holder, typeProperty)) : undefined
   const meta = `${type ? type + ' · ' : ''}${bytesLabel(new TextEncoder().encode(source).length)}`
@@ -301,7 +301,7 @@ const bodyViewer: FnRule = (ctx, focus) => {
   const views = o.node('views')
   o.t(views, RDF_TYPE, ctx.nn(H.ns + 'Div')).t(views, H.ns + 'class', 'sem-views')
   for (const b of buttons) o.t(views, H.hasChild, b)
-  o.attr(views, 'role', 'group').attr(views, 'aria-label', 'Representation')
+  o.attr(views, 'role', 'group').attr(views, 'aria-label', say(ctx, NS.c + 'RepresentationPhrase'))
   const head = el(o, 'head', 'Div', { class: 'sem-head' }, [views, el(o, 'meta', 'Span', { class: 'sem-meta' }, [o.text('meta-text', meta)])])
   o.renders(el(o, 'root', 'Div', {}, [head, view]))
   return o.quads

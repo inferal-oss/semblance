@@ -13,9 +13,8 @@ import { H, MOD, NS, RDF_TYPE, SEM, XSD_BOOLEAN } from '../ns.ts'
 import { numberText } from '../rdf.ts'
 import { WIN } from './containers.ts'
 import { el, marked, md5Key } from './data.ts'
-import { phrase } from './feedback.ts'
 import { compareKeys } from '../render/order-key.ts'
-import { isTrue, labelOf, named, nodes, RDFS_LABEL, str, text, isA } from './util.ts'
+import { isTrue, labelOf, named, nodes, RDFS_LABEL, say, str, text, isA } from './util.ts'
 
 const C = NS.c
 const TREE_MEMBER = NS.tree + 'member'
@@ -233,7 +232,7 @@ const frame: FnRule = (ctx, focus) => {
       role: 'separator',
       tabIndex: '0',
       'aria-orientation': 'vertical',
-      'aria-label': `${phrase(ctx, WIN.Resize, 'Resize')}: ${c.label}`,
+      'aria-label': `${say(ctx, WIN.Resize)}: ${c.label}`,
       'aria-valuenow': c.width === undefined ? undefined : String(c.width),
       'aria-valuemin': '48',
       'data-sem-gesture': 'size',
@@ -433,7 +432,7 @@ const window: FnRule = (ctx, focus) => {
     o.t(body, H.hasChild, row)
   })
   if (!total) {
-    const message = text(ctx, focus, C + 'emptyText') ?? 'No rows.'
+    const message = text(ctx, focus, C + 'emptyText') ?? say(ctx, C + 'NoRowsPhrase')
     if (ctx.modality === MOD.Text) o.t(body, H.hasChild, el(o, 'empty-row', 'Div', {}, [o.text('empty-text', message)]))
     else o.t(body, H.hasChild, el(o, 'empty-row', 'Tr', {}, [el(o, 'empty-cell', 'Td', { colSpan: String(Math.max(1, visible.length)), class: 'sem-empty' }, [o.text('empty-text', message)])]))
   }
@@ -464,25 +463,25 @@ const window: FnRule = (ctx, focus) => {
   const shownEnd = w.shownEnd
   if (shownEnd) o.t(o.node('window'), GRID.shownEnd, shownEnd)
   const status = total
-    ? phrase(ctx, C + 'GridShowingPhrase', '{total} matching · showing {first}–{end}').replace('{total}', String(total)).replace('{first}', String(first)).replace('{end}', String(end))
-    : phrase(ctx, C + 'GridNoneShownPhrase', '{total} matching · none shown').replace('{total}', String(total))
+    ? say(ctx, C + 'GridShowingPhrase', { total, first, end })
+    : say(ctx, C + 'GridNoneShownPhrase', { total })
   if (ctx.modality === MOD.Text) {
-    o.t(footer, H.hasChild, o.text('footer-text', `${status}${pinned ? ` · ${phrase(ctx, C + 'GridNewPhrase', '{n} new').replace('{n}', String(total - end))}` : ''}`))
+    o.t(footer, H.hasChild, o.text('footer-text', `${status}${pinned ? ` · ${say(ctx, C + 'GridNewPhrase', { n: total - end })}` : ''}`))
     return o.quads
   }
   const parts: NamedNode[] = [el(o, 'status', 'Span', { class: 'sem-status' }, [o.text('status-text', status)])]
-  const follow = el(o, 'follow', 'Button', { type: 'button', class: 'sem-follow', 'aria-pressed': String(!pinned) }, [o.text('follow-text', phrase(ctx, C + 'GridFollowPhrase', 'Follow latest'))])
+  const follow = el(o, 'follow', 'Button', { type: 'button', class: 'sem-follow', 'aria-pressed': String(!pinned) }, [o.text('follow-text', say(ctx, C + 'GridFollowPhrase'))])
   if (pinned) o.t(follow, GRID.followsLatest, ctx.f.literal('true', ctx.nn(XSD_BOOLEAN)))
   else if (shownEnd) o.t(follow, GRID.windowTo, shownEnd)
   parts.push(follow)
   if (pinned) {
-    const jump = el(o, 'jump', 'Button', { type: 'button', class: 'sem-jump' }, [o.text('jump-text', phrase(ctx, C + 'GridJumpPhrase', '{n} new · Jump to latest').replace('{n}', String(total - end)))])
+    const jump = el(o, 'jump', 'Button', { type: 'button', class: 'sem-jump' }, [o.text('jump-text', say(ctx, C + 'GridJumpPhrase', { n: total - end }))])
     o.t(jump, GRID.followsLatest, ctx.f.literal('true', ctx.nn(XSD_BOOLEAN)))
     parts.push(jump)
   }
-  const older = el(o, 'older', 'Button', { type: 'button', class: 'sem-page', disabled: first > 1 && total ? undefined : '' }, [o.text('older-text', phrase(ctx, C + 'GridOlderPhrase', 'Older'))])
+  const older = el(o, 'older', 'Button', { type: 'button', class: 'sem-page', disabled: first > 1 && total ? undefined : '' }, [o.text('older-text', say(ctx, C + 'GridOlderPhrase'))])
   if (first > 1 && total && w.olderEnd) o.t(older, GRID.windowTo, w.olderEnd)
-  const newer = el(o, 'newer', 'Button', { type: 'button', class: 'sem-page', disabled: end < total ? undefined : '' }, [o.text('newer-text', phrase(ctx, C + 'GridNewerPhrase', 'Newer'))])
+  const newer = el(o, 'newer', 'Button', { type: 'button', class: 'sem-page', disabled: end < total ? undefined : '' }, [o.text('newer-text', say(ctx, C + 'GridNewerPhrase'))])
   if (end < total) {
     if (end + size >= total) o.t(newer, GRID.followsLatest, ctx.f.literal('true', ctx.nn(XSD_BOOLEAN)))
     else if (w.newerEnd) o.t(newer, GRID.windowTo, w.newerEnd)
@@ -515,8 +514,8 @@ function cell(ctx: RuleContext, o: Out, id: string, row: NamedNode, c: Column): 
         'data-sem-tone': named(tone) ? str(ctx.object(tone, SEM.slug)) : undefined,
         role: 'img',
         'aria-label': b === undefined
-          ? phrase(ctx, C + 'GridBarRunningPhrase', 'from {start}, still running').replace('{start}', formatDuration(a))
-          : phrase(ctx, C + 'GridBarPhrase', 'from {start} for {span}').replace('{start}', formatDuration(a)).replace('{span}', formatDuration(b - a)),
+          ? say(ctx, C + 'GridBarRunningPhrase', { start: formatDuration(a) })
+          : say(ctx, C + 'GridBarPhrase', { start: formatDuration(a), span: formatDuration(b - a) }),
       })]
     }
     case GRID.DurationCell: {

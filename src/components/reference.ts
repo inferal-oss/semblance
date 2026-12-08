@@ -5,7 +5,7 @@ import type { NamedNode, Term } from '@rdfjs/types'
 import type { ReactionFn } from '../behaviour/events.ts'
 import type { FnRule, Out, RuleContext } from '../engine/context.ts'
 import { BEH, C, H, NS, ORD, POS, RDF_TYPE, SEM, XSD_BOOLEAN } from '../ns.ts'
-import { isTrue, named, nodes, str, text } from './util.ts'
+import { isTrue, named, nodes, say, str, text } from './util.ts'
 import { md5Key } from './data.ts'
 import { spanOf } from '../layers/position.ts'
 
@@ -169,8 +169,6 @@ function holds(ctx: RuleContext, branch: NamedNode, section: NamedNode, t: Named
 /** A branch's name: its rdfs:label, dcterms:title, or prefixed name. */
 const branchLabel = (ctx: RuleContext, b: NamedNode) => text(ctx, b, LABEL) ?? text(ctx, b, TITLE) ?? compact(ctx, b.value)
 
-/** A phrase (c:Phrase) in the viewer's language. */
-const say = (ctx: RuleContext, iri: string, fallback: string) => text(ctx, ctx.nn(iri), LABEL) ?? fallback
 
 const key = (iri: string) => md5Key(iri)
 
@@ -268,7 +266,7 @@ const branch: FnRule = (ctx, focus) => {
   const parts: NamedNode[] = []
   if (members.length) {
     const twisty = o.el('twisty', 'Button', { type: 'button', class: 'sem-twisty', tabIndex: '-1' }, [o.el('twisty-icon', 'Span', { 'aria-hidden': 'true' }, [o.text('twisty-text', '▸')])])
-    o.attr(twisty, 'aria-label', `${say(ctx, open ? P.collapse : P.expand, open ? 'Collapse' : 'Expand')} ${name}`)
+    o.attr(twisty, 'aria-label', `${say(ctx, open ? P.collapse : P.expand)} ${name}`)
     o.t(twisty, R.expands, focus)
     parts.push(twisty)
   } else parts.push(o.el('leaf', 'Span', { class: 'sem-leaf', 'aria-hidden': 'true' }))
@@ -311,7 +309,7 @@ function boundTerm(ctx: RuleContext, focus: NamedNode): NamedNode | undefined {
 }
 
 function empty(ctx: RuleContext, o: Out, focus: NamedNode) {
-  o.renders(o.el('root', 'Div', {}, [o.el('empty', 'P', { class: 'sem-empty' }, [o.text('empty-text', text(ctx, focus, R.emptyText) ?? say(ctx, P.noTerm, 'Pick a term.'))])]))
+  o.renders(o.el('root', 'Div', {}, [o.el('empty', 'P', { class: 'sem-empty' }, [o.text('empty-text', text(ctx, focus, R.emptyText) ?? say(ctx, P.noTerm))])]))
   return o.quads
 }
 
@@ -463,11 +461,11 @@ function facts(ctx: RuleContext, t: NamedNode): Fact[] {
     out.push({
       key: 'gallery',
       orderKey: 'b' + (str(ctx.object(galleryFacet, SEM.order)) ?? ''),
-      label: text(ctx, galleryFacet, LABEL) ?? 'Shown in the gallery',
+      label: say(ctx, R.GalleryFacet),
       items: specimens.map((spec) => ({ key: key(spec.value), orderKey: compact(ctx, spec.value), value: spec, specimen: true })),
     })
   }
-  if (shapeItems.length) out.push({ key: 'shape', orderKey: 'b' + (str(ctx.object(shapeFacet, SEM.order)) ?? ''), label: text(ctx, shapeFacet, LABEL) ?? 'Shape', items: shapeItems })
+  if (shapeItems.length) out.push({ key: 'shape', orderKey: 'b' + (str(ctx.object(shapeFacet, SEM.order)) ?? ''), label: say(ctx, R.ShapeFacet), items: shapeItems })
   return out
 }
 
@@ -555,15 +553,15 @@ const alignment: FnRule = (ctx, focus) => {
     rows.push({ k: key(q.predicate.value + ' ' + q.object.value), orderKey: `${str(ctx.object(strength, SEM.order)) ?? ''} ${rel} ${target}`, rel, target, iri: q.object.value, strength })
   }
   if (!rows.length) {
-    o.renders(o.el('root', 'Div', {}, [o.el('empty', 'P', { class: 'sem-empty' }, [o.text('empty-text', say(ctx, P.noLinks, 'No links to other vocabularies.'))])]))
+    o.renders(o.el('root', 'Div', {}, [o.el('empty', 'P', { class: 'sem-empty' }, [o.text('empty-text', say(ctx, P.noLinks))])]))
     return o.quads
   }
-  const th = (k: string, phrase: string, fallback: string) => {
-    const cell = o.el('th-' + k, 'Th', {}, [o.text('th-' + k + '-text', say(ctx, phrase, fallback))])
+  const th = (k: string, phrase: string) => {
+    const cell = o.el('th-' + k, 'Th', {}, [o.text('th-' + k + '-text', say(ctx, phrase))])
     o.attr(cell, 'scope', 'col')
     return cell
   }
-  const head = o.el('thead', 'Thead', {}, [o.el('head-row', 'Tr', {}, [th('relation', P.relation, 'Relation'), th('term', P.term, 'Term'), th('strength', P.strength, 'Strength')])])
+  const head = o.el('thead', 'Thead', {}, [o.el('head-row', 'Tr', {}, [th('relation', P.relation), th('term', P.term), th('strength', P.strength)])])
   const body = o.el('tbody', 'Tbody')
   for (const r of rows) {
     const strength = o.el(`r-${r.k}-strength`, 'Span', { class: 'sem-strength' }, [o.text(`r-${r.k}-strength-text`, text(ctx, r.strength, LABEL) ?? '')])
@@ -677,12 +675,12 @@ const members: FnRule = (ctx, focus) => {
 const firstSentence = (s: string) => s.replace(/[ \t\r\n]+/g, ' ').replace(/^(.*?[.!?]) .*$/, '$1')
 
 /** What a card counts: a phrase for one and for many ({n}). */
-const COUNTS: [string, string, string, string, string][] = [
-  ['properties', c + 'PropertyCountOnePhrase', '1 property', c + 'PropertiesCountPhrase', '{n} properties'],
-  ['renderings', c + 'RenderingCountOnePhrase', '1 rendering', c + 'RenderingsCountPhrase', '{n} renderings'],
-  ['sparql', c + 'SparqlRuleCountOnePhrase', '1 SPARQL rule', c + 'SparqlRulesCountPhrase', '{n} SPARQL rules'],
-  ['functions', c + 'FunctionRuleCountOnePhrase', '1 function rule', c + 'FunctionRulesCountPhrase', '{n} function rules'],
-  ['reactions', c + 'ReactionCountOnePhrase', '1 reaction', c + 'ReactionsCountPhrase', '{n} reactions'],
+const COUNTS: [string, string, string][] = [
+  ['properties', c + 'PropertyCountOnePhrase', c + 'PropertiesCountPhrase'],
+  ['renderings', c + 'RenderingCountOnePhrase', c + 'RenderingsCountPhrase'],
+  ['sparql', c + 'SparqlRuleCountOnePhrase', c + 'SparqlRulesCountPhrase'],
+  ['functions', c + 'FunctionRuleCountOnePhrase', c + 'FunctionRulesCountPhrase'],
+  ['reactions', c + 'ReactionCountOnePhrase', c + 'ReactionsCountPhrase'],
 ]
 
 /**
@@ -737,9 +735,9 @@ const termCard: FnRule = (ctx, focus) => {
   const stats = COUNTS.filter(([k]) => n[k]! > 0)
   if (stats.length) {
     const box = o.el('counts', 'Div', { class: 'sem-counts' })
-    COUNTS.forEach(([k, one, oneFallback, many, manyFallback], i) => {
+    COUNTS.forEach(([k, one, many], i) => {
       if (!n[k]) return
-      const words = n[k] === 1 ? say(ctx, one, oneFallback) : say(ctx, many, manyFallback).replaceAll('{n}', String(n[k]))
+      const words = n[k] === 1 ? say(ctx, one) : say(ctx, many).replaceAll('{n}', String(n[k]))
       const span = o.el('count-' + k, 'Span', { class: 'sem-stat' }, [o.text(`count-${k}-text`, words)])
       o.t(span, SEM.orderKey, String(i + 1))
       o.t(box, H.hasChild, span)

@@ -4,7 +4,7 @@ import type { ReactionContext, ReactionFn } from '../behaviour/events.ts'
 import type { Attrs, FnRule, Out, RuleContext } from '../engine/context.ts'
 import { formatLocale } from '../engine/context.ts'
 import { BEH, C, H, MOD, NS, RDF_TYPE, SEM, XSD_BOOLEAN, XSD_INTEGER } from '../ns.ts'
-import { isTrue, labelOf, named, nodes, num, rdfList, str, text } from './util.ts'
+import { isTrue, labelOf, named, nodes, num, rdfList, say, str, text } from './util.ts'
 import { dateOf, formatDateTime, formatNumber as intlNumber, numberOf, sortKey } from '../../rdf-engine/host/intl.ts'
 import { numberText } from '../rdf.ts'
 import { compareKeys, TUPLE } from '../render/order-key.ts'
@@ -256,10 +256,10 @@ const table: FnRule = (ctx, focus) => {
   const query = ctx.object(focus, C_QUERY)
   const caption = text(ctx, focus, C.label)
   const select = named(query) ? str(ctx.object(query, SEM.select)) : undefined
-  if (!select) return message(o, 'P', text(ctx, focus, C.emptyText) ?? 'No query.')
-  if (!ctx.sparql) return message(o, 'P', 'Tables run SPARQL; choose a store with SPARQL.')
+  if (!select) return message(o, 'P', text(ctx, focus, C.emptyText) ?? say(ctx, NS.c + 'NoQueryPhrase'))
+  if (!ctx.sparql) return message(o, 'P', say(ctx, NS.c + 'TablesNeedSparqlPhrase'))
   const found = tableRows(ctx, focus, query!, select)
-  if ('error' in found) return message(o, 'P', `Query ${labelOf(ctx, query!)} failed: ${found.error}`)
+  if ('error' in found) return message(o, 'P', say(ctx, NS.c + 'TableQueryFailedPhrase', { name: labelOf(ctx, query!), error: found.error }))
   const columns = columnsOf(ctx, focus, found.variables)
   const sortNode = ctx.object(focus, C_SORT_COLUMN)
   const descending = isTrue(ctx.object(focus, C_SORT_DESCENDING))
@@ -293,8 +293,8 @@ const table: FnRule = (ctx, focus) => {
       lineEl('header', line(headers)),
       lineEl('rule', line(widths.map((w) => '─'.repeat(w)))),
       ...(rows.length ? [group] : []),
-      ...(rows.length > shown.length ? [lineEl('more', `… ${rows.length - shown.length} more`)] : []),
-      ...(rows.length ? [] : [lineEl('empty', text(ctx, focus, C.emptyText) ?? 'No rows.')]),
+      ...(rows.length > shown.length ? [lineEl('more', `… ${say(ctx, NS.c + 'CountMorePhrase', { n: rows.length - shown.length })}`)] : []),
+      ...(rows.length ? [] : [lineEl('empty', text(ctx, focus, C.emptyText) ?? say(ctx, NS.c + 'NoRowsPhrase'))]),
     ]
     o.renders(el(o, 'root', 'Div', {}, lines))
     return o.quads
@@ -337,14 +337,14 @@ const table: FnRule = (ctx, focus) => {
       }))
       o.t(tr, SEM.orderKey, key).t(body, H.hasChild, tr)
     }
-  else o.t(body, H.hasChild, el(o, 'empty-row', 'Tr', {}, [el(o, 'empty-cell', 'Td', { colSpan: String(Math.max(1, columns.length)), class: 'sem-empty' }, [o.text('empty-text', text(ctx, focus, C.emptyText) ?? 'No rows.')])]))
+  else o.t(body, H.hasChild, el(o, 'empty-row', 'Tr', {}, [el(o, 'empty-cell', 'Td', { colSpan: String(Math.max(1, columns.length)), class: 'sem-empty' }, [o.text('empty-text', text(ctx, focus, C.emptyText) ?? say(ctx, NS.c + 'NoRowsPhrase'))])]))
   const tableEl = el(o, 'table', 'Table', {}, [head, body])
   if (caption) o.attr(tableEl, 'aria-label', caption)
   o.attr(tableEl, 'aria-rowcount', String(rows.length + 1))
   // The root scrolls (the header sticks); a focusable region so keyboards can scroll it.
   const root = el(o, 'root', 'Div', { tabIndex: '0' }, [tableEl])
   o.attr(root, 'role', 'region')
-  o.attr(root, 'aria-label', caption ?? 'Table')
+  o.attr(root, 'aria-label', caption ?? say(ctx, NS.c + 'TableToolsPhrase'))
   o.renders(root)
   return o.quads
 }
@@ -470,7 +470,7 @@ function writtenPairs(ctx: RuleContext, focus: NamedNode) {
 const descriptionList: FnRule = (ctx, focus) => {
   const o = ctx.out(focus)
   const pairs = writtenPairs(ctx, focus)
-  if (!pairs.length) return message(o, 'P', text(ctx, focus, C.emptyText) ?? 'Nothing to describe.')
+  if (!pairs.length) return message(o, 'P', text(ctx, focus, C.emptyText) ?? say(ctx, NS.c + 'NothingToDescribePhrase'))
   const root = o.el('root', ctx.modality === MOD.Text ? 'Div' : 'Dl')
   // Each piece of a value is a text node of its own, in its order (they read as one text):
   // <local><what the piece's key adds to its pair's>.
@@ -594,7 +594,7 @@ const avatarGroup: FnRule = (ctx, focus) => {
   const max = Math.max(1, num(ctx, focus, C.max, members.length))
   const shown = members.slice(0, max)
   const rest = members.length - shown.length
-  const label = text(ctx, focus, C.label) ?? `${members.length} ${members.length === 1 ? 'member' : 'members'}`
+  const label = text(ctx, focus, C.label) ?? (members.length === 1 ? say(ctx, NS.c + 'OneMemberPhrase') : say(ctx, NS.c + 'MembersPhrase', { n: members.length }))
   if (ctx.modality === MOD.Text) {
     o.renders(el(o, 'root', 'Div', {}, [...shown, ...(rest > 0 ? [o.text('more', ` +${rest}`)] : [])]))
     return o.quads
@@ -603,7 +603,7 @@ const avatarGroup: FnRule = (ctx, focus) => {
   if (rest > 0) {
     const more = el(o, 'more', 'Span', { class: 'sem-more' }, [el(o, 'more-text-wrap', 'Span', { 'aria-hidden': 'true' }, [o.text('more-text', `+${rest}`)])])
     o.attr(more, 'role', 'img')
-    o.attr(more, 'aria-label', `${rest} more`)
+    o.attr(more, 'aria-label', say(ctx, NS.c + 'CountMorePhrase', { n: rest }))
     o.tip(more, members.slice(max).map((m) => labelOf(ctx, m)).join(', '))
     parts.push(more)
   }
@@ -627,7 +627,7 @@ const timeline: FnRule = (ctx, focus) => {
   const limit = Math.min(TIMELINE_MAX, Math.max(1, num(ctx, focus, C.limit, 8)))
   const members: NamedNode[] = []
   for (let m = ctx.object(stream, BEH.latest); named(m) && members.length < limit && ctx.object(m, RDF_TYPE); m = ctx.object(m, BEH.previous)) members.push(m)
-  if (!members.length) return message(o, ctx.modality === MOD.Text ? 'Div' : 'P', text(ctx, focus, C.emptyText) ?? 'No events yet.')
+  if (!members.length) return message(o, ctx.modality === MOD.Text ? 'Div' : 'P', text(ctx, focus, C.emptyText) ?? say(ctx, NS.c + 'NoEventsPhrase'))
   const items = members.map((m) => {
     const item = o.node('e-' + md5Key(m.value))
     o.t(item, RDF_TYPE, ctx.nn(C_TIMELINE_ITEM))
@@ -648,7 +648,7 @@ const timelineItem: FnRule = (ctx, focus) => {
   const at = ctx.object(event, BEH.at)
   const type = ctx.objects(event, RDF_TYPE).find(named)
   const target = ctx.object(event, BEH.target)
-  const what = type ? labelOf(ctx, type) : 'Event'
+  const what = type ? labelOf(ctx, type) : say(ctx, NS.c + 'EventPhrase')
   const on = named(target) ? labelOf(ctx, target) : undefined
   const time = display(ctx, at, 'time')
   const added = Number(str(ctx.object(event, BEH.added)) ?? 0)
@@ -666,7 +666,7 @@ const timelineItem: FnRule = (ctx, focus) => {
     el(o, 'time', 'Time', { dateTime: at?.value }, [o.text('time-text', time)]),
     ...(effect ? [el(o, 'effect', 'Span', { class: 'sem-effect' }, [o.text('effect-text', effect)])] : []),
   ])
-  if (effect) o.tip(o.node('effect'), `${added} triples added, ${removed} removed`)
+  if (effect) o.tip(o.node('effect'), say(ctx, NS.c + 'TriplesChangedPhrase', { added, removed }))
   o.renders(el(o, 'root', 'Li', {}, [el(o, 'dot', 'Span', { class: 'sem-dot', 'aria-hidden': 'true' }), body, meta]))
   return o.quads
 }
@@ -744,7 +744,7 @@ const treeItem: FnRule = (ctx, focus) => {
   const rowParts: NamedNode[] = []
   if (kids.length) {
     const twisty = el(o, 'twisty', 'Button', { type: 'button', class: 'sem-twisty' }, [el(o, 'twisty-icon', 'Span', { 'aria-hidden': 'true' }, [o.text('twisty-text', '▸')])])
-    o.attr(twisty, 'aria-label', `${open ? 'Collapse' : 'Expand'} ${label}`)
+    o.attr(twisty, 'aria-label', say(ctx, NS.c + (open ? 'CollapseNamedPhrase' : 'ExpandNamedPhrase'), { name: label }))
     o.t(twisty, C_TOGGLES, n)
     rowParts.push(twisty)
   } else rowParts.push(el(o, 'leaf', 'Span', { class: 'sem-leaf', 'aria-hidden': 'true' }))

@@ -31,6 +31,8 @@ c:selected a owl:ObjectProperty ; rdfs:domain c:Tabs ; rdfs:range c:Tab .
 c:content a owl:ObjectProperty ; rdfs:range sem:Component ; rdfs:comment "The component a container shows as its content: a tab's panel, a card's, dialog's, drawer's or popover's body, a field's control."@en .
 c:slot a owl:DatatypeProperty ; rdfs:comment "Name of a host-owned slot (a tab's panel, a c:HostSlot): the host mounts its own content into renderer.slot(name)."@en .
 
+# The name of a detachable tab's detach button ({name} is the tab's).
+c:OpenInWindowPhrase a c:Phrase ; rdfs:label "Open {name} in a window"@en , "Відкрити {name} у вікні"@uk , "{name} in einem Fenster öffnen"@de , "فتح {name} في نافذة"@ar .
 c:TabsRendering a sem:Rendering ;
     sem:targets c:Tabs ;
     sem:stratum 0 .
@@ -139,8 +141,8 @@ WHERE {
   OPTIONAL { ?pickrcAt l10n:of c:ReturnCue ; l10n:name ?pickrc }
   OPTIONAL { FILTER(!BOUND(?pickrc)) ?l10nAt_anyrc l10n:of c:ReturnCue ; l10n:name ?anyrc } OPTIONAL { FILTER(!BOUND(?pickrc)) c:ReturnCue rdfs:label ?anyrc FILTER(isLiteral(?anyrc)) FILTER(NOT EXISTS { ?l10nAt l10n:of c:ReturnCue ; l10n:name ?l10nPick }) }
   BIND(STR(COALESCE(?pickrc, ?anyrc)) AS ?returnPhrase)
-  BIND(COALESCE(?tearCuePhrase, "Release to open in a window") AS ?tearCue)
-  BIND(COALESCE(?tearBackPhrase, "Release to keep it a tab") AS ?tearBackCue)
+  BIND(?tearCuePhrase AS ?tearCue)
+  BIND(?tearBackPhrase AS ?tearBackCue)
   BIND(IF(?detachable, IRI(CONCAT(STR($this), "/~", "tablist-data-sem-tear-distance")), ?none) AS ?tearDistanceAttr)
   BIND(IF(?detachable, IRI(CONCAT(STR($this), "/~", "tablist-data-sem-tear-cue")), ?none) AS ?tearCueAttr)
   BIND(IF(?detachable, IRI(CONCAT(STR($this), "/~", "tablist-data-sem-tear-back-cue")), ?none) AS ?tearBackCueAttr)
@@ -148,7 +150,7 @@ WHERE {
   OPTIONAL { SELECT ?anyDetached WHERE { $this c:tabs/rdf:rest* ?detachedCell . ?detachedCell rdf:first ?anyDetached . ?anyDetached c:detached ?dflag FILTER(STR(?dflag) = "true") } LIMIT 1 }
   BIND(IF(?detachable && BOUND(?anyDetached),
        IRI(CONCAT(STR($this), "/~", "tablist-data-sem-return-cue")), ?none) AS ?returnCueAttr)
-  BIND(COALESCE(?returnPhrase, "Release to return it to its tab") AS ?returnCue)
+  BIND(?returnPhrase AS ?returnCue)
   OPTIONAL { $this c:windowsOn ?desktop0 FILTER(isIRI(?desktop0)) }
   # (A join, not FILTER EXISTS over the list path: Oxigraph evaluates that one slowly.)
   OPTIONAL { $this c:selected ?chosen ; c:tabs/rdf:rest* ?chosenCell . ?chosenCell rdf:first ?chosen .
@@ -212,7 +214,9 @@ WHERE {
   BIND(?index * 2 + 1 AS ?detachKey)
   BIND(IF(BOUND(?detach), IRI(CONCAT(STR($this), "/~", CONCAT("detach-", ?key, "-aria-label"))), ?none) AS ?detachLabelAttr)
   BIND(IF(BOUND(?detach), IRI(CONCAT(STR($this), "/~", CONCAT("detach-", ?key, "-label"))), ?none) AS ?detachText)
-  BIND(CONCAT("Open ", ?name, " in a window") AS ?detachLabel)
+  OPTIONAL { ?openInAt l10n:of c:OpenInWindowPhrase ; l10n:name ?openIn0 } OPTIONAL { c:OpenInWindowPhrase rdfs:label ?openIn1 FILTER(LANGMATCHES(LANG(?openIn1), "en")) }
+  BIND(STR(COALESCE(?openIn0, ?openIn1)) AS ?openInPattern)
+  BIND(CONCAT(STRBEFORE(?openInPattern, "{name}"), ?name, STRAFTER(?openInPattern, "{name}")) AS ?detachLabel)
   BIND(IF(?attached, IRI(CONCAT(STR($this), "/~", CONCAT("panel-", ?key))), ?none) AS ?panel)
   BIND(STR(IRI(CONCAT(STR($this), "/~", CONCAT("panel-", ?key)))) AS ?panelId)
   BIND(IF(?on, ?none, "") AS ?panelHidden)
@@ -789,9 +793,9 @@ CONSTRUCT {
   ?root a rdfhtml:Div ; sem:renders $this ; rdfhtml:hasChild ?header , ?empty , ?section .
   ?header a rdfhtml:Div ; rdfhtml:class "sem-back-header" ; rdfhtml:hasChild ?title ; sem:orderKey "a" .
   ?title a rdfhtml:Strong ; rdfhtml:hasChild ?titleText .
-  ?titleText a rdfhtml:Text ; rdfhtml:data "How this view is made" .
+  ?titleText a rdfhtml:Text ; rdfhtml:data ?backTitle .
   ?empty a rdfhtml:P ; rdfhtml:hasChild ?emptyText ; sem:orderKey "b" .
-  ?emptyText a rdfhtml:Text ; rdfhtml:data "Enable provenance to see the rules behind this view." .
+  ?emptyText a rdfhtml:Text ; rdfhtml:data ?backEmpty .
   ?section a rdfhtml:Section ; rdfhtml:class "sem-rule" ; rdfhtml:hasChild ?sectionTitle , ?sectionMeta , ?sectionCode ; sem:orderKey ?sectionOrder .
   ?sectionTitle a rdfhtml:H4 ; rdfhtml:hasChild ?sectionTitleText ; ord:immediatelyPrecedes ?sectionMeta .
   ?sectionTitleText a rdfhtml:Text ; rdfhtml:data ?itemName .
@@ -817,6 +821,12 @@ WHERE {
   } AS ?anything)
   BIND(IF(?anything, ?none, IRI(CONCAT(STR($this), "/~empty"))) AS ?empty)
   BIND(IRI(CONCAT(STR($this), "/~empty-text")) AS ?emptyText)
+  OPTIONAL { ?backTitleAt l10n:of c:SourceBackTitlePhrase ; l10n:name ?backTitle0 } OPTIONAL { c:SourceBackTitlePhrase rdfs:label ?backTitle1 FILTER(LANGMATCHES(LANG(?backTitle1), "en")) }
+  BIND(STR(COALESCE(?backTitle0, ?backTitle1)) AS ?backTitle)
+  OPTIONAL { ?backEmptyAt l10n:of c:SourceBackEmptyPhrase ; l10n:name ?backEmpty0 } OPTIONAL { c:SourceBackEmptyPhrase rdfs:label ?backEmpty1 FILTER(LANGMATCHES(LANG(?backEmpty1), "en")) }
+  BIND(STR(COALESCE(?backEmpty0, ?backEmpty1)) AS ?backEmpty)
+  OPTIONAL { ?ruleWordAt l10n:of c:ComponentRulePhrase ; l10n:name ?ruleWord0 } OPTIONAL { c:ComponentRulePhrase rdfs:label ?ruleWord1 FILTER(LANGMATCHES(LANG(?ruleWord1), "en")) }
+  BIND(STR(COALESCE(?ruleWord0, ?ruleWord1)) AS ?componentRule)
   # The queries the front (and every component inside it) shows data from, then the rules that rendered
   # them: the plans of the activities that generated or decorated their roots.
   LATERAL { OPTIONAL {
@@ -885,7 +895,7 @@ WHERE {
     OPTIONAL { FILTER(!BOUND(?dataLabelN)) ?item rdfs:label ?dataLabelNOnly FILTER(isLiteral(?dataLabelNOnly)) }
     BIND(STR(COALESCE(?dataLabelL, ?dataLabelLOnly, ?dataLabelN, ?dataLabelNOnly, REPLACE(STR(?item), "^.*[#/]", ""))) AS ?dataLabel)
     BIND(IF(?isData, CONCAT("data · ", ?dataLabel),
-      CONCAT(IF(?generated = 1, "renders", "decorates"), " · stratum ", ?stratum, " · ", IF(BOUND(?layer), CONCAT("layer ", ?layerName), "component rule"))) AS ?meta)
+      CONCAT(IF(?generated = 1, "renders", "decorates"), " · stratum ", ?stratum, " · ", IF(BOUND(?layer), CONCAT("layer ", ?layerName), ?componentRule))) AS ?meta)
     BIND(IF(?isData, COALESCE(STR(?dataSelect), STR(?dataConstruct), ""),
       COALESCE(STR(?ruleQuery0), STR(?ruleQuery1), CONCAT("# a function rule: \\"", COALESCE(STR(?ruleFunction), "?"), "\\" (src/components)"))) AS ?code)
     BIND(xsd:integer(?stratum) AS ?stratumNumber)
@@ -955,6 +965,9 @@ c:FlipSourcePhrase a c:Phrase ; rdfs:label "Source"@en , "Код"@uk , "Quelle"@
 c:FlipViewPhrase a c:Phrase ; rdfs:label "View"@en , "Вигляд"@uk , "Ansicht"@de , "العرض"@ar .
 c:FlipToSourceHint a c:Phrase ; rdfs:label "Show how this view is made"@en , "Показати, як зроблено цей вигляд"@uk , "Zeigen, wie diese Ansicht gemacht ist"@de , "إظهار كيفية بناء هذا العرض"@ar .
 c:FlipToViewHint a c:Phrase ; rdfs:label "Show the view"@en , "Показати вигляд"@uk , "Ansicht zeigen"@de , "إظهار العرض"@ar .
+c:SourceBackTitlePhrase a c:Phrase ; rdfs:label "How this view is made"@en , "Як зроблено цей вигляд"@uk , "Wie diese Ansicht gemacht ist"@de , "كيف بُني هذا العرض"@ar .
+c:SourceBackEmptyPhrase a c:Phrase ; rdfs:label "Enable provenance to see the rules behind this view."@en , "Увімкніть походження (provenance), щоб побачити правила, що стоять за цим виглядом."@uk , "Aktivieren Sie die Herkunft (Provenance), um die Regeln hinter dieser Ansicht zu sehen."@de , "فعّل تتبّع المصدر (provenance) لترى القواعد التي تقف وراء هذا العرض."@ar .
+c:ComponentRulePhrase a c:Phrase ; rdfs:label "component rule"@en , "правило компонента"@uk , "Komponentenregel"@de , "قاعدة المكوّن"@ar .
 
 # Stratum 95: after every other layer, so the back lists the layers that decorated the front.
 c:FlippableSource a sem:Rendering ;
@@ -990,16 +1003,16 @@ WHERE {
   BIND(?flipped || EXISTS { $this c:revealed ?r FILTER(STR(?r) = "true") } AS ?revealed)
   OPTIONAL { ?sourceAt l10n:of c:FlipSourcePhrase ; l10n:name ?sourcePick }
   OPTIONAL { FILTER(!BOUND(?sourcePick)) c:FlipSourcePhrase rdfs:label ?sourceOnly }
-  BIND(CONCAT("</> ", STR(COALESCE(?sourcePick, ?sourceOnly, "Source"))) AS ?flipFrontData)
+  BIND(CONCAT("</> ", STR(COALESCE(?sourcePick, ?sourceOnly))) AS ?flipFrontData)
   OPTIONAL { ?viewAt l10n:of c:FlipViewPhrase ; l10n:name ?viewPick }
   OPTIONAL { FILTER(!BOUND(?viewPick)) c:FlipViewPhrase rdfs:label ?viewOnly }
-  BIND(CONCAT("↺ ", STR(COALESCE(?viewPick, ?viewOnly, "View"))) AS ?flipBackData)
+  BIND(CONCAT("↺ ", STR(COALESCE(?viewPick, ?viewOnly))) AS ?flipBackData)
   OPTIONAL { ?toSourceAt l10n:of c:FlipToSourceHint ; l10n:name ?toSourcePick }
   OPTIONAL { FILTER(!BOUND(?toSourcePick)) c:FlipToSourceHint rdfs:label ?toSourceOnly }
-  BIND(STR(COALESCE(?toSourcePick, ?toSourceOnly, "Show how this view is made")) AS ?toSourceHint)
+  BIND(STR(COALESCE(?toSourcePick, ?toSourceOnly)) AS ?toSourceHint)
   OPTIONAL { ?toViewAt l10n:of c:FlipToViewHint ; l10n:name ?toViewPick }
   OPTIONAL { FILTER(!BOUND(?toViewPick)) c:FlipToViewHint rdfs:label ?toViewOnly }
-  BIND(STR(COALESCE(?toViewPick, ?toViewOnly, "Show the view")) AS ?toViewHint)
+  BIND(STR(COALESCE(?toViewPick, ?toViewOnly)) AS ?toViewHint)
   BIND(IRI(CONCAT(STR($this), "/~root")) AS ?root)
   BIND(IRI(CONCAT(STR($this), "/~faces")) AS ?faces)
   BIND(IRI(CONCAT(STR($this), "/~front")) AS ?frontFace)

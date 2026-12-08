@@ -416,8 +416,8 @@ WHERE {
   ?x a ?cls ; ?ex ?held ; ?dayP ?xDay ; ?startP ?xStart0 .
   OPTIONAL { ?message0At l10n:of ?shape ; l10n:message ?message0 }
   OPTIONAL { ?shape sh:message ?message0 FILTER(lang(?message0) = "") FILTER(NOT EXISTS { ?l10nAt l10n:of ?shape ; l10n:message ?l10nPick }) }
-  OPTIONAL { ?overlapAt l10n:of c:OverlapPhrase ; l10n:name ?overlap0 }
-  BIND(STR(COALESCE(?message0, ?overlap0, "It would overlap another booking.")) AS ?reason)
+  OPTIONAL { ?overlapAt l10n:of c:OverlapPhrase ; l10n:name ?overlap0 } OPTIONAL { c:OverlapPhrase rdfs:label ?overlap1 FILTER(LANGMATCHES(LANG(?overlap1), "en")) }
+  BIND(STR(COALESCE(?message0, ?overlap0, ?overlap1)) AS ?reason)
   OPTIONAL { $this c:durationProperty ?durP . ?x ?durP ?xDur0 }
   BIND(xsd:integer(ROUND(xsd:decimal(?xStart0) * 60)) AS ?xsm)
   BIND(xsd:integer(ROUND(COALESCE(xsd:decimal(?xDur0), 1) * 60)) AS ?xdm)

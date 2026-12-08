@@ -10,17 +10,29 @@
 # it is the shape the drop validates (val:validates), its sh:node shapes and its sh:maxCount.
 
 c:FileDropShape a sh:NodeShape ; sh:targetClass c:FileDrop ;
-    sh:property [ sh:path c:label ; sh:minCount 1 ;
-                  sh:message "A file drop needs a label (c:label): its zone is a button, and that is its name." ] ,
-                [ sh:path c:property ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ;
-                  sh:message "A file drop fills one property (c:property) with the files it accepts." ] ,
-                [ sh:path c:controls ; sh:maxCount 1 ; sh:nodeKind sh:IRI ;
-                  sh:message "A file drop fills a property of one node (c:controls; itself by default)." ] ,
+    sh:property c:FileDropShape-label ,
+                c:FileDropShape-property ,
+                c:FileDropShape-controls ,
                 [ sh:path val:validates ; sh:nodeKind sh:IRI ] ,
                 [ sh:path file:accept ; sh:maxCount 1 ; sh:nodeKind sh:Literal ] ,
                 [ sh:path file:uploadTo ; sh:maxCount 1 ; sh:nodeKind sh:Literal ] ,
                 [ sh:path file:handler ; sh:maxCount 1 ; sh:nodeKind sh:Literal ] ,
                 [ sh:path file:file ; sh:class file:File ] .
+c:FileDropShape-label a sh:PropertyShape ; sh:path c:label ; sh:minCount 1 ;
+    sh:message "A file drop needs a label (c:label): its zone is a button, and that is its name." ,
+        "Зоні для файлів потрібна мітка (c:label): її зона — кнопка, і це її назва."@uk ,
+        "Ein Dateiablagebereich braucht eine Beschriftung (c:label): Seine Zone ist eine Schaltfläche, und das ist ihr Name."@de ,
+        "تحتاج منطقة إفلات الملفات إلى تسمية (c:label): منطقتها زر، وهذا اسمه."@ar .
+c:FileDropShape-property a sh:PropertyShape ; sh:path c:property ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ;
+    sh:message "A file drop fills one property (c:property) with the files it accepts." ,
+        "Зона для файлів заповнює одну властивість (c:property) прийнятими файлами."@uk ,
+        "Ein Dateiablagebereich füllt eine Eigenschaft (c:property) mit den Dateien, die er annimmt."@de ,
+        "تملأ منطقة إفلات الملفات خاصية واحدة (c:property) بالملفات التي تقبلها."@ar .
+c:FileDropShape-controls a sh:PropertyShape ; sh:path c:controls ; sh:maxCount 1 ; sh:nodeKind sh:IRI ;
+    sh:message "A file drop fills a property of one node (c:controls; itself by default)." ,
+        "Зона для файлів заповнює властивість одного вузла (c:controls; типово — себе)."@uk ,
+        "Ein Dateiablagebereich füllt eine Eigenschaft eines Knotens (c:controls; standardmäßig sich selbst)."@de ,
+        "تملأ منطقة إفلات الملفات خاصية لعقدة واحدة (c:controls؛ نفسها افتراضيًا)."@ar .
 
 c:FileItemShape a sh:NodeShape ; sh:targetClass c:FileItem ;
     sh:property [ sh:path c:of ; sh:minCount 1 ; sh:maxCount 1 ; sh:class file:File ] ,

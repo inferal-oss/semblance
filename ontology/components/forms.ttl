@@ -146,15 +146,33 @@ WHERE {
   BIND(COALESCE(?datatype IN (xsd:integer, xsd:decimal), false) AS ?numeric)
   BIND(IF(BOUND(?allowed), "choice", IF(COALESCE(?datatype = xsd:boolean, false), "boolean", IF(?numeric, "number",
        IF(COALESCE(?datatype = xsd:date, false), "date", IF(COALESCE(?maxLength >= 160, false), "textarea", "text"))))) AS ?kind)
-  # The first constraint the value violates, in the order the validation layer checks them.
-  BIND(IF(?lex = "" || (COALESCE(?minCount > 0, false) && REGEX(?lex, "^[\\\\t\\\\n\\\\r    -     　]*$")), IF(COALESCE(?minCount > 0, false), "Required.", ?none),
-       IF(?kind != "boolean" && BOUND(?minLength) && STRLEN(?lex) < ?minLength, CONCAT("At least ", STR(?minLength), " characters."),
-       IF(?kind != "boolean" && BOUND(?maxLength) && STRLEN(?lex) > ?maxLength, CONCAT("At most ", STR(?maxLength), " characters."),
-       IF(BOUND(?pattern) && !REGEX(?lex, STR(?pattern), COALESCE(STR(?flags), "")), "Does not match the expected format.",
-       IF(?numeric && !REGEX(?lex, IF(?datatype = xsd:integer, "^-?[0-9]+$", "^-?[0-9]+([.][0-9]+)?$")), IF(?datatype = xsd:integer, "A whole number.", "A number."),
-       IF(?numeric && BOUND(?minInclusive) && xsd:decimal(?lex) < ?minInclusive, CONCAT("At least ", IF(isNumeric(?minInclusive), xsd:string(?minInclusive), STR(?minInclusive)), "."),
-       IF(?numeric && BOUND(?maxInclusive) && xsd:decimal(?lex) > ?maxInclusive, CONCAT("At most ", IF(isNumeric(?maxInclusive), xsd:string(?maxInclusive), STR(?maxInclusive)), "."),
-       IF(IF(BOUND(?allowed), NOT EXISTS { ?allowed rdf:rest*/rdf:first ?ok FILTER(IF(isNumeric(?ok), xsd:string(?ok), STR(?ok)) = ?lex) }, false), "Not one of the allowed values.", ?none)))))))) AS ?plain)
+  # The first constraint the value violates, in the order the validation layer checks them, said as it says them.
+  OPTIONAL { ?requiredWfAt l10n:of val:RequiredPhrase ; l10n:name ?requiredWf0 } OPTIONAL { val:RequiredPhrase rdfs:label ?requiredWf1 FILTER(LANGMATCHES(LANG(?requiredWf1), "en")) }
+  BIND(STR(COALESCE(?requiredWf0, ?requiredWf1)) AS ?requiredWf)
+  OPTIONAL { ?minLenWfAt l10n:of val:MinLengthPhrase ; l10n:name ?minLenWf0 } OPTIONAL { val:MinLengthPhrase rdfs:label ?minLenWf1 FILTER(LANGMATCHES(LANG(?minLenWf1), "en")) }
+  BIND(STR(COALESCE(?minLenWf0, ?minLenWf1)) AS ?minLenWf)
+  OPTIONAL { ?maxLenWfAt l10n:of val:MaxLengthPhrase ; l10n:name ?maxLenWf0 } OPTIONAL { val:MaxLengthPhrase rdfs:label ?maxLenWf1 FILTER(LANGMATCHES(LANG(?maxLenWf1), "en")) }
+  BIND(STR(COALESCE(?maxLenWf0, ?maxLenWf1)) AS ?maxLenWf)
+  OPTIONAL { ?formatWfAt l10n:of val:PatternPhrase ; l10n:name ?formatWf0 } OPTIONAL { val:PatternPhrase rdfs:label ?formatWf1 FILTER(LANGMATCHES(LANG(?formatWf1), "en")) }
+  BIND(STR(COALESCE(?formatWf0, ?formatWf1)) AS ?formatWf)
+  OPTIONAL { ?wholeWfAt l10n:of val:WholeNumberPhrase ; l10n:name ?wholeWf0 } OPTIONAL { val:WholeNumberPhrase rdfs:label ?wholeWf1 FILTER(LANGMATCHES(LANG(?wholeWf1), "en")) }
+  BIND(STR(COALESCE(?wholeWf0, ?wholeWf1)) AS ?wholeWf)
+  OPTIONAL { ?numberWfAt l10n:of val:NumberPhrase ; l10n:name ?numberWf0 } OPTIONAL { val:NumberPhrase rdfs:label ?numberWf1 FILTER(LANGMATCHES(LANG(?numberWf1), "en")) }
+  BIND(STR(COALESCE(?numberWf0, ?numberWf1)) AS ?numberWf)
+  OPTIONAL { ?atLeastWfAt l10n:of val:AtLeastPhrase ; l10n:name ?atLeastWf0 } OPTIONAL { val:AtLeastPhrase rdfs:label ?atLeastWf1 FILTER(LANGMATCHES(LANG(?atLeastWf1), "en")) }
+  BIND(STR(COALESCE(?atLeastWf0, ?atLeastWf1)) AS ?atLeastWf)
+  OPTIONAL { ?atMostWfAt l10n:of val:AtMostPhrase ; l10n:name ?atMostWf0 } OPTIONAL { val:AtMostPhrase rdfs:label ?atMostWf1 FILTER(LANGMATCHES(LANG(?atMostWf1), "en")) }
+  BIND(STR(COALESCE(?atMostWf0, ?atMostWf1)) AS ?atMostWf)
+  OPTIONAL { ?notAllowedWfAt l10n:of val:NotAllowedPhrase ; l10n:name ?notAllowedWf0 } OPTIONAL { val:NotAllowedPhrase rdfs:label ?notAllowedWf1 FILTER(LANGMATCHES(LANG(?notAllowedWf1), "en")) }
+  BIND(STR(COALESCE(?notAllowedWf0, ?notAllowedWf1)) AS ?notAllowedWf)
+  BIND(IF(?lex = "" || (COALESCE(?minCount > 0, false) && REGEX(?lex, "^[\\\\t\\\\n\\\\r    -     　]*$")), IF(COALESCE(?minCount > 0, false), ?requiredWf, ?none),
+       IF(?kind != "boolean" && BOUND(?minLength) && STRLEN(?lex) < ?minLength, CONCAT(STRBEFORE(?minLenWf, "{n}"), STR(?minLength), STRAFTER(?minLenWf, "{n}")),
+       IF(?kind != "boolean" && BOUND(?maxLength) && STRLEN(?lex) > ?maxLength, CONCAT(STRBEFORE(?maxLenWf, "{n}"), STR(?maxLength), STRAFTER(?maxLenWf, "{n}")),
+       IF(BOUND(?pattern) && !REGEX(?lex, STR(?pattern), COALESCE(STR(?flags), "")), ?formatWf,
+       IF(?numeric && !REGEX(?lex, IF(?datatype = xsd:integer, "^-?[0-9]+$", "^-?[0-9]+([.][0-9]+)?$")), IF(?datatype = xsd:integer, ?wholeWf, ?numberWf),
+       IF(?numeric && BOUND(?minInclusive) && xsd:decimal(?lex) < ?minInclusive, CONCAT(STRBEFORE(?atLeastWf, "{n}"), IF(isNumeric(?minInclusive), xsd:string(?minInclusive), STR(?minInclusive)), STRAFTER(?atLeastWf, "{n}")),
+       IF(?numeric && BOUND(?maxInclusive) && xsd:decimal(?lex) > ?maxInclusive, CONCAT(STRBEFORE(?atMostWf, "{n}"), IF(isNumeric(?maxInclusive), xsd:string(?maxInclusive), STR(?maxInclusive)), STRAFTER(?atMostWf, "{n}")),
+       IF(IF(BOUND(?allowed), NOT EXISTS { ?allowed rdf:rest*/rdf:first ?ok FILTER(IF(isNumeric(?ok), xsd:string(?ok), STR(?ok)) = ?lex) }, false), ?notAllowedWf, ?none)))))))) AS ?plain)
   BIND(IF(BOUND(?plain), STR(COALESCE(?msg_u, ?msg_en, ?plain)), ?none) AS ?problem)
   BIND(IF(BOUND(?helpData), IRI(CONCAT(STR($this), "/~help")), ?none) AS ?help)
   BIND(IF(BOUND(?help), STR(?help), ?none) AS ?helpId)

@@ -10,11 +10,23 @@
 # Well-formed message threads, and counts on navigation options (validated by the component shapes layer).
 
 c:MessageListShape a sh:NodeShape ; sh:targetClass c:MessageList ;
-    sh:property [ sh:path c:item ; sh:nodeKind sh:IRI ;
-                  sh:message "A thread's messages (c:item) are nodes; use as:content for text or c:content for a component body." ] ,
-                [ sh:path c:viewer ; sh:maxCount 1 ; sh:nodeKind sh:IRI ;
-                  sh:message "A thread is read by one person (c:viewer)." ] .
+    sh:property c:MessageListShape-item ,
+                c:MessageListShape-viewer .
+c:MessageListShape-item a sh:PropertyShape ; sh:path c:item ; sh:nodeKind sh:IRI ;
+    sh:message "A thread's messages (c:item) are nodes; use as:content for text or c:content for a component body." ,
+        "Повідомлення гілки (c:item) — це вузли; використовуйте as:content для тексту або c:content для тіла-компонента."@uk ,
+        "Die Nachrichten eines Threads (c:item) sind Knoten; verwenden Sie as:content für Text oder c:content für einen Komponenteninhalt."@de ,
+        "رسائل السلسلة (c:item) عُقد؛ استخدم as:content للنص أو c:content لمحتوى مكوّن."@ar .
+c:MessageListShape-viewer a sh:PropertyShape ; sh:path c:viewer ; sh:maxCount 1 ; sh:nodeKind sh:IRI ;
+    sh:message "A thread is read by one person (c:viewer)." ,
+        "Гілку читає одна людина (c:viewer)."@uk ,
+        "Ein Thread wird von einer Person gelesen (c:viewer)."@de ,
+        "يقرأ السلسلةَ شخص واحد (c:viewer)."@ar .
 
 c:SegmentedCountsShape a sh:NodeShape ; sh:targetClass c:Segmented ;
-    sh:property [ sh:path c:countProperty ; sh:maxCount 1 ; sh:nodeKind sh:IRI ;
-                  sh:message "Options show one count (c:countProperty, a property of the options)." ] .
+    sh:property c:SegmentedCountsShape-countProperty .
+c:SegmentedCountsShape-countProperty a sh:PropertyShape ; sh:path c:countProperty ; sh:maxCount 1 ; sh:nodeKind sh:IRI ;
+    sh:message "Options show one count (c:countProperty, a property of the options)." ,
+        "Варіанти показують одну кількість (c:countProperty, властивість варіантів)."@uk ,
+        "Optionen zeigen eine Anzahl (c:countProperty, eine Eigenschaft der Optionen)."@de ,
+        "تعرض الخيارات عددًا واحدًا (c:countProperty، خاصية من خصائص الخيارات)."@ar .

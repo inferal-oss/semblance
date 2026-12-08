@@ -108,7 +108,8 @@ c:ClassDoc a owl:Class ;
     c:turtleElides sem:construct , beh:deletes , beh:inserts .
 # What it prints (the Turtle printer, turtle.ttl), a section each: the class; the properties whose
 # rdfs:domain it is or which are used on it (schema:domainIncludes); its renderings and their rules; what layers it is for render; its reactions; its
-# SHACL shapes - their blank nodes inline, queries elided (…).
+# SHACL shapes - their blank nodes inline, their named property shapes and constraints after them,
+# queries elided (…).
 c:ClassDocTurtle a sem:BuildingBlock ; sem:targets c:ClassDoc ; sem:stratum 97 ; sem:follows c:bindFrom .
 c:ClassDocTurtle-fn a sem:Rule ; sem:implements c:ClassDocTurtle ; sem:function "class-doc:turtle" .
 c:ClassDocTurtle-sparql a sem:Rule ;
@@ -136,6 +137,7 @@ WHERE {
     UNION { FILTER(?i = 3) ?s sem:layer ?cls }
     UNION { FILTER(?i = 4) ?s beh:sourceClass ?cls }
     UNION { FILTER(?i = 5) ?s sh:targetClass ?cls }
+    UNION { FILTER(?i = 5) ?shape sh:targetClass ?cls . ?shape sh:property|sh:sparql ?s FILTER(isIRI(?s)) }
   }
   FILTER(!isLiteral(?s))
   BIND(IRI(CONCAT(STR($this), "/~ts-", STR(?i))) AS ?section)
