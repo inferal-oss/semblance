@@ -27,6 +27,12 @@ Each entry states the engines' ABI version (`rdf-engine/ABI.md`).
   all of `./server`. `semblance build --single` needs `vite-plugin-singlefile`, now an optional peer,
   and says so; `vite` is a peer at `^8`; `engines` asks Node 22.12 or later, and the Package
   workflow checks Node 22 and 26. `semblance migrate --help` and `semblance changes --help`.
+- An error in one rule no longer leaves a tick half-applied (#597): the engine evaluates the rest of
+  the batch and the other rules, records what a pair holds whatever its commit throws, and throws the
+  first error once the run is over; the runtime steps every projection and calls every input
+  listener (storage, the address, the scheduler) whatever one throws, and derives again a projection
+  whose error the engine did not contain. `transaction()` takes in what its function changed before
+  throwing, and throws the function's error.
 - Engine ABI 4: `match_batch` asks the engine several patterns in one call (`Engine.matchBatch`,
   the stores' optional `matchBatch`). Maintained views ask it for the partitions a change may
   start, once per step: the sales dashboard's batch of orders crosses into the engine 2,616

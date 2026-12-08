@@ -79,6 +79,25 @@ interface Follower {
 
 const warn = (msg: string) => console.warn(`[semblance] ${msg}`)
 
+/**
+ * Errors a rule threw that the engine contained: the run finished without the pair that threw,
+ * which keeps what it last recorded and is due again when its input changes (Engine.evaluateGuarded).
+ * The engine is as consistent as before; nothing needs deriving again.
+ */
+const contained = new WeakSet<object>()
+
+/** Whether an engine contained this error (see `contained`): a rule failed, and the engine stayed consistent. */
+export function containedError(e: unknown): boolean {
+  return !!e && typeof e === 'object' && contained.has(e)
+}
+
+/** Throw a run's first error (Engine.evaluateGuarded), once the run has reported its change: contained. */
+function rethrow(failure: { error: unknown } | undefined) {
+  if (!failure) return
+  if (failure.error && typeof failure.error === 'object') contained.add(failure.error)
+  throw failure.error
+}
+
 /** Whether an error is a query the store's deadline stopped (QueryInterrupted, or an engine error with `interrupted`). */
 const interruption = (e: unknown): boolean => e instanceof QueryInterrupted || (e as { interrupted?: boolean } | undefined)?.interrupted === true
 
@@ -1697,22 +1716,58 @@ export class Engine {
   private run() {
     const wd = this.watchdog
     if (wd) return wd.turn(() => this.runWatched(wd))
+    let failure: { error: unknown } | undefined
     try {
       for (const stratum of this.strata) {
         this.current = stratum
         for (let batch = this.dirty.get(stratum); batch?.size; batch = this.dirty.get(stratum)) {
           this.dirty.set(stratum, new Map())
-          for (const [rule, foci] of batch) this.evaluate(rule, foci)
+          for (const [rule, foci] of batch) this.evaluateGuarded(rule, foci)
         }
       }
     } finally {
       this.current = -Infinity
       this.evaluations.clear()
       this.typedIn.clear()
+      failure = this.failure
+      this.failure = undefined
     }
     this.provenanceIfWanted()
     this.emit()
+    rethrow(failure)
   }
+
+  /** The first error of the run under way (evaluateGuarded), thrown once the run is over. */
+  private failure?: { error: unknown }
+
+  /**
+   * Evaluate a rule's foci, whatever one of them throws (a stratification violation, a rule that
+   * does not settle, a SPARQL error, a blank node): the batch is not lost. On an error its foci are
+   * evaluated again one at a time, so every pair that does not throw is brought up to date; one that
+   * does keeps what its last commit recorded (commit keeps that equal to what it holds) and is due
+   * again when its input changes, as any pair. The first error is thrown when the run is over, after
+   * the other rules and strata have run and the change is reported.
+   */
+  private evaluateGuarded(rule: Rule, foci: Set<string>): Leftover | undefined {
+    try {
+      return this.evaluate(rule, foci)
+    } catch (e) {
+      this.failure ??= { error: e }
+      // (Parked foci and those already withdrawn left the set; evaluating the others again changes nothing they hold.)
+      let left: Leftover | undefined
+      for (const focus of [...foci]) {
+        try {
+          const l = this.evaluate(rule, new Set([focus]))
+          if (l) (left ??= { foci: new Set(), interrupted: l.interrupted }), l.foci.forEach((f) => left!.foci.add(f))
+        } catch {
+          // The pair failed: it is no longer dirty, so an input-only pair is indexed for what else it holds.
+          if (rule.inputOnly) this.syncInputPair(rule, focus)
+        }
+      }
+      return left
+    }
+  }
+
 
   /**
    * A run within a turn's budget. Between rule batches (and every few evaluations within one) the
@@ -1724,6 +1779,7 @@ export class Engine {
   private runWatched(wd: Watchdog) {
     let suspended = false
     let interrupted = false
+    let failure: { error: unknown } | undefined
     const ms = wd.remaining()
     if (ms !== undefined) this.store.setDeadline?.(Date.now() + ms)
     try {
@@ -1744,7 +1800,7 @@ export class Engine {
               if (foci.size) this.hold(rule, foci)
               continue
             }
-            left = this.evaluate(rule, foci)
+            left = this.evaluateGuarded(rule, foci)
             if (left) (stop = rule), this.hold(rule, left.foci), (interrupted = left.interrupted)
           }
           if (stop) {
@@ -1758,6 +1814,8 @@ export class Engine {
       this.evaluations.clear()
       this.typedIn.clear()
       if (ms !== undefined) this.store.setDeadline?.(undefined)
+      failure = this.failure
+      this.failure = undefined
     }
     if (suspended) {
       // Everything else that is dirty waits too (higher strata read what is held).
@@ -1767,6 +1825,7 @@ export class Engine {
     }
     if (!suspended) this.provenanceIfWanted()
     this.emit()
+    rethrow(failure)
   }
 
   private hold(rule: Rule, foci: Iterable<string>, stratum = rule.stratum) {
@@ -2245,19 +2304,28 @@ export class Engine {
       if (ref && had.has(ref)) kept.add(ref)
       else adds.push([h, q])
     }
+    // What the pair holds as it goes: a reference leaves it before it is released and joins it as soon
+    // as it is retained, so whatever a release or retain throws (propagate: a stratification
+    // violation), the pair's recorded output is what it holds, and nothing is released twice or kept
+    // for good.
+    const holds = new Set(prev)
     this.committing = { rule, focus }
     try {
-      if (prev) for (const ref of prev) if (!kept.has(ref)) this.release(ref)
+      if (prev) for (const ref of prev) if (!kept.has(ref)) holds.delete(ref), this.release(ref)
       for (const [h, q] of adds) {
         const found = this.findRef(h, q)
         // (The same triple twice in one output counts once.)
-        if (found && kept.has(found)) continue
-        kept.add(this.retain(q, h, found))
+        if (found && holds.has(found)) continue
+        this.retain(q, h, found, holds)
       }
     } finally {
       this.committing = undefined
+      this.record(rule, focus, byFocus, [...holds])
     }
-    const next = [...kept]
+  }
+
+  /** A pair's output after a commit (or what it holds when the commit threw), and what follows from it. */
+  private record(rule: Rule, focus: string, byFocus: Map<string, Ref[]>, next: Ref[]) {
     if (next.length) byFocus.set(focus, next)
     else {
       byFocus.delete(focus)
@@ -2508,8 +2576,8 @@ export class Engine {
   }
 
   /** One more pair derives this triple: its entry (`found`, when known), else it goes into the store. */
-  private retain(q: Quad, h = quadHash(q), found = this.findRef(h, q)): Ref {
-    if (found) return found.n++, found
+  private retain(q: Quad, h = quadHash(q), found = this.findRef(h, q), into?: Set<Ref>): Ref {
+    if (found) return found.n++, into?.add(found), found
     const f = this.store.factory
     const stored = q.graph.equals(this.graph) ? q : f.quad(q.subject, q.predicate, q.object, this.graph)
     this.reportRetired(q)
@@ -2523,6 +2591,8 @@ export class Engine {
     this.stats.derivedAdded++
     const key = quadKey(stored)
     if (!this.pending.remove.delete(key)) this.pending.add.set(key, stored)
+    // (Held before it propagates, which may throw.)
+    into?.add(ref)
     this.propagate(stored, 1)
     return ref
   }
