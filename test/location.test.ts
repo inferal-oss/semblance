@@ -512,7 +512,10 @@ describe('navigation: links to resources', () => {
     const needs = shows(r, loc, s.store.factory.namedNode(UI + 'inp-codes-spec'))!
     expect(Object.fromEntries([...needs].map(([d, v]) => [d.slice(UI.length), v.value.slice(UI.length)]))).toEqual({ atPage: 'Components', atGalleryGroup: 'GroupInputs' })
     expect(addressOf(r, s.store.factory.namedNode(UI + 'inp-codes-spec'))).toBe('/components/inputs/#inp-codes-spec')
-    expect(addressOf(r, s.store.factory.namedNode(UI + 'DocRules'))).toBe(undefined) // not a component anywhere
+    // A value no component shows, held by a dimension (ui:docSection's range): the page that shows it.
+    expect(addressOf(r, s.store.factory.namedNode(UI + 'DocRules'))).toBe('/docs/rules/')
+    // Neither shown by a component nor a value or a term anything holds: no address.
+    expect(addressOf(r, s.store.factory.namedNode('https://example.org/elsewhere#nothing'))).toBe(undefined)
     // A whole page (a switch case's content) is shown by the page alone: nothing to bring into view.
     expect(addressOf(r, s.store.factory.namedNode(UI + 'home'))).toBe('/')
   })
