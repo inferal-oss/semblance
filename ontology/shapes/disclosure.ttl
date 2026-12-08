@@ -1,0 +1,18 @@
+@prefix c: <https://semblance.dev/ns/component#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# What well-formed accordions look like (ontology/components/disclosure.ttl), checked by the
+# component shapes layer.
+
+c:AccordionShape a sh:NodeShape ; sh:targetClass c:Accordion ;
+    sh:property [ sh:path c:items ; sh:minCount 1 ; sh:maxCount 1 ] ,
+                [ sh:path c:exclusive ; sh:maxCount 1 ; sh:datatype xsd:boolean ] .
+c:AccordionItemShape a sh:NodeShape ; sh:targetClass c:AccordionItem ;
+    sh:or ( c:OwnLabelShape c:RdfsLabelShape ) ;
+    sh:message "An accordion section needs a header (c:label): it is the button that opens it." ,
+        "Розділу акордеона потрібен заголовок (c:label): це кнопка, що його відкриває."@uk ,
+        "Ein Akkordeon-Abschnitt braucht eine Überschrift (c:label): Sie ist die Schaltfläche, die ihn öffnet."@de ,
+        "يحتاج قسم الأكورديون إلى ترويسة (c:label): فهي الزر الذي يفتحه."@ar ;
+    sh:property [ sh:path c:content ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ,
+                [ sh:path c:expanded ; sh:maxCount 1 ; sh:datatype xsd:boolean ] .

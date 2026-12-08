@@ -1,0 +1,32 @@
+@prefix c: <https://semblance.dev/ns/component#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# What well-formed feedback components look like (ontology/components/feedback.ttl), checked by the
+# component shapes layer. A toast is an overlay too (c:OverlayShape, shapes/overlays.ttl).
+
+c:AlertShape a sh:NodeShape ; sh:targetClass c:Alert ;
+    sh:property [ sh:path c:icon ; sh:maxCount 1 ] ,
+                [ sh:path c:children ; sh:maxCount 1 ] .
+c:ToastShape a sh:NodeShape ; sh:targetClass c:Toast ;
+    sh:property [ sh:path c:icon ; sh:maxCount 1 ] ,
+                [ sh:path c:children ; sh:maxCount 1 ] .
+c:ToastRegionShape a sh:NodeShape ; sh:targetClass c:ToastRegion ;
+    sh:property [ sh:path c:toasts ; sh:maxCount 1 ] ,
+                [ sh:path c:limit ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 1 ] ,
+                [ sh:path c:dismissedToast ; sh:class c:Toast ] .
+c:TagShape a sh:NodeShape ; sh:targetClass c:Tag ;
+    sh:property [ sh:path c:icon ; sh:maxCount 1 ] ,
+                [ sh:path c:selectable ; sh:maxCount 1 ; sh:datatype xsd:boolean ] ,
+                [ sh:path c:checked ; sh:maxCount 1 ; sh:datatype xsd:boolean ] ,
+                [ sh:path c:removable ; sh:maxCount 1 ; sh:datatype xsd:boolean ] ,
+                [ sh:path c:removed ; sh:maxCount 1 ; sh:datatype xsd:boolean ] ,
+                [ sh:path c:pillOf ; sh:maxCount 1 ; sh:class c:TagInput ] .
+c:EmptyStateShape a sh:NodeShape ; sh:targetClass c:EmptyState ;
+    sh:property [ sh:path c:icon ; sh:maxCount 1 ] ,
+                [ sh:path c:children ; sh:maxCount 1 ] .
+c:SkeletonShape a sh:NodeShape ; sh:targetClass c:Skeleton ;
+    sh:property [ sh:path c:shape ; sh:maxCount 1 ; sh:in ( "text" "circle" "block" ) ] ,
+                [ sh:path c:lines ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 1 ] ,
+                [ sh:path c:width ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 0 ] ,
+                [ sh:path c:height ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 0 ] .

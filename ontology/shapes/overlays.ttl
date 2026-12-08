@@ -1,0 +1,25 @@
+@prefix c: <https://semblance.dev/ns/component#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+# What well-formed overlays look like (ontology/components/overlays.ttl), checked by the component
+# shapes layer. Every overlay (a dialog, a drawer, a popover, a toast, a frame, a lightbox, a command
+# palette) is open or not, and dismissible or not.
+
+c:OverlayShape a sh:NodeShape ; sh:targetClass c:Overlay ;
+    sh:property [ sh:path c:open ; sh:maxCount 1 ; sh:datatype xsd:boolean ] ,
+                [ sh:path c:dismissible ; sh:maxCount 1 ; sh:datatype xsd:boolean ] .
+
+# The trigger button is named by c:trigger, else the popover's label.
+c:PopoverTriggerShape a sh:PropertyShape ;
+    rdfs:comment "Its trigger has words of its own."@en ;
+    sh:path c:trigger ; sh:minCount 1 .
+c:PopoverShape a sh:NodeShape ; sh:targetClass c:Popover ;
+    sh:or ( c:PopoverTriggerShape c:OwnLabelShape c:RdfsLabelShape ) ;
+    sh:message "A popover's trigger needs words: c:trigger, or the popover's c:label." ,
+        "Кнопці, що відкриває спливне вікно, потрібні слова: c:trigger або c:label спливного вікна."@uk ,
+        "Der Auslöser eines Popovers braucht Worte: c:trigger oder das c:label des Popovers."@de ,
+        "يحتاج زر تشغيل النافذة المنبثقة إلى كلمات: c:trigger أو c:label الخاص بالنافذة المنبثقة."@ar ;
+    sh:property [ sh:path c:trigger ; sh:nodeKind sh:Literal ; sh:uniqueLang true ] ,
+                [ sh:path c:content ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] .

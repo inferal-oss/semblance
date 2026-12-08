@@ -1,0 +1,67 @@
+@prefix sem: <https://semblance.dev/ns/core#> .
+@prefix c: <https://semblance.dev/ns/component#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# What well-formed views of the graph look like (ontology/components/views.ttl, diff.ttl, list.ttl,
+# changes.ttl, charts.ttl's finding list, and the layers' own lists), checked by the component shapes
+# layer. Many show what c:bindProperty of c:bindFrom holds: one property of one node.
+
+c:MetricsShape a sh:NodeShape ; sh:targetClass c:Metrics ;
+    sh:property [ sh:path c:of ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ,
+                [ sh:path c:fields ; sh:minCount 1 ; sh:maxCount 1 ] .
+c:TriplesViewShape a sh:NodeShape ; sh:targetClass c:TriplesView ;
+    sh:property [ sh:path c:of ; sh:nodeKind sh:IRI ] .
+c:QueryViewShape a sh:NodeShape ; sh:targetClass c:QueryView ;
+    sh:property [ sh:path c:queries ; sh:minCount 1 ; sh:maxCount 1 ] ,
+                [ sh:path c:bindVariable ; sh:maxCount 1 ; sh:datatype xsd:string ] ,
+                [ sh:path c:bindFrom ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ,
+                [ sh:path c:bindProperty ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ,
+                [ sh:path c:of ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ,
+                [ sh:path c:followUpdates ; sh:maxCount 1 ; sh:datatype xsd:boolean ] ,
+                [ sh:path c:baseIri ; sh:maxCount 1 ; sh:datatype xsd:string ] .
+c:ElementMarkupShape a sh:NodeShape ; sh:targetClass c:ElementMarkup ;
+    sh:property [ sh:path c:bindFrom ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ,
+                [ sh:path c:bindProperty ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ,
+                [ sh:path c:active ; sh:maxCount 1 ; sh:datatype xsd:boolean ] ,
+                [ sh:path c:baseIri ; sh:maxCount 1 ; sh:datatype xsd:string ] .
+c:HighlightShape a sh:NodeShape ; sh:targetClass c:Highlight ;
+    sh:property [ sh:path c:bindFrom ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ,
+                [ sh:path c:bindProperty ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] .
+# The newest members of one stream (at most 16).
+c:StreamMembersShape a sh:NodeShape ; sh:targetClass c:StreamMembers ;
+    sh:property [ sh:path c:of ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ,
+                [ sh:path c:limit ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 1 ; sh:maxInclusive 16 ] .
+c:StreamStatsShape a sh:NodeShape ; sh:targetClass c:StreamStats ;
+    sh:property [ sh:path c:of ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] .
+c:DiffLineShape a sh:NodeShape ; sh:targetClass c:DiffLine ;
+    sh:property [ sh:path c:value ; sh:maxCount 1 ] ,
+                [ sh:path c:diffKind ; sh:maxCount 1 ; sh:class c:DiffKind ] .
+c:DiffViewShape a sh:NodeShape ; sh:targetClass c:DiffView ;
+    sh:property [ sh:path c:items ; sh:maxCount 1 ] .
+# A list's items are labelled, checked, pictured and ordered by one property each.
+c:ListShape a sh:NodeShape ; sh:targetClass c:List ;
+    sh:property [ sh:path c:itemLabel ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ,
+                [ sh:path c:itemChecked ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ,
+                [ sh:path c:itemImage ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ,
+                [ sh:path c:sortBy ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] .
+c:ChangeLogShape a sh:NodeShape ; sh:targetClass c:ChangeLog ;
+    sh:property [ sh:path c:of ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ,
+                [ sh:path c:bindFrom ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ,
+                [ sh:path c:bindProperty ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] .
+c:ComponentHistoryShape a sh:NodeShape ; sh:targetClass c:ComponentHistory ;
+    sh:property [ sh:path c:of ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ,
+                [ sh:path c:bindFrom ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ,
+                [ sh:path c:bindProperty ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] .
+c:ClassDocShape a sh:NodeShape ; sh:targetClass c:ClassDoc ;
+    sh:property [ sh:path c:of ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ,
+                [ sh:path c:bindFrom ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ,
+                [ sh:path c:bindProperty ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] .
+c:HorizonListShape a sh:NodeShape ; sh:targetClass c:HorizonList ;
+    sh:property [ sh:path c:of ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] .
+c:StallReportShape a sh:NodeShape ; sh:targetClass c:StallReport ;
+    sh:property [ sh:path c:of ; sh:maxCount 1 ; sh:class sem:Watchdog ] .
+# Runs every judgement of one class.
+c:FindingListShape a sh:NodeShape ; sh:targetClass c:FindingList ;
+    sh:property [ sh:path c:judgementClass ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ,
+                [ sh:path c:dataset ; sh:nodeKind sh:IRI ] .

@@ -46,7 +46,6 @@ c:PictureShape-alt a sh:PropertyShape ; sh:path c:alt ; sh:minCount 1 ; sh:sever
         "تقول الصورة ما تعرضه (c:alt): نصها البديل واسم الأزرار التي تفتحها."@ar .
 c:LightboxShape a sh:NodeShape ; sh:targetClass c:Lightbox ;
     sh:property c:LightboxShape-of ,
-                [ sh:path c:open ; sh:maxCount 1 ; sh:datatype xsd:boolean ] ,
                 [ sh:path c:zoomed ; sh:maxCount 1 ; sh:datatype xsd:boolean ] .
 c:LightboxShape-of a sh:PropertyShape ; sh:path c:of ; sh:minCount 1 ; sh:maxCount 1 ; sh:class c:Gallery ;
     sh:message "A lightbox shows the images of one c:Gallery (c:of)." ,

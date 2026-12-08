@@ -59,6 +59,11 @@ c:FieldContentShape a sh:PropertyShape ;
     rdfs:comment "Is the content of a c:Field, which labels it."@en ;
     sh:path [ sh:inversePath c:content ] ;
     sh:qualifiedValueShape [ sh:class c:Field ] ; sh:qualifiedMinCount 1 .
+# A component that falls back to its rdfs:label when it has no c:label (in the viewer's language,
+# through l10n) is named by either.
+c:RdfsLabelShape a sh:PropertyShape ;
+    rdfs:comment "Is named by its rdfs:label."@en ;
+    sh:path rdfs:label ; sh:minCount 1 .
 
 c:ButtonShape a sh:NodeShape ; sh:targetClass c:Button ;
     sh:property c:ButtonShape-label .
@@ -220,18 +225,14 @@ c:IconButtonShape-label a sh:PropertyShape ; sh:path c:label ; sh:minCount 1 ;
         "Кнопці лише зі значком потрібна c:label: це її доступна назва."@uk ,
         "Eine reine Symbolschaltfläche braucht ein c:label: Es ist ihr zugänglicher Name."@de ,
         "يحتاج الزر ذو الأيقونة فقط إلى c:label: فهو اسمه الذي يسهل الوصول إليه."@ar .
+# Whether it is open and can be dismissed: c:OverlayShape (shapes/overlays.ttl), as for every overlay.
 c:DialogShape a sh:NodeShape ; sh:targetClass c:Dialog ;
-    sh:property c:DialogShape-label ,
-                [ sh:path c:open ; sh:maxCount 1 ; sh:datatype xsd:boolean ] ,
-                [ sh:path c:dismissible ; sh:maxCount 1 ; sh:datatype xsd:boolean ] .
+    sh:property c:DialogShape-label .
 c:DialogShape-label a sh:PropertyShape ; sh:path c:label ; sh:minCount 1 ;
     sh:message "A dialog needs a title (c:label): it labels the dialog." ,
         "Діалогу потрібен заголовок (c:label): він називає діалог."@uk ,
         "Ein Dialog braucht einen Titel (c:label): Er beschriftet den Dialog."@de ,
         "يحتاج مربع الحوار إلى عنوان (c:label): فهو يسمّي مربع الحوار."@ar .
-c:DrawerShape a sh:NodeShape ; sh:targetClass c:Drawer ;
-    sh:property [ sh:path c:open ; sh:maxCount 1 ; sh:datatype xsd:boolean ] ,
-                [ sh:path c:dismissible ; sh:maxCount 1 ; sh:datatype xsd:boolean ] .
 c:ChoiceShape a sh:NodeShape ; sh:targetClass c:Choice ;
     sh:property [ sh:path c:controls ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ,
                 [ sh:path c:property ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ,
