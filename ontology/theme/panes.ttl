@@ -167,7 +167,7 @@
     sty:declares [ sty:property "content" ; sty:raw "\"\"" ] ,
                  [ sty:property "position" ; sty:raw "absolute" ] ,
                  [ sty:property "top" ; sty:raw "50%" ] ,
-                 [ sty:property "left" ; sty:raw "50%" ] ,
+                 [ sty:property "left" ; sty:raw "50%" ; sty:physical "centred on the left edge with a translation of -50%: the same place in either direction" ] ,
                  [ sty:property "width" ; sty:raw "4px" ] ,
                  [ sty:property "height" ; sty:raw "28px" ] ,
                  [ sty:property "transform" ; sty:raw "translate(-50%, -50%)" ] ,
@@ -321,7 +321,7 @@
 [] a sty:StyleRule ; sty:appliesTo c:DockPanel ; sty:part ".sem-fold .sem-chevron" ;
     sty:declares [ sty:property "width" ; sty:raw "6px" ] ,
                  [ sty:property "height" ; sty:raw "6px" ] ,
-                 [ sty:property "border-right" ; sty:raw "1.5px solid currentColor" ] ,
+                 [ sty:property "border-right" ; sty:raw "1.5px solid currentColor" ; sty:physical "part of a glyph drawn with borders and rotated: it points the same way in either direction" ] ,
                  [ sty:property "border-bottom" ; sty:raw "1.5px solid currentColor" ] ,
                  [ sty:property "transform" ; sty:raw "rotate(45deg) translate(-1px, -1px)" ] ,
                  [ sty:property "transition" ; sty:raw "transform var(--sem-duration-fast) var(--sem-ease)" ] .

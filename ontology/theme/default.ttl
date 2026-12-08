@@ -639,7 +639,7 @@ tok:mono a sty:Token ; sty:scale sty:Font ; sem:slug "mono" ; sty:value "'JetBra
 [] a sty:StyleRule ; sty:appliesTo c:Flippable ; sty:part ".sem-face-bar" ;
     sty:declares [ sty:property "position" ; sty:raw "absolute" ] ,
                  [ sty:property "top" ; sty:token tok:space-3 ] ,
-                 [ sty:property "right" ; sty:token tok:space-3 ] ,
+                 [ sty:property "inset-inline-end" ; sty:token tok:space-3 ] ,
                  [ sty:property "z-index" ; sty:raw "3" ] .
 
 [] a sty:StyleRule ; sty:appliesTo c:Flippable ; sty:part ".sem-flip" ;
@@ -780,7 +780,7 @@ tok:mono a sty:Token ; sty:scale sty:Font ; sem:slug "mono" ; sty:value "'JetBra
                  [ sty:property "font-family" ; sty:token tok:font ] .
 
 [] a sty:StyleRule ; sty:appliesTo c:Chips ; sty:part "> span" ;
-    sty:declares [ sty:property "margin-right" ; sty:raw "2px" ] ,
+    sty:declares [ sty:property "margin-inline-end" ; sty:raw "2px" ] ,
                  [ sty:property "font-size" ; sty:token tok:font-size-micro ] ,
                  [ sty:property "font-weight" ; sty:raw "600" ] ,
                  [ sty:property "text-transform" ; sty:raw "uppercase" ] ,
@@ -1321,7 +1321,7 @@ sty:Dots a sty:Backdrop ; sem:slug "dots" ;
 # --- flippable back: its control floats where the front's does ----------------------------------
 
 [] a sty:StyleRule ; sty:appliesTo c:Flippable ; sty:part ".sem-back-header" ;
-    sty:declares [ sty:property "padding-right" ; sty:raw "110px" ] .
+    sty:declares [ sty:property "padding-inline-end" ; sty:raw "110px" ] .
 
 # --- tabs: detach control ----------------------------------------------------------------------------
 
@@ -1400,7 +1400,7 @@ sty:Dots a sty:Backdrop ; sem:slug "dots" ;
     sty:declares [ sty:property "padding" ; sty:token tok:space-4 ] .
 [] a sty:StyleRule ; sty:appliesTo c:Frame ; sty:part ".sem-window-grip" ;
     sty:declares [ sty:property "position" ; sty:raw "absolute" ] ,
-                 [ sty:property "right" ; sty:raw "0" ] ,
+                 [ sty:property "right" ; sty:raw "0" ; sty:physical "a resize grip in the bottom right corner: the gesture sizes the right and bottom edges" ] ,
                  [ sty:property "bottom" ; sty:raw "0" ] ,
                  [ sty:property "width" ; sty:raw "16px" ] ,
                  [ sty:property "height" ; sty:raw "16px" ] ,
@@ -2179,7 +2179,7 @@ sty:Dots a sty:Backdrop ; sem:slug "dots" ;
                  [ sty:property "white-space" ; sty:raw "pre-wrap" ] ,
                  [ sty:property "overflow-wrap" ; sty:raw "anywhere" ] .
 [] a sty:StyleRule ; sty:appliesTo c:ProjectionView ; sty:part "span + span" ;
-    sty:declares [ sty:property "margin-left" ; sty:raw "1ch" ] .
+    sty:declares [ sty:property "margin-inline-start" ; sty:raw "1ch" ] .
 
 [] a sty:StyleRule ; sty:appliesTo c:TriplesView ;
     sty:declares [ sty:property "margin" ; sty:raw "0" ] ,

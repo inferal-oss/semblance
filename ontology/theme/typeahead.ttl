@@ -211,8 +211,8 @@
 [] a sty:StyleRule ; sty:appliesTo c:Typeahead ; sty:part ".sem-ta-list > li:not([hidden]) ~ .sem-ta-create" ;
     sty:declares [ sty:property "margin-top" ; sty:raw "4px" ] ,
                  [ sty:property "box-shadow" ; sty:raw "0 -1px 0 var(--sem-border)" ] ,
-                 [ sty:property "border-top-left-radius" ; sty:raw "0" ] ,
-                 [ sty:property "border-top-right-radius" ; sty:raw "0" ] .
+                 [ sty:property "border-start-start-radius" ; sty:raw "0" ] ,
+                 [ sty:property "border-start-end-radius" ; sty:raw "0" ] .
 [] a sty:StyleRule ; sty:appliesTo c:Typeahead ; sty:part ".sem-ta-list > li:not([hidden]) ~ .sem-ta-create[aria-selected=true]" ;
     sty:declares [ sty:property "box-shadow" ; sty:raw "0 -1px 0 var(--sem-border), inset 0 0 0 1px color-mix(in oklab, var(--sem-accent) 35%, transparent)" ] .
 

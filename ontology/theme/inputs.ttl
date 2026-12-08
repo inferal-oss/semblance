@@ -224,7 +224,7 @@
 [] a sty:StyleRule ; sty:appliesTo c:ToggleSwitch ; sty:part ".sem-thumb" ;
     sty:declares [ sty:property "position" ; sty:raw "absolute" ] ,
                  [ sty:property "top" ; sty:raw "2px" ] ,
-                 [ sty:property "left" ; sty:raw "2px" ] ,
+                 [ sty:property "inset-inline-start" ; sty:raw "2px" ] ,
                  [ sty:property "width" ; sty:raw "calc(var(--switch-h) - 4px)" ] ,
                  [ sty:property "height" ; sty:raw "calc(var(--switch-h) - 4px)" ] ,
                  [ sty:property "border-radius" ; sty:raw "50%" ] ,
@@ -233,6 +233,9 @@
                  [ sty:property "transition" ; sty:raw "transform var(--sem-duration) var(--sem-ease-out, ease-out)" ] .
 [] a sty:StyleRule ; sty:appliesTo c:ToggleSwitch ; sty:part "> button[aria-checked=true] .sem-thumb" ;
     sty:declares [ sty:property "transform" ; sty:raw "translateX(calc(var(--switch-h) * 0.8))" ] .
+# On is the end of the track: to the left in a right-to-left page (the thumb starts at inset-inline-start).
+[] a sty:StyleRule ; sty:appliesTo c:ToggleSwitch ; sty:part "> button[aria-checked=true] .sem-thumb:dir(rtl)" ;
+    sty:declares [ sty:property "transform" ; sty:raw "translateX(calc(var(--switch-h) * -0.8))" ] .
 [] a sty:StyleRule ; sty:appliesTo c:ToggleSwitch ; sty:part "> :is(.sem-help, .sem-error)" ;
     sty:declares [ sty:property "padding-inline-start" ; sty:raw "calc(var(--switch-h) * 1.8 + 10px)" ] .
 

@@ -256,7 +256,7 @@ sty:Mono sty:declares
 [] a sty:StyleRule ; sty:appliesTo c:Blockquote ;
     sty:declares [ sty:property "margin" ; sty:raw "0" ] ,
                  [ sty:property "padding" ; sty:tokens ( tok:space-1 tok:space-4 ) ] ,
-                 [ sty:property "border-left" ; sty:raw "3px solid var(--tone-border, var(--sem-accent-7))" ] ,
+                 [ sty:property "border-inline-start" ; sty:raw "3px solid var(--tone-border, var(--sem-accent-7))" ] ,
                  [ sty:property "display" ; sty:raw "grid" ] ,
                  [ sty:property "gap" ; sty:token tok:space-2 ] ,
                  [ sty:property "max-width" ; sty:raw "64ch" ] ,

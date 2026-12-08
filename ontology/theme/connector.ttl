@@ -77,7 +77,7 @@
                  [ sty:property "background" ; sty:token tok:surface-sunken ] .
 [] a sty:StyleRule ; sty:appliesTo c:Canvas ; sty:part "> .sem-canvas-grip" ;
     sty:declares [ sty:property "position" ; sty:raw "absolute" ] ,
-                 [ sty:property "right" ; sty:raw "0" ] ,
+                 [ sty:property "right" ; sty:raw "0" ; sty:physical "a resize grip in the bottom right corner: the gesture sizes the right and bottom edges" ] ,
                  [ sty:property "bottom" ; sty:raw "0" ] ,
                  [ sty:property "width" ; sty:raw "18px" ] ,
                  [ sty:property "height" ; sty:raw "18px" ] ,

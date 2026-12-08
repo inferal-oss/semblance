@@ -49,7 +49,7 @@
                  [ sty:property "background" ; sty:token tok:surface-sunken ] ,
                  [ sty:property "color" ; sty:token tok:muted ] ,
                  [ sty:property "font" ; sty:raw "600 12px var(--sem-font-mono)" ] ,
-                 [ sty:property "border-right" ; sty:raw "1px solid var(--sem-border)" ] ,
+                 [ sty:property "border-inline-end" ; sty:raw "1px solid var(--sem-border)" ] ,
                  [ sty:property "border-bottom" ; sty:raw "1px solid var(--sem-border)" ] .
 [] a sty:StyleRule ; sty:appliesTo c:Sheet ; sty:part ".sem-sheet-corner" ;
     sty:declares [ sty:property "grid-row" ; sty:raw "1" ] ,
@@ -64,7 +64,7 @@
     sty:declares [ sty:property "display" ; sty:raw "flex" ] ,
                  [ sty:property "align-items" ; sty:raw "center" ] ,
                  [ sty:property "min-width" ; sty:raw "0" ] ,
-                 [ sty:property "border-right" ; sty:raw "1px solid var(--sem-border)" ] ,
+                 [ sty:property "border-inline-end" ; sty:raw "1px solid var(--sem-border)" ] ,
                  [ sty:property "border-bottom" ; sty:raw "1px solid var(--sem-border)" ] ,
                  [ sty:property "font" ; sty:raw "13px var(--sem-font-mono)" ] ,
                  [ sty:property "font-variant-numeric" ; sty:raw "tabular-nums" ] .
