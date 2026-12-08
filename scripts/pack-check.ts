@@ -49,7 +49,7 @@ mkdirSync(tarballs)
 const packages = [
   { dir: join(repo, 'packages/rdf-engine-wat'), engine: 'wat', allowed: [/^lib\//] },
   { dir: join(repo, 'packages/rdf-engine-rust'), engine: 'rust', allowed: [/^lib\//] },
-  { dir: repo, allowed: [/^lib\//, /^bin\/semblance\.mjs$/] },
+  { dir: repo, allowed: [/^lib\//, /^bin\/semblance\.mjs$/, /^CHANGELOG\.md$/] },
   { dir: join(repo, 'packages/react'), allowed: [/^lib\//] },
 ]
 const files: Record<string, string> = {}
