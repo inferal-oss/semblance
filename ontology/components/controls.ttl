@@ -18,8 +18,6 @@
 # event's beh:node (or any RDF/HTML ancestor of it: rdfhtml:hasChild*), which
 # option was hit.
 
-c:selects a owl:ObjectProperty ;
-    rdfs:comment "On a rendered element: the option or tab that activating it selects."@en .
 
 # --- Tabs ----------------------------------------------------------------------------
 
@@ -30,7 +28,7 @@ c:Tabs a owl:Class ;
 c:Tab a owl:Class ; rdfs:comment "A panel of a c:Tabs: a label plus either a component (c:content) or a host-owned slot (c:slot)."@en .
 c:tabs a owl:ObjectProperty ; rdfs:domain c:Tabs ; rdfs:range rdf:List .
 c:selected a owl:ObjectProperty ; rdfs:domain c:Tabs ; rdfs:range c:Tab .
-c:content a owl:ObjectProperty ; rdfs:domain c:Tab ; rdfs:range sem:Component .
+c:content a owl:ObjectProperty ; rdfs:range sem:Component ; rdfs:comment "The component a container shows as its content: a tab's panel, a card's, dialog's, drawer's or popover's body, a field's control."@en .
 c:slot a owl:DatatypeProperty ; rdfs:comment "Name of a host-owned slot (a tab's panel, a c:HostSlot): the host mounts its own content into renderer.slot(name)."@en .
 
 c:TabsRendering a sem:Rendering ;
@@ -368,8 +366,10 @@ c:Segmented a owl:Class ;
 configured: they are the individuals in the property's rdfs:range, ordered by sem:order,
 labelled by rdfs:label and sem:symbol."""@en ;
     sem:slug "segmented" .
-c:controls a owl:ObjectProperty ; rdfs:domain c:Segmented .
-c:property a owl:ObjectProperty ; rdfs:domain c:Segmented ; rdfs:range rdf:Property .
+c:controls a owl:ObjectProperty ;
+    rdfs:comment "The node a bound control edits: its c:property of this node is the control's value (a choice, a check box, a field, a typeahead, a month grid)."@en .
+c:property a owl:ObjectProperty ; rdfs:range rdf:Property ;
+    rdfs:comment "The property of c:controls a bound control edits (or of the node a component shows, the one it reads)."@en .
 
 c:ThemeSwitcher a owl:Class ;
     rdfs:subClassOf c:Segmented ;

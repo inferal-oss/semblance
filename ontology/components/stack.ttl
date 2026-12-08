@@ -9,8 +9,8 @@ c:Stack a owl:Class ;
     rdfs:comment "An ordered container. Arrangement comes from the positioning layer."@en ;
     sem:slug "stack" .
 
-c:children a owl:ObjectProperty ; rdfs:domain c:Stack ; rdfs:range rdf:List ;
-    rdfs:comment "Ordered child components."@en .
+c:children a owl:ObjectProperty ; rdfs:range rdf:List ;
+    rdfs:comment "Ordered child components of a container (a stack, a grid, a bar, a surface, a specimen)."@en .
 
 # The children in list order: consecutive list cells are ord:immediatelyPrecedes edges. In a row of
 # fields (pos:FieldRow) a child that is not a field (no pos:rowParts: a button, a toolbar, a switch)

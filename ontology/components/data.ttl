@@ -48,8 +48,8 @@ c:align a owl:DatatypeProperty ; rdfs:domain c:Column ;
     rdfs:comment "\"end\" aligns the column's cells to the end (numbers); \"start\" (default) or \"center\"."@en .
 c:format a owl:DatatypeProperty ; rdfs:domain c:Column ;
     rdfs:comment "How cells are written: \"number\" (grouped), \"decimal\" (2 places), \"percent\" (of a fraction), \"code\" (monospace), \"time\" (an xsd:dateTime's clock time), \"component\" (the cell holds the component its value names, e.g. a c:Sparkline; as text, its label). IRIs show their label."@en .
-c:sortColumn a owl:ObjectProperty ; rdfs:domain c:Table ; rdfs:range c:Column ; rdfs:comment "The column the rows are sorted by."@en .
-c:sortDescending a owl:DatatypeProperty ; rdfs:domain c:Table ; rdfs:range xsd:boolean .
+c:sortColumn a owl:ObjectProperty ; rdfs:domain c:Sortable ; rdfs:range c:Column ; rdfs:comment "The column the rows are sorted by."@en .
+c:sortDescending a owl:DatatypeProperty ; rdfs:domain c:Sortable ; rdfs:range xsd:boolean ; rdfs:comment "The rows are sorted by c:sortColumn from the greatest down."@en .
 c:sorts a owl:ObjectProperty ; rdfs:comment "On a rendered header: the c:Column that activating it sorts by."@en .
 
 # A run of each table's query (iv:perQuery, ontology/layers/view.ttl), maintained as the graph changes,
@@ -980,7 +980,6 @@ c:valueProperty a owl:ObjectProperty ; rdfs:range rdf:Property ; rdfs:comment "A
 # them. Values are written in the viewer's locale (sx:formatNumber), entries by term in its
 # collation (sx:sortKey order keys); a field's values are pieces in its collation of their texts.
 c:pairOf a owl:ObjectProperty ; rdfs:range c:DescriptionList ; rdfs:comment "Derived (c:DescriptionPairs): a pair the description list shows."@en .
-c:term a owl:DatatypeProperty ; rdfs:comment "Derived: a pair's term, as shown."@en .
 c:pairOrder a owl:DatatypeProperty ; rdfs:comment "Derived: a pair's or a piece's place (an order key, as sem:orderKey)."@en .
 c:pairComponent a owl:ObjectProperty ; rdfs:comment "Derived: the component an item gives as its value (c:content)."@en .
 c:pieceOf a owl:ObjectProperty ; rdfs:comment "Derived: a piece of a pair's value as text (a value, its separator, a unit)."@en .

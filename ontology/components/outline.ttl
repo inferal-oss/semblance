@@ -38,8 +38,6 @@ c:presenceProperty a owl:ObjectProperty ; rdfs:domain c:Outline ; rdfs:range rdf
     rdfs:comment "Property of a point whose values are the people (or agents, with an rdfs:label) on it."@en .
 c:typingProperty a owl:ObjectProperty ; rdfs:domain c:Outline ; rdfs:range rdf:Property ;
     rdfs:comment "Property of a point whose values are the people writing on it now."@en .
-c:noteProperty a owl:ObjectProperty ; rdfs:range rdf:Property ;
-    rdfs:comment "Property of an item whose value (a literal, or a node's rdfs:label) is a quiet note shown after it."@en .
 c:flagProperty a owl:ObjectProperty ; rdfs:range rdf:Property ;
     rdfs:comment "Property of an item whose value (a literal, or a node's rdfs:label), when it has one, flags it as needing attention, and says why."@en .
 

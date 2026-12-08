@@ -30,7 +30,7 @@ c:label is the editor's accessible name. Until it is edited it shows c:original,
     sem:slug "code-editor" .
 c:original a owl:DatatypeProperty ; rdfs:range xsd:string ;
     rdfs:comment "On an editor: the text as written. The editor shows it until it is edited (c:value); a live example's Reset brings it back."@en .
-c:caret a owl:DatatypeProperty ; rdfs:domain c:CodeEditor ; rdfs:range xsd:integer ;
+c:caret a owl:DatatypeProperty ; rdfs:range xsd:integer ;
     rdfs:comment "Where the caret is in c:value (UTF-16 code units, as the text area counts)."@en .
 c:suggesting a owl:DatatypeProperty ; rdfs:domain c:CodeEditor ; rdfs:range xsd:boolean ;
     rdfs:comment "Whether suggestions are shown: set by typing, cleared by accepting, Escape, a click or a run."@en .

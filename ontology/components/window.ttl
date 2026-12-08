@@ -205,12 +205,9 @@ c:Frame a owl:Class ;
     rdfs:subClassOf c:Overlay , c:Draggable , c:Raisable ;
     rdfs:comment """A floating container: a title bar (c:title) over a body (c:body), placed on a c:Desktop.
 Every frame moves and comes to the front; its other capabilities are its classes'."""@en .
-c:title a owl:DatatypeProperty ; rdfs:domain c:Frame .
+c:title a owl:DatatypeProperty ; rdfs:comment "A component's title (a frame's title bar), in any language: l10n:title is the viewer's."@en .
 c:body a owl:ObjectProperty ; rdfs:domain c:Frame ; rdfs:comment "The node shown inside the frame (a component or a slot)."@en .
-c:x a owl:DatatypeProperty ; rdfs:range xsd:integer .
-c:y a owl:DatatypeProperty ; rdfs:range xsd:integer .
 c:width a owl:DatatypeProperty ; rdfs:range xsd:integer .
-c:height a owl:DatatypeProperty ; rdfs:range xsd:integer .
 c:docks a owl:ObjectProperty ; rdfs:comment "On a rendered element: the window that activating it docks (returns to its origin)."@en .
 
 c:Window a owl:Class ;
@@ -966,7 +963,7 @@ c:DesktopFloatingLayout a c:DesktopLayout ; sem:slug "desktop-floating" ; sem:or
     rdfs:label "Floating"@en , "Вільне розміщення"@uk , "Frei schwebend"@de , "عائم"@ar .
 c:DesktopGridLayout a c:DesktopLayout ; sem:slug "desktop-grid" ; sem:order 2 ; sem:symbol "▦" ;
     rdfs:label "Grid"@en , "Сітка"@uk , "Raster"@de , "شبكة"@ar .
-c:hosts a owl:ObjectProperty ; rdfs:domain c:Desktop ; rdfs:range sem:Component .
+c:hosts a owl:ObjectProperty ; rdfs:range sem:Component ; rdfs:comment "A component a container holds on its surface: a desktop's windows, a toast region's toasts."@en .
 c:windowsOn a owl:ObjectProperty ; rdfs:range c:Desktop ;
     rdfs:comment "Where a component's windows are placed (else: inside the component)."@en .
 c:DesktopRendering a sem:Rendering ; sem:targets c:Desktop ; sem:stratum 0 .
