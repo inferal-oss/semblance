@@ -502,7 +502,9 @@ export class Engine {
     for (const byFocus of this.queryFollowers.values()) following += byFocus.size
     let memberReaders = 0
     for (const byRule of this.memberReaders.values()) for (const keys of byRule.values()) memberReaders += keys.size
-    return { refs: this.refCount, outputs, readerSubjects: this.readers.size, readers, readsOf, deferred, members, memberReaders, types: this.types.size, links: this.links.size, following, stale: this.stale.size, inputPairOwners: this.inputPairs.size, inputPairRules: this.inputPairsByRule.size, inputPairs: this.inputPairCount, names: this.ctx.footprint?.().names ?? 0, exactDeps: ruleDepsCached(this.store.factory) }
+    let keepers = 0
+    for (const byRule of this.keepers.values()) for (const foci of byRule.values()) keepers += foci.size
+    return { refs: this.refCount, outputs, readerSubjects: this.readers.size, readers, readsOf, deferred, members, memberReaders, keepers, types: this.types.size, links: this.links.size, following, stale: this.stale.size, inputPairOwners: this.inputPairs.size, inputPairRules: this.inputPairsByRule.size, inputPairs: this.inputPairCount, names: this.ctx.footprint?.().names ?? 0, exactDeps: ruleDepsCached(this.store.factory) }
   }
 
   onChange(listener: Listener): () => void {
@@ -651,14 +653,52 @@ export class Engine {
     const changed = new Set<string>()
     for (const q of [...delta.add, ...delta.remove]) for (const d of values.get(q.subject.value + ' ' + q.predicate.value)?.dims ?? []) changed.add(d)
     if (!changed.size) return
-    const keeps = NS.nav + 'keeps'
     for (const rule of this.rules) {
-      const reads = this.locationReaders.get(rule.slot)
-      if (!reads) continue
-      for (const [focus, out] of this.outputs.get(rule) ?? []) {
-        // nav:TopDimensions: only the foci whose output says they keep a dimension that changed (nav:keeps).
-        if (reads === 'top' && !out.some(({ q }) => q.predicate.value === keeps && changed.has(q.object.value))) continue
-        this.markDirty(rule, focus)
+      // nav:TopDimensions: only the foci whose output says they keep a dimension that changed (nav:keeps), by the index.
+      if (this.locationReaders.get(rule.slot) !== 'all') continue
+      for (const focus of this.outputs.get(rule)?.keys() ?? []) this.markDirty(rule, focus)
+    }
+    for (const dim of changed) {
+      for (const [rule, foci] of this.keepers.get(dim) ?? []) {
+        if (this.locationReaders.get(rule.slot) !== 'top') continue
+        for (const focus of foci) this.markDirty(rule, focus)
+      }
+    }
+  }
+
+  /**
+   * The pairs whose output says they keep a dimension (nav:keeps): dimension -> rule -> foci. A
+   * navigation dirties the pairs that keep what changed, whatever the number of links (Docs and
+   * Reference hold thousands). Kept by commit, for every rule (what reads only the top-level
+   * dimensions is decided when a dimension changes, so a reload of the rules needs no rebuild).
+   */
+  private keepers = new Map<string, Map<Rule, Set<string>>>()
+
+  /** Index the dimensions a pair's output keeps, from its last output (`prev`) to its next. */
+  private indexKeepers(rule: Rule, focus: string, prev: readonly Ref[] | undefined, next: readonly Ref[]) {
+    const keeps = NS.nav + 'keeps'
+    let before: Set<string> | undefined
+    let after: Set<string> | undefined
+    if (prev) for (const { q } of prev) if (q.predicate.value === keeps) (before ??= new Set()).add(q.object.value)
+    for (const { q } of next) if (q.predicate.value === keeps) (after ??= new Set()).add(q.object.value)
+    if (before) {
+      for (const dim of before) {
+        if (after?.has(dim)) continue
+        const byRule = this.keepers.get(dim)
+        const foci = byRule?.get(rule)
+        if (!foci) continue
+        foci.delete(focus)
+        if (!foci.size) byRule!.delete(rule)
+        if (!byRule!.size) this.keepers.delete(dim)
+      }
+    }
+    if (after) {
+      for (const dim of after) {
+        let byRule = this.keepers.get(dim)
+        if (!byRule) this.keepers.set(dim, (byRule = new Map()))
+        let foci = byRule.get(rule)
+        if (!foci) byRule.set(rule, (foci = new Set()))
+        foci.add(focus)
       }
     }
   }
@@ -922,6 +962,7 @@ export class Engine {
     // An input-only rule's pairs with state are indexed: their member registrations go by that index.
     const keys = rule.inputOnly ? [...(this.inputPairsByRule.get(rule) ?? [])] : []
     this.outputs.delete(rule)
+    for (const [dim, byRule] of this.keepers) if (byRule.delete(rule) && !byRule.size) this.keepers.delete(dim)
     this.memberKeys.delete(rule)
     this.forgetAllFollowing(rule)
     this.deferred.dropRule(rule)
@@ -2133,8 +2174,7 @@ export class Engine {
     }
     this.stats.queries++
     const member = memberOf(focus)
-    // A member-wise pair: the member is written in place of $member, the focus of $this.
-    if (member !== undefined) return this.construct(rule, rule.queryParts!.join('<' + focusOf(focus) + '>').replaceAll('$member', '<' + member + '>'))
+    if (member !== undefined) return this.queryMembers(rule, focusOf(focus), [member])
     return this.queryOne(rule, focus)
   }
 
@@ -2221,11 +2261,7 @@ export class Engine {
     }
     for (const [focus, members] of byFocus) {
       this.stats.queries++
-      const query = rule.queryParts!.join('<' + focus + '>').replaceAll('$member', '?member')
-      const template = query.search(/CONSTRUCT\s*\{/i)
-      const where = query.slice(template).search(/WHERE\s*\{/i)
-      const at = template + where + query.slice(template + where).indexOf('{') + 1
-      const out = this.construct(rule, `${query.slice(0, at)} VALUES ?member { ${[...members].map((m) => `<${m}>`).join(' ')} } ${query.slice(at)}`)
+      const out = this.queryMembers(rule, focus, [...members])
       const named = new Map<string, string | null>()
       for (const q of out) {
         if (q.object.termType !== 'NamedNode' || !members.has(q.object.value)) continue
@@ -2244,6 +2280,31 @@ export class Engine {
       }
     }
     return groups
+  }
+
+  /**
+   * A member-wise rule's pairs of one focus: the focus is written in place of $this, the members are
+   * bound to ?member. With prepared queries (constructFor) the text is one per (rule, focus), however
+   * many members it has and however often they change. Otherwise one member is written in place of
+   * $member and several are spliced in as VALUES (Oxigraph plans a lone member as VALUES badly: a
+   * hundred times slower on l10n:Terms).
+   */
+  private queryMembers(rule: Rule, focus: string, members: string[]): Quad[] {
+    const text = rule.queryParts!.join('<' + focus + '>')
+    if (!this.store.constructFor && members.length === 1) return this.construct(rule, text.replaceAll('$member', '<' + members[0] + '>'))
+    const query = text.replaceAll('$member', '?member')
+    if (this.store.constructFor) {
+      const f = this.store.factory
+      try {
+        return this.store.constructFor(query, 'member', members.map((m) => f.namedNode(m)), this.graphs)
+      } catch (e) {
+        throw ruleError(rule, e, this.store, query)
+      }
+    }
+    const template = query.search(/CONSTRUCT\s*\{/i)
+    const where = query.slice(template).search(/WHERE\s*\{/i)
+    const at = template + where + query.slice(template + where).indexOf('{') + 1
+    return this.construct(rule, `${query.slice(0, at)} VALUES ?member { ${members.map((m) => `<${m}>`).join(' ')} } ${query.slice(at)}`)
   }
 
   private queryOne(rule: Rule, focus: string): Quad[] {
@@ -2332,12 +2393,13 @@ export class Engine {
       }
     } finally {
       this.committing = undefined
-      this.record(rule, focus, byFocus, [...holds])
+      this.record(rule, focus, byFocus, prev, [...holds])
     }
   }
 
   /** A pair's output after a commit (or what it holds when the commit threw), and what follows from it. */
-  private record(rule: Rule, focus: string, byFocus: Map<string, Ref[]>, next: Ref[]) {
+  private record(rule: Rule, focus: string, byFocus: Map<string, Ref[]>, prev: readonly Ref[] | undefined, next: Ref[]) {
+    this.indexKeepers(rule, focus, prev, next)
     if (next.length) byFocus.set(focus, next)
     else {
       byFocus.delete(focus)
