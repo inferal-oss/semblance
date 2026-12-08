@@ -7,6 +7,13 @@ Each entry states the engines' ABI version (`rdf-engine/ABI.md`).
 
 ## Unreleased
 
+- Hosting: the request handler answers a malformed address 400 and a failed render 500 with no
+  stack (`listen` too; `onError` hears why), a page that did not render cleanly (`Rendered.errors`,
+  new: ordering and attribute errors, once only on the console) is a 500 and fails a static build,
+  and a site's `csp` goes out as a header too. A build worker killed before it reports fails the
+  build, naming the signal, instead of hanging it. Every runtime a server render makes is disposed
+  whatever throws, the handler's stylesheet is rendered once, `renderToStream` reports to `onError`
+  and cuts the stream on a failure after its head, and a route segment `.` or `..` is refused (#602).
 - A server-rendered page mounted with `isolate: 'shadow'` answers clicks, submits and typing: the
   mount lets the server's copy go and stops the capture script, which had kept every event in the
   shadow root for a takeover that never came (#601).
