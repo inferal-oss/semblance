@@ -40,6 +40,9 @@ Each entry states the engines' ABI version (`rdf-engine/ABI.md`).
   listener (storage, the address, the scheduler) whatever one throws, and derives again a projection
   whose error the engine did not contain. `transaction()` takes in what its function changed before
   throwing, and throws the function's error.
+- A maintained rule whose view the one-time check rejected stays evaluated: the fallback no longer
+  hosts the same view again (#599). A change that defines rules still re-runs what reads where we
+  are, so link destinations follow a language changed in the same tick (#604).
 - Engine ABI 4: `match_batch` asks the engine several patterns in one call (`Engine.matchBatch`,
   the stores' optional `matchBatch`). Maintained views ask it for the partitions a change may
   start, once per step: the sales dashboard's batch of orders crosses into the engine 2,616

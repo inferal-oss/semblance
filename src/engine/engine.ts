@@ -239,6 +239,12 @@ export class Engine {
   private readonly maintain?: EngineOptions['maintain']
   private maintained = new Map<Rule, MaintainedRule & { stop: () => void }>()
   private checked = new Set<Rule>()
+  /**
+   * Rules whose view the check found differs from their evaluation: evaluated as usual from then on,
+   * never maintained again (activate skips them). A rule read again with another definition is
+   * another Rule, so a changed rule is maintained afresh; one that leaves is forgotten (retire).
+   */
+  private rejected = new Set<Rule>()
   /** The batch's removals by subject, predicate and object (term keys), for lookups. */
   private removedBy = new Map<string, Quad[]>()
   /** Exact dependencies: instances per rule (by (focus, class)), and the rules none of whose foci was evaluated since all were marked. */
@@ -528,9 +534,11 @@ export class Engine {
     for (const q of delta.add) this.propagate(q, 1)
     this.retireInputPairs(delta)
     this.noteManyValued(delta)
+    // Where we are changed: what reads it is due, also when the same change defines rules (their
+    // reload keeps the dirt of the rules that stay, and runs).
+    this.locationChanged(delta)
     // A graph loaded (or unloaded) after start that defines rules: they join (or leave) the running engine.
     if (this.definesRules(delta)) return this.reloadRules()
-    this.locationChanged(delta)
     this.run()
   }
 
@@ -931,6 +939,7 @@ export class Engine {
     this.traced.delete(rule)
     this.pristine.delete(rule)
     this.checked.delete(rule)
+    this.rejected.delete(rule)
     this.evaluations.delete(rule)
     for (const key of keys) {
       if (rule.forEach && rule.kind === 'sparql' && memberOf(key) !== undefined) this.trackMember(rule, key, false)
@@ -1095,9 +1104,10 @@ export class Engine {
     this.inverseFollowers = []
     // Rules maintained as views: their view says which foci changed; nothing else makes them dirty.
     for (const [r, m] of this.maintained) if (!rules.includes(r)) m.stop(), m.dispose(), this.maintained.delete(r), this.checked.delete(r)
+    for (const r of this.rejected) if (!rules.includes(r)) this.rejected.delete(r)
     if (this.maintain) {
       for (const r of rules) {
-        if (!r.incremental || r.kind !== 'sparql' || r.forEach || this.maintained.has(r)) continue
+        if (!r.incremental || r.kind !== 'sparql' || r.forEach || this.maintained.has(r) || this.rejected.has(r)) continue
         const m = this.maintain(r, r.queryParts!.join('?this'))
         if (!m) {
           warn(`<${r.iri}> asks to be maintained (iv:strategy iv:Incremental), but its query cannot be: evaluated as usual`)
@@ -2017,6 +2027,8 @@ export class Engine {
         if (differs) {
           warn(`<${rule.iri}>'s view differs from its evaluation for <${differs}> (it reads what views cannot see, a projection's derived graph): evaluated as usual`)
           m.stop(), m.dispose(), this.maintained.delete(rule)
+          // Evaluated from now on: activate would maintain it again (and, checked, never check it).
+          this.rejected.add(rule)
           this.activate(this.rules)
           this.reindex()
           for (const focus of foci) this.commit(rule, focus, this.isInstance(focus, rule) && this.linked(rule, focus) ? this.evaluateOne(rule, focus) : [])
