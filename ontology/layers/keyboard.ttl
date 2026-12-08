@@ -279,6 +279,7 @@ key:wrap a owl:DatatypeProperty ; rdfs:domain key:Navigation ; rdfs:comment "Mov
 key:activatesOnFocus a owl:DatatypeProperty ; rdfs:domain key:Navigation ; rdfs:comment "Focusing a part activates it (tabs, radio-like groups)."@en .
 key:node a owl:DatatypeProperty ; rdfs:domain key:Navigation ; rdfs:comment "Trees: selector of a node (carrying aria-expanded) that contains its part."@en .
 key:toggle a owl:DatatypeProperty ; rdfs:domain key:Navigation ; rdfs:comment "Trees: selector, within a node, of the control that expands or collapses it."@en .
+key:skip a owl:DatatypeProperty ; rdfs:domain key:Navigation ; rdfs:comment "CSS selector of what, within the root, holds controls that are not its parts: a popover's panel or a menu inside a toolbar."@en .
 
 key:MenuNavigation a key:Navigation ; key:items "[role=menuitem]:not([disabled])" ; key:orientation key:Vertical ; key:wrap true .
 key:TabNavigation a key:Navigation ; key:items "[role=tablist] > [role=tab]" ; key:orientation key:Horizontal ; key:wrap true ; key:activatesOnFocus true .
@@ -287,6 +288,11 @@ key:TreeNavigation a key:Navigation ; key:items "[role=treeitem] > .sem-row > .s
     key:node "[role=treeitem]" ; key:toggle ":scope > .sem-row > .sem-twisty" .
 key:SegmentedNavigation a key:Navigation ; key:items "button[aria-pressed]" ; key:orientation key:Horizontal ; key:wrap true ; key:activatesOnFocus true .
 key:ListNavigation a key:Navigation ; key:items "button[aria-pressed]" ; key:orientation key:Vertical ; key:wrap true ; key:activatesOnFocus true .
+# A toolbar (WAI-ARIA toolbar pattern): one tab stop for its buttons, arrows along it, Home and End.
+# Its fields keep their own tab stops and arrow keys; what opens from it (a popover, a menu) is not of it.
+# Vertical where the root says aria-orientation="vertical" (a taskbar docked to a side).
+key:ToolbarNavigation a key:Navigation ; key:items ":is(button, a[href]):not([disabled])" ; key:orientation key:Horizontal ;
+    key:skip "[role=dialog], [role=menu], [role=listbox], [popover]" .
 
 c:Menu key:navigation key:MenuNavigation .
 c:Tabs key:navigation key:TabNavigation .
@@ -294,6 +300,10 @@ c:Accordion key:navigation key:AccordionNavigation .
 c:Tree key:navigation key:TreeNavigation .
 c:Segmented key:navigation key:SegmentedNavigation .
 c:NavList key:navigation key:ListNavigation .
+c:Toolbar key:navigation key:ToolbarNavigation .
+c:Taskbar key:navigation key:ToolbarNavigation .
+# Toolbars that are parts of a rendering rather than a component's root (the block editor's, the
+# workbench's) write the pattern's attributes themselves: keyboard.navigationAttributes in a function rule.
 
 key:Navigation-rendering a sem:Rendering ;
     sem:targets sem:Component ;
@@ -319,7 +329,8 @@ WHERE {
   ?nav key:items ?items .
   LATERAL {
     VALUES (?p ?name) { (key:items "data-sem-nav-items") (key:orientation "data-sem-nav-orientation") (key:wrap "data-sem-nav-wrap")
-                        (key:activatesOnFocus "data-sem-nav-activate") (key:node "data-sem-nav-node") (key:toggle "data-sem-nav-toggle") }
+                        (key:activatesOnFocus "data-sem-nav-activate") (key:node "data-sem-nav-node") (key:toggle "data-sem-nav-toggle")
+                        (key:skip "data-sem-nav-skip") }
     OPTIONAL { ?nav ?p ?raw OPTIONAL { ?raw sem:slug ?slug } }
   }
   BIND(IF(?p = key:orientation, STR(COALESCE(?slug, "vertical")),

@@ -93,6 +93,35 @@ describe('arrow-key navigation (keyboard layer)', () => {
     expect(h.tabbable(tree, '.sem-label')).toEqual([label()])
   })
 
+  it('moves along a toolbar with the arrow keys, Home and End, one tab stop for its buttons', () => {
+    const h = setup()
+    h.show('GroupActions')
+    const bars = [...h.document.querySelectorAll('[role=toolbar]')]
+    expect(bars.length).toBeGreaterThan(0)
+    // Every toolbar declares the pattern (the class's, or written by the rendering it is part of).
+    for (const bar of bars) {
+      expect(bar.getAttribute('data-sem-nav-items')).toBe(':is(button, a[href]):not([disabled])')
+      expect(bar.getAttribute('data-sem-nav-orientation')).toBe('horizontal')
+    }
+    // The filter bar: a switch and a button (its search field and choice keep their own tab stops).
+    const bar = bars.find((b) => b.getAttribute('aria-label') === 'Filters')!
+    const buttons = [...bar.querySelectorAll('button:not([disabled])')].filter((b) => b.closest('[data-sem-nav-items]') === bar && !b.closest('[hidden]'))
+    expect(buttons.length).toBeGreaterThanOrEqual(2)
+    expect(h.press(buttons[0]!, 'ArrowRight')).toBe(true)
+    expect(h.tabbable(bar, 'button')).toEqual([buttons[1]])
+    h.press(buttons[1]!, 'End')
+    expect(h.tabbable(bar, 'button')).toEqual([buttons.at(-1)])
+    h.press(buttons.at(-1)!, 'ArrowRight') // no wrap: stays at the end
+    expect(h.tabbable(bar, 'button')).toEqual([buttons.at(-1)])
+    h.press(buttons.at(-1)!, 'Home')
+    expect(h.tabbable(bar, 'button')).toEqual([buttons[0]])
+    // Up and Down are not a horizontal toolbar's; a vertical one (aria-orientation) takes them instead.
+    expect(h.press(buttons[0]!, 'ArrowDown')).toBe(false)
+    bar.setAttribute('aria-orientation', 'vertical')
+    expect(h.press(buttons[0]!, 'ArrowDown')).toBe(true)
+    expect(h.tabbable(bar, 'button')).toEqual([buttons[1]])
+  })
+
   it('changes pages with the arrow keys on the app’s segmented control', () => {
     const h = setup()
     const nav = [...h.document.querySelectorAll('[data-sem-c=segmented]')].find((s) => s.textContent!.includes('Docs'))!

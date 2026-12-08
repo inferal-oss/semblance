@@ -1718,6 +1718,10 @@ CONSTRUCT {
   ?tbRole a rdfhtml:Attribute ; rdfhtml:attributeName "role" ; rdfhtml:attributeValue "toolbar" .
   ?tbName a rdfhtml:Attribute ; rdfhtml:attributeName "aria-label" ; rdfhtml:attributeValue ?toolbarName .
   ?tbAnchor a rdfhtml:Attribute ; rdfhtml:attributeName "data-sem-anchor" ; rdfhtml:attributeValue ?anchorId .
+  ?toolbar rdfhtml:attribute ?navItems , ?navOrientation , ?navSkip .
+  ?navItems a rdfhtml:Attribute ; rdfhtml:attributeName "data-sem-nav-items" ; rdfhtml:attributeValue ?navItemsValue .
+  ?navOrientation a rdfhtml:Attribute ; rdfhtml:attributeName "data-sem-nav-orientation" ; rdfhtml:attributeValue ?navOrientationValue .
+  ?navSkip a rdfhtml:Attribute ; rdfhtml:attributeName "data-sem-nav-skip" ; rdfhtml:attributeValue ?navSkipValue .
   ?buttons a rdfhtml:Div ; rdfhtml:class "sem-marks" ; rdfhtml:hasChild ?btn ; rdfhtml:attribute ?keep ; ord:immediatelyPrecedes ?linkRow .
   ?keep a rdfhtml:Attribute ; rdfhtml:attributeName "data-sem-keep-focus" ; rdfhtml:attributeValue "" .
   ?btn a rdfhtml:Button ; rdfhtml:type "button" ; blk:toggles ?kind ; sem:orderKey ?order ; rdfhtml:hasChild ?glyphText ; rdfhtml:attribute ?pressedAttr , ?btnName .
@@ -1744,6 +1748,11 @@ WHERE {
   BIND(IRI(CONCAT(STR($this), "/~toolbar-role")) AS ?tbRole)
   BIND(IRI(CONCAT(STR($this), "/~toolbar-aria-label")) AS ?tbName)
   BIND(IRI(CONCAT(STR($this), "/~toolbar-data-sem-anchor")) AS ?tbAnchor)
+  # Arrow keys along it (the keyboard layer's toolbar pattern).
+  key:ToolbarNavigation key:items ?navItemsValue ; key:orientation/sem:slug ?navOrientationValue ; key:skip ?navSkipValue .
+  BIND(IRI(CONCAT(STR($this), "/~toolbar-data-sem-nav-items")) AS ?navItems)
+  BIND(IRI(CONCAT(STR($this), "/~toolbar-data-sem-nav-orientation")) AS ?navOrientation)
+  BIND(IRI(CONCAT(STR($this), "/~toolbar-data-sem-nav-skip")) AS ?navSkip)
   OPTIONAL { ?tnAt l10n:of c:TextToolbarPhrase ; l10n:name ?tnPicked } OPTIONAL { c:TextToolbarPhrase rdfs:label ?tnEn FILTER(LANGMATCHES(LANG(?tnEn), "en")) }
   BIND(STR(COALESCE(?tnPicked, ?tnEn)) AS ?toolbarName)
   OPTIONAL { $this c:linkMark ?linkAt . ?linkBlock blk:mark ?linkAt }
@@ -1822,6 +1831,10 @@ CONSTRUCT {
   ?name a rdfhtml:Attribute ; rdfhtml:attributeName "aria-label" ; rdfhtml:attributeValue ?toolsName .
   ?anchor a rdfhtml:Attribute ; rdfhtml:attributeName "data-sem-anchor" ; rdfhtml:attributeValue ?anchorId .
   ?keep a rdfhtml:Attribute ; rdfhtml:attributeName "data-sem-keep-focus" ; rdfhtml:attributeValue "" .
+  ?tools rdfhtml:attribute ?navItems , ?navOrientation , ?navSkip .
+  ?navItems a rdfhtml:Attribute ; rdfhtml:attributeName "data-sem-nav-items" ; rdfhtml:attributeValue ?navItemsValue .
+  ?navOrientation a rdfhtml:Attribute ; rdfhtml:attributeName "data-sem-nav-orientation" ; rdfhtml:attributeValue ?navOrientationValue .
+  ?navSkip a rdfhtml:Attribute ; rdfhtml:attributeName "data-sem-nav-skip" ; rdfhtml:attributeValue ?navSkipValue .
   ?btn a rdfhtml:Button ; rdfhtml:type "button" ; blk:tableAction ?action ; sem:orderKey ?order ; rdfhtml:hasChild ?btnText .
   ?btnText a rdfhtml:Text ; rdfhtml:data ?label .
 }
@@ -1842,6 +1855,11 @@ WHERE {
   BIND(IRI(CONCAT(STR($this), "/~table-tools-aria-label")) AS ?name)
   BIND(IRI(CONCAT(STR($this), "/~table-tools-data-sem-anchor")) AS ?anchor)
   BIND(IRI(CONCAT(STR($this), "/~table-tools-data-sem-keep-focus")) AS ?keep)
+  # Arrow keys along it (the keyboard layer's toolbar pattern).
+  key:ToolbarNavigation key:items ?navItemsValue ; key:orientation/sem:slug ?navOrientationValue ; key:skip ?navSkipValue .
+  BIND(IRI(CONCAT(STR($this), "/~table-tools-data-sem-nav-items")) AS ?navItems)
+  BIND(IRI(CONCAT(STR($this), "/~table-tools-data-sem-nav-orientation")) AS ?navOrientation)
+  BIND(IRI(CONCAT(STR($this), "/~table-tools-data-sem-nav-skip")) AS ?navSkip)
   BIND(IRI(CONCAT(STR($this), "/~tt-", ?local)) AS ?btn)
   BIND(IRI(CONCAT(STR($this), "/~tt-", ?local, "-text")) AS ?btnText)
 }""" .
@@ -1861,6 +1879,10 @@ CONSTRUCT {
   ?name a rdfhtml:Attribute ; rdfhtml:attributeName "aria-label" ; rdfhtml:attributeValue ?toolsName .
   ?anchor a rdfhtml:Attribute ; rdfhtml:attributeName "data-sem-anchor" ; rdfhtml:attributeValue ?anchorId .
   ?keep a rdfhtml:Attribute ; rdfhtml:attributeName "data-sem-keep-focus" ; rdfhtml:attributeValue "" .
+  ?tools rdfhtml:attribute ?navItems , ?navOrientation , ?navSkip .
+  ?navItems a rdfhtml:Attribute ; rdfhtml:attributeName "data-sem-nav-items" ; rdfhtml:attributeValue ?navItemsValue .
+  ?navOrientation a rdfhtml:Attribute ; rdfhtml:attributeName "data-sem-nav-orientation" ; rdfhtml:attributeValue ?navOrientationValue .
+  ?navSkip a rdfhtml:Attribute ; rdfhtml:attributeName "data-sem-nav-skip" ; rdfhtml:attributeValue ?navSkipValue .
   ?btn a rdfhtml:Button ; rdfhtml:type "button" ; blk:columnsAction ?action ; sem:orderKey ?order ; rdfhtml:hasChild ?btnText .
   ?btnText a rdfhtml:Text ; rdfhtml:data ?label .
 }
@@ -1884,6 +1906,11 @@ WHERE {
   BIND(IRI(CONCAT(STR($this), "/~columns-tools-aria-label")) AS ?name)
   BIND(IRI(CONCAT(STR($this), "/~columns-tools-data-sem-anchor")) AS ?anchor)
   BIND(IRI(CONCAT(STR($this), "/~columns-tools-data-sem-keep-focus")) AS ?keep)
+  # Arrow keys along it (the keyboard layer's toolbar pattern).
+  key:ToolbarNavigation key:items ?navItemsValue ; key:orientation/sem:slug ?navOrientationValue ; key:skip ?navSkipValue .
+  BIND(IRI(CONCAT(STR($this), "/~columns-tools-data-sem-nav-items")) AS ?navItems)
+  BIND(IRI(CONCAT(STR($this), "/~columns-tools-data-sem-nav-orientation")) AS ?navOrientation)
+  BIND(IRI(CONCAT(STR($this), "/~columns-tools-data-sem-nav-skip")) AS ?navSkip)
   BIND(IRI(CONCAT(STR($this), "/~ct-", ?local)) AS ?btn)
   BIND(IRI(CONCAT(STR($this), "/~ct-", ?local, "-text")) AS ?btnText)
 }""" .

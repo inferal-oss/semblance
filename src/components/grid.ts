@@ -235,10 +235,12 @@ const frame: FnRule = (ctx, focus) => {
       'aria-label': `${say(ctx, WIN.Resize)}: ${c.label}`,
       'aria-valuenow': c.width === undefined ? undefined : String(c.width),
       'aria-valuemin': '48',
+      'aria-valuemax': '1200',
       'data-sem-gesture': 'size',
       'data-sem-axis': 'x',
       'data-sem-sizes': 'th',
       'data-sem-min': '48',
+      'data-sem-max': '1200',
     })
     o.t(handle, GRID.resizes, c.node)
     parts.push(handle)

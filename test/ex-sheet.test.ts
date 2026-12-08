@@ -209,6 +209,36 @@ describe('a spreadsheet of resources and queries', () => {
     expect(s.bar()).toBe('D5  3190')
   })
 
+  it.each(['sparql', 'function'] as const)('is a WAI-ARIA grid: rows of headers and cells, their indexes, what is selected (%s)', (prefer) => {
+    const s = open(prefer)
+    const grid = s.sheet().querySelector('.sem-sheet-grid')!
+    expect(grid.getAttribute('role')).toBe('grid')
+    const rows = [...grid.querySelectorAll(':scope > [role=row]')]
+    // The headers' row, then a row per row of cells (20), each as many cells as the sheet has columns (10).
+    expect(rows.length).toBe(21)
+    expect(rows.map((r) => r.getAttribute('aria-rowindex'))).toEqual(Array.from({ length: 21 }, (_, i) => String(i + 1)))
+    expect([...rows[0]!.children].map((c) => `${c.getAttribute('role')}:${c.getAttribute('aria-colindex')}`)).toEqual(
+      ['columnheader:1', ...Array.from({ length: 10 }, (_, i) => `columnheader:${i + 2}`)],
+    )
+    const third = [...rows[3]!.children]
+    expect(third[0]!.getAttribute('role')).toBe('rowheader')
+    expect(third[0]!.textContent).toBe('3')
+    expect(third.slice(1).map((c) => c.getAttribute('role'))).toEqual(Array(10).fill('gridcell'))
+    expect(s.cell('C3').getAttribute('aria-colindex')).toBe('4')
+    expect(s.cell('C3').parentElement!.getAttribute('aria-rowindex')).toBe('4')
+    // Every cell of the grid is in a row; nothing but rows and the connector layer is the grid's own.
+    expect([...grid.children].filter((c) => c.getAttribute('role') !== 'row').map((c) => c.className)).toEqual(['sem-sheet-links'])
+    // The selected cell, then a range, is aria-selected.
+    const selected = () => [...grid.querySelectorAll('[aria-selected=true]')].map((c) => c.querySelector('input, output')!.getAttribute('aria-label')).sort()
+    expect(selected()).toEqual([])
+    s.click('B2')
+    expect(selected()).toEqual(['B2'])
+    s.click('C3', true)
+    expect(selected()).toEqual(['B2', 'B3', 'C2', 'C3'])
+    s.click('D5')
+    expect(selected()).toEqual(['D5'])
+  })
+
   it.each(['sparql', 'function'] as const)('swaps left and right in a right-to-left language (%s)', (prefer) => {
     const s = open(prefer)
     const f = s.store.factory

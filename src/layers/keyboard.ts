@@ -1,5 +1,6 @@
 // The keyboard layer (ontology/layers/keyboard.ttl): shortcuts as data.
-import type { FnRule } from '../engine/context.ts'
+import type { Term } from '@rdfjs/types'
+import type { FnRule, RuleContext } from '../engine/context.ts'
 import { formatLocale } from '../engine/context.ts'
 import { sortKey } from '../../rdf-engine/host/intl.ts'
 import { md5Key } from '../components/data.ts'
@@ -206,23 +207,37 @@ function patternOf(ctx: Parameters<FnRule>[0], focus: Parameters<FnRule>[1]) {
   return undefined
 }
 
+/**
+ * A navigation pattern (key:ToolbarNavigation, …) as the attributes the event bus reads, for the element
+ * that holds its parts: a component's root (below), or a part of a rendering that is one of its own (the
+ * block editor's toolbars). Empty when the pattern has no items.
+ */
+export function navigationAttributes(ctx: RuleContext, nav: Term): Record<string, string> {
+  const items = str(ctx.object(nav, NS.key + 'items'))
+  if (!items) return {}
+  const orientation = ctx.object(nav, NS.key + 'orientation')
+  const out: Record<string, string> = {
+    'data-sem-nav-items': items,
+    'data-sem-nav-orientation': (orientation && str(ctx.object(orientation, SEM.slug))) ?? 'vertical',
+  }
+  if (isTrue(ctx.object(nav, NS.key + 'wrap'))) out['data-sem-nav-wrap'] = ''
+  if (isTrue(ctx.object(nav, NS.key + 'activatesOnFocus'))) out['data-sem-nav-activate'] = ''
+  for (const [p, name] of [['node', 'data-sem-nav-node'], ['toggle', 'data-sem-nav-toggle'], ['skip', 'data-sem-nav-skip']] as const) {
+    const v = str(ctx.object(nav, NS.key + p))
+    if (v) out[name] = v
+  }
+  return out
+}
+
 /** Copies the class's navigation pattern onto the component's root, for the event bus. */
 const navigation: FnRule = (ctx, focus) => {
   const nav = patternOf(ctx, focus)
   if (!nav) return []
-  const items = str(ctx.object(nav, NS.key + 'items'))
-  if (!items) return []
+  const attrs = navigationAttributes(ctx, nav)
+  if (!attrs['data-sem-nav-items']) return []
   const o = ctx.out(focus)
   const root = ctx.nn(mint(focus.value, 'root'))
-  const orientation = ctx.object(nav, NS.key + 'orientation')
-  o.attr(root, 'data-sem-nav-items', items)
-  o.attr(root, 'data-sem-nav-orientation', (orientation && str(ctx.object(orientation, SEM.slug))) ?? 'vertical')
-  if (isTrue(ctx.object(nav, NS.key + 'wrap'))) o.attr(root, 'data-sem-nav-wrap', '')
-  if (isTrue(ctx.object(nav, NS.key + 'activatesOnFocus'))) o.attr(root, 'data-sem-nav-activate', '')
-  const node = str(ctx.object(nav, NS.key + 'node'))
-  const toggle = str(ctx.object(nav, NS.key + 'toggle'))
-  if (node) o.attr(root, 'data-sem-nav-node', node)
-  if (toggle) o.attr(root, 'data-sem-nav-toggle', toggle)
+  for (const [name, value] of Object.entries(attrs)) o.attr(root, name, value)
   return o.quads
 }
 
@@ -230,17 +245,27 @@ const navigation: FnRule = (ctx, focus) => {
 
 const NAV_KEYS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End'])
 
-/** The parts of a navigation root, in document order, that belong to it (not to a nested root). */
+/**
+ * The parts of a navigation root, in document order, that belong to it: not to a nested root, nor
+ * within what the root skips (data-sem-nav-skip: a popover's panel within a toolbar).
+ */
 function partsOf(root: Element): HTMLElement[] {
   const selector = root.getAttribute('data-sem-nav-items')!
+  const skip = root.getAttribute('data-sem-nav-skip')
+  const skipped = (el: Element) => {
+    const holder = skip ? el.closest(skip) : null
+    return !!holder && holder !== root && root.contains(holder)
+  }
   return [...root.querySelectorAll(selector)].filter(
-    (el) => el.closest('[data-sem-nav-items]') === root && !el.closest('[hidden], [inert]'),
+    (el) => el.closest('[data-sem-nav-items]') === root && !el.closest('[hidden], [inert]') && !skipped(el),
   ) as HTMLElement[]
 }
 
 /** Keep exactly one part of the root in the tab order: the one that has (or last had) focus. */
 export function rove(root: Element, current: HTMLElement) {
-  for (const part of partsOf(root)) part.setAttribute('tabindex', part === current ? '0' : '-1')
+  const parts = partsOf(root)
+  if (!parts.includes(current)) return
+  for (const part of parts) part.setAttribute('tabindex', part === current ? '0' : '-1')
 }
 
 function focusPart(root: Element, part: HTMLElement | undefined) {
@@ -270,7 +295,8 @@ export function navigate(e: KeyboardEvent): boolean {
   const at = parts.indexOf(target as HTMLElement)
   if (at < 0) return false
   const rtl = target!.ownerDocument.defaultView?.getComputedStyle?.(root).direction === 'rtl'
-  const vertical = root.getAttribute('data-sem-nav-orientation') !== 'horizontal'
+  // The root's own aria-orientation, where it says one, wins (a taskbar docked to a side is vertical).
+  const vertical = (root.getAttribute('aria-orientation') ?? root.getAttribute('data-sem-nav-orientation')) !== 'horizontal'
   const wrap = root.hasAttribute('data-sem-nav-wrap')
   const step = (d: number) => {
     const n = at + d

@@ -47,19 +47,36 @@ const grid: FnRule = (ctx, focus) => {
   const label = (picked(ctx, focus, C.label) ?? ctx.objects(focus, C.label).find((t) => t.termType === 'Literal')?.value) ?? say(ctx, NS.c + 'SheetPhrase')
   const cells = ctx.objects(focus, S.cell).filter(named)
   const placed = cells.map((cell) => ({ cell, r: int(ctx, cell, S.row), c: int(ctx, cell, S.column) })).filter((x) => Number.isFinite(x.r) && Number.isFinite(x.c))
-  const rows = [...new Set(placed.map((x) => x.r))]
+  const screen = ctx.modality === MOD.Screen
   const children: NamedNode[] = []
-  const keyed = (n: NamedNode, key: string) => (o.t(n, SEM.orderKey, key), children.push(n))
-  keyed(o.el('corner', 'Div', { class: 'sem-sheet-corner' }), '000.000')
+  const keyed = (n: NamedNode, key: string, into: NamedNode[] = children) => (o.t(n, SEM.orderKey, key), into.push(n))
+  // On screen, a WAI-ARIA grid: a row of column headers (the corner, the letters), then a row per row
+  // that has cells (its number, its cells). The rows are display: contents, so the cells stay on the
+  // grid's tracks. As text, the headers and cells are the grid's own children.
+  const row = (local: string, key: string, index: number, parts: NamedNode[]) => {
+    if (!screen) return children.push(...parts)
+    keyed(o.el(local, 'Div', { class: 'sem-sheet-row', role: 'row', 'aria-rowindex': String(index) }, []), key)
+    for (const p of parts) o.t(children.at(-1)!, H.hasChild, p)
+  }
+  const head = (attrs: Record<string, string>) => (screen ? attrs : {})
+  const top: NamedNode[] = []
+  keyed(o.el('corner', 'Div', { class: 'sem-sheet-corner', ...head({ role: 'columnheader', 'aria-colindex': '1' }) }), '000.000', top)
   for (let c = 1; c <= Math.min(columns, 26); c++) {
     const letter = LETTERS[c - 1]!
-    keyed(o.el(`col-${letter}`, 'Div', { class: 'sem-sheet-head', style: `grid-row: 1; grid-column: ${c + 1}` }, [o.text(`col-${letter}-text`, letter)]), `000.${pad3(c)}`)
+    keyed(o.el(`col-${letter}`, 'Div', { class: 'sem-sheet-head', style: `grid-row: 1; grid-column: ${c + 1}`, ...head({ role: 'columnheader', 'aria-colindex': String(c + 1) }) }, [o.text(`col-${letter}-text`, letter)]), `000.${pad3(c)}`, top)
   }
-  for (const r of rows) keyed(o.el(`row-${r}`, 'Div', { class: 'sem-sheet-head', style: `grid-row: ${r + 1}; grid-column: 1` }, [o.text(`row-${r}-text`, String(r))]), `${pad3(r)}.000`)
-  for (const { cell, r, c } of placed) keyed(cell, `${pad3(r)}.${pad3(c)}`)
+  row('head-row', '000', 1, top)
+  const byRow = new Map<number, typeof placed>()
+  for (const x of placed) (byRow.get(x.r) ?? byRow.set(x.r, []).get(x.r)!).push(x)
+  for (const [r, inRow] of byRow) {
+    const parts: NamedNode[] = []
+    keyed(o.el(`row-${r}`, 'Div', { class: 'sem-sheet-head', style: `grid-row: ${r + 1}; grid-column: 1`, ...head({ role: 'rowheader', 'aria-colindex': '1' }) }, [o.text(`row-${r}-text`, String(r))]), `${pad3(r)}.000`, parts)
+    for (const { cell, c } of inRow) keyed(cell, `${pad3(r)}.${pad3(c)}`, parts)
+    row(`r-${r}`, pad3(r), r + 1, parts)
+  }
   // The connector layer: the dependency arrows (c:SheetConnectors) are placed in it.
   keyed(o.el('links', 'Div', { class: 'sem-sheet-links' }), '999.999')
-  const gridEl = o.el('grid', 'Div', { class: 'sem-sheet-grid', style: `grid-template-columns: 44px repeat(${columns}, 104px)`, 'aria-label': label })
+  const gridEl = o.el('grid', 'Div', { class: 'sem-sheet-grid', style: `grid-template-columns: 44px repeat(${columns}, 104px)`, 'aria-label': label, ...head({ role: 'grid' }) })
   for (const ch of children) o.t(gridEl, H.hasChild, ch)
   const status = o.el('status', 'P', { class: 'sem-sheet-status', 'aria-live': 'polite' })
   const parts = [o.el('bar', 'P', { class: 'sem-sheet-bar' }), o.el('scroll', 'Div', { class: 'sem-sheet-scroll' }, [gridEl]), status]
@@ -94,7 +111,8 @@ const cell: FnRule = (ctx, focus) => {
     : o.el('content', 'Input', { type: 'text', value: v })
   o.attr(content, 'aria-label', nameOf(r, c))
   if (!formula) o.attr(content, 'data-sem-select-on-focus', '')
-  const root = o.el('root', 'Div', { class: 'sem-cell', style: `grid-row: ${r + 1}; grid-column: ${c + 1}`, 'data-sem-kind': formula ? 'formula' : 'value' }, [content])
+  // A cell of the sheet's grid (its row is the sheet's): the row header is column 1.
+  const root = o.el('root', 'Div', { class: 'sem-cell', style: `grid-row: ${r + 1}; grid-column: ${c + 1}`, 'data-sem-kind': formula ? 'formula' : 'value', role: 'gridcell', 'aria-colindex': String(c + 1) }, [content])
   if (v !== undefined && NUMBER.test(v)) o.attr(root, 'data-sem-numeric', 'true')
   o.renders(root)
   return o.quads
@@ -180,6 +198,8 @@ const focusRule: FnRule = (ctx, focus) => {
     }
   }
   o.t(o.node('status'), H.hasChild, o.text('status-text', status))
+  // The grid's selected cells: the range, or the selected cell alone.
+  for (const { x } of range) o.attr(ctx.nn(x.value + '/~root'), 'aria-selected', 'true', `aria-sel-${localName(x.value)}`)
   if (sel) o.attr(ctx.nn(sel.value + '/~root'), 'data-sem-selected', 'true', `sel-${localName(sel.value)}`)
   if (tick !== undefined) {
     const parity = Number(tick) % 2 === 0 ? 'even' : 'odd'
