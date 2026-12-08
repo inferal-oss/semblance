@@ -19,7 +19,8 @@ npm install @semblance-dev/semblance
 npm install --save-dev vite
 ```
 
-The package is compiled JavaScript with its type declarations and its ontologies (Turtle). Its
+Node 22.12 or later (`engines`; the Package workflow checks 22 and 26). The package is compiled
+JavaScript with its type declarations and its ontologies (Turtle). Its
 default store, Semblance's own SPARQL engine, comes with it: `@semblance-dev/rdf-engine-wat`, a
 dependency. The engine's other build, `@semblance-dev/rdf-engine-rust` (the same results, a larger
 file), is an optional peer: install it only to use the `rust` store. The versions, and what changed in

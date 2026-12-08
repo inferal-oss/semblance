@@ -41,8 +41,11 @@
       "default": "./lib/src/server/index.js"
     },
     "./views": {
+      "node": {
+        "types": "./lib/src/views/node.d.ts",
+        "default": "./lib/src/views/node.js"
+      },
       "types": "./lib/src/views/web.d.ts",
-      "node": "./lib/src/views/node.js",
       "default": "./lib/src/views/web.js"
     },
     "./virtual": {
@@ -50,7 +53,7 @@
     },
     "./migrate": {
       "types": "./lib/src/migrate/index.d.ts",
-      "default": "./lib/src/migrate/index.js"
+      "node": "./lib/src/migrate/index.js"
     },
     "./ontology/*": "./lib/ontology/*",
     "./package.json": "./package.json"
@@ -67,6 +70,9 @@
   ],
   "publishConfig": {
     "access": "public"
+  },
+  "engines": {
+    "node": ">=22.12"
   },
   "scripts": {
     "gen:vocab": "tsx scripts/gen-rdfhtml-vocab.ts",
@@ -128,13 +134,17 @@
   },
   "peerDependencies": {
     "@semblance-dev/rdf-engine-rust": "0.1.0",
-    "vite": ">=7"
+    "vite": "^8.0.0",
+    "vite-plugin-singlefile": "^2.3.4"
   },
   "peerDependenciesMeta": {
     "@semblance-dev/rdf-engine-rust": {
       "optional": true
     },
     "vite": {
+      "optional": true
+    },
+    "vite-plugin-singlefile": {
       "optional": true
     }
   }

@@ -22,6 +22,7 @@ import { minifyTurtle } from '../src/node/turtle-min.ts'
 import { appOntology } from '../src/node/load.ts'
 import { semblance } from '../src/node/vite.ts'
 import { renderDocument } from '../src/server/document.ts'
+import { isMissingPackage } from '../src/store/engine-build.ts'
 
 const [command, ...rest] = process.argv.slice(2)
 // Moving a project across framework versions needs no site description, only its files.
@@ -54,6 +55,16 @@ if (command !== 'help' && command !== undefined && !existsSync(config)) {
 if (command === 'build') {
   const { build } = await import('vite')
   const viteConfig = ['vite.config.ts', 'vite.config.js', 'vite.config.mjs'].map((f) => resolve(f)).find(existsSync)
+  // --single inlines everything with vite-plugin-singlefile, an optional peer the project installs.
+  const singleFile = async () => {
+    try {
+      return await import('vite-plugin-singlefile')
+    } catch (e) {
+      if (!isMissingPackage(e, 'vite-plugin-singlefile')) throw e
+      console.error('semblance: build --single needs vite-plugin-singlefile, which is not installed: npm install -D vite-plugin-singlefile')
+      process.exit(1)
+    }
+  }
   await build({
     configFile: viteConfig ?? false,
     mode: values.single ? 'single' : 'production',
@@ -61,7 +72,7 @@ if (command === 'build') {
     build: values.out ? { outDir: resolve(values.out) } : undefined,
     // The project's config may have the plugin already; then this one stands aside.
     plugins: [
-      ...(values.single && !viteConfig ? [(await import('vite-plugin-singlefile')).viteSingleFile({ removeViteModuleLoader: true })] : []),
+      ...(values.single && !viteConfig ? [(await singleFile()).viteSingleFile({ removeViteModuleLoader: true })] : []),
       semblance({ config, single: values.single }),
     ],
   })
@@ -88,6 +99,9 @@ if (command === 'build') {
   console.log(`semblance build [--single] [--config semblance.config.ts] [--out dir] [--base /]
 semblance serve [--assets dist] [--port 3000] [--embed] [--warm] [--config semblance.config.ts]
 semblance subset [--out ontology.ttl] [--config semblance.config.ts]
-semblance render <address> [--config semblance.config.ts] [--template dist/404.html]`)
+semblance render <address> [--config semblance.config.ts] [--template dist/404.html]
+semblance migrate [paths] [--check] [--verify] [--json] [--from <release>] [--to <release>] [--accept-loss] [--update]
+semblance changes [--json] [--since <release>]
+(semblance <command> --help for migrate and changes)`)
   process.exit(command && command !== 'help' ? 1 : 0)
 }

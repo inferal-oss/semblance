@@ -193,7 +193,7 @@ const reactDir = join(repo, 'packages/react')
 const react = read(join(reactDir, 'package.json'))
 const coreTypes: Record<string, string[]> = {}
 for (const [key, value] of Object.entries(core.exports)) {
-  if (typeof value === 'string' || !value.types || key.includes('*')) continue
+  if (typeof value === 'string' || typeof value.types !== 'string' || key.includes('*')) continue
   coreTypes[core.name + key.slice(1)] = [relative(join(reactDir, 'lib'), join(repo, value.types))]
 }
 compile(join(reactDir, 'src'), join(reactDir, 'lib'), sources(react, 'lib', join(reactDir, 'src')), coreTypes)

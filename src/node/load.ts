@@ -62,7 +62,10 @@ export function appOntology(app: string[], opts: SubsetOptions = {}): Subset {
   return ontologySubset(ontologySources(), app, opts)
 }
 
-/** A store with `ontology` (an app's subset: appOntology) in place of the framework's whole ontology, and the given app data. */
+/**
+ * A store with `ontology` (an app's subset: appOntology) in place of the framework's whole ontology,
+ * and the given app data. The same signature as in `@semblance-dev/semblance/web`.
+ */
 export function loadStoreWithOntology(kind: StoreKind, ontology: string, ...data: string[]): GraphStore {
   const store = createStore(kind)
   for (const ttl of [ontology, ...data]) store.loadTurtle(ttl)

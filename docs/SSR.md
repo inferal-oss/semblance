@@ -61,6 +61,9 @@ npx semblance build            # dist/: the client, and one rendered page per ad
 npx semblance build --single   # one self-contained file, rendered too
 ```
 
+`--single` inlines everything with `vite-plugin-singlefile`, an optional peer:
+`npm install --save-dev vite-plugin-singlefile` first (the command says so when it is missing).
+
 Or add the plugin to your Vite config:
 
 ```ts
