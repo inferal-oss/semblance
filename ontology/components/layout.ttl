@@ -111,7 +111,7 @@ c:Swatches a owl:Class ;
     rdfs:subClassOf sem:Component ;
     rdfs:comment "The tokens of one scale (c:of a sty:Scale) whose slug starts with c:prefix, in step order."@en ;
     sem:slug "swatches" .
-c:prefix a owl:DatatypeProperty ; rdfs:domain c:Swatches .
+c:prefix a owl:DatatypeProperty ; rdfs:domain c:Swatches ; rdfs:comment "On a c:Swatches: the slug prefix of the tokens it shows (\"accent-\"), the rest of each slug being the token's step; absent: every token of the scale."@en .
 c:SwatchesRendering a sem:Rendering ; sem:targets c:Swatches ; sem:stratum 0 .
 c:SwatchesRendering-fn a sem:Rule ; sem:implements c:SwatchesRendering ; sem:function "swatches" .
 

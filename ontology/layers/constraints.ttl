@@ -48,7 +48,8 @@ lc:Finding a owl:Class ;
     rdfs:comment "One broken invariant: lc:invariant, lc:scope (the group's component), lc:member, lc:by (px)."@en .
 
 lc:relation a owl:ObjectProperty ; rdfs:domain lc:Invariant ; rdfs:range lc:Relation ;
-    rdfs:label "Relation"@en , "Відношення"@uk , "Beziehung"@de , "العلاقة"@ar .
+    rdfs:label "Relation"@en , "Відношення"@uk , "Beziehung"@de , "العلاقة"@ar ;
+    rdfs:comment "What the invariant asks of its members, a lc:Relation (lc:SameTop, lc:SameBlockSize, lc:FitsInline and the rest)."@en .
 lc:over a owl:ObjectProperty ; rdfs:domain lc:Invariant ;
     rdfs:label "Holds over"@en , "Діє над"@uk , "Gilt für"@de , "ينطبق على"@ar ;
     rdfs:comment "A class: each of its instances is one group (or, for a Fits relation, the container)."@en .
@@ -56,7 +57,8 @@ lc:members a owl:ObjectProperty ; rdfs:domain lc:Invariant ;
     rdfs:label "Members"@en , "Учасники"@uk , "Mitglieder"@de , "الأعضاء"@ar ;
     rdfs:comment "lc:EachChild (one member per child component: its first lc:part, or its root), lc:EachChildAtPart (one per child: its first lc:part; a child that names no parts, itself), lc:Parts (every lc:part inside), lc:Descendants (every component inside, but not inside a scroller in between)."@en .
 lc:part a owl:ObjectProperty ; rdfs:domain lc:Invariant ; rdfs:range lc:Role ;
-    rdfs:label "Part"@en , "Частина"@uk , "Teil"@de , "الجزء"@ar .
+    rdfs:label "Part"@en , "Частина"@uk , "Teil"@de , "الجزء"@ar ;
+    rdfs:comment "The lc:Role of the part of each member the invariant compares (lc:SingleLineControl, a label): its first part of that role, as lc:members says."@en .
 lc:tolerance a owl:DatatypeProperty ; rdfs:domain lc:Invariant ; rdfs:range xsd:decimal ;
     rdfs:label "Tolerance"@en , "Допуск"@uk , "Toleranz"@de , "التسامح"@ar ;
     rdfs:comment "CSS px a measurement may be off before it counts (sub-pixel rounding, a theme's tilt)."@en .

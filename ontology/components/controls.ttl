@@ -26,8 +26,8 @@ c:Tabs a owl:Class ;
     rdfs:comment "Panels of which one is shown at a time."@en ;
     sem:slug "tabs" .
 c:Tab a owl:Class ; rdfs:comment "A panel of a c:Tabs: a label plus either a component (c:content) or a host-owned slot (c:slot)."@en .
-c:tabs a owl:ObjectProperty ; rdfs:domain c:Tabs ; rdfs:range rdf:List .
-c:selected a owl:ObjectProperty ; rdfs:domain c:Tabs ; rdfs:range c:Tab .
+c:tabs a owl:ObjectProperty ; rdfs:domain c:Tabs ; rdfs:range rdf:List ; rdfs:comment "The panels of a c:Tabs, in order (an rdf:List of c:Tab). Dragging a tab between sortable tabs moves it from one list to the other; navigation follows the list to reveal what a tab holds."@en .
+c:selected a owl:ObjectProperty ; rdfs:domain c:Tabs ; rdfs:range c:Tab ; rdfs:comment "The c:Tab a c:Tabs shows, one of its c:tabs: set by activating a tab, by navigation revealing something inside one, or by moving a tab into the tabs. Absent, or a c:detached tab: the first tab not detached."@en .
 c:content a owl:ObjectProperty ; rdfs:range sem:Component ; rdfs:comment "The component a container shows as its content: a tab's panel, a card's, dialog's, drawer's or popover's body, a field's control."@en .
 c:slot a owl:DatatypeProperty ; rdfs:comment "Name of a host-owned slot (a tab's panel, a c:HostSlot): the host mounts its own content into renderer.slot(name)."@en .
 
@@ -761,7 +761,7 @@ component itself; the back shows how it is made - the rules that rendered it, fo
 its PROV-O trail (prov:wasGeneratedBy / prov:wasInfluencedBy -> prov:hadPlan), with SPARQL
 bodies syntax-colored. c:flipped holds which side faces the viewer."""@en ;
     sem:slug "flippable" .
-c:front a owl:ObjectProperty ; rdfs:domain c:Flippable ; rdfs:range sem:Component .
+c:front a owl:ObjectProperty ; rdfs:domain c:Flippable ; rdfs:range sem:Component ; rdfs:comment "The component a c:Flippable shows on its front; its back (a c:SourceBack) lists the queries that component shows data from and the rules that rendered it."@en .
 c:flipped a owl:DatatypeProperty ; rdfs:domain c:Flippable ; rdfs:range xsd:boolean .
 c:flips a owl:ObjectProperty ; rdfs:comment "On a rendered element: the c:Flippable that activating it turns over."@en .
 c:revealed a owl:DatatypeProperty ; rdfs:domain c:Flippable ; rdfs:range xsd:boolean ;

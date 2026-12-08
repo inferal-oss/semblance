@@ -54,7 +54,6 @@ c:linkVia a owl:DatatypeProperty ; rdfs:comment "Derived: what makes a link: its
 c:linkPredicate a rdf:Property ; rdfs:comment "Derived: a link's predicate, when it has one."@en .
 c:linkOrder a owl:DatatypeProperty ; rdfs:comment "Derived: where a link first occurs: its row's index × 1000 + its column (from 0)."@en .
 c:linkLabel a owl:DatatypeProperty ; rdfs:comment "Derived: a link's label: a for rdf:type, its predicate's prefixed name, or ?variable."@en .
-c:linkRank a owl:DatatypeProperty ; rdfs:comment "Derived: a shown link's place among them (from 0), by c:linkOrder."@en .
 c:nodeCount a owl:DatatypeProperty ; rdfs:comment "Derived, on a graph's parts: how many nodes its run has."@en .
 c:linkCount a owl:DatatypeProperty ; rdfs:comment "Derived, on a graph's parts: how many links its run has."@en .
 c:keptCount a owl:DatatypeProperty ; rdfs:comment "Derived, on a graph's parts: how many nodes it shows."@en .

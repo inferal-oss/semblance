@@ -1168,7 +1168,7 @@ c:linkLabel a sem:Term .
 c:linkMark a sem:Term .
 c:linkOrder a sem:Term .
 c:linkPredicate a sem:Term .
-c:linkRank a sem:Term .
+c:linkRank a sem:RetiredTerm .
 c:linkTo a sem:Term .
 c:linkVia a sem:Term .
 c:listCell a sem:Term .

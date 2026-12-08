@@ -40,10 +40,10 @@ src:pattern a owl:ObjectProperty ; rdfs:domain src:Source ; rdfs:range src:Patte
     rdfs:comment "What the source covers: the union of its patterns."@en .
 src:Pattern a owl:Class ;
     rdfs:comment "A triple pattern (any of src:subject, src:predicate, src:object; an omitted one matches anything), or src:class: every statement whose subject is an instance of the class."@en .
-src:subject a owl:ObjectProperty ; rdfs:domain src:Pattern .
-src:predicate a owl:ObjectProperty ; rdfs:domain src:Pattern ; rdfs:range rdf:Property .
-src:object a owl:ObjectProperty ; rdfs:domain src:Pattern .
-src:class a owl:ObjectProperty ; rdfs:domain src:Pattern ; rdfs:range rdfs:Class .
+src:subject a owl:ObjectProperty ; rdfs:domain src:Pattern ; rdfs:comment "In a source pattern: only statements about this node (absent: any subject)."@en .
+src:predicate a owl:ObjectProperty ; rdfs:domain src:Pattern ; rdfs:range rdf:Property ; rdfs:comment "In a source pattern: only statements with this predicate (absent: any)."@en .
+src:object a owl:ObjectProperty ; rdfs:domain src:Pattern ; rdfs:comment "In a source pattern: only statements with this object (absent: any)."@en .
+src:class a owl:ObjectProperty ; rdfs:domain src:Pattern ; rdfs:range rdfs:Class ; rdfs:comment "In a source pattern: only statements whose subject is an instance of this class (by its stated rdf:type)."@en .
 
 src:graph a owl:ObjectProperty ; rdfs:domain src:Source ;
     rdfs:comment "The named graph the source's statements land in (default: the default input graph, where components read)."@en .
@@ -54,7 +54,7 @@ src:awaits a owl:ObjectProperty ; rdfs:range src:Source ;
 
 # --- what the effect reports (urn:semblance:sources) ---------------------------------------------
 
-src:state a owl:ObjectProperty ; rdfs:domain src:Source ; rdfs:range src:State .
+src:state a owl:ObjectProperty ; rdfs:domain src:Source ; rdfs:range src:State ; rdfs:comment "Written by the remote-sources effect: where the source stands, a src:State (src:Unbound, src:Loading, src:Live, src:Reconnecting)."@en .
 src:State a owl:Class .
 src:Unbound a src:State ; rdfs:comment "The host gave the source no endpoint."@en .
 src:Loading a src:State ; rdfs:comment "Waiting for the first snapshot."@en .
@@ -66,8 +66,8 @@ src:pending a owl:DatatypeProperty ; rdfs:domain src:Source ; rdfs:range xsd:int
     rdfs:comment "Writes sent or waiting, not yet answered: this page's, and those an earlier page left in storage."@en .
 src:unsaved a owl:DatatypeProperty ; rdfs:domain src:Source ; rdfs:range xsd:integer ;
     rdfs:comment "Of the pending writes, those the host's storage refused (a quota): they wait in memory alone, and a reload would lose them. Absent when there are none."@en .
-src:attempts a owl:DatatypeProperty ; rdfs:domain src:Source ; rdfs:range xsd:integer .
-src:lastError a owl:DatatypeProperty ; rdfs:domain src:Source .
+src:attempts a owl:DatatypeProperty ; rdfs:domain src:Source ; rdfs:range xsd:integer ; rdfs:comment "Written by the remote-sources effect while it reconnects: how many times it has tried since the connection broke."@en .
+src:lastError a owl:DatatypeProperty ; rdfs:domain src:Source ; rdfs:comment "Written by the remote-sources effect: why the connection last failed, as the host reported it; also on a src:Lost event."@en .
 
 # --- the sync log: an LDES of what came from the store and what went to it -----------------------
 
@@ -89,11 +89,11 @@ src:Received a owl:Class ; rdfs:comment "A change from the store was applied."@e
 src:Write a owl:Class ; rdfs:comment "The page's change was sent to the store (prov:wasInformedBy the change-log member of the event that made it)."@en .
 src:Confirmed a owl:Class ; rdfs:comment "The store took a write (src:of), at src:cursor."@en .
 src:Refused a owl:Class ; rdfs:comment "The store refused a write (src:of) for src:reason; what it holds was put back."@en .
-src:source a owl:ObjectProperty ; rdfs:range src:Source .
-src:of a owl:ObjectProperty ; rdfs:range src:Write .
-src:added a owl:DatatypeProperty ; rdfs:range xsd:integer .
-src:removed a owl:DatatypeProperty ; rdfs:range xsd:integer .
-src:reset a owl:DatatypeProperty ; rdfs:range xsd:boolean .
+src:source a owl:ObjectProperty ; rdfs:range src:Source ; rdfs:comment "On a member of a source's sync log (src:Snapshot, src:Received, src:Write, src:Confirmed, src:Refused): the src:Source it belongs to."@en .
+src:of a owl:ObjectProperty ; rdfs:range src:Write ; rdfs:comment "On a src:Confirmed or src:Refused member of a sync log: the src:Write it answers."@en .
+src:added a owl:DatatypeProperty ; rdfs:range xsd:integer ; rdfs:comment "On a src:Snapshot or src:Received member of a sync log: how many statements it added."@en .
+src:removed a owl:DatatypeProperty ; rdfs:range xsd:integer ; rdfs:comment "On a src:Snapshot or src:Received member of a sync log: how many statements it removed."@en .
+src:reset a owl:DatatypeProperty ; rdfs:range xsd:boolean ; rdfs:comment "On a src:Snapshot: true when it replaced what the page held of the source, rather than filling it for the first time."@en .
 src:reason a owl:DatatypeProperty ; rdfs:comment "Why the store refused a write: \"stale\" (it was made from a state changed since) or the store's own reason."@en .
 
 # --- events, targeted at the source -------------------------------------------------------------

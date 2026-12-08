@@ -264,7 +264,7 @@ c:Tab sem:version 1 ; sem:closure "aa36c64217cdde1b" ; sem:internal "new" .
 c:Table sem:version 3 ; sem:closure "4977d8c59417a390" ; sem:changedBy change:framework-phrases .
 c:Tabs sem:version 2 ; sem:closure "8c497a7415bb9c6f" ; sem:changedBy change:framework-phrases .
 c:Tag sem:version 3 ; sem:closure "4b45e5d7eb4d71f1" ; sem:changedBy change:component-shapes .
-c:TagInput sem:version 2 ; sem:closure "493f9299703c3a2f" ; sem:changedBy change:framework-phrases .
+c:TagInput sem:version 3 ; sem:closure "860a4fc014883530" ; sem:internal "sem:awaitsWork points at #493; the option rendering's function twin exists" .
 c:Taskbar sem:version 4 ; sem:closure "4826edd4450756dc" ; sem:changedBy change:component-shapes .
 c:TermAlignment sem:version 2 ; sem:closure "26f710603e1629b3" ; sem:changedBy change:framework-phrases .
 c:TermBranch sem:version 2 ; sem:closure "bf252fb7314f0824" ; sem:changedBy change:framework-phrases .
@@ -296,8 +296,8 @@ c:TriplesView sem:version 3 ; sem:closure "dbbb9ba919f9da73" ; sem:changedBy cha
 c:TurtleEntry sem:version 1 ; sem:closure "71b71a8ecfac1ab6" ; sem:internal "new" .
 c:TurtleHead sem:version 1 ; sem:closure "60bf1a8801b26216" ; sem:internal "new" .
 c:TurtleNode sem:version 1 ; sem:closure "95373a08208c7624" ; sem:internal "new" .
-c:Typeahead sem:version 3 ; sem:closure "4f30332b24345092" ; sem:changedBy change:component-shapes .
-c:TypeaheadOption sem:version 1 ; sem:closure "393d48d3134722ce" ; sem:internal "new" .
+c:Typeahead sem:version 4 ; sem:closure "d8e3819a5e792ce3" ; sem:internal "sem:awaitsWork points at #493; the option rendering's function twin exists" .
+c:TypeaheadOption sem:version 2 ; sem:closure "495755d5b0078822" ; sem:internal "sem:awaitsWork points at #493; the option rendering's function twin exists" .
 c:Unsetter sem:version 1 ; sem:closure "1109f40ab5f26a9d" ; sem:internal "new" .
 c:WalkBand sem:version 1 ; sem:closure "d4a857305b4330b2" ; sem:internal "new" .
 c:Walkthrough sem:version 2 ; sem:closure "3c815cf031db420e" ; sem:changedBy change:framework-phrases .

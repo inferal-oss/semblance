@@ -250,10 +250,11 @@ ORDER BY ?property""" .
 
 ui:sampleRuleSides a sem:Query ;
     rdfs:label "Renderings missing a SPARQL or function side" , "Рендеринги без SPARQL чи функції"@uk , "Darstellungen ohne SPARQL- oder Funktionsseite"@de , "عروض ينقصها جانب SPARQL أو دالة"@ar ;
-    rdfs:comment "Renderings whose implementations are not on both sides, which side is missing, and why when the rendering says (sem:functionOnly)."@en ;
+    rdfs:comment "Renderings whose implementations are not on both sides, or not for the same modalities (each rule's sem:modality): which side is missing, for which modality, and why when the rendering says (sem:functionOnly)."@en ;
     c:resultTab ui:queryTableTab ;
-    sem:select """# Renderings whose implementations are not on both sides. A function rule covers every modality
-# it handles; a SPARQL rule covers its sem:modality, or all of them when it names none.
+    sem:select """# Renderings whose implementations are not on both sides, or not for the same modalities. A
+# rule covers its sem:modality, or every modality when it names none (a function rule as a SPARQL
+# rule); a rendering that names its sem:modality is drawn in that one only.
 SELECT ?rendering ?targets ?missing ?why
 WHERE {
   ?rendering a sem:Rendering .
@@ -261,18 +262,20 @@ WHERE {
   OPTIONAL { ?rendering sem:functionOnly ?why }
   BIND(EXISTS { ?fn sem:implements ?rendering ; sem:function ?name } AS ?hasFunction)
   BIND(EXISTS { ?q sem:implements ?rendering ; sem:construct|sem:constructFrom/sem:construct ?text } AS ?hasSparql)
-  # A modality the function covers but no SPARQL rule does (only where SPARQL rules name modalities).
-  OPTIONAL {
-    FILTER NOT EXISTS { ?rendering sem:modality ?own }
-    VALUES ?modality { mod:Screen mod:Text }
-    ?some sem:implements ?rendering ; sem:construct|sem:constructFrom/sem:construct ?someText ; sem:modality ?named .
-    FILTER NOT EXISTS {
-      ?q2 sem:implements ?rendering ; sem:construct|sem:constructFrom/sem:construct ?text2 .
-      FILTER(NOT EXISTS { ?q2 sem:modality ?m2 } || EXISTS { ?q2 sem:modality ?modality })
+  LATERAL {
+    { FILTER(!?hasFunction || !?hasSparql) BIND(IF(!?hasSparql, "SPARQL", "function") AS ?missing) }
+    UNION
+    {
+      # Both sides: a modality one of them covers and the other does not.
+      FILTER(?hasFunction && ?hasSparql)
+      VALUES ?modality { mod:Screen mod:Text }
+      FILTER(NOT EXISTS { ?rendering sem:modality ?own } || EXISTS { ?rendering sem:modality ?modality })
+      BIND(EXISTS { ?fn2 sem:implements ?rendering ; sem:function ?name2 FILTER(NOT EXISTS { ?fn2 sem:modality ?fm } || EXISTS { ?fn2 sem:modality ?modality }) } AS ?functionCovers)
+      BIND(EXISTS { ?q2 sem:implements ?rendering ; sem:construct|sem:constructFrom/sem:construct ?text2 FILTER(NOT EXISTS { ?q2 sem:modality ?qm } || EXISTS { ?q2 sem:modality ?modality }) } AS ?sparqlCovers)
+      FILTER(?functionCovers != ?sparqlCovers)
+      BIND(CONCAT(IF(?functionCovers, "SPARQL", "function"), " for ", STRAFTER(STR(?modality), "#")) AS ?missing)
     }
   }
-  FILTER(!?hasFunction || !?hasSparql || (BOUND(?modality) && ?hasFunction))
-  BIND(IF(!?hasSparql, "SPARQL", IF(!?hasFunction, "function", CONCAT("SPARQL for ", STRAFTER(STR(?modality), "#")))) AS ?missing)
 }
 ORDER BY ?missing ?rendering""" .
 

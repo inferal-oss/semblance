@@ -208,7 +208,7 @@ c:Frame a owl:Class ;
 Every frame moves and comes to the front; its other capabilities are its classes'."""@en .
 c:title a owl:DatatypeProperty ; rdfs:comment "A component's title (a frame's title bar), in any language: l10n:title is the viewer's."@en .
 c:body a owl:ObjectProperty ; rdfs:domain c:Frame ; rdfs:comment "The node shown inside the frame (a component or a slot)."@en .
-c:width a owl:DatatypeProperty ; rdfs:range xsd:integer .
+c:width a owl:DatatypeProperty ; rdfs:range xsd:integer ; rdfs:comment "How wide, in px: a frame (a window, a palette), a canvas or a docked panel (input state, with c:height, set by its grip or free edge), a data grid's or block table's column (set by dragging its edge), a gallery's picture, a c:Skeleton circle or block."@en .
 c:docks a owl:ObjectProperty ; rdfs:comment "On a rendered element: the window that activating it docks (returns to its origin)."@en .
 
 c:Window a owl:Class ;

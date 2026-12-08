@@ -22,7 +22,7 @@
 c:ByteLayout a owl:Class ; rdfs:subClassOf sem:Component ; sem:slug "byte-layout" ;
   rdfs:comment "An ordered strip of binary fields. The caption names the diagram; offsets share one origin." .
 c:ByteField a owl:Class ; rdfs:comment "A field of a c:ByteLayout (an IRI): its index, label, offset, length and encoding." .
-c:byteField a rdf:Property ; rdfs:domain c:ByteLayout ; rdfs:range c:ByteField .
+c:byteField a rdf:Property ; rdfs:domain c:ByteLayout ; rdfs:range c:ByteField ; rdfs:comment "A field of a c:ByteLayout (a c:ByteField, by IRI), placed by its c:byteIndex. Each field is rendered on its own (member-wise), so a change to one field re-renders that field alone."@en .
 c:byteIndex a rdf:Property ; rdfs:domain c:ByteField ; rdfs:range xsd:nonNegativeInteger ;
   rdfs:comment "Zero-based position in the diagram; the indices of a layout's fields run 0, 1, 2, …" .
 c:byteOffset a rdf:Property ; rdfs:range xsd:nonNegativeInteger ;
@@ -41,11 +41,11 @@ c:byteSpan a rdf:Property ; rdfs:domain c:ByteLayout ; rdfs:range c:ByteSpan ;
   rdfs:comment "A labeled bracket (an IRI) over an inclusive range of field indices given by c:firstByteIndex and c:lastByteIndex." .
 c:ByteMark a owl:Class .
 c:ByteSpan a owl:Class .
-c:firstByteIndex a rdf:Property ; rdfs:domain c:ByteSpan ; rdfs:range xsd:nonNegativeInteger .
-c:lastByteIndex a rdf:Property ; rdfs:domain c:ByteSpan ; rdfs:range xsd:nonNegativeInteger .
-c:byteAxisLabel a rdf:Property ; rdfs:domain c:ByteLayout .
-c:byteSizeLabel a rdf:Property ; rdfs:domain c:ByteField .
-c:byteEmphasis a rdf:Property ; rdfs:domain c:ByteField ; rdfs:range xsd:boolean .
+c:firstByteIndex a rdf:Property ; rdfs:domain c:ByteSpan ; rdfs:range xsd:nonNegativeInteger ; rdfs:comment "On a c:ByteSpan: the c:byteIndex of the first field its bracket covers (inclusive)."@en .
+c:lastByteIndex a rdf:Property ; rdfs:domain c:ByteSpan ; rdfs:range xsd:nonNegativeInteger ; rdfs:comment "On a c:ByteSpan: the c:byteIndex of the last field its bracket covers (inclusive)."@en .
+c:byteAxisLabel a rdf:Property ; rdfs:domain c:ByteLayout ; rdfs:comment "Text over a c:ByteLayout's strip saying what its offsets count (\"Offset in bytes\"); absent: none."@en .
+c:byteSizeLabel a rdf:Property ; rdfs:domain c:ByteField ; rdfs:comment "On a c:ByteField without a c:byteLength: what its width is shown as (\"ckSize bytes\", \"LEB128 length + bytes\"); absent: \"…\"."@en .
+c:byteEmphasis a rdf:Property ; rdfs:domain c:ByteField ; rdfs:range xsd:boolean ; rdfs:comment "On a c:ByteField: true draws the field emphasized, as the one the diagram is about; default false (a field with a c:byteLength is drawn as data, one without as variable)."@en .
 c:byteEncoding a rdf:Property ; rdfs:domain c:ByteField ;
   rdfs:comment "Short data type or encoding label displayed with the width." .
 c:byteLayoutStyle a rdf:Property ; rdfs:domain c:ByteLayout ;

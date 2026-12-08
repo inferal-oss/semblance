@@ -35,7 +35,7 @@ ann:announces a owl:DatatypeProperty ; rdfs:domain beh:Reaction ;
     rdfs:comment "What the reaction's effect means, told to the person (language-tagged literals translate it)."@en .
 ann:announcesFrom a owl:ObjectProperty ; rdfs:domain beh:Reaction ; rdfs:range rdf:Property ;
     rdfs:comment "What the reaction's effect means is said by the event itself: its value of this property (e.g. a refused drop's reason), else ann:announces."@en .
-ann:tone a owl:ObjectProperty ; rdfs:domain beh:Reaction ; rdfs:range sty:Tone .
+ann:tone a owl:ObjectProperty ; rdfs:domain beh:Reaction ; rdfs:range sty:Tone ; rdfs:comment "The sty:Tone of what the reaction announces: the toast that shows it takes it as its sty:tone (absent: the toast states none)."@en .
 ann:from a owl:ObjectProperty ; rdfs:domain c:ToastRegion ; rdfs:comment "The change log whose announcing events the region shows."@en .
 ann:retention a owl:ObjectProperty ; rdfs:domain beh:Reaction ; rdfs:range ret:Policy ;
     rdfs:comment "How long what the reaction announces stays. A ret:UntilAcknowledged policy on the log's view (the change log's is beh:AnnouncementRetention): its toast stays until it is dismissed, besides the region's c:limit of the others, and the log keeps its event until then."@en .

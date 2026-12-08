@@ -462,7 +462,7 @@ WHERE {
 # foot (help, a note, the error).
 
 c:TypeaheadRendering a sem:Rendering ;
-    sem:awaitsWork <https://github.com/inferal-oss/semblance/issues/14> ; # its function twin comes with the combobox work
+    sem:awaitsWork <https://github.com/inferal-oss/semblance/issues/493> ; # its function twin (#493)
     sem:targets c:Typeahead ;
     sem:requires c:controls ;
     sem:stratum 0 ;
@@ -733,7 +733,7 @@ WHERE {
 # it is not run: c:TypeaheadMatches mints the best few instead.
 
 c:TypeaheadOptions a sem:Rendering ;
-    sem:awaitsWork <https://github.com/inferal-oss/semblance/issues/14> ; # its function twin comes with the combobox work
+    sem:awaitsWork <https://github.com/inferal-oss/semblance/issues/493> ; # its function twin (#493)
     sem:targets c:Typeahead ;
     sem:requires c:controls ;
     sem:stratum 0 ;
@@ -801,7 +801,7 @@ WHERE {
 # writes only the rows that came, went or moved. Closed, it lists nothing.
 
 c:TypeaheadMatches a sem:Rendering ;
-    sem:awaitsWork <https://github.com/inferal-oss/semblance/issues/14> ; # its function twin comes with the combobox work
+    sem:awaitsWork <https://github.com/inferal-oss/semblance/issues/493> ; # its function twin (#493)
     sem:targets c:Typeahead ;
     sem:stratum 0 ;
     sem:readsMinted true ;
@@ -903,7 +903,6 @@ WHERE {
 }""" .
 
 c:TypeaheadOptionRendering a sem:Rendering ;
-    sem:awaitsWork <https://github.com/inferal-oss/semblance/issues/14> ; # its function twin comes with the combobox work
     sem:targets c:TypeaheadOption ;
     sem:stratum 0 ;
     sem:follows c:of ;
@@ -1018,7 +1017,7 @@ WHERE {
 # options, it re-runs when the texts layer's nodes change (which it does when the values do).
 
 c:TagInputPills a sem:Rendering ;
-    sem:awaitsWork <https://github.com/inferal-oss/semblance/issues/14> ; # its function twin comes with the combobox work
+    sem:awaitsWork <https://github.com/inferal-oss/semblance/issues/493> ; # its function twin (#493)
     sem:targets c:TagInput ;
     sem:stratum 0 ;
     sem:readsMinted true ;

@@ -153,7 +153,8 @@ sem:spentMs a owl:DatatypeProperty ; rdfs:domain sem:Stall ; rdfs:range xsd:inte
     rdfs:comment "Milliseconds the page was busy with it (an observed hang: how long it lasted)."@en .
 sem:startedBy a owl:ObjectProperty ; rdfs:domain sem:Stall ; rdfs:comment "The event that started the turn (a beh:ChangeLog member, if it was recorded)."@en .
 sem:eventType a owl:ObjectProperty ; rdfs:domain sem:Stall ;
-    rdfs:label "Started by"@en , "Почато подією"@uk , "Ausgelöst durch"@de , "بدأه"@ar .
+    rdfs:label "Started by"@en , "Почато подією"@uk , "Ausgelöst durch"@de , "بدأه"@ar ;
+    rdfs:comment "On a sem:Stall: the class of the event that started the turn (it stays when the event itself, sem:startedBy, has left the change log)."@en .
 sem:at a owl:DatatypeProperty ; rdfs:domain sem:Stall ; rdfs:range xsd:dateTime ;
     rdfs:label "when"@en , "коли"@uk , "wann"@de , "متى"@ar .
 sem:NoStallPhrase rdfs:label "Nothing has stalled."@en , "Нічого не зависало."@uk , "Nichts ist hängen geblieben."@de , "لم يتوقف شيء."@ar .

@@ -12,23 +12,19 @@ const rows = (query: string) =>
 
 describe('SPARQL coverage', () => {
   it('every rendering has SPARQL for every modality it renders in, and a function twin', () => {
-    const gaps = rows(`SELECT ?rendering ?missing WHERE {
+    // A rule covers its sem:modality, or every modality when it names none (a function rule as a
+    // SPARQL rule); a rendering that names its sem:modality renders in that one only.
+    const gaps = rows(`SELECT DISTINCT ?rendering ?missing WHERE {
   ?rendering a sem:Rendering .
   FILTER NOT EXISTS { ?rendering sem:needsExtension ?extension }
   FILTER NOT EXISTS { ?rendering sem:awaitsWork ?issue }
-  BIND(EXISTS { ?fn sem:implements ?rendering ; sem:function ?name } AS ?hasFunction)
-  BIND(EXISTS { ?q sem:implements ?rendering ; sem:construct|sem:constructFrom/sem:construct ?text } AS ?hasSparql)
-  OPTIONAL {
-    FILTER NOT EXISTS { ?rendering sem:modality ?own }
-    VALUES ?modality { mod:Screen mod:Text }
-    ?some sem:implements ?rendering ; sem:construct|sem:constructFrom/sem:construct ?someText ; sem:modality ?named .
-    FILTER NOT EXISTS {
-      ?q2 sem:implements ?rendering ; sem:construct|sem:constructFrom/sem:construct ?text2 .
-      FILTER(NOT EXISTS { ?q2 sem:modality ?m2 } || EXISTS { ?q2 sem:modality ?modality })
-    }
-  }
-  FILTER(!?hasFunction || !?hasSparql || (BOUND(?modality) && ?hasFunction))
-  BIND(IF(!?hasSparql, "SPARQL", IF(!?hasFunction, "function", CONCAT("SPARQL for ", STRAFTER(STR(?modality), "#")))) AS ?missing)
+  VALUES ?modality { mod:Screen mod:Text }
+  FILTER(NOT EXISTS { ?rendering sem:modality ?own } || EXISTS { ?rendering sem:modality ?modality })
+  BIND(EXISTS { ?fn sem:implements ?rendering ; sem:function ?name FILTER(NOT EXISTS { ?fn sem:modality ?fm } || EXISTS { ?fn sem:modality ?modality }) } AS ?functionCovers)
+  BIND(EXISTS { ?q sem:implements ?rendering ; sem:construct|sem:constructFrom/sem:construct ?text FILTER(NOT EXISTS { ?q sem:modality ?qm } || EXISTS { ?q sem:modality ?modality }) } AS ?sparqlCovers)
+  BIND(NOT EXISTS { ?rule sem:implements ?rendering } AS ?none)
+  FILTER(?functionCovers != ?sparqlCovers || ?none)
+  BIND(IF(?none, "a rule", CONCAT(IF(?functionCovers, "SPARQL", "function"), " for ", STRAFTER(STR(?modality), "#"))) AS ?missing)
 } ORDER BY ?rendering`)
     expect(gaps).toEqual([])
   })
@@ -45,8 +41,8 @@ describe('SPARQL coverage', () => {
   it('what awaits tracked work (sem:awaitsWork) is this list, which only shrinks', () => {
     const awaiting = rows(`SELECT ?rendering ?issue WHERE { ?rendering sem:awaitsWork ?issue } ORDER BY ?issue ?rendering`)
     expect(awaiting).toEqual([
-      // The combobox work (#14) brings the typeahead's function twins.
-      ...['TagInputPills', 'TypeaheadMatches', 'TypeaheadOptionRendering', 'TypeaheadOptions', 'TypeaheadRendering'].map((rendering) => ({ rendering, issue: '14' })),
+      // The typeahead's and tag input's function twins (#493).
+      ...['TagInputPills', 'TypeaheadMatches', 'TypeaheadOptions', 'TypeaheadRendering'].map((rendering) => ({ rendering, issue: '493' })),
     ])
   })
 

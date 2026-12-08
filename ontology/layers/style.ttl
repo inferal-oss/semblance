@@ -78,7 +78,8 @@ sty:Emphasis a owl:Class .
 sty:size a owl:ObjectProperty ;
     rdfs:range sty:ControlSize ;
     rdfs:label "Size"@en ;
-    sty:hookAttribute "data-sem-size" .
+    sty:hookAttribute "data-sem-size" ;
+    rdfs:comment "How large a control is (sty:Small, sty:Medium, sty:Large), exposed as data-sem-size: sets its height, inline padding, font size and radius (--control-h and the rest). Absent: the theme's control height (tok:control-height)."@en .
 sty:ControlSize a owl:Class .
 
 sty:Keyframes a owl:Class ;
@@ -150,9 +151,9 @@ sty:appliesTo a owl:ObjectProperty ; rdfs:domain sty:StyleRule ;
 sty:part a owl:DatatypeProperty ; rdfs:comment "Descendant selector suffix (escape hatch for component internals)."@en .
 sty:state a owl:DatatypeProperty ; rdfs:comment "Pseudo-class of the component root, e.g. \":hover\" or \":focus-within\"."@en .
 sty:declares a owl:ObjectProperty ; rdfs:comment "A declaration: sty:property plus one of sty:token, sty:tokens (list), sty:raw."@en .
-sty:property a owl:DatatypeProperty .
-sty:token a owl:ObjectProperty .
-sty:tokens a owl:ObjectProperty .
+sty:property a owl:DatatypeProperty ; rdfs:comment "In a declaration (sty:declares): the CSS property it sets, custom properties (\"--sem-text\") included."@en .
+sty:token a owl:ObjectProperty ; rdfs:comment "The sty:Token a declaration's value is (as var(--sem-<slug>)); in a density's sty:override, the token it re-values."@en .
+sty:tokens a owl:ObjectProperty ; rdfs:comment "An rdf:List of sty:Tokens a declaration's value is, joined by spaces (\"padding: var(--sem-space-2) var(--sem-space-3)\")."@en .
 sty:raw a owl:DatatypeProperty ; rdfs:comment "Literal CSS value (escape hatch)."@en .
 sty:physical a owl:DatatypeProperty ;
     rdfs:comment """On a declaration of a physical side (left, right, margin-left, border-right, ...): why it is

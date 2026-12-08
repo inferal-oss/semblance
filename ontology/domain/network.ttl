@@ -38,8 +38,8 @@ net:endedAt a owl:DatatypeProperty ; rdfs:domain net:Entry ; rdfs:range xsd:doub
     rdfs:comment "Milliseconds since the time origin when it ended; absent while it is still going."@en .
 net:sequence a owl:DatatypeProperty ; rdfs:domain net:Entry ; rdfs:range xsd:integer ;
     rdfs:comment "Order of capture (the #n in the inspector)."@en .
-net:label a owl:DatatypeProperty ; rdfs:domain net:Entry ; rdfs:subPropertyOf rdfs:label .
-net:status a owl:ObjectProperty ; rdfs:domain net:Entry ; rdfs:range net:Status .
+net:label a owl:DatatypeProperty ; rdfs:domain net:Entry ; rdfs:subPropertyOf rdfs:label ; rdfs:comment "Written by the host: the text a captured entry is shown by: an exchange's method and URL, a connection's URL, a frame's first 80 characters, an application event's or span's own label."@en .
+net:status a owl:ObjectProperty ; rdfs:domain net:Entry ; rdfs:range net:Status ; rdfs:comment "Written by the host: where a captured entry stands, a net:Status (net:Pending, net:Complete, net:Failed, net:Open, net:Closed, net:Sent, net:Received, net:Recorded); it changes as an exchange, connection or span goes on."@en .
 net:size a owl:DatatypeProperty ; rdfs:domain net:Entry ; rdfs:range xsd:integer ; rdfs:comment "Bytes."@en .
 net:correlation a owl:DatatypeProperty ; rdfs:domain net:Entry ;
     rdfs:comment "Ties entries that belong to the same story (an event, the request it caused, the span around both)."@en .
@@ -56,7 +56,7 @@ net:Received a net:Status ; rdfs:label "Received"@en , "Отримано"@uk , "
 net:Recorded a net:Status ; rdfs:label "Recorded"@en , "Записано"@uk , "Aufgezeichnet"@de , "مسجَّل"@ar ; sem:order 8 ; sem:slug "recorded" .
 
 # What kind of activity an entry is, for filtering and the legend.
-net:kind a owl:ObjectProperty ; rdfs:domain net:Entry ; rdfs:range net:Kind .
+net:kind a owl:ObjectProperty ; rdfs:domain net:Entry ; rdfs:range net:Kind ; rdfs:comment "Written by the host: what kind of activity a captured entry is (net:HttpKind, net:SocketKind, net:FrameKind or net:EventKind), for filtering and legends."@en .
 net:Kind a owl:Class .
 net:HttpKind a net:Kind ; rdfs:label "HTTP"@en ; sem:order 1 ; sem:slug "http" .
 net:SocketKind a net:Kind ; rdfs:label "Socket lifetime"@en , "Час життя сокета"@uk , "Socket-Lebensdauer"@de , "عمر المقبس"@ar ; sem:order 2 ; sem:slug "socket" .
@@ -107,22 +107,22 @@ net:initiator a owl:DatatypeProperty ; rdfs:domain net:Exchange ; rdfs:comment "
 # http:headers - an http:MessageHeader with http:fieldName, http:fieldValue and sem:order - so a
 # view can take them member-wise.
 net:body a owl:DatatypeProperty ; rdfs:comment "A message body as text, bounded by the capture's preview limit."@en .
-net:contentType a owl:DatatypeProperty .
+net:contentType a owl:DatatypeProperty ; rdfs:comment "Written by the host: on a captured HTTP message, its media type (its Content-Type header)."@en .
 
 # --- WebSockets -----------------------------------------------------------------------------------
 
 net:Connection a owl:Class ; rdfs:subClassOf net:Entry ;
     rdfs:comment "A WebSocket connection, from opening to closing."@en .
-net:url a owl:DatatypeProperty ; rdfs:domain net:Connection .
+net:url a owl:DatatypeProperty ; rdfs:domain net:Connection ; rdfs:comment "Written by the host: on a captured WebSocket connection, the URL it was opened to."@en .
 net:Frame a owl:Class ; rdfs:subClassOf net:Entry ;
     rdfs:comment "One WebSocket message; net:status net:Sent or net:Received."@en .
-net:connection a owl:ObjectProperty ; rdfs:domain net:Frame ; rdfs:range net:Connection .
+net:connection a owl:ObjectProperty ; rdfs:domain net:Frame ; rdfs:range net:Connection ; rdfs:comment "Written by the host: on a captured WebSocket frame, the net:Connection entry it was sent or received on."@en .
 
 # --- application events and spans -------------------------------------------------------------------
 
 net:Event a owl:Class ; rdfs:subClassOf net:Entry , as:Activity ;
     rdfs:comment "Something the application records about itself (a saved draft, a changed filter)."@en .
-net:level a owl:ObjectProperty ; rdfs:domain net:Event ; rdfs:range net:Level .
+net:level a owl:ObjectProperty ; rdfs:domain net:Event ; rdfs:range net:Level ; rdfs:comment "Written by the host: on an application event or span, how it reads: net:Info (the default), net:Success or net:Warning, each shown in its sty:tone."@en .
 net:Level a owl:Class .
 net:Info a net:Level ; rdfs:label "Info"@en , "Інформація"@uk , "Info"@de , "معلومات"@ar ; sem:order 1 ; sem:slug "info" .
 net:Success a net:Level ; rdfs:label "Success"@en , "Успіх"@uk , "Erfolg"@de , "نجاح"@ar ; sem:order 2 ; sem:slug "success" .

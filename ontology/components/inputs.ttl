@@ -923,7 +923,7 @@ c:groupSize a owl:DatatypeProperty ; rdfs:range xsd:integer ;
 c:masked a owl:DatatypeProperty ; rdfs:range xsd:boolean ;
     rdfs:comment "Show each entered character as a dot (and the field as a password)."@en .
 
-c:charset a owl:ObjectProperty ; rdfs:range c:Charset ; rdfs:label "Characters"@en .
+c:charset a owl:ObjectProperty ; rdfs:range c:Charset ; rdfs:label "Characters"@en ; rdfs:comment "The c:Charset a c:CodeInput's code may contain: its characters (c:characters) and the on-screen keyboard to offer (c:inputMode); default c:Digits. Typed or pasted characters outside it are dropped."@en .
 c:Charset a owl:Class ;
     rdfs:comment "What a code may contain: c:characters, the body of a regular-expression character class, and c:inputMode."@en .
 c:characters a owl:DatatypeProperty ; rdfs:domain c:Charset ;
