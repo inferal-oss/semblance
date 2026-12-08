@@ -11,6 +11,7 @@ import { attributeProblem, cssProblem, declarationsProblem, readPolicy, Refused,
 import { completeSource } from '../src/sandbox.ts'
 import { renderToString } from '../src/server/render.ts'
 import { renderDocument } from '../src/server/document.ts'
+import { CAPTURE_SCRIPT } from '../src/web/takeover.ts'
 import { contentSecurityPolicy, inlineScriptHashes, scriptHash } from '../src/server/csp.ts'
 import { mount, type MountedApp } from '../src/web/mount.ts'
 
@@ -82,8 +83,8 @@ describe('work budgets of an authored graph', () => {
   })
 })
 
-function host() {
-  const { document, window } = parseHTML('<!doctype html><html><body><main id="app"></main></body></html>')
+function host(html = '<!doctype html><html><body><main id="app"></main></body></html>') {
+  const { document, window } = parseHTML(html)
   document.adoptedStyleSheets = []
   class Sheet { text = ''; replaceSync(text: string) { this.text = text } }
   Object.defineProperty(window, 'CSSStyleSheet', { value: Sheet, configurable: true })
@@ -150,6 +151,43 @@ describe('a mount isolated in a shadow root', () => {
     const box = element.shadowRoot!.firstElementChild!
     expect(box.getAttribute('data-sem-sandbox')).toMatch(/^isolated-\d+$/)
     expect(box.textContent).toContain('0 cups')
+  })
+})
+
+describe('a server-rendered page mounted in a shadow root', () => {
+  it('answers a click: the capture script stops keeping, and the server’s copy goes (#601)', async () => {
+    const store = loadStore('wat', ...hello)
+    const r = await renderToString({ store, root: HELLO + 'page', policy, trusted: ontology, onRefused: () => {} })
+    r.runtime.dispose()
+    store.dispose?.()
+    const page = renderDocument('<!doctype html><html><head></head><body><div id="app"></div></body></html>', r)
+    expect(page).toContain('data-sem-ssr')
+    const { window, element } = host(page)
+    // The capture script, as the page runs it before the client: its listeners on the window, in the
+    // capture phase. A browser retargets an event in a shadow root to its host, the mount element:
+    // dispatched there, it is what the script sees of a click in the box.
+    const kept = { removed: 0 }
+    const listeners = new Map<string, EventListener>()
+    new Function('addEventListener', 'removeEventListener', 'Element', CAPTURE_SCRIPT)(
+      (n: string, h: EventListener) => (listeners.set(n, h), element.addEventListener(n, h, true)),
+      (n: string, h: EventListener) => (kept.removed++, element.removeEventListener(n, h, true)),
+      window.Element,
+    )
+    expect(listeners.size).toBe(4)
+    const app = await mount(element, { root: HELLO + 'page', authored: hello, isolate: 'shadow', store: 'wat', files: false, fullscreen: false })
+    apps.push(app)
+    expect(element.hasAttribute('data-sem-ssr')).toBe(false)
+    expect(element.children).toHaveLength(0)
+    expect(kept.removed).toBe(4)
+    expect((globalThis as { __semblanceKept?: unknown }).__semblanceKept).toBeUndefined()
+    const box = element.shadowRoot!.firstElementChild as HTMLElement
+    expect(box.textContent).toContain('0 cups')
+    // What the window's listener would see of a click in the box (the host): it goes on.
+    const retargeted = new window.Event('click', { bubbles: true, cancelable: true })
+    element.dispatchEvent(retargeted)
+    expect(retargeted.defaultPrevented).toBe(false)
+    box.querySelector('button')!.dispatchEvent(new window.Event('click', { bubbles: true, composed: true }))
+    expect(box.textContent).toContain('1 cups')
   })
 })
 

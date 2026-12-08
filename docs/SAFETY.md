@@ -173,9 +173,10 @@ properties still inherit from the page through the host element.
 
 Events, focus and keys work as in the light DOM: the event bus reads an event's own target inside
 the shadow root (`composedPath`), and the element that has the focus inside it. HTML a server
-rendered into `element` is not taken over (it is rendered anew in the shadow root). It works for a
-trusted graph as well (`graphs` with `isolate`), for an app that should not share the page's
-document.
+rendered into `element` is not taken over: it is rendered anew in the shadow root, the server's copy
+is removed from the page's document, and the capture script stops keeping events (an event in the
+shadow root reaches it retargeted to `element`, #601). It works for a trusted graph as well
+(`graphs` with `isolate`), for an app that should not share the page's document.
 
 ### The framework's globals
 

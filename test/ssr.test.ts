@@ -8,6 +8,8 @@ import { Navigation, setBase } from '../src/navigation.ts'
 import { MOD, NS } from '../src/ns.ts'
 import { DomRenderer } from '../src/render/dom.ts'
 import { toHTML } from '../src/render/serialize.ts'
+import { HtmlIndex } from '../src/render/html-index.ts'
+import { Parser } from 'n3'
 import { parseTurtle, Runtime } from '../src/runtime.ts'
 import { sourceQuads } from '../src/sources.ts'
 import { renderDocument } from '../src/server/document.ts'
@@ -268,5 +270,23 @@ describe('provenance on demand', () => {
     expect(lazy.derived()).toBe(always.derived())
     always.runtime.dispose()
     lazy.runtime.dispose()
+  })
+})
+
+describe('server-side rendering: text the HTML parser would change', () => {
+  it('keeps a leading newline in pre and textarea: the parser drops the first one (#604)', () => {
+    const EX = 'https://example.org/newline#'
+    const html = (tag: string, text: string) => {
+      const index = new HtmlIndex()
+      const q = new Parser().parse(`@prefix h: <${NS.rdfhtml}> . @prefix sem: <${NS.sem}> . @prefix ex: <${EX}> .
+ex:root a h:Div ; sem:renders ex:page ; h:hasChild ex:el . ex:el a h:${tag} ; h:hasChild ex:t . ex:t a h:Text ; h:data ${JSON.stringify(text)} .`)
+      index.apply({ remove: [], add: q })
+      return toHTML(index, EX + 'page')
+    }
+    expect(html('Pre', '\nline')).toBe('<div><pre>\n\nline</pre></div>')
+    expect(html('Textarea', '\n\nline')).toBe('<div><textarea>\n\n\nline</textarea></div>')
+    // Nothing is added where the parser drops nothing.
+    expect(html('Pre', 'line\n')).toBe('<div><pre>line\n</pre></div>')
+    expect(html('Div', '\nline')).toBe('<div><div>\nline</div></div>')
   })
 })

@@ -20,17 +20,22 @@ function page(layout: { position: string; height: number }) {
   const observed = new Set<Element>()
   let mutations = 0
   class ResizeObserver {
+    private own = new Set<Element>()
     constructor(private cb: () => void) {
-      resized.push(() => this.cb())
+      // Only an observer that observes something hears of a resize.
+      resized.push(() => this.own.size && this.cb())
     }
     observe(e: Element) {
       observed.add(e)
+      this.own.add(e)
     }
     unobserve(e: Element) {
       observed.delete(e)
+      this.own.delete(e)
     }
     disconnect() {
-      observed.clear()
+      for (const e of this.own) observed.delete(e)
+      this.own.clear()
     }
   }
   class MutationObserver {
@@ -130,6 +135,25 @@ describe('the app bar measured for what sticks below it (#428)', () => {
     p.resize()
     expect(p.top()).toBe('189px')
     client.dispose()
+  })
+
+  it('stops observing once the client takes over: only the client writes the measure, and nothing outlives the mount (#604)', () => {
+    const p = page({ position: 'sticky', height: 61 })
+    p.runScript()
+    const bar = p.addBar()
+    p.mutate()
+    expect(p.observed.has(bar)).toBe(true)
+    const client = attachStickyTop(p.document.getElementById('app') as unknown as HTMLElement)
+    // The script's observers are disconnected: only the client's observes the bar now.
+    expect((globalThis as { __semblanceStickyTop?: unknown }).__semblanceStickyTop).toBeUndefined()
+    expect(p.observed.has(bar)).toBe(true)
+    client.dispose()
+    expect(p.observed.size).toBe(0)
+    // A resize after unmount writes nothing (the head script's observer used to go on writing).
+    p.document.documentElement.style.removeProperty(STICKY_TOP_PROPERTY)
+    p.layout.height = 103
+    p.resize()
+    expect(p.top()).toBe('')
   })
 
   it('is in a server-rendered head, ahead of the styles, once, and in a streamed head too', () => {
