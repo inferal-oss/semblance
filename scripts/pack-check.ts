@@ -231,6 +231,7 @@ try {
   const assets = readdirSync(join(app, 'dist/assets'))
   check(assets.some((a) => /^wat-[\w-]+\.wasm$/.test(a)), 'vite build: the wat engine build among the assets (from its package)')
   check(assets.some((a) => a.endsWith('.js')), 'vite build: the client bundle')
+  check(assets.some((a) => /^ontology-[\w-]+\.jelly$/.test(a)), "vite build: the app's ontology as a Jelly asset (subset: true)")
 
   const rendered = JSON.parse(run(process.execPath, ['render.mjs'], { cwd: app })) as Record<string, { html: string; css: number; status: number }>
   for (const [kind, r] of Object.entries(rendered)) check(r.status === 200 && r.html.includes('Hello, Semblance') && r.html.includes('Coffee today') && r.css > 0, `renderToString in Node (the ${kind} store, from its package)`)

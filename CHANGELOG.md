@@ -19,6 +19,13 @@ Each entry states the engines' ABI version (`rdf-engine/ABI.md`).
   shadow root for a takeover that never came (#601).
 - Server HTML keeps a leading newline in `pre`, `textarea` and `listing` (the HTML parser drops
   the first one), and the head's sticky-top script stops observing once the client takes over (#604).
+- Startup (#609). The Vite plugin's `virtual:semblance/ontology` is a Jelly file of its own, fetched
+  as the module is imported and read frame by frame; `mount` loads its store in slices, yielding to
+  the page, whichever ontology it is given (`ontology` takes the plugin's `JellyOntology`, or
+  Turtle). Authored content parses the ontology once: the author's store is a copy of the trusted
+  one. `./node` loads Oxigraph only when an oxigraph or hybrid store is made. GETTING-STARTED sets
+  up the plugin and `subset: true` from the start, and docs/SUBSET.md records the startup, step by
+  step (`mount`'s `sem:mount:*` marks, `scripts/ssr-load-profile.mjs`).
 - The public API settled before 0.1.0 (#605). `loadStoreWithOntology(kind, ontology, ...graphs)`
   has one signature in `./web` and `./node` (the web one took store options second). `./views`
   has an entry and types per platform: Node's has no `addEngine`. `./migrate` is Node's alone (a

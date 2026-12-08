@@ -3,11 +3,13 @@
 // own, already rendered, which the client takes over without rendering it again (with preload,
 // the pages' <head> also preloads the client's modules and the engine's WASM). In a single-file
 // build (vite-plugin-singlefile) the one file is rendered, with the stylesheet inline.
-import { existsSync, readFileSync, realpathSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { Plugin, ResolvedConfig } from 'vite'
 import { buildSite, loadSite, siteOntology } from './site.ts'
+import { createStore } from './stores.ts'
 import { minifyTurtle } from './turtle-min.ts'
 
 export interface SemblancePluginOptions {
@@ -22,7 +24,7 @@ export interface SemblancePluginOptions {
    * without, and was interactive 0.6 s sooner with them.
    */
   preload?: boolean
-  /** Assets to preload besides the modules, with preload (default: Semblance's WASM engine). */
+  /** Assets to preload besides the modules, with preload (default: Semblance's WASM engine and the app's ontology). */
   preloadAssets?: RegExp
   /** Worker processes for rendering (see BuildOptions.workers). */
   workers?: number
@@ -102,22 +104,50 @@ function linked(): Plugin {
   }
 }
 
+/** Statements per Jelly frame of the app's ontology: the slice a page reads between yielding (about a millisecond on a desktop). */
+export const ONTOLOGY_FRAME_ROWS = 1024
+
+/** An ontology's Turtle as the Jelly the client reads (src/web/load.ts loadStoreInSlices), frame by frame. */
+export function ontologyJelly(turtle: string): Uint8Array {
+  const store = createStore('wat')
+  try {
+    store.loadTurtle(turtle)
+    return store.dumpJelly!(undefined, { frameRows: ONTOLOGY_FRAME_ROWS })
+  } finally {
+    store.dispose?.()
+  }
+}
+
 /**
- * `virtual:semblance/ontology`: the part of the framework's ontology the site's graphs use, as Turtle
- * without comments (docs/SUBSET.md), for mount's `ontology`; undefined when the site ships it whole.
- * Computed when first imported, again when a Turtle file changes (in the dev server).
+ * `virtual:semblance/ontology`: the part of the framework's ontology the site's graphs use
+ * (docs/SUBSET.md), for mount's `ontology`; undefined when the site ships it whole. It is a Jelly file
+ * of its own (an asset, out of the bundle), whose fetch the module starts when it is imported, in
+ * parallel with the engine's; mount reads it frame by frame as it arrives, yielding to the page
+ * between slices. Computed when first imported, again when a Turtle file changes (in the dev server).
  */
 function subset(opts: SemblancePluginOptions): Plugin {
   const id = '\0' + ONTOLOGY_MODULE
+  let cacheDir = resolve('node_modules/.vite')
   return {
     name: NAME + ':subset',
+    configResolved(c) {
+      cacheDir = c.cacheDir
+    },
     resolveId: (source) => (source === ONTOLOGY_MODULE ? id : null),
     async load(source) {
       if (source !== id) return null
       // A fresh description each time: the dev server computes it again after an edit.
       const site = { ...(await loadSite(resolve(opts.config ?? 'semblance.config.ts'))) }
       const found = await siteOntology(site)
-      return `export default ${found ? JSON.stringify(minifyTurtle(found.turtle)) : 'undefined'}`
+      if (!found) return 'export default undefined'
+      // Written where Vite keeps its cache, named by its content; imported by URL, so the build emits
+      // it as an asset (hashed) and the dev server serves it.
+      const bytes = ontologyJelly(found.turtle)
+      const dir = join(cacheDir, 'semblance')
+      const file = join(dir, `ontology-${createHash('sha256').update(bytes).digest('hex').slice(0, 16)}.jelly`)
+      if (!existsSync(file)) mkdirSync(dir, { recursive: true }), writeFileSync(file, bytes)
+      return `import jelly from ${JSON.stringify(file + '?url')}
+export default { jelly, response: typeof document === 'undefined' ? undefined : fetch(jelly) }`
     },
     configureServer(server) {
       server.watcher.on('change', (file) => {
@@ -175,10 +205,10 @@ function site(opts: SemblancePluginOptions): Plugin {
       }
       entry.imports.forEach(add)
       for (const d of entry.dynamicImports) add(d)
-      const assets = Object.values(bundle).filter((o) => o.type === 'asset' && (opts.preloadAssets ?? /(^|\/)wat-[\w-]+\.wasm$/).test(o.fileName))
+      const assets = Object.values(bundle).filter((o) => o.type === 'asset' && (opts.preloadAssets ?? /(^|\/)(wat-[\w-]+\.wasm|ontology-[\w-]+\.jelly)$/).test(o.fileName))
       head =
         [...wanted].map((f) => `<link rel="modulepreload" crossorigin href="${base}${f}">`).join('') +
-        assets.map((a) => `<link rel="preload" as="fetch" type="application/wasm" crossorigin href="${base}${a.fileName}">`).join('')
+        assets.map((a) => `<link rel="preload" as="fetch"${a.fileName.endsWith('.wasm') ? ' type="application/wasm"' : ''} crossorigin href="${base}${a.fileName}">`).join('')
     },
     async closeBundle() {
       // A build that failed before the bundle was written closes too: no pages to render, and its own error shows.

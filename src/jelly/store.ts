@@ -77,13 +77,20 @@ async function* chunks(body: ReadableStream<Uint8Array> | AsyncIterable<Uint8Arr
  * Load a Jelly stream into a store as it arrives (a fetch body, a file read in pieces): each frame
  * is added once it is whole, so memory holds one frame at a time. Unlike loadJelly, a stream that
  * breaks part-way leaves the frames before the break in the store. Returns how many statements it read.
+ * `between`, when given, runs after each frame and is awaited when it returns a promise: a page
+ * yields there, so a long stream is read in slices instead of one long task.
  */
-export async function loadJellyStream(store: GraphStore, body: ReadableStream<Uint8Array> | AsyncIterable<Uint8Array>, graph?: Quad_Graph): Promise<number> {
+export async function loadJellyStream(store: GraphStore, body: ReadableStream<Uint8Array> | AsyncIterable<Uint8Array>, graph?: Quad_Graph, between?: () => void | Promise<void>): Promise<number> {
   const reader = store.jellyReader?.(graph) ?? jellyReaderInto((q) => store.add(q), graph)
   const split = new FrameSplitter()
   let n = 0
   try {
-    for await (const chunk of chunks(body)) for (const frame of split.push(chunk)) n += reader.frame(frame)
+    for await (const chunk of chunks(body)) {
+      for (const frame of split.push(chunk)) {
+        n += reader.frame(frame)
+        await between?.()
+      }
+    }
     split.end()
   } finally {
     reader.end()

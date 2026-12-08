@@ -1,8 +1,9 @@
 // Stores of every built-in kind in Node, apart from the ontology's loader (load.ts): views on
 // their own (src/views/) make their store here without reading the framework's ontology.
 import { existsSync, readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
-import * as ox from 'oxigraph'
+import type * as Ox from 'oxigraph'
 import { ABI_VERSION } from '../../rdf-engine/host/engine.ts'
 import { engineStore } from '../../rdf-engine/host/store.ts'
 import * as wat from '../store/engines/wat.ts'
@@ -61,6 +62,12 @@ function engine(kind: 'rust' | 'wat', options: StoreOptions): GraphStore {
   return engineStore(module, kind, { compile: options.compiled === 'idle' ? 'idle' : options.compiled ? COMPILE_ON_RUN : env, timeZone: options.timeZone, fetchPolicy: options.fetchPolicy })
 }
 
+// Oxigraph (about 8 MB of WebAssembly) is loaded when an oxigraph or hybrid store is first made, not
+// when this module is: a server or CLI run on Semblance's engines never loads it. Its Node build is
+// CommonJS, so require loads it in the synchronous createStore.
+let ox: typeof Ox | undefined
+const oxigraph = (): typeof Ox => (ox ??= createRequire(import.meta.url)('oxigraph') as typeof Ox)
+
 let created: ((store: GraphStore) => void) | undefined
 
 /**
@@ -73,7 +80,7 @@ export function watchStores(listener: ((store: GraphStore) => void) | undefined)
 }
 
 export function createStore(kind: StoreKind, options: StoreOptions = {}): GraphStore {
-  const store = kind === 'rust' || kind === 'wat' ? engine(kind, options) : configureFetching(kind === 'oxigraph' ? oxigraphStore(ox) : kind === 'hybrid' ? hybridStore(ox) : n3Store(), options.fetchPolicy)
+  const store = kind === 'rust' || kind === 'wat' ? engine(kind, options) : configureFetching(kind === 'oxigraph' ? oxigraphStore(oxigraph()) : kind === 'hybrid' ? hybridStore(oxigraph()) : n3Store(), options.fetchPolicy)
   created?.(store)
   return store
 }

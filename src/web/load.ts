@@ -1,3 +1,4 @@
+import { loadJellyStream } from '../jelly/store.ts'
 import { layoutKinds, provideLayoutModule, type LayoutKind } from '../layout/engine.ts'
 import { ONTOLOGY_FILES } from '../ontology.ts'
 import type { GraphStore } from '../store/types.ts'
@@ -108,4 +109,76 @@ export function loadStoreWithOntology(kind: StoreKind, ontology: string, ...data
   const store = createStore(kind)
   for (const ttl of [ontology, ...data]) store.loadTurtle(ttl)
   return store
+}
+
+/**
+ * An app's part of the framework's ontology as Jelly (docs/SUBSET.md): what the Vite plugin's
+ * `virtual:semblance/ontology` gives mount's `ontology`. `jelly` is where the file is; `response`
+ * its fetch, which the module starts as soon as it is imported (in parallel with the engine's).
+ */
+export interface JellyOntology {
+  jelly: string
+  response?: Promise<Response>
+}
+
+/** The ontology a page loads: the whole (fetched by initWeb), the app's part as Turtle, or as Jelly. */
+export type PageOntology = undefined | string | JellyOntology
+
+/**
+ * A pause for the page when a slice of work has run `budgetMs` (default 8): a function to call
+ * between steps, which returns a promise to await when the slice is over, else nothing. The page
+ * stays responsive (a click, a scroll on server-rendered HTML) while a store is loaded.
+ */
+export function slices(budgetMs = 8): () => Promise<void> | undefined {
+  let start = performance.now()
+  return () => {
+    if (performance.now() - start < budgetMs) return undefined
+    return yieldToPage().then(() => void (start = performance.now()))
+  }
+}
+
+/** Let the page handle what is waiting: scheduler.yield where there is one, else a message (a timeout is throttled in a background tab). */
+function yieldToPage(): Promise<void> {
+  const scheduler = (globalThis as { scheduler?: { yield?: () => Promise<void> } }).scheduler
+  if (scheduler?.yield) return scheduler.yield()
+  if (typeof MessageChannel === 'undefined') return new Promise((r) => setTimeout(r, 0))
+  return new Promise((r) => {
+    const { port1, port2 } = new MessageChannel()
+    port1.onmessage = () => (port1.close(), r())
+    port2.postMessage(undefined)
+  })
+}
+
+/** The bytes of a Jelly ontology: its fetch, started by the module or now. */
+async function jellyBody(ontology: JellyOntology): Promise<ReadableStream<Uint8Array>> {
+  const response = await (ontology.response ?? fetch(ontology.jelly))
+  if (!response.ok || !response.body) throw new Error(`The app's ontology (${ontology.jelly}) could not be fetched: ${response.status}`)
+  return response.body
+}
+
+/**
+ * A store loaded in slices, yielding to the page between them (`slices`): the ontology (the whole,
+ * once initWeb has fetched it; the app's part as Turtle; or as Jelly, read frame by frame as it
+ * arrives), then `graphs`. mount loads its store this way; loadStore is the synchronous form.
+ */
+export async function loadStoreInSlices(kind: StoreKind, ontology: PageOntology, graphs: string[], options: StoreOptions = {}, pause = slices()): Promise<GraphStore> {
+  const store = createStore(kind, options)
+  if (typeof ontology === 'object') await loadJellyStream(store, await jellyBody(ontology), undefined, pause)
+  for (const ttl of [...(ontology === undefined ? ontologySources() : typeof ontology === 'string' ? [ontology] : []), ...graphs]) {
+    store.loadTurtle(ttl)
+    await pause()
+  }
+  return store
+}
+
+/**
+ * Another store of `kind` holding what `store` holds (every graph): read from its Jelly when both
+ * stores speak it (Semblance's engines, natively), else statement by statement. Cheaper than
+ * parsing the same Turtle again.
+ */
+export function copyStore(store: GraphStore, kind: StoreKind, options: StoreOptions = {}): GraphStore {
+  const copy = createStore(kind, options)
+  if (store.dumpJelly && copy.loadJelly) copy.loadJelly(store.dumpJelly())
+  else for (const q of store.match(null, null, null, null)) copy.add(q)
+  return copy
 }

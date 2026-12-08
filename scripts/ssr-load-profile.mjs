@@ -2,7 +2,9 @@
 // demo/boot.ts and demo/main.ts), on a cold and a warm cache, at desktop speed and at a throttled
 // phone's (Lighthouse's Slow 4G: 150 ms, 1.6 Mbps down, 750 kbps up, 4x CPU). Serves dist/ as
 // GitHub Pages does (gzip, max-age=600) unless a URL is given. Not a test; numbers for the design.
+// An app that mounts with mount() (examples/hello) is measured by mount's marks (sem:mount:*).
 //   npm run build && node scripts/ssr-load-profile.mjs [url] [--runs=3] [--dist=dist]
+//   (cd examples/hello && npx vite build) && node scripts/ssr-load-profile.mjs --dist=examples/hello/dist
 import { spawn } from 'node:child_process'
 import { mkdtempSync, readFileSync, rmSync, existsSync } from 'node:fs'
 import { createServer } from 'node:http'
@@ -14,7 +16,7 @@ const args = process.argv.slice(2)
 const runs = Number(args.find((a) => a.startsWith('--runs='))?.slice(7) ?? 3)
 const dist = resolve(args.find((a) => a.startsWith('--dist='))?.slice(7) ?? 'dist')
 const path = args.find((a) => a.startsWith('--path='))?.slice(7) ?? ''
-const waitFor = args.find((a) => a.startsWith('--wait='))?.slice(7) ?? 'sem:ready'
+const waitFor = args.find((a) => a.startsWith('--wait='))?.slice(7)
 const only = args.find((a) => a.startsWith('--only='))?.slice(7)
 let url = args.find((a) => !a.startsWith('--'))
 const CHROME = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
@@ -93,9 +95,10 @@ async function load(sessionId, waitMs = 60000) {
   const t0 = Date.now()
   for (;;) {
     await new Promise((r) => setTimeout(r, 100))
-    const { result } = await send('Runtime.evaluate', { expression: `performance.getEntriesByName('${waitFor}').length`, returnByValue: true }, sessionId).catch(() => ({ result: { value: 0 } }))
+    const done = (waitFor ? [waitFor] : ['sem:ready', 'sem:mount:interactive']).map((m) => `performance.getEntriesByName('${m}').length`).join(' || ')
+    const { result } = await send('Runtime.evaluate', { expression: done, returnByValue: true }, sessionId).catch(() => ({ result: { value: 0 } }))
     if (result.value) { await new Promise((r) => setTimeout(r, 1500)); break }
-    if (Date.now() - t0 > waitMs) throw new Error('timed out waiting for sem:ready')
+    if (Date.now() - t0 > waitMs) throw new Error(`timed out waiting for ${waitFor ?? 'sem:ready or sem:mount:interactive'}`)
   }
   const { result } = await send(
     'Runtime.evaluate',
@@ -142,6 +145,17 @@ const PHASES = [
   ['first DOM patch', 'sem:sandboxesAttached', 'sem:patch'],
   ['effects attached, settings', 'sem:patch', 'sem:ready'],
 ]
+// mount()'s steps (src/web/mount.ts).
+const MOUNT_PHASES = [
+  ['html', null, 'html'],
+  ['scripts (fetch, parse, run bundles)', 'html', 'sem:mount:start'],
+  ['engine wasm and ontology (fetch + compile)', 'sem:mount:start', 'sem:mount:fetched'],
+  ['ontology and graphs parsed (store load)', 'sem:mount:fetched', 'sem:mount:parsed'],
+  ['first projection', 'sem:mount:parsed', 'sem:mount:projected'],
+  ['compile styles', 'sem:mount:projected', 'sem:mount:styles'],
+  ['first DOM patch or takeover', 'sem:mount:styles', 'sem:mount:patched'],
+  ['effects attached', 'sem:mount:patched', 'sem:mount:interactive'],
+]
 const at = (r, k) => (k === null ? 0 : k === 'html' ? r.html : (r.marks[k] ?? NaN))
 const median = (xs) => xs.sort((a, b) => a - b)[xs.length >> 1]
 
@@ -159,11 +173,13 @@ for (const profile of Object.keys(PROFILES).filter((p) => !only || only.split(',
   }
 }
 
-const rows = PHASES.map(([name, from, to]) => [name, ...Object.values(results).map((s) => median(s.map((r) => at(r, to) - at(r, from))))])
+const mounted = Object.values(results)[0][0].marks['sem:mount:start'] !== undefined
+const ready = mounted ? 'sem:mount:interactive' : 'sem:ready'
+const rows = (mounted ? MOUNT_PHASES : PHASES).map(([name, from, to]) => [name, ...Object.values(results).map((s) => median(s.map((r) => at(r, to) - at(r, from))))])
 rows.push(['**first content (#app has nodes)**', ...Object.values(results).map((s) => median(s.map((r) => r.marks['sem:firstContent'])))])
 rows.push(['**first contentful paint**', ...Object.values(results).map((s) => median(s.map((r) => r.paint['first-contentful-paint'] ?? NaN)))])
 rows.push(['**largest contentful paint**', ...Object.values(results).map((s) => median(s.map((r) => r.lcp ?? NaN)))])
-rows.push(['**ready (effects attached)**', ...Object.values(results).map((s) => median(s.map((r) => r.marks['sem:ready'])))])
+rows.push(['**ready (effects attached)**', ...Object.values(results).map((s) => median(s.map((r) => r.marks[ready])))])
 const transfer = Object.values(results).map((s) => median(s.map((r) => r.res.reduce((n, x) => n + (x.transfer || 0), 0))))
 console.log(`${url} — median of ${runs} runs, ms\n`)
 console.log(`| phase | ${Object.keys(results).join(' | ')} |\n|---|${Object.keys(results).map(() => '--:').join('|')}|`)

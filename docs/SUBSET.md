@@ -21,7 +21,13 @@ await mount(element, { root: 'https://example.org/hello#page', graphs: [tally, a
 
 With `subset`, the static build and the request handler render from a store of the subset (so the
 built `semblance.css` has only its styles), and the client loads the plugin's module in place of
-the whole ontology, which it then does not fetch. Outside this repository, an app's TypeScript sees
+the whole ontology, which it then does not fetch. The module is a Jelly file of its own
+(`assets/ontology-<hash>.jelly`, out of the JavaScript bundle; frames of 1,024 statements), and its
+fetch starts as soon as the module is imported, beside the engine's. `mount` reads it frame by frame
+as it arrives and yields to the page every 8 ms or so, so the page (server-rendered, already
+painted) scrolls and takes clicks meanwhile; what was clicked is replayed at takeover. `mount` takes
+the subset as Turtle too (`ontology: subset.turtle`), and the whole ontology without it, both read in
+slices as well. Outside this repository, an app's TypeScript sees
 the module with `/// <reference types="@semblance-dev/semblance/virtual" />`. In Node,
 `appOntology(graphs)` returns the subset, and `loadStoreWithOntology(kind, subset.turtle, ...graphs)`
 loads a store from it.
@@ -81,3 +87,45 @@ loses none that selects an element on the page.
 - A function rule (`sem:function`) is not read: what it makes is known from its SPARQL twin.
 - Live examples on semblance.dev build their sandboxes over the whole ontology: their sources are
   edited in the page.
+
+## Startup
+
+What starting costs, step by step: `mount`'s performance marks (`sem:mount:*`, src/web/mount.ts),
+read by `node scripts/ssr-load-profile.mjs --dist=examples/hello/dist` from a production build
+(`npx vite build` in examples/hello), in headless Chrome, served with gzip as GitHub Pages serves it.
+Medians of 5 runs, in ms; the phone is Lighthouse's Slow 4G with a 4× slower CPU. Measured on
+2026-12-08 on a shared machine under heavy load (Apple silicon): read the differences, not the
+absolute numbers.
+
+examples/hello, rendered beforehand and taken over:
+
+| | whole ontology | subset, Turtle in the bundle | subset, Jelly (now) |
+|---|--:|--:|--:|
+| transferred, KiB | 1,382 | 672 | 682 |
+| scripts (fetch, parse, run), phone cold | 2,767 | 3,345 | 2,457 |
+| engine and ontology fetched, phone cold | 6,626 | 649 | 977 |
+| ontology and graphs read, desktop warm | 24 | 6 | 5 |
+| ontology and graphs read, phone warm | 114 | 24 | 24 |
+| ontology and graphs read, phone cold (with the Jelly's fetch) | 155 | 48 | 546 |
+| first projection, desktop warm | 196 | 68 | 68 |
+| first projection, phone warm | 851 | 283 | 324 |
+| compile styles (the server's stylesheet is taken) | 0 | 0 | 0 |
+| ready, desktop cold | 427 | 186 | 225 |
+| ready, desktop warm | 307 | 106 | 96 |
+| ready, phone cold | 10,772 | 4,633 | 4,647 |
+| ready, phone warm | 1,319 | 437 | 493 |
+
+- The subset is what pays: a third of the bytes, a quarter of the parse, a third of the first
+  projection; on a phone, ready in 4.6 s rather than 10.8.
+- Jelly does not read faster here: in the engine it reads in about two thirds of Turtle's time
+  (8.8 ms rather than 13.9 for this subset in Node), which is a few milliseconds of a page's
+  startup, and its gzipped bytes are about the Turtle's (202 KiB, 195). What it changes is where
+  the time goes: the bundle is a third smaller, so the scripts run sooner, and the ontology is read
+  in slices of a millisecond or two rather than in one task.
+- The first projection is now most of the time to interactive: taking over server-rendered HTML
+  projects the whole page again (#553, #254 are about graphs and pages in finer pieces).
+
+semblance.dev (`npm run build`, the home page) does not mount with `mount` and reads the whole
+ontology (`sem:readsWholeOntology`): its own phases are in `demo/main.ts`'s marks.
+
+SITE_TABLE
