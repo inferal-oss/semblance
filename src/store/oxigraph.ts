@@ -5,6 +5,10 @@ import { dumpJellyOf, jellyFramesOf, jellyReaderInto, readJellyInto } from '../j
 import { doesNotFetch, type Factory, type GraphStore } from './types.ts'
 
 const COMPACT_MIN = 5_000
+/** N-Quads lines parsed at a time in a rebuild's slice (between looks at the clock). */
+const COPY_SLICE = 256
+/** Past this many times the threshold of deletions with no idle time to rebuild in, it rebuilds at once. */
+const NO_IDLE = 4
 
 const free = (t: unknown) => (t as { free?: () => void }).free?.()
 
@@ -86,27 +90,63 @@ export function oxigraphStore(ox: typeof Ox): GraphStore {
   // later lookup of the same pattern walks, so a sliding window (a bounded log,
   // replaced metrics) gets slower forever. Rebuild from the live quads once the
   // deletions since the last rebuild reach half of them: amortized O(1) per write.
-  // (The hybrid store rebuilds in idle slices instead; see hybrid.ts.)
+  // The rebuild runs in idle slices (`maintain`), as the hybrid store's does: the live quads are
+  // dumped as N-Quads once, then parsed into a fresh store a slice at a time, writes going to both
+  // copies meanwhile, and the fresh one is swapped in when complete. (Copying them out as quads
+  // and back took seconds with the site loaded, at whichever delete crossed the line.) A host that
+  // never gives idle time still compacts, at once, past a few times the threshold.
   let deletes = 0
   let disposed = false
   let threshold = COMPACT_MIN
-  const compact = () => {
-    const live = store.match(null, null, null, null).map(plainQuad)
-    const fresh = new ox.Store(live as Ox.Quad[])
-    free(store)
-    store = fresh
+  let rebuild: { fresh: Ox.Store; lines: string[]; next: number; deleted: Quad[] } | undefined
+  const due = () => deletes > threshold
+  const start = () => {
+    const text = store.dump({ format: 'application/n-quads' }) as string
+    rebuild = { fresh: new ox.Store(), lines: text.split('\n'), next: 0, deleted: [] }
     deletes = 0
-    threshold = Math.max(COMPACT_MIN, live.length / 2)
+  }
+  /** Parse what is left of the rebuild until `until` (performance.now()), and swap when complete. */
+  const copy = (until: number) => {
+    const r = rebuild!
+    // (A slice at least, whatever the budget: each call makes progress.)
+    do {
+      const end = Math.min(r.lines.length, r.next + COPY_SLICE)
+      // (ox.parse keeps blank nodes' labels, which Store.load would rename.)
+      for (const q of ox.parse(r.lines.slice(r.next, end).join('\n'), { format: 'application/n-quads' }) as Ox.Quad[]) r.fresh.add(q), free(q)
+      r.next = end
+    } while (r.next < r.lines.length && performance.now() < until)
+    if (r.next < r.lines.length) return
+    // What was deleted while it ran may have come back with a later slice of the dump.
+    for (const q of r.deleted) if (!store.has(q as Ox.Quad)) r.fresh.delete(q as Ox.Quad)
+    free(store)
+    store = r.fresh
+    rebuild = undefined
+    threshold = Math.max(COMPACT_MIN, store.size / 2)
+  }
+  /** A write that bypasses add and delete (Turtle, Jelly, an update): the rebuild in flight is dropped, and starts again later. */
+  const abandon = () => {
+    if (!rebuild) return
+    free(rebuild.fresh)
+    rebuild = undefined
+    deletes = threshold + 1
   }
   return {
     kind: 'oxigraph',
     factory,
     sparql: true,
     crossGraphMatch: true,
-    add: (q) => store.add(q as Ox.Quad),
+    add: (q) => {
+      store.add(q as Ox.Quad)
+      rebuild?.fresh.add(q as Ox.Quad)
+    },
     delete: (q) => {
       store.delete(q as Ox.Quad)
-      if (++deletes > threshold) compact()
+      if (rebuild) rebuild.fresh.delete(q as Ox.Quad), rebuild.deleted.push(q)
+      // No idle time came: compact now (finishing the rebuild in flight, if one is).
+      if (++deletes > threshold * NO_IDLE) {
+        if (!rebuild) start()
+        copy(Infinity)
+      }
     },
     has: (q) => store.has(q as Ox.Quad),
     match: (s, p, o, g) => store.match(s as Ox.Term, p as Ox.Term, o as Ox.Term, g as Ox.Term).map(plainQuad),
@@ -117,18 +157,42 @@ export function oxigraphStore(ox: typeof Ox): GraphStore {
       return plainResult(store.query(query, { default_graph: graphs as Ox.NamedNode[] }))
     },
     query: (query, opts = {}) => answerLocally('oxigraph', () => plainResult(store.query(query, opts.graphs ? { default_graph: opts.graphs as Ox.NamedNode[] } : {}))),
-    update: (update) => answerLocally('oxigraph', () => store.update(update)),
-    loadTurtle: (text) => store.load(text, { format: 'text/turtle' }),
-    loadJelly: (bytes, graph) => readJellyInto((q) => store.add(q as Ox.Quad), bytes, graph),
+    update: (update) =>
+      answerLocally('oxigraph', () => {
+        abandon()
+        store.update(update)
+      }),
+    loadTurtle: (text) => {
+      abandon()
+      store.load(text, { format: 'text/turtle' })
+    },
+    loadJelly: (bytes, graph) => {
+      abandon()
+      return readJellyInto((q) => store.add(q as Ox.Quad), bytes, graph)
+    },
     dumpJelly: (graph, options) => dumpJellyOf(store.match(null, null, null, (graph ?? null) as Ox.Term).map(plainQuad), options),
-    jellyReader: (graph) => jellyReaderInto((q) => store.add(q as Ox.Quad), graph),
+    jellyReader: (graph) => {
+      abandon()
+      return jellyReaderInto((q) => (store.add(q as Ox.Quad), rebuild?.fresh.add(q as Ox.Quad)), graph)
+    },
     jellyFrames: (graph, options) => jellyFramesOf(store.match(null, null, null, (graph ?? null) as Ox.Term).map(plainQuad), options),
+    maintain(budgetMs) {
+      if (disposed) return false
+      if (!rebuild) {
+        if (!due()) return false
+        start()
+      }
+      copy(performance.now() + budgetMs)
+      return rebuild !== undefined || due()
+    },
     size: () => store.size,
     dispose() {
       // Once only: freeing twice would hand Oxigraph a dangling pointer.
       if (disposed) return
       disposed = true
       free(store)
+      if (rebuild) free(rebuild.fresh)
+      rebuild = undefined
     },
   }
 }

@@ -43,6 +43,12 @@ Each entry states the engines' ABI version (`rdf-engine/ABI.md`).
 - A maintained rule whose view the one-time check rejected stays evaluated: the fallback no longer
   hosts the same view again (#599). A change that defines rules still re-runs what reads where we
   are, so link destinations follow a language changed in the same tick (#604).
+- Constant factors (#610): a member-wise SPARQL rule binds `$member` (`?member`) where the store has
+  prepared queries, so a list of thousands hands WAT's prepared-query cache one text per focus, not
+  one per member; each rule's query declares only the prefixes it uses (a few lines, not sixty);
+  a navigation re-runs the link destinations that keep what changed from an index of `nav:keeps`,
+  without looking through every link's output; the Oxigraph store rebuilds itself in idle slices
+  (`maintain`) instead of in the delete that crosses its threshold (seconds with the site loaded).
 - Engine ABI 4: `match_batch` asks the engine several patterns in one call (`Engine.matchBatch`,
   the stores' optional `matchBatch`). Maintained views ask it for the partitions a change may
   start, once per step: the sales dashboard's batch of orders crosses into the engine 2,616

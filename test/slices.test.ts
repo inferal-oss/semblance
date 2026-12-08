@@ -136,7 +136,8 @@ describe('the rules read by every engine', () => {
       // Declared watches (on the rule or its rendering) are not the query's.
       const declared = [rule.iri, rule.slot].some((s) => store.match(f.namedNode(s), f.namedNode('https://semblance.dev/ns/core#watches'), null).length)
       if (declared) continue
-      const query = rule.queryParts!.join('$this').slice(header.length + 1)
+      // (A rule's text declares only the prefixes it uses.)
+      const query = rule.queryParts!.join('$this').replace(/^(?:\s*PREFIX\s+[^\n]*\n)*/i, '')
       const whole = namedPredicates(header + '\n' + query, [])
       // The rule's watches are the query's, with what it requires, follows and iterates (`also`).
       if (!whole.watches) expect(rule.watches).toBeUndefined()

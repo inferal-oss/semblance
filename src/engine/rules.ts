@@ -221,7 +221,9 @@ export function loadRules(store: GraphStore): Rule[] {
       layer: get(SEM.layer)?.value,
       slot: slot?.value ?? r.value,
       kind: query ? 'sparql' : 'function',
-      queryParts: query ? (prefixes + '\n' + query).split('$this') : undefined,
+      // Only the prefixes it uses: a query's text is what a prepared-query cache is keyed by and what
+      // each evaluation parses (sixty declarations are some 3 KB).
+      queryParts: query ? (prefixHeader(declarations, query) + '\n' + query).split('$this') : undefined,
       fn,
       follows: follows.filter((p): p is string => typeof p === 'string'),
       followPaths: follows.filter((p): p is string[] => typeof p !== 'string'),
@@ -265,6 +267,11 @@ function prefixLines(header: string): Map<string, string> {
   return out
 }
 
+/** The declarations of the prefixes a query uses (prefixesUsed), one per line. */
+function prefixHeader(declarations: Map<string, string>, query: string): string {
+  return prefixesUsed(query).flatMap((name) => declarations.get(name) ?? []).join('\n')
+}
+
 /** The prefixes a query may use: every name followed by a colon in it (by query: the same queries are read by every engine). */
 function prefixesUsed(query: string): string[] {
   let used = usedCache.get(query)
@@ -281,7 +288,7 @@ const usedCache = new Map<string, string[]>()
  * changed.
  */
 function watchedPredicates(declarations: Map<string, string>, query: string, also: string[]): Pick<Rule, 'watches' | 'watchesVia' | 'watchesMarked'> {
-  const header = prefixesUsed(query).flatMap((name) => declarations.get(name) ?? []).join('\n')
+  const header = prefixHeader(declarations, query)
   const key = header + '\n' + query + '\n\0' + also.join(' ')
   let read = watchedCache.get(key)
   if (!read) {
