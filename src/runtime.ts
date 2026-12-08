@@ -1,6 +1,6 @@
 import type { Quad } from '@rdfjs/types'
 import { type Delta, mint, quadKey } from './rdf.ts'
-import { Engine, type EngineOptions } from './engine/engine.ts'
+import { containedError, Engine, type EngineOptions } from './engine/engine.ts'
 import { functions as builtinFunctions } from './components/functions.ts'
 import { HtmlIndex } from './render/html-index.ts'
 import type { SafetyPolicy } from './safety.ts'
@@ -151,14 +151,24 @@ export class Runtime {
    */
   transaction<T>(fn: () => T): T {
     if (this.tx) return fn()
-    this.tx = new Consolidation()
+    const tx = (this.tx = new Consolidation())
+    let result: T
     try {
-      return fn()
-    } finally {
-      const tx = this.tx
+      result = fn()
+    } catch (e) {
+      // Nothing is rolled back: what `fn` changed before it threw is in the store, so it is a tick
+      // (views, every projection, every listener) as any change; `fn`'s error is the one thrown.
       this.tx = undefined
-      this.flush(tx)
+      try {
+        this.flush(tx)
+      } catch {
+        // (The tick ran in full; what it threw is secondary to fn's error.)
+      }
+      throw e
     }
+    this.tx = undefined
+    this.flush(tx)
+    return result
   }
 
   private disposed = false
@@ -280,9 +290,38 @@ export class Runtime {
     const all = views.add.length || views.remove.length ? { add: [...input.add, ...views.add], remove: [...input.remove, ...views.remove] } : input
     if (!all.add.length && !all.remove.length) return
     if (all.add.some(declaresWarmth) || all.remove.some(declaresWarmth)) this.warmDeclared++
-    for (const p of this.projections) p.engine.process(all), settle(p)
-    this.resumeViews()
-    for (const [graph, d] of byGraph) for (const l of this.inputListeners) l(graph, d)
+    // The change is in the store: every projection takes it in and every listener hears it (storage,
+    // the address, the scheduler), whatever one of them throws; the first error is thrown at the end.
+    const failures = new Failures()
+    failures.run(() => this.step(all))
+    failures.run(() => this.resumeViews())
+    for (const [graph, d] of byGraph) for (const l of this.inputListeners) failures.run(() => l(graph, d))
+    failures.throw()
+  }
+
+  /**
+   * Every projection takes in a change, whatever one of them throws: the first error is thrown once
+   * all have. A projection whose engine did not contain its error (an error outside a rule's
+   * evaluation: Engine.evaluateGuarded contains those) may hold work it lost: what it shows is
+   * derived again, the shown part in idle time (Engine.reread).
+   */
+  private step(d: Delta) {
+    const failures = new Failures()
+    for (const p of this.projections) {
+      failures.run(
+        () => (p.engine.process(d), settle(p)),
+        (e) => {
+          if (containedError(e)) return
+          try {
+            p.engine.reread()
+            settle(p)
+          } catch {
+            // (Already failing: its first error is the one thrown.)
+          }
+        },
+      )
+    }
+    failures.throw()
   }
 
   /**
@@ -293,8 +332,10 @@ export class Runtime {
   private resumeViews(until?: number): boolean {
     const resumed = this.views.resume(until)
     const any = resumed.add.length > 0 || resumed.remove.length > 0
-    if (any) for (const p of this.projections) p.engine.process(resumed), settle(p)
-    this.rounds()
+    const failures = new Failures()
+    if (any) failures.run(() => this.step(resumed))
+    failures.run(() => this.rounds())
+    failures.throw()
     return any || this.views.resumeLeft
   }
 
@@ -331,7 +372,7 @@ export class Runtime {
       this.derived.clear()
       if (!d.add.length && !d.remove.length) return
       const v = this.views.tick(d)
-      if (v.add.length || v.remove.length) for (const p of this.projections) p.engine.process(v), settle(p)
+      if (v.add.length || v.remove.length) this.step(v)
     }
   }
 
@@ -356,7 +397,7 @@ export class Runtime {
     let any = false
     const rows = this.views.flushPending()
     if (rows.add.length || rows.remove.length) {
-      for (const p of this.projections) p.engine.process(rows), settle(p)
+      this.step(rows)
       any = true
     }
     for (const p of this.projections) if (p.engine.refresh()) settle(p), (any = true)
@@ -778,6 +819,22 @@ function settle(p: Projection) {
     if (seenVisibility.get(p) === p.index.visibility) return
     seenVisibility.set(p, p.index.visibility)
     if (!p.engine.resume()) return
+  }
+}
+
+/** Run several steps whatever one throws, and throw the first error once all have run. */
+class Failures {
+  private first?: { error: unknown }
+  run(fn: () => void, failed?: (e: unknown) => void) {
+    try {
+      fn()
+    } catch (e) {
+      this.first ??= { error: e }
+      failed?.(e)
+    }
+  }
+  throw() {
+    if (this.first) throw this.first.error
   }
 }
 
