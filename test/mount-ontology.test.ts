@@ -70,7 +70,11 @@ describe("the app's ontology as Jelly", () => {
       expect(app.trusted).not.toBe(app.store)
       expect(app.trusted!.match(extra).length).toBe(0)
       expect(app.store.match(extra).length).toBe(1)
-      expect(app.store.match().length).toBe(app.trusted!.match().length + 1)
+      // The copy holds everything the trusted store does (the projection adds its own statements to it).
+      const has = new Set(app.store.match().map((q) => `${q.subject.value} ${q.predicate.value} ${q.object.value} ${q.graph.value}`))
+      const trustedQuads = app.trusted!.match()
+      expect(trustedQuads.length).toBeGreaterThan(1000)
+      expect(trustedQuads.filter((q) => q.subject.termType !== 'BlankNode' && q.object.termType !== 'BlankNode' && !has.has(`${q.subject.value} ${q.predicate.value} ${q.object.value} ${q.graph.value}`))).toEqual([])
     }
   })
 

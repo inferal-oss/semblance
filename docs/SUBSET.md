@@ -128,4 +128,19 @@ examples/hello, rendered beforehand and taken over:
 semblance.dev (`npm run build`, the home page) does not mount with `mount` and reads the whole
 ontology (`sem:readsWholeOntology`): its own phases are in `demo/main.ts`'s marks.
 
-SITE_TABLE
+Its startup (`node scripts/ssr-load-profile.mjs --dist=dist`; desktop the median of three runs,
+phone one run, on a loaded machine, so read the phone column as rough):
+
+| ms | desktop cold | desktop warm | phone cold | phone warm |
+|---|--:|--:|--:|--:|
+| scripts (fetch, parse, run bundles) | 331 | 69 | 4,451 | 222 |
+| engine wasm (fetch, compile) | 35 | 51 | 4,011 | 226 |
+| ontology and graphs read | 24 | 16 | 120 | 77 |
+| restore (persistence, address) | 25 | 18 | 88 | 61 |
+| first projection | 427 | 352 | 1,777 | 1,659 |
+| first contentful paint (the server's HTML) | 316 | 84 | 1,388 | 216 |
+| ready | 859 | 546 | 10,724 | 2,304 |
+
+The server's HTML is taken over (390 nodes adopted, none mismatched), so the page is painted long
+before it is ready. Moving the site to the subset and `mount` is #553's and #254's ground: the
+first projection, not the ontology, is what is left to make smaller.
