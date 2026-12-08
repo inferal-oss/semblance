@@ -25,7 +25,7 @@ import { attachAnchoredPopups } from './anchored-popups.ts'
 import { attachSizeHandles } from './size-handles.ts'
 import { attachStickyTop } from './sticky-top.ts'
 import { hasStore, initWeb, loadStore, loadStoreWithOntology, type StoreKind } from './load.ts'
-import { serverRendered, serverStyled, takeOver } from './takeover.ts'
+import { replayKept, serverRendered, SSR_ATTRIBUTE, serverStyled, takeOver } from './takeover.ts'
 import { markPlatform } from './platform.ts'
 import { graphLanguages } from '../server/render.ts'
 import { Navigation, type NavigationOptions, rendererReveal, windowScroll } from '../navigation.ts'
@@ -227,6 +227,15 @@ export async function mount(element: HTMLElement, opts: MountOptions): Promise<M
   const host: HTMLElement = shadow ? doc.createElement('div') : element
   if (shadow) shadow.replaceChildren(host)
   const ssr = !shadow && serverRendered(element)
+  // HTML a server rendered into an isolated element is not taken over: it is rendered anew in the
+  // shadow root. The server's copy goes (its ids and names would stay in the page's document), and
+  // the capture script stops keeping what is done there: an event in the shadow root reaches it
+  // retargeted to `element`, which would be held back for a takeover that never comes (#601).
+  if (shadow && serverRendered(element)) {
+    element.removeAttribute(SSR_ATTRIBUTE)
+    element.replaceChildren()
+    replayKept(element, { discard: true })
+  }
   const runtime = new Runtime(store)
   // Graphs that come later: what sweeps storage waits for them.
   if (opts.graphsLoaded) {

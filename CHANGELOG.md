@@ -7,6 +7,11 @@ Each entry states the engines' ABI version (`rdf-engine/ABI.md`).
 
 ## Unreleased
 
+- A server-rendered page mounted with `isolate: 'shadow'` answers clicks, submits and typing: the
+  mount lets the server's copy go and stops the capture script, which had kept every event in the
+  shadow root for a takeover that never came (#601).
+- Server HTML keeps a leading newline in `pre`, `textarea` and `listing` (the HTML parser drops
+  the first one), and the head's sticky-top script stops observing once the client takes over (#604).
 - Engine ABI 4: `match_batch` asks the engine several patterns in one call (`Engine.matchBatch`,
   the stores' optional `matchBatch`). Maintained views ask it for the partitions a change may
   start, once per step: the sales dashboard's batch of orders crosses into the engine 2,616

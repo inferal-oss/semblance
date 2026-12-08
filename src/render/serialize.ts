@@ -41,8 +41,12 @@ function node(index: HtmlIndex, k: string, opts: SerializeOptions = {}, hidden =
     .filter((r): r is string => r !== undefined)
     .map((r) => node(index, r, opts, under))
     .join('')
-  return `${open}${inner}</${tag}>`
+  // The HTML parser drops a newline right after <pre>, <textarea> and <listing>: one that is content goes after another.
+  return `${open}${LEADING_NEWLINE.has(tag) && inner.startsWith('\n') ? '\n' : ''}${inner}</${tag}>`
 }
+
+/** The elements whose first newline the HTML parser drops. */
+const LEADING_NEWLINE = new Set(['pre', 'textarea', 'listing'])
 
 /**
  * What a host-owned slot shows on the server: a custom element island's tag with its attribute
