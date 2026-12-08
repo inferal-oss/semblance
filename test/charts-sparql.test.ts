@@ -40,8 +40,8 @@ ex:Plain a sem:View ; rdfs:label "plain view" ; sem:select """SELECT ?region WHE
 ex:a a c:BarChart ; rdfs:label "Sales" ; c:view ex:Ordered ; c:categoryVariable "region" ; c:seriesVariable "channel" ; c:valueVariable "value" ; c:unit "€" .
 ex:b a c:BarChart ; rdfs:label "Sales by size" ; c:view ex:Ordered ; c:facetVariable "items" ; c:facetLabel "{value} items" ; c:categoryVariable "region" ; c:seriesVariable "channel" ; c:valueVariable "value" ;
   c:legend ( ex:web ex:store ) .
-ex:web a c:series ; rdfs:label "Online"@en , "Онлайн"@uk ; c:key "Web" .
-ex:store a c:series ; rdfs:label "Shop" ; c:key "Store" .
+ex:web a c:LegendSeries ; rdfs:label "Online"@en , "Онлайн"@uk ; c:key "Web" .
+ex:store a c:LegendSeries ; rdfs:label "Shop" ; c:key "Store" .
 ex:c a c:BarChart ; rdfs:label "Unordered" ; c:view ex:Unordered ; c:categoryVariable "region" .
 ex:d a c:BarChart ; c:label "Counts" ; c:view ex:Counts ; c:categoryVariable "region" .
 ex:e a c:BarChart ; c:view ex:None ; c:emptyText "Nothing yet." .

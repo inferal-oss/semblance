@@ -1,0 +1,61 @@
+@prefix chg: <https://semblance.dev/ns/change#> .
+@prefix mig: <https://semblance.dev/ns/migration#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix change: <https://semblance.dev/change/> .
+@prefix c: <https://semblance.dev/ns/component#> .
+@prefix sem: <https://semblance.dev/ns/core#> .
+
+# What changed for whoever has to move with it: AGENTS.md, "When a component changes".
+
+change:overloaded-names-split a chg:Change ;
+    rdfs:label "Names used for two things keep one: c:shareStart, c:onSecondaryAxis, c:lineNumber, c:goesToPage, c:LegendSeries"@en ;
+    chg:issue <https://github.com/inferal-oss/semblance/issues/611> ;
+    chg:motivation """c:from, c:secondary, c:line and c:goesTo each named two unrelated things, typed both as an object
+and a datatype property with conflicting ranges: the Reference showed either meaning, and a query
+for one matched the other. c:series was both the class of a legend's series and a point's series
+property; c:SplitBlock and c:BlockSelect were each an event class and the reaction that handles it.""" ;
+    chg:substance """Each name keeps the meaning apps state, and the other meaning takes a new name:
+
+- c:from stays a c:Connector's start. A chart point's derived start of its share (a fraction of the
+  whole) is c:shareStart.
+- c:secondary stays a c:SplitView's second pane. A chart series' or point's derived "on the secondary
+  axis" (true) is c:onSecondaryAxis.
+- c:line stays a c:Connector's line style. A rendered line's number in a c:SourceView is
+  c:lineNumber, the name a c:EditorLine's number already had (one declaration now serves both).
+- c:goesTo stays, on a rendered label of an RDF editor, the term activating it goes to. A c:Pagination
+  button's page number is c:goesToPage.
+- c:series stays the property: a derived chart point's series. The class of the series an app lists
+  in a chart's c:legend is c:LegendSeries (the migration below moves `a c:series` to it and back).
+- c:SplitBlock and c:BlockSelect stay the block editor's event classes (Enter; the selection moved).
+  The reactions that handle them are c:SplitAtCaret and c:FollowSelection.
+
+The first four and the reactions have no migration: apps do not state the derived values or name the
+reactions, and a rename (mig:renames) would also reach the meaning that keeps the name. The rendered
+HTML is the same.""" ;
+    chg:forwardGuide """Run the migration: `a c:series` becomes `a c:LegendSeries`. A query of your own that reads a derived
+meaning reads the new name: a chart point's `c:from ?f` (a literal) is `c:shareStart ?f`, its
+`c:secondary true` is `c:onSecondaryAxis true`; a source view's row `c:line ?n` is `c:lineNumber ?n`;
+a pagination button's `c:goesTo ?page` is `c:goesToPage ?page`; a recorded event's
+`beh:handledBy c:SplitBlock` or `c:BlockSelect` is `c:SplitAtCaret` or `c:FollowSelection`. Patterns
+on connectors, split views, RDF editor labels and chart points' c:series stay as they are.""" ;
+    chg:backwardGuide """The migration moves `a c:LegendSeries` back to `a c:series`. In such a query read the old names
+again: c:shareStart, c:onSecondaryAxis, c:lineNumber (on a source view's row) and c:goesToPage go
+back to c:from, c:secondary, c:line and c:goesTo, and the reactions to c:SplitBlock and c:BlockSelect.""" ;
+    chg:affects c:SourceView , c:Pagination , c:SeriesChart , c:ChartSeries , c:ChartPoint , c:BarPoint , c:LinePoint ,
+        c:AreaPoint , c:ColumnPoint , c:ScatterPoint , c:SlicePoint , c:Histogram , c:BoxPlot , c:BoxPoint , c:BlockEditor ;
+    chg:migrations ( change:legend-series ) .
+
+change:legend-series a mig:Migration ;
+    mig:of c:SeriesChart ; mig:from 2 ; mig:to 3 ;
+    mig:forward  """DELETE { ?s a c:series } INSERT { ?s a c:LegendSeries } WHERE { ?s a c:series }""" ;
+    mig:backward """DELETE { ?s a c:LegendSeries } INSERT { ?s a c:series } WHERE { ?s a c:LegendSeries }""" ;
+    mig:example [
+        mig:before """@prefix c: <https://semblance.dev/ns/component#> .
+@prefix ex: <https://example.org/> .
+ex:chart a c:LineChart ; c:legend ( ex:web ) .
+ex:web a c:series ; c:key "Web" .""" ;
+        mig:after """@prefix c: <https://semblance.dev/ns/component#> .
+@prefix ex: <https://example.org/> .
+ex:chart a c:LineChart ; c:legend ( ex:web ) .
+ex:web a c:LegendSeries ; c:key "Web" ."""
+    ] .

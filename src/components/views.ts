@@ -351,7 +351,7 @@ function sourceLines(text: string): { kind: Token['kind']; text: string; start: 
 }
 
 /**
- * A source text, verbatim and colored, under its path: one element per line (numbered, c:line),
+ * A source text, verbatim and colored, under its path: one element per line (numbered, c:lineNumber),
  * so a statement's lines can be highlighted (c:SourceHighlight). Lines are keyed by their number:
  * the text does not change while it is shown.
  */
@@ -382,7 +382,7 @@ const sourceView: FnRule = (ctx, focus) => {
     const parts = tokens.map((t) => (t.kind === 'punct' || t.kind === 'space' ? o.text(`${key}-${t.start}`, t.text) : o.el(`${key}-${t.start}`, 'Span', { class: 'ttl-' + t.kind }, [o.text(`${key}-${t.start}-text`, t.text)])))
     if (i < lines.length - 1) parts.push(o.text(`${key}-nl`, '\n'))
     const row = o.el(key, 'Span', { class: 'sem-line' }, parts)
-    o.t(row, NS.c + 'line', number(i + 1))
+    o.t(row, NS.c + 'lineNumber', number(i + 1))
     return row
   })
   // The code names its language as a <code> does (language-…), for what reads it as code (Markdown).

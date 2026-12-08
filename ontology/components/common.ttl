@@ -87,3 +87,5 @@ duration column of a c:DataGrid: when a span ends, absent while it is still goin
 c:noteProperty a owl:ObjectProperty ; rdfs:range rdf:Property ;
     rdfs:comment """A property whose value is a note shown after an entry: on a c:Outline, of an item (a literal, or
 a node's rdfs:label, shown quietly); on a c:InverseFacet, of each term it lists (after c:noteLabel)."""@en .
+c:lineNumber a owl:DatatypeProperty ; rdfs:range xsd:integer ;
+    rdfs:comment "Derived: a line's number, from 1: a c:EditorLine's, a rendered line's of a c:SourceView."@en .

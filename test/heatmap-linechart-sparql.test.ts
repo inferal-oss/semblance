@@ -39,7 +39,7 @@ ex:heat3 a c:Heatmap ; c:view ex:Plain .
 ex:heat4 a c:Heatmap .
 ex:line a c:LineChart ; rdfs:label "Scaling" ; c:view ex:Scaling ; c:seriesVariable "part" ; c:categoryVariable "items" ; c:valueVariable "value" ; c:unit "ms" ;
   c:logScale true ; c:referenceLine "linear" ; c:emptyText "Two sizes, please." .
-ex:dom a c:series ; c:key "dom" ; rdfs:label "DOM" .
+ex:dom a c:LegendSeries ; c:key "dom" ; rdfs:label "DOM" .
 ex:line2 a c:LineChart ; rdfs:label "Linear" ; c:view ex:Scaling ; c:seriesVariable "part" ; c:categoryVariable "items" ; c:valueVariable "value" ; c:legend ( ex:dom ) .
 ex:line3 a c:LineChart ; c:view ex:Plain .
 `

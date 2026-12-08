@@ -88,7 +88,7 @@ function mintSeries(ctx: RuleContext, o: Out, focus: NamedNode, rows: Row[]) {
     const n = o.node(`series-${md5Key(s.key)}`)
     o.t(n, RDF_TYPE, ctx.nn(c('ChartSeries'))).t(n, c('inChart'), focus).t(n, C.key, s.key).t(n, C.label, s.label).t(n, c('index'), int(ctx, i)).t(n, SEM.orderKey, tupleKey([i]))
     if (hidden.has(s.key)) o.t(n, c('seriesHidden'), ctx.f.literal('true', ctx.nn(XSD_BOOLEAN)))
-    if (s.secondary) o.t(n, c('secondary'), ctx.f.literal('true', ctx.nn(XSD_BOOLEAN)))
+    if (s.secondary) o.t(n, c('onSecondaryAxis'), ctx.f.literal('true', ctx.nn(XSD_BOOLEAN)))
     o.t(o.node('legend'), NS.rdfhtml + 'hasChild', n)
   })
   return { series, hidden }
@@ -153,7 +153,7 @@ const plan: FnRule = (ctx, focus) => {
     o.t(n, RDF_TYPE, ctx.nn(c('ChartPoint'))).t(n, c('inChart'), focus).t(n, c('series'), o.node(`series-${md5Key(s.key)}`)).t(n, c('category'), cat)
     if (pointClass) o.t(n, RDF_TYPE, pointClass)
     if (faceted) o.t(n, c('facet'), facetNode(fac))
-    if (s.secondary) o.t(n, c('secondary'), ctx.f.literal('true', ctx.nn(XSD_BOOLEAN)))
+    if (s.secondary) o.t(n, c('onSecondaryAxis'), ctx.f.literal('true', ctx.nn(XSD_BOOLEAN)))
     o.t(n, c('seriesIndex'), int(ctx, si)).t(n, c('categoryIndex'), int(ctx, ci)).t(n, SEM.orderKey, tupleKey([si, ci]))
     return n
   }
@@ -304,7 +304,7 @@ function pointsOf(ctx: RuleContext, chart: NamedNode): Point[] {
     .filter((p) => ctx.match(p, RDF_TYPE, c('ChartPoint')).length && ctx.object(p, c('value')))
     .map((node) => ({
       node, si: Number(str(ctx.object(node, c('seriesIndex')))), ci: Number(str(ctx.object(node, c('categoryIndex')))), v: Number(str(ctx.object(node, c('value')))), base: 0,
-      x: numberOf(ctx.object(node, c('x'))), xAt: numberOf(ctx.object(node, c('xAt'))), z: numberOf(ctx.object(node, c('size'))), low: numberOf(ctx.object(node, c('low'))), high: numberOf(ctx.object(node, c('high'))), secondary: !!ctx.object(node, c('secondary')),
+      x: numberOf(ctx.object(node, c('x'))), xAt: numberOf(ctx.object(node, c('xAt'))), z: numberOf(ctx.object(node, c('size'))), low: numberOf(ctx.object(node, c('low'))), high: numberOf(ctx.object(node, c('high'))), secondary: !!ctx.object(node, c('onSecondaryAxis')),
     }))
   if (stacked) for (const p of points) p.base = points.filter((q) => q.ci === p.ci && q.si < p.si).reduce((a, q) => a + q.v, 0)
   return points
@@ -413,7 +413,7 @@ const layout: FnRule = (ctx, focus) => {
     o.t(focus, c('total'), dbl(total))
     const order = (p: Point) => p.si * 1000000 + p.ci
     if (total > 0) for (const p of points) {
-      o.t(p.node, c('from'), dbl(points.filter((q) => order(q) < order(p)).reduce((a, q) => a + positive(q), 0) / total)).t(p.node, c('share'), dbl(positive(p) / total))
+      o.t(p.node, c('shareStart'), dbl(points.filter((q) => order(q) < order(p)).reduce((a, q) => a + positive(q), 0) / total)).t(p.node, c('share'), dbl(positive(p) / total))
     }
   }
   return o.quads
@@ -538,7 +538,7 @@ const seriesItem: FnRule = (ctx, focus) => {
     o.el('swatch', 'I', { style: `background: ${seriesColor(i)}`, 'aria-hidden': 'true' }),
     o.text('label', str(ctx.object(focus, C.label)) ?? ''),
   ])
-  o.renders(o.el('root', 'Li', { class: ctx.object(focus, c('secondary')) ? 'sem-secondary' : undefined }, [toggle]))
+  o.renders(o.el('root', 'Li', { class: ctx.object(focus, c('onSecondaryAxis')) ? 'sem-secondary' : undefined }, [toggle]))
   return o.quads
 }
 
@@ -588,7 +588,7 @@ export function pointWords(ctx: RuleContext, point: NamedNode, chart: Term): str
   }
   const share = numberOf(ctx.object(point, c('share')))
   const percent = share === undefined ? '' : ` (${formatNumber(share, formatLocale(ctx.languages), 'style=percent;maximumFractionDigits=1')})`
-  return `${head}: ${measures(ctx, chart, Number(str(ctx.object(point, c('value')))), numberOf(ctx.object(point, c('x'))), numberOf(ctx.object(point, c('size'))), !!ctx.object(point, c('secondary')))}${percent}`
+  return `${head}: ${measures(ctx, chart, Number(str(ctx.object(point, c('value')))), numberOf(ctx.object(point, c('x'))), numberOf(ctx.object(point, c('size'))), !!ctx.object(point, c('onSecondaryAxis')))}${percent}`
 }
 
 /** The custom properties every point writes: its category, value, base, next point, x, size, share, and color (by its series, or its category in a pie). */
@@ -599,7 +599,7 @@ export function pointStyle(ctx: RuleContext, point: NamedNode, colorBy: 'seriesI
   if (n('x') !== undefined) parts.push(`--x: ${cssNumber(Number(n('x')))}`)
   if (n('size') !== undefined) parts.push(`--z: ${cssNumber(Number(n('size')))}`)
   if (n('q1') !== undefined) parts.push(`--q1: ${cssNumber(Number(n('q1')))}`, `--q3: ${cssNumber(Number(n('q3')))}`, `--low: ${cssNumber(Number(n('low')))}`, `--high: ${cssNumber(Number(n('high')))}`)
-  if (n('share') !== undefined) parts.push(`--from: ${cssNumber(Number(n('from')))}`, `--share: ${cssNumber(Number(n('share')))}`)
+  if (n('share') !== undefined) parts.push(`--from: ${cssNumber(Number(n('shareStart')))}`, `--share: ${cssNumber(Number(n('share')))}`)
   parts.push(`--color: ${seriesColor(Number(n(colorBy)))}`)
   return parts.join('; ')
 }
@@ -607,7 +607,7 @@ export function pointStyle(ctx: RuleContext, point: NamedNode, colorBy: 'seriesI
 /** A point: a list item (a tab stop when it is the first) holding its marks, its words hidden on screen, and its tooltip. */
 export function pointItem(ctx: RuleContext, o: Out, point: NamedNode, chart: Term, cls: string, marks: NamedNode[], colorBy: 'seriesIndex' | 'categoryIndex' = 'seriesIndex', style = pointStyle(ctx, point, colorBy)) {
   const words = pointWords(ctx, point, chart)
-  const li = o.el('root', 'Li', { class: `sem-point ${cls}${ctx.object(point, c('secondary')) ? ' sem-secondary' : ''}`, style, tabindex: ctx.object(point, c('first')) ? '0' : '-1' }, [
+  const li = o.el('root', 'Li', { class: `sem-point ${cls}${ctx.object(point, c('onSecondaryAxis')) ? ' sem-secondary' : ''}`, style, tabindex: ctx.object(point, c('first')) ? '0' : '-1' }, [
     ...marks,
     o.el('words', 'Span', { class: 'sem-visually-hidden' }, [o.text('words-text', words)]),
   ])
@@ -750,7 +750,7 @@ const linePoint: FnRule = (ctx, focus) => {
     `--v: ${cssNumber(plotted(ctx, chart, n('value')!))}`, '--b: 0', ...(nv === undefined ? [] : [`--nv: ${cssNumber(plotted(ctx, chart, nv))}`, '--nb: 0']),
     `--x: ${cssNumber(x(xAt))}`, ...(nx === undefined ? [] : [`--nx: ${cssNumber(x(nx))}`]), `--color: ${seriesColor(Number(str(ctx.object(focus, c('seriesIndex')))))}`].join('; ')
   const words = pointWords(ctx, focus, chart)
-  const li = o.el('root', 'Li', { class: `sem-point sem-line-point${ctx.object(focus, c('secondary')) ? ' sem-secondary' : ''}`, style, tabindex: ctx.object(focus, c('first')) ? '0' : '-1' }, [
+  const li = o.el('root', 'Li', { class: `sem-point sem-line-point${ctx.object(focus, c('onSecondaryAxis')) ? ' sem-secondary' : ''}`, style, tabindex: ctx.object(focus, c('first')) ? '0' : '-1' }, [
     ...(nv === undefined ? [] : [o.el('line', 'Span', { class: 'sem-segment', 'aria-hidden': 'true' })]),
     o.el('dot', 'Span', { class: 'sem-dot', 'aria-hidden': 'true' }),
     o.el('words', 'Span', { class: 'sem-visually-hidden' }, [o.text('words-text', words)]),

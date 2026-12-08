@@ -77,7 +77,6 @@ c:UsedProperties a iv:View ; iv:strategy iv:Incremental ; iv:materialize iv:Grap
 c:EditorLine a owl:Class ; rdfs:comment "Derived: a line of a code editor's text (c:EditorLines), a span of its highlighted text."@en .
 c:lineOf a owl:ObjectProperty ; rdfs:comment "Derived: the editor a c:EditorLine is a line of."@en .
 c:lineText a owl:DatatypeProperty ; rdfs:comment "Derived: a c:EditorLine's content, without its line break."@en .
-c:lineNumber a owl:DatatypeProperty ; rdfs:comment "Derived: a c:EditorLine's place, from 1."@en .
 c:lineStringTo a owl:DatatypeProperty ; rdfs:comment "Derived: a long string open where the line starts ends this many code points into it (it may run past the line)."@en .
 c:lineStringFrom a owl:DatatypeProperty ; rdfs:comment "Derived: a long string opens at this column (from 1) and runs past the line's end."@en .
 c:lineLast a owl:DatatypeProperty ; rdfs:comment "Derived: the editor's last line (no line break after it)."@en .
