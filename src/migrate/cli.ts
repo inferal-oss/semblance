@@ -29,7 +29,20 @@ function print(findings: Finding[], json: boolean, extra: Record<string, unknown
   }
 }
 
+const USAGE = {
+  migrate: `semblance migrate [paths] [--check] [--verify] [--json] [--from <release>] [--to <release>] [--accept-loss] [--changes dir] [--update]
+  Move a project's Turtle across framework versions (docs/MIGRATIONS.md): forward to this version,
+  or back with --to. --check reports what would change and exits 1 if anything would; --verify tests
+  that what was applied goes back and forward; --update prints the SPARQL Update for a remote store.`,
+  changes: `semblance changes [--json] [--since <release>] [--changes dir]
+  The framework's changes, each with its motivation, substance and guides.`,
+}
+
 export async function run(command: string, args: string[]): Promise<number> {
+  if (args.includes('--help') || args.includes('-h')) {
+    console.log(USAGE[command as keyof typeof USAGE] ?? Object.values(USAGE).join('\n\n'))
+    return 0
+  }
   const { values, positionals } = parseArgs({
     args,
     allowPositionals: true,

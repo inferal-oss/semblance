@@ -195,7 +195,7 @@ export async function mount(element: HTMLElement, opts: MountOptions): Promise<M
   const prefer = kind === 'n3' ? 'function' : (opts.prefer ?? 'sparql')
   await initWeb(kind, { ontology: opts.ontology === undefined })
   // Over the whole ontology, or the part the app ships (opts.ontology).
-  const load = (...graphs: string[]) => (opts.ontology === undefined ? loadStore(kind, ...graphs) : loadStoreWithOntology(kind, {}, opts.ontology, ...graphs))
+  const load = (...graphs: string[]) => (opts.ontology === undefined ? loadStore(kind, ...graphs) : loadStoreWithOntology(kind, opts.ontology, ...graphs))
   // Authored content: the policy, and the effects' configuration, are read from the trusted graphs
   // alone, kept apart from the store the author's graphs go into (they could add to either). Their
   // stylesheet is the page's; what the author's graphs add is scoped to the element (src/style/scope.ts).

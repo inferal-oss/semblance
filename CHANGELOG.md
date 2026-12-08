@@ -12,6 +12,14 @@ Each entry states the engines' ABI version (`rdf-engine/ABI.md`).
   shadow root for a takeover that never came (#601).
 - Server HTML keeps a leading newline in `pre`, `textarea` and `listing` (the HTML parser drops
   the first one), and the head's sticky-top script stops observing once the client takes over (#604).
+- The public API settled before 0.1.0 (#605). `loadStoreWithOntology(kind, ontology, ...graphs)`
+  has one signature in `./web` and `./node` (the web one took store options second). `./views`
+  has an entry and types per platform: Node's has no `addEngine`. `./migrate` is Node's alone (a
+  `node` condition). `.` no longer exports `SWEEP_GRACE_MS`; the function-rule helpers are
+  `labelOf`, `textOf` (was `text`), `rdfList` and `namedList` (was `nodes`). `./node` re-exports
+  all of `./server`. `semblance build --single` needs `vite-plugin-singlefile`, now an optional peer,
+  and says so; `vite` is a peer at `^8`; `engines` asks Node 22.12 or later, and the Package
+  workflow checks Node 22 and 26. `semblance migrate --help` and `semblance changes --help`.
 - Engine ABI 4: `match_batch` asks the engine several patterns in one call (`Engine.matchBatch`,
   the stores' optional `matchBatch`). Maintained views ask it for the partitions a change may
   start, once per step: the sales dashboard's batch of orders crosses into the engine 2,616

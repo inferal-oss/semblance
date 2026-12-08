@@ -46,6 +46,11 @@ in Node with `npx tsx examples/views/node.tsx`, or in a page with
 
 `openStore(kind)` makes an empty store of a built-in kind. `openViews({ kind })` makes one and the
 views over it. `createViews(store)` puts views over a store you already have, of any `GraphStore`.
+`@semblance-dev/semblance/views` has an entry, and types, per platform: in the browser it also has
+`addEngine` (a bundle carries the rust build only when asked), in Node it has none (the build is
+found by its package). `openStore` is asynchronous because it readies the kind's WebAssembly as it
+makes the store; `loadStore` in `./web` and `./node` is synchronous, since there that is done once
+beforehand (`initWeb` in the browser, at import in Node) and stores are made in synchronous paths.
 
 | kind | what | for views |
 |---|---|---|

@@ -26,11 +26,18 @@ jobs:
   pack:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # The oldest Node the packages support (package.json engines: the oldest LTS line still
+    # maintained) and the current LTS.
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [22, 26]
+    name: pack (Node ${{ matrix.node }})
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 26
+          node-version: ${{ matrix.node }}
           cache: npm
       - run: npm ci
       # Semblance's own engines and the layout solver's twins: the Rust builds need the wasm32 target.

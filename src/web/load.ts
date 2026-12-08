@@ -99,9 +99,13 @@ export function loadStoreOf(kind: StoreKind, options: StoreOptions, ontology: It
   return store
 }
 
-/** A store with `ontology` (the app's subset of the framework's ontology, built beforehand: src/subset.ts) in place of the whole, and the given app data. */
-export function loadStoreWithOntology(kind: StoreKind, options: StoreOptions, ontology: string, ...data: string[]): GraphStore {
-  const store = createStore(kind, options)
+/**
+ * A store with `ontology` (the app's subset of the framework's ontology, built beforehand:
+ * src/subset.ts) in place of the whole, and the given app data. The same signature as in
+ * `@semblance-dev/semblance/node`; for store options, createStore(kind, options) and loadTurtle.
+ */
+export function loadStoreWithOntology(kind: StoreKind, ontology: string, ...data: string[]): GraphStore {
+  const store = createStore(kind)
   for (const ttl of [ontology, ...data]) store.loadTurtle(ttl)
   return store
 }

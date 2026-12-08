@@ -180,6 +180,36 @@ export const client: HostRenderer = reactHosts({ components: {} })
 export const server: HostRenderer = serverHosts({ components: {} })
 `,
 )
+// The migration tools from the package: ./migrate (Node's alone) reads the packed ontology's changes
+// and retired terms; ./views in Node is its own entry (openStore, no addEngine), with types to match.
+writeFileSync(
+  join(app, 'migrate.mjs'),
+  `import { frameworkChanges, retiredTerms } from '@semblance-dev/semblance/migrate'
+import { openViews } from '@semblance-dev/semblance/views'
+
+const views = await openViews()
+views.load('<urn:a> <urn:b> <urn:c> .')
+const rows = views.select('urn:view', 'SELECT ?s WHERE { ?s ?p ?o }').rows().length
+console.log(JSON.stringify({ changes: frameworkChanges().length, retired: Array.isArray(retiredTerms()), rows }))
+`,
+)
+mkdirSync(join(app, 'node-types'))
+writeFileSync(
+  join(app, 'node-types/views.ts'),
+  `import * as views from '@semblance-dev/semblance/views'
+import { frameworkChanges } from '@semblance-dev/semblance/migrate'
+
+export const store: Promise<unknown> = views.openStore('wat')
+export const changes: number = frameworkChanges().length
+// Node's ./views has no addEngine (the rust build is found by its package): its types say so.
+// @ts-expect-error
+views.addEngine
+`,
+)
+writeFileSync(
+  join(app, 'node-types/tsconfig.json'),
+  JSON.stringify({ compilerOptions: { target: 'ES2023', module: 'NodeNext', moduleResolution: 'NodeNext', lib: ['ES2023', 'DOM'], types: ['node'], strict: true, noEmit: true, skipLibCheck: false }, include: ['*.ts'] }, null, 2),
+)
 writeFileSync(
   join(app, 'react.mjs'),
   `const react = await import('@semblance-dev/semblance-react')
@@ -209,11 +239,23 @@ try {
   const cli = run(join(app, 'node_modules/.bin/semblance'), ['render', '/'], { cwd: app })
   check(cli.includes('Hello, Semblance'), 'semblance render / (the CLI, from lib/)')
 
+  const help = run(join(app, 'node_modules/.bin/semblance'), ['migrate', '--help'], { cwd: app })
+  check(help.includes('semblance migrate'), 'semblance migrate --help (the CLI, from lib/)')
+  const listed = JSON.parse(run(join(app, 'node_modules/.bin/semblance'), ['changes', '--json'], { cwd: app })) as { iri: string }[]
+  check(listed.length > 0 && listed.every((c) => c.iri.startsWith('https://semblance.dev/change/')), `semblance changes --json (${listed.length} changes, from lib/ontology/changes)`)
+  const checked = JSON.parse(run(join(app, 'node_modules/.bin/semblance'), ['migrate', '--check', '--json', 'app.ttl', 'tally.ttl'], { cwd: app })) as { findings: unknown[]; wouldChange: string[] }
+  check(Array.isArray(checked.findings) && checked.wouldChange.length === 0, 'semblance migrate --check: examples/hello is current')
+  const migrated = JSON.parse(run(process.execPath, ['migrate.mjs'], { cwd: app })) as { changes: number; retired: boolean; rows: number }
+  check(migrated.changes === listed.length && migrated.retired, `./migrate imports in Node, from the package (${migrated.changes} changes)`)
+  check(migrated.rows === 1, './views in Node: openViews over a wat store, from the package')
+
   const react = JSON.parse(run(process.execPath, ['react.mjs'], { cwd: app })) as { react: string; server: number }
   check(react.react === 'function' && react.server > 0, '@semblance-dev/semblance-react and /server import in Node')
 
   run(join(app, 'node_modules/.bin/tsc'), ['-p', '.'], { cwd: app, stdio: 'inherit' })
   check(true, 'tsc: the app type-checks against the declarations')
+  run(join(app, 'node_modules/.bin/tsc'), ['-p', 'node-types'], { cwd: app, stdio: 'inherit' })
+  check(true, "tsc (NodeNext): ./views and ./migrate type-check with Node's conditions")
 
   // The core and its dependencies alone: npm leaves the optional rust engine out, the other stores
   // work, and asking for the rust one says what to install.
