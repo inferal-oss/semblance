@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vitest'
 import { loadStore } from '../src/node/load.ts'
 import { LDES, NS } from '../src/ns.ts'
 import { Runtime } from '../src/runtime.ts'
-import { ManualClock, VIEW_GRAPH } from '../src/view/runtime.ts'
+import { ManualClock, normTerm, VIEW_GRAPH } from '../src/view/runtime.ts'
 import { mountShell } from './harness.ts'
 
 const V = 'https://example.org/v#'
@@ -166,6 +166,59 @@ v:top a iv:View ; sem:select """SELECT (COUNT(*) AS ?n) WHERE { v:s tree:member 
     const q = h.store.match(h.nn(V + 'total'), h.nn(NS.sem + 'select'), null)
     h.runtime.apply({ remove: q, add: [h.f.quad(h.nn(V + 'total'), h.nn(NS.sem + 'select'), h.f.literal('SELECT (SUM(?x) AS ?sum) WHERE { v:s tree:member ?m . ?m v:x ?x ; v:kind "b" }'))] })
     expect(total()).toBe('4')
+  })
+})
+
+describe('maintained sums and averages are exact', () => {
+  const sums = `@prefix v: <${V}> . @prefix iv: <https://semblance.dev/ns/view#> . @prefix sem: <https://semblance.dev/ns/core#> .
+v:sum a iv:View ; sem:select """SELECT (SUM(?x) AS ?sum) (AVG(?x) AS ?avg) (COUNT(?x) AS ?n) WHERE { v:s tree:member ?m . ?m v:x ?x }""" .`
+  // Each case: values added in order, then the listed ones removed, with SUM and AVG after each step.
+  const cases: { name: string; type: string; add: string[]; remove: string[]; steps: [string, string][] }[] = [
+    { name: '0.1 + 0.2', type: 'decimal', add: ['0.1', '0.2'], remove: [], steps: [['0.1', '0.1'], ['0.3', '0.15']] },
+    { name: '0.1 + 0.2 − 0.1', type: 'decimal', add: ['0.1', '0.2'], remove: ['0.1'], steps: [['0.1', '0.1'], ['0.3', '0.15'], ['0.2', '0.2']] },
+    { name: '1e16 + 1 − 1e16', type: 'integer', add: ['10000000000000000', '1'], remove: ['10000000000000000'], steps: [['10000000000000000', '10000000000000000'], ['10000000000000001', '5000000000000000.5'], ['1', '1']] },
+    { name: 'a third, cut at 18 digits', type: 'decimal', add: ['1', '0', '0'], remove: [], steps: [['1', '1'], ['1', '0.5'], ['1', '0.333333333333333333']] },
+  ]
+  for (const kind of ['oxigraph', 'wat'] as const) {
+    for (const c of cases) {
+      it(`${c.name}, with retraction (${kind})`, () => {
+        const store = loadStore(kind, views, sums)
+        const runtime = new Runtime(store)
+        // Strict: after every tick the view equals a from-scratch run of its query, numbers compared exactly.
+        runtime.views.strict = true
+        runtime.views.start('sparql')
+        const f = store.factory
+        const nn = (s: string) => f.namedNode(V + s)
+        const value = (x: string) => f.literal(x, f.namedNode(NS.xsd + c.type))
+        const member = (i: number) => [f.quad(nn('s'), f.namedNode(LDES.member), nn('e' + i)), f.quad(nn('e' + i), nn('x'), value(c.add[i]!))]
+        const now = (): [string, string] => {
+          const row = runtime.views.view(V + 'sum')!.rows()[0]!
+          return [row.get('sum')!.value, row.get('avg')!.value]
+        }
+        const seen: [string, string][] = []
+        c.add.forEach((_, i) => {
+          runtime.apply({ add: member(i), remove: [] })
+          seen.push(now())
+        })
+        for (const x of c.remove) {
+          runtime.apply({ add: [], remove: member(c.add.indexOf(x)) })
+          seen.push(now())
+        }
+        expect(seen).toEqual(c.steps)
+        expect(runtime.views.view(V + 'sum')!.strategy).toBe('incremental')
+      })
+    }
+  }
+
+  it('are compared exactly for integers and decimals, to 12 digits for doubles', () => {
+    const f = loadStore('oxigraph', '').factory
+    const lit = (v: string, t: string) => normTerm(f.literal(v, f.namedNode(NS.xsd + t)))
+    expect(lit('0.30000000000000004', 'decimal')).not.toBe(lit('0.3', 'decimal'))
+    expect(lit('10000000000000001', 'integer')).not.toBe(lit('10000000000000000', 'integer'))
+    // Lexical forms that differ between engines are one value; so are the same value's types.
+    expect(lit('2.50', 'decimal')).toBe(lit('+2.5', 'decimal'))
+    expect(lit('2', 'decimal')).toBe(lit('2', 'integer'))
+    expect(lit('0.30000000000000004', 'double')).toBe(lit('0.3', 'double'))
   })
 })
 
