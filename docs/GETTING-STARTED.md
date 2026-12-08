@@ -32,18 +32,45 @@ In the browser the package is built into your app by your bundler. Today that bu
 [Vite](https://vite.dev): the package finds its ontology files with `import.meta.glob`, and each
 engine package its WebAssembly with `new URL(…, import.meta.url)`, which Vite resolves. Tell Vite not
 to pre-bundle them (pre-bundling would skip those imports and break Oxigraph's WASM loader), but to
-pre-bundle the Turtle parser, N3, which is CommonJS underneath:
+pre-bundle the Turtle parser, N3, which is CommonJS underneath. Add Semblance's plugin: it ships the
+part of the ontology your app uses, and renders your pages beforehand.
 
 ```ts
 // vite.config.ts
 import { defineConfig } from 'vite'
+import { semblance } from '@semblance-dev/semblance/node'
 
 export default defineConfig({
   optimizeDeps: {
     exclude: ['@semblance-dev/semblance', '@semblance-dev/rdf-engine-wat', '@semblance-dev/rdf-engine-rust', 'oxigraph'],
     include: ['@semblance-dev/semblance > n3'],
   },
+  plugins: [semblance()],
 })
+```
+
+The plugin reads your app's description, `semblance.config.ts`: its root, its graphs, and
+`subset: true`, which ships only the part of Semblance's ontology the graphs use (the components,
+their rules, styles and shapes) rather than all of it ([SUBSET.md](SUBSET.md)).
+
+```ts
+// semblance.config.ts
+import { readFileSync } from 'node:fs'
+import { defineSite } from '@semblance-dev/semblance/node'
+
+const read = (f: string) => readFileSync(new URL(f, import.meta.url), 'utf8')
+
+export default defineSite({
+  root: 'https://example.org/hello#page',
+  graphs: () => [read('app.ttl')],
+  subset: true,
+})
+```
+
+```ts
+// env.d.ts: the plugin's module, for TypeScript
+/// <reference types="vite/client" />
+/// <reference types="@semblance-dev/semblance/virtual" />
 ```
 
 A page has the wat engine. To offer the rust one too, install it and add it before the first store
@@ -83,14 +110,16 @@ and mount it:
 ```ts
 // main.ts
 import { mount } from '@semblance-dev/semblance/web'
+import ontology from 'virtual:semblance/ontology'
 import app from './app.ttl?raw'
 
-await mount(document.getElementById('app')!, { root: 'https://example.org/hello#page', graphs: [app] })
+await mount(document.getElementById('app')!, { root: 'https://example.org/hello#page', graphs: [app], ontology })
 ```
 
-`mount` loads a store with Semblance's ontologies and your graphs, compiles the theme into a
-stylesheet, projects `root` on screen, patches it into the element and routes the element's
-events to reactions. It returns the pieces (`store`, `runtime`, `projection`, `renderer`, `bus`)
+`mount` loads a store with the part of Semblance's ontology your app uses and your graphs, compiles
+the theme into a stylesheet, projects `root` on screen, patches it into the element and routes the
+element's events to reactions. Without `ontology` it loads the whole ontology (149 files, 704 KiB
+gzipped, rather than 171 KiB for examples/hello); without the plugin, too. It returns the pieces (`store`, `runtime`, `projection`, `renderer`, `bus`)
 for when you need more.
 
 The browser host anchors open menus, calendars, typeahead lists and popover panels to their
@@ -279,15 +308,9 @@ To serve an app already rendered, describe it once as a site (`semblance.config.
 page the browser paints before any script runs, and `npx semblance serve` renders per request.
 `mount()` takes the rendered page over without rendering it again. See [SSR.md](SSR.md).
 
-An app needs only part of Semblance's ontology: the components it uses, with their rules, styles
-and shapes. Say `subset: true` in its site description, and pass the Vite plugin's module to
-`mount`; the app then ships that part rather than all of it (examples/hello: 171 KiB rather than
-704, and a stylesheet a tenth the size). See [SUBSET.md](SUBSET.md).
-
-```ts
-import ontology from 'virtual:semblance/ontology'
-await mount(element, { root: 'https://example.org/hello#page', graphs: [tally, app], ontology })
-```
+The pages render from the same part of the ontology the client ships (`subset: true`): a
+stylesheet a tenth the size of the whole one. What startup costs, step by step, is in
+[SUBSET.md](SUBSET.md#startup).
 
 ## Graphs you do not trust
 

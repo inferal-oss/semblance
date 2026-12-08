@@ -1,7 +1,7 @@
 // The browser entry: load a store (only the chosen store's WASM is fetched), render into the DOM,
 // or mount a component graph in one call.
 
-export { createStore, hasStore, initWeb, loadStore, loadStoreWithOntology, ontologySources, type StoreKind } from './load.ts'
+export { createStore, hasStore, initWeb, loadStore, loadStoreWithOntology, ontologySources, type JellyOntology, type PageOntology, type StoreKind } from './load.ts'
 export { addEngine } from './engine.ts'
 export type { EngineBuild, EngineKind } from '../store/engine-build.ts'
 export { DomRenderer } from '../render/dom.ts'

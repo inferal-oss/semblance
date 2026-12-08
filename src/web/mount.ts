@@ -24,7 +24,7 @@ import { attachLightboxes } from './lightbox.ts'
 import { attachAnchoredPopups } from './anchored-popups.ts'
 import { attachSizeHandles } from './size-handles.ts'
 import { attachStickyTop } from './sticky-top.ts'
-import { hasStore, initWeb, loadStore, loadStoreWithOntology, type StoreKind } from './load.ts'
+import { copyStore, hasStore, initWeb, loadStoreInSlices, type PageOntology, slices, type StoreKind } from './load.ts'
 import { replayKept, serverRendered, SSR_ATTRIBUTE, serverStyled, takeOver } from './takeover.ts'
 import { markPlatform } from './platform.ts'
 import { graphLanguages } from '../server/render.ts'
@@ -69,10 +69,11 @@ export interface MountOptions {
   /** Hear about what the policy refused (by default console.warn). */
   onRefused?: (e: Error) => void
   /**
-   * Semblance's ontology as the app ships it: the part its graphs use (docs/SUBSET.md; the Vite
-   * plugin's `virtual:semblance/ontology`), in place of the whole ontology, which is then not fetched.
+   * Semblance's ontology as the app ships it: the part its graphs use (docs/SUBSET.md), in place of
+   * the whole ontology, which is then not fetched. The Vite plugin's `virtual:semblance/ontology`
+   * gives it as Jelly (a file fetched as the module is imported, read frame by frame); Turtle works too.
    */
-  ontology?: string
+  ontology?: PageOntology
   /** The store; Semblance's own WASM engine when this build has it, else Hybrid. */
   store?: StoreKind
   /**
@@ -178,6 +179,14 @@ export interface MountedApp {
   unmount(): void
 }
 
+/**
+ * Where a mount's startup is (performance marks `sem:mount:<step>`, for the startup numbers in
+ * docs/SUBSET.md): start, fetched (the store's WebAssembly, and the whole ontology when it is
+ * shipped whole), parsed (the store loaded: the app's ontology fetched and read, the graphs parsed), projected (the first projection), styles (compiled, or the server's taken), patched (the DOM
+ * patched, or the server's taken over), interactive (every effect attached).
+ */
+const mark = (step: string) => globalThis.performance?.mark?.('sem:mount:' + step)
+
 /** Authored mounts so far: each is a box of its own (src/style/scope.ts). */
 let authoredBoxes = 0
 
@@ -189,17 +198,23 @@ let authoredBoxes = 0
  * asserted full screen or filling the window through the fullscreen effect (opts.fullscreen); foreign components (ext:Island) are mounted in their slots; the components that ask (rnd:observes) have their rendered state measured into the graph. Persistence, navigation and the other host effects are opt-in: attach them to `runtime` (see docs/GETTING-STARTED.md).
  */
 export async function mount(element: HTMLElement, opts: MountOptions): Promise<MountedApp> {
+  mark('start')
   const kind = opts.store ?? (hasStore('wat') ? 'wat' : 'hybrid')
   if (opts.fetchPolicy && kind !== 'wat' && kind !== 'rust') throw doesNotFetch(kind)
   // A store without SPARQL (N3) can only run function rules.
   const prefer = kind === 'n3' ? 'function' : (opts.prefer ?? 'sparql')
   await initWeb(kind, { ontology: opts.ontology === undefined })
-  // Over the whole ontology, or the part the app ships (opts.ontology).
-  const load = (...graphs: string[]) => (opts.ontology === undefined ? loadStore(kind, ...graphs) : loadStoreWithOntology(kind, opts.ontology, ...graphs))
+  mark('fetched')
+  // Over the whole ontology, or the part the app ships (opts.ontology: Turtle, or Jelly read as it
+  // arrives), in slices: the page stays responsive meanwhile (server-rendered HTML scrolls, and
+  // what is clicked is replayed at takeover).
+  const pause = slices()
+  const loaded = await loadStoreInSlices(kind, opts.ontology, opts.graphs ?? [], {}, pause)
   // Authored content: the policy, and the effects' configuration, are read from the trusted graphs
   // alone, kept apart from the store the author's graphs go into (they could add to either). Their
   // stylesheet is the page's; what the author's graphs add is scoped to the element (src/style/scope.ts).
-  const trusted = opts.authored ? load(...(opts.graphs ?? [])) : undefined
+  // The ontology is parsed once: the author's store starts as a copy of the trusted one.
+  const trusted = opts.authored ? loaded : undefined
   const policy = opts.policy ?? (trusted && readPolicy(trusted))
   const isolated = opts.isolate === 'shadow'
   const trustedCss = trusted && !isolated && !serverStyled(element.ownerDocument) ? compileStyles(trusted) : ''
@@ -212,7 +227,12 @@ export async function mount(element: HTMLElement, opts: MountOptions): Promise<M
     for (const t of r.gone) onRefused(new Error(`Authored graph: ${t} no longer exists.`))
     return r.text
   })
-  const store = configureFetching(load(...(opts.graphs ?? []), ...(authoredNow ?? [])), opts.fetchPolicy)
+  const store = configureFetching(trusted ? copyStore(trusted, kind) : loaded, opts.fetchPolicy)
+  for (const text of authoredNow ?? []) {
+    store.loadTurtle(text)
+    await pause()
+  }
+  mark('parsed')
   const config = trusted ?? store
   // Where we are, before the first projection: the address (a server rendered the same one).
   const declared = config.match(null, config.factory.namedNode(NS.nav + 'root'), config.factory.namedNode(opts.root)).length > 0
@@ -257,6 +277,7 @@ export async function mount(element: HTMLElement, opts: MountOptions): Promise<M
     roots: [opts.root],
     policy,
   }, policy ? (e) => (e instanceof Refused ? onRefused(e) : console.error(e)) : undefined)
+  mark('projected')
   // Over a work budget (authored content): the turn is stopped, and reported.
   const overBudget = () => {
     const refused = policy && stopOverBudget(runtime, opts.root)
@@ -279,6 +300,7 @@ export async function mount(element: HTMLElement, opts: MountOptions): Promise<M
     sheet.replaceSync(box ? [trustedCss, scopedCss(css, trustedCss, boxSelector(box))].filter(Boolean).join('\n\n') : css)
     adoptSheet(shadow ?? doc, sheet)
   }
+  mark('styles')
 
   const hostContext: HostContext = { runtime, projection }
   const hosts = opts.hosts?.(projection.index, hostContext)
@@ -315,6 +337,7 @@ export async function mount(element: HTMLElement, opts: MountOptions): Promise<M
     opts.onHandled?.(h)
   })
   flush()
+  mark('patched')
   scheduleWarmup()
   // Connectors are drawn where their ends are (nothing to do while there is none).
   const connectors = attachConnectors(host)
@@ -402,6 +425,7 @@ export async function mount(element: HTMLElement, opts: MountOptions): Promise<M
   const detachPressure = pressure.attach()
   // What the visitor did before now (a click, typing) happens now, on the adopted nodes.
   const takeover = adopted && { nodes: adopted.nodes, mismatches: adopted.mismatches, replayed: adopted.replay() }
+  mark('interactive')
 
   return {
     store,
