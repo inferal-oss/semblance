@@ -1,5 +1,12 @@
 # Findings
 
+> **Historical.** The first round of benchmarks (2026-10-24), before Semblance's own SPARQL
+> engines: the stores compared are Oxigraph, N3.js, a hybrid of the two and Comunica. The default
+> store is now the WAT engine (`rdf-engine/`), which none of the figures below measure. The
+> lessons on keeping cost constant (`test/cost.test.ts`, `test/soak.test.ts`) still hold. For
+> current figures run `npm run bench`, or the Performance page of the site (Docs → Performance),
+> which runs the matrix, engines included, in the browser.
+
 Node v26.10.0, darwin/arm64, 2026-10-24. Each cell runs in a fresh process
 (`npm run bench -- 100,1000`); raw results, including the observations as RDF,
 are in `bench/results/`. Times are engine time per operation (mean of 15

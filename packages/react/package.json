@@ -17,6 +17,9 @@
     "url": "git+https://github.com/inferal-oss/semblance.git",
     "directory": "packages/react"
   },
+  "bugs": {
+    "url": "https://github.com/inferal-oss/semblance/issues"
+  },
   "exports": {
     ".": {
       "types": "./lib/index.d.ts",

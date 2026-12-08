@@ -1,4 +1,4 @@
-<img src="demo/favicon.svg" width="72" height="72" alt="Semblance">
+<img src="https://raw.githubusercontent.com/inferal-oss/semblance/main/demo/favicon.svg" width="72" height="72" alt="Semblance">
 
 # Semblance
 
@@ -14,32 +14,69 @@ a Linked Data Event Stream, and declarative reactions turn events into state.
 **Site:** <https://semblance.dev> - the docs, the component reference, the examples and the
 benchmark matrix, running in your browser, itself a Semblance app. GitHub Pages cannot send
 COOP/COEP headers, so the page is not cross-origin isolated: timings are coarser (~100 µs) and the
-heap meter may read n/a. For precise numbers run `npm run dev`.
+heap meter may read n/a. For precise numbers run the site locally ([below](#working-on-semblance)).
 For language models, <https://semblance.dev/llms.txt> lists the docs, every component and the
 examples, each with a Markdown page of the site's own text projection (generated at build by
 `scripts/gen-llms.ts`).
 
-**Use it:** [Getting started](docs/GETTING-STARTED.md) builds a small app with a component of its
-own; [Building components](docs/COMPONENTS.md) covers rules, reactions, layers and integrating
-with your app; [AGENTS.md](AGENTS.md) has the ground rules for working on the framework. The npm
-package is `@semblance-dev/semblance` (`npm install @semblance-dev/semblance`), with
-`@semblance-dev/semblance-react` for React, and its engine's two builds in packages of their own
-(`@semblance-dev/rdf-engine-wat`, installed with it, and `@semblance-dev/rdf-engine-rust`, optional);
-[CHANGELOG.md](CHANGELOG.md) has the versions and
-[docs/RELEASING.md](docs/RELEASING.md) how they are made.
+## Use it
 
-**Only the views:** [Views without the framework](docs/VIEWS.md) is a smaller first step for an app
+```bash
+npm install @semblance-dev/semblance
+npm install --save-dev vite
+```
+
+The interface is data. Put it in a Turtle file:
+
+```turtle
+# app.ttl
+@prefix c: <https://semblance.dev/ns/component#> .
+@prefix pos: <https://semblance.dev/ns/position#> .
+@prefix tok: <https://semblance.dev/ns/token#> .
+@prefix ex: <https://example.org/hello#> .
+
+ex:page a c:Stack ; pos:direction pos:Column ; pos:gap tok:space-4 ; pos:inset tok:space-6 ;
+    c:children ( ex:title ) .
+ex:title a c:Heading ; c:level 1 ; c:label "Hello, Semblance" .
+```
+
+and mount it:
+
+```ts
+// main.ts
+import { mount } from '@semblance-dev/semblance/web'
+import app from './app.ttl?raw'
+
+await mount(document.getElementById('app')!, { root: 'https://example.org/hello#page', graphs: [app] })
+```
+
+[Getting started](https://github.com/inferal-oss/semblance/blob/main/docs/GETTING-STARTED.md) goes on from here: the Vite configuration the
+package needs, a component of your own, reactions, recipes. [Building components](https://github.com/inferal-oss/semblance/blob/main/docs/COMPONENTS.md)
+covers rules, reactions, layers and integrating with your app; the site's
+[Components](https://semblance.dev/components/) and [Reference](https://semblance.dev/reference/)
+pages have every component, live, and every term.
+
+The packages:
+
+- `@semblance-dev/semblance`: the framework. `.` (the store-independent core), `./web` (`mount`,
+  the browser), `./node`, `./server` (server-side rendering), `./views` (SPARQL views without the
+  framework), `./migrate` (moving a graph between component versions), `./virtual` (the type of the
+  Vite plugin's `virtual:semblance/ontology`), `./ontology/*` (the Turtle), and the `semblance` CLI
+  (`build`, `serve`, `render`, `subset`, `migrate`, `changes`).
+- `@semblance-dev/rdf-engine-wat`: Semblance's own SPARQL engine, the default store, installed with it.
+- `@semblance-dev/rdf-engine-rust`: the engine's other build (the same results, a larger file),
+  an optional peer.
+- `@semblance-dev/semblance-react`: React as the component library under Semblance.
+
+[CHANGELOG.md](https://github.com/inferal-oss/semblance/blob/main/CHANGELOG.md) has the versions (0.x: a minor version may break) and
+[docs/RELEASING.md](https://github.com/inferal-oss/semblance/blob/main/docs/RELEASING.md) how they are made.
+
+**Only the views:** [Views without the framework](https://github.com/inferal-oss/semblance/blob/main/docs/VIEWS.md) is a smaller first step for an app
 with a UI kit of its own. `@semblance-dev/semblance/views` is a store and SPARQL views over your data,
 kept current by deltas, with no ontology and no renderer, and `useRows` / `useView` read them in
 React.
 
-```bash
-npm install
-npm run dev            # the site (http://localhost:5173)
-npm test               # unit, integration, cost and soak tests
-npm run bench          # Node benchmarks, one process per cell -> bench/results/ (md, json, ttl)
-npm run build:single   # one self-contained, shareable file: dist-single/semblance.html (~6 MB)
-```
+**Working on Semblance itself:** see [below](#working-on-semblance).
 
 ## How it fits together
 
@@ -393,9 +430,25 @@ work counters: rule runs, derived triples written, triples matched, SPARQL
 result rows and DOM operations. They must not grow when the list grows by 300
 items and the history by 250 events. `test/soak.test.ts` runs 3,600 events on
 the app's store and requires the graph, the engine's bookkeeping, the HTML
-index, the DOM renderer and the time per event to stay flat. See
-[FINDINGS.md](FINDINGS.md) for what they caught, including Oxigraph's
-unpurged deletions and how the hybrid store works around them.
+index, the DOM renderer and the time per event to stay flat. [FINDINGS.md](FINDINGS.md), a
+historical record from before Semblance's own engines, tells what they caught, including
+Oxigraph's unpurged deletions and how the hybrid store worked around them.
+
+## Working on Semblance
+
+```bash
+git clone https://github.com/inferal-oss/semblance.git && cd semblance
+npm install
+npm run engine:build   # Semblance's own SPARQL engines (WAT and Rust) into rdf-engine/build/
+npm run dev            # the site (http://localhost:5173)
+npm test               # the given test files, through a queue (AGENTS.md)
+npm run bench          # Node benchmarks, one process per cell -> bench/results/ (md, json, ttl)
+npm run build:single   # one self-contained, shareable file: dist-single/semblance.html (~6 MB)
+```
+
+[AGENTS.md](AGENTS.md) has the ground rules for working on the framework, for people and agents
+alike: ontology first, SPARQL first, parity, constant cost, every theme and language, and how a
+component's change is recorded. [DESIGN.md](DESIGN.md) is the design system.
 
 ## Layout
 
@@ -418,7 +471,9 @@ unpurged deletions and how the hybrid store works around them.
 | `bench/` | scenarios, primitives, observations + judgements, Node runner |
 | `demo/` | the demo (boot, playground, performance view, benchmark cells, `gallery/` pages, translations) |
 
-See [FINDINGS.md](FINDINGS.md) for benchmark results and what they imply.
+The site's Performance page (Docs → Performance) runs the benchmark matrix in your browser;
+[FINDINGS.md](FINDINGS.md) is the first round of results (October 2026, before Semblance's own
+engines), kept as a record.
 
 ## License
 
