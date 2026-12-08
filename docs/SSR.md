@@ -163,6 +163,30 @@ address costs what it changes: 50 to 300 ms the first time a page is shown (its 
 10 ms when it is shown again, where a fresh store took 300 to 500 ms each time. The handler does not
 call `prepare` per request, so a site's `prepare` must not depend on the address.
 
+### When a render goes wrong
+
+A render can throw (a rule that fails, a host library), or finish with errors of the rendering:
+siblings no order places, an attribute given two values. Those are rendered as far as they could be
+and listed in `Rendered.errors` (a stream's `onError` hears them), never only on the console.
+
+- **The request handler** answers `500 Internal Server Error`, with nothing more in the body, for
+  either; `onError` (by default `console.error`) hears why on the server. An address that does not
+  decode (`/%ff`) is `400 Bad Request`. `listen` answers 500 the same way when a handler throws.
+- **The static build** fails, naming the page and its errors: a page is not written as if it worked.
+  A route with a segment `.` or `..` (a slug from data, a `Site.routes` result) is refused, and no
+  page is written outside the output directory. A render worker that exits or is killed (an
+  out-of-memory kill) before it reports its pages fails the build, naming the signal.
+- **A stream** has sent its status and head before the rules run. A failure before the head errors
+  the stream before its first chunk, so a server can still answer 500. A failure after it cuts the
+  stream: the response ends without the rest of the document, so the browser and any cache see an
+  incomplete response rather than a page that worked, and `onError` hears why. Errors of the
+  rendering are reported to `onError` and the rest of the page is sent. A caller that must answer
+  with an error status renders with `renderToString` instead.
+
+Every runtime a render makes is disposed on every path, its store with it: `project`,
+`renderSite`, the handler, `renderToStream` and the stylesheet the handler serves (rendered once,
+however many requests ask for it first).
+
 ## Authored content and a Content Security Policy
 
 A graph you do not trust renders on the server under the same policy as in the browser: pass
@@ -179,7 +203,9 @@ first-paint script of what the visitor chose) and, by default, an inline stylesh
 `renderDocument(template, rendered, { csp: true })`, or a site's `csp` (which the static build and
 `semblance serve` pass on), puts the recommended Content Security Policy first in its `<head>`, with
 the hashes of exactly those scripts and styles, and Trusted Types required:
-[SAFETY.md](SAFETY.md#content-security-policy). `contentSecurityPolicy(opts)` gives it as a header.
+[SAFETY.md](SAFETY.md#content-security-policy). `contentSecurityPolicy(opts)` gives it as a header;
+the request handler sends that header too, with the same hashes and what a `<meta>` cannot carry
+(`frame-ancestors`, `report-uri`).
 
 ## What the visitor's settings do before scripts run
 

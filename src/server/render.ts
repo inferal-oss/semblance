@@ -81,6 +81,12 @@ export interface Rendered {
   address?: string
   /** What the page can put back before its first paint (src/web/remembered.ts). */
   remembered: RememberedPolicy[]
+  /**
+   * What went wrong while rendering, though the rules ran to the end: siblings no order places, an
+   * attribute given two values. The HTML is rendered as far as it could be; a server should not
+   * serve it as a page that worked (the request handler answers 500).
+   */
+  errors: Error[]
   runtime: Runtime
   projection: Projection
 }
@@ -169,26 +175,36 @@ export async function readyToRender(opts: RenderOptions): Promise<{ status: numb
   return { status: found ? 200 : 404, address, languages, remembered: rememberedPolicies(store, root), ...documentLanguage(store, languages[0] ?? 'en') }
 }
 
-/** Project the prepared store and serialize the root (after readyToRender). */
-export function project(opts: RenderOptions, languages: string[]): Pick<Rendered, 'html' | 'css' | 'box' | 'exceeded' | 'runtime' | 'projection'> {
+/**
+ * Project the prepared store and serialize the root (after readyToRender). The runtime is the
+ * caller's to dispose; when this throws, it is disposed here (and with it the store).
+ * `errors` hears what goes wrong in the projection from then on too (a warm runtime's later moves).
+ */
+export function project(opts: RenderOptions, languages: string[], errors: Error[] = []): Pick<Rendered, 'html' | 'css' | 'box' | 'exceeded' | 'errors' | 'runtime' | 'projection'> {
   const { store, root } = opts
   const runtime = new Runtime(store)
-  const onRefused = opts.onRefused ?? ((e: Error) => console.warn('[semblance]', e.message))
-  const projection = runtime.project(
-    { modality: MOD.Screen, layers: opts.layers ?? DEFAULT_LAYERS, prefer: opts.prefer ?? 'sparql', functions: opts.functions, languages, provenance: opts.provenance, name: 'screen', roots: [root], policy: opts.policy },
-    opts.policy ? (e) => (e instanceof Refused ? onRefused(e) : console.error(e)) : undefined,
-  )
-  // Over a work budget (authored content): stopped, reported, and rendered as far as it got.
-  const over = opts.policy ? stopOverBudget(runtime, root) : undefined
-  if (over) onRefused(over)
-  // Authored: the trusted sheet is the page's, what the store adds stays in the box (src/style/scope.ts).
-  const box = authoredBox(opts)
-  const trustedCss = box && opts.styles !== false && opts.trusted ? compileStyles(opts.trusted) : ''
-  const compiled = opts.styles === false ? undefined : compileStyles(store, { policy: opts.policy, onRefused })
-  const css = box && compiled !== undefined ? [trustedCss, scopedCss(compiled, trustedCss, boxSelector(box))].filter(Boolean).join('\n\n') : compiled
-  let siteCss = box ? undefined : css
-  const html = serializeRoot(runtime, projection, root, { ...opts, siteCss: () => (siteCss ??= box ? trustedCss : compileStyles(store)) })
-  return { html, css, runtime, projection, ...(box && { box }), ...(over && { exceeded: over.message }) }
+  try {
+    const onRefused = opts.onRefused ?? ((e: Error) => console.warn('[semblance]', e.message))
+    // What the policy refuses is the policy's report; anything else is an error of the rendering.
+    const projection = runtime.project(
+      { modality: MOD.Screen, layers: opts.layers ?? DEFAULT_LAYERS, prefer: opts.prefer ?? 'sparql', functions: opts.functions, languages, provenance: opts.provenance, name: 'screen', roots: [root], policy: opts.policy },
+      (e) => (opts.policy && e instanceof Refused ? onRefused(e) : errors.push(e)),
+    )
+    // Over a work budget (authored content): stopped, reported, and rendered as far as it got.
+    const over = opts.policy ? stopOverBudget(runtime, root) : undefined
+    if (over) onRefused(over)
+    // Authored: the trusted sheet is the page's, what the store adds stays in the box (src/style/scope.ts).
+    const box = authoredBox(opts)
+    const trustedCss = box && opts.styles !== false && opts.trusted ? compileStyles(opts.trusted) : ''
+    const compiled = opts.styles === false ? undefined : compileStyles(store, { policy: opts.policy, onRefused })
+    const css = box && compiled !== undefined ? [trustedCss, scopedCss(compiled, trustedCss, boxSelector(box))].filter(Boolean).join('\n\n') : compiled
+    let siteCss = box ? undefined : css
+    const html = serializeRoot(runtime, projection, root, { ...opts, siteCss: () => (siteCss ??= box ? trustedCss : compileStyles(store)) })
+    return { html, css, errors, runtime, projection, ...(box && { box }), ...(over && { exceeded: over.message }) }
+  } catch (e) {
+    runtime.dispose()
+    throw e
+  }
 }
 
 /** The authored box of a rendering under a policy (the mount element's BOX_ATTRIBUTE), or none. */

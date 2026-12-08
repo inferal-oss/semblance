@@ -48,6 +48,8 @@ interface Warm {
   /** What the addresses read into the graph since it was loaded: undone before the next one is read. */
   applied: Delta
   css?: string
+  /** What went wrong in the projection since the last page was taken (Rendered.errors). */
+  errors: Error[]
   /** Renders so far, and the store's terms when loaded (recycle). */
   requests: number
   terms?: number
@@ -82,16 +84,24 @@ export function warmRenderer(opts: WarmOptions): WarmRenderer {
   // A fresh runtime at `url`, as renderToString makes one, keeping what the address changed.
   const cold = async (url: string): Promise<Warm> => {
     const store = await opts.load()
-    const r = storeReader(store)
-    const { delta } = urlDelta(r, opts.root, url)
-    for (const q of delta.remove) store.delete(q)
-    for (const q of delta.add) store.add(store.factory.quad(q.subject, q.predicate, q.object, store.factory.defaultGraph()))
-    opts.prepare?.(store)
-    const languages = opts.languages ?? readerLanguages(r, opts.root)
-    const layers = typeof opts.layers === 'function' ? opts.layers(store) : opts.layers
-    const { runtime, projection, css } = project({ ...opts, layers, store }, languages)
+    let delta: Delta, languages: string[], layers: Iterable<string> | undefined
+    try {
+      const r = storeReader(store)
+      delta = urlDelta(r, opts.root, url).delta
+      for (const q of delta.remove) store.delete(q)
+      for (const q of delta.add) store.add(store.factory.quad(q.subject, q.predicate, q.object, store.factory.defaultGraph()))
+      opts.prepare?.(store)
+      languages = opts.languages ?? readerLanguages(r, opts.root)
+      layers = typeof opts.layers === 'function' ? opts.layers(store) : opts.layers
+    } catch (e) {
+      store.dispose?.()
+      throw e
+    }
+    // (A projection that throws disposes its runtime and the store.)
+    const errors: Error[] = []
+    const { runtime, projection, css } = project({ ...opts, layers, store }, languages, errors)
     stats.cold++
-    return { store, runtime, projection, languages, applied: delta, css, requests: 0, terms: termsOf(store) }
+    return { store, runtime, projection, languages, applied: delta, css, errors, requests: 0, terms: termsOf(store) }
   }
 
   const maxRequests = opts.recycle?.requests ?? 1000
@@ -119,7 +129,7 @@ export function warmRenderer(opts: WarmOptions): WarmRenderer {
     const loc = readLocations(r).find((l) => l.root === opts.root)
     const { found, address } = addressStatus(r, loc, url)
     const html = serializeRoot(w.runtime, w.projection, opts.root, { ...opts, sandboxes, shownOnly: true })
-    return { html, css: w.css, status: found ? 200 : 404, address, remembered: rememberedPolicies(w.store, opts.root), attributes: opts.attributes?.(w.store) ?? {}, ...documentLanguage(w.store, w.languages[0] ?? 'en'), ...(authoredBox(opts) && { box: authoredBox(opts) }) }
+    return { html, css: w.css, errors: w.errors.splice(0), status: found ? 200 : 404, address, remembered: rememberedPolicies(w.store, opts.root), attributes: opts.attributes?.(w.store) ?? {}, ...documentLanguage(w.store, w.languages[0] ?? 'en'), ...(authoredBox(opts) && { box: authoredBox(opts) }) }
   }
 
   const render = async (url: string) => {
@@ -132,6 +142,7 @@ export function warmRenderer(opts: WarmOptions): WarmRenderer {
       const w = warm.get(languages.join(' '))
       if (w) {
         // From where it is to where the address says: one change, so the rules run once.
+        w.errors.length = 0
         const move = net(compose(inverse(w.applied), delta))
         if (move.add.length || move.remove.length) w.runtime.apply(move)
         w.applied = delta

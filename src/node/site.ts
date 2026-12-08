@@ -2,13 +2,13 @@
 // static build of every address with worker processes, and a request handler for a server
 // (docs/SSR.md).
 import { fork } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { availableParallelism } from 'node:os'
 import { dirname, extname, join, resolve, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { followDelta, inPlaceKey, readLocations, routesOf, setBase } from '../navigation.ts'
 import { renderDocument, type DocumentOptions } from '../server/document.ts'
-import { withCsp } from '../server/csp.ts'
+import { contentSecurityPolicy, inlineScriptHashes, inlineStyleHashes, withCsp } from '../server/csp.ts'
 import { type Rendered, renderToString, serializeRoot } from '../server/render.ts'
 import type { Site } from '../server/site.ts'
 import { type WarmOptions, warmRenderer, type WarmRenderer } from '../server/warm.ts'
@@ -71,9 +71,17 @@ const sandboxesOf = (site: Site) => ({ load: (...turtle: string[]) => loadStore(
 /** Render one address of a site, as its client's first render of it. */
 export async function renderSite(site: Site, url: string, opts: RenderSiteOptions & { graphs?: ReadonlySet<string>; prefer?: 'sparql' | 'function' } = {}): Promise<Rendered & { attributes: Record<string, string> }> {
   const store = await siteStore(site, opts)
-  const rendered = await renderToString({ store, root: site.root, url, prepare: site.prepare, layers: site.layers?.(store), prefer: opts.prefer ?? site.prefer, functions: site.functions, styles: opts.styles, sandboxes: sandboxesOf(site), hosts: site.hosts })
-  const attributes = site.documentAttributes?.(store) ?? {}
-  return { ...rendered, attributes }
+  let rendered: Rendered | undefined
+  try {
+    rendered = await renderToString({ store, root: site.root, url, prepare: site.prepare, layers: site.layers?.(store), prefer: opts.prefer ?? site.prefer, functions: site.functions, styles: opts.styles, sandboxes: sandboxesOf(site), hosts: site.hosts })
+    const attributes = site.documentAttributes?.(store) ?? {}
+    return { ...rendered, attributes }
+  } catch (e) {
+    // What failed holds no runtime for the caller to dispose: its store goes here.
+    if (rendered) rendered.runtime.dispose()
+    else store.dispose?.()
+    throw e
+  }
 }
 
 /** A warm renderer of a site's addresses (src/server/warm.ts): its pages as renderSite renders them, from runtimes loaded once. */
@@ -111,10 +119,14 @@ async function siteGraphIndex(site: Site): Promise<GraphIndex> {
 export async function pageGraphs(site: Site, url: string, html: string, opts: RenderSiteOptions = {}): Promise<string[] | undefined> {
   const index = await siteGraphIndex(site)
   const traced = await renderSite(site, url, { ...opts, styles: false, prefer: 'function' })
-  // The safety layer always: live examples read their policy from it (src/sandbox.ts), outside any rule.
-  // A site that ships its subset loads it whole, first.
-  const need = neededGraphs(index, traced.projection.engine, traced.runtime.store, [...(site.subset ? [] : ['ontology/core.ttl', 'ontology/layers/safety.ttl']), ...(site.pageGraphs?.always ?? [])])
-  traced.runtime.dispose()
+  let need: string[]
+  try {
+    // The safety layer always: live examples read their policy from it (src/sandbox.ts), outside any rule.
+    // A site that ships its subset loads it whole, first.
+    need = neededGraphs(index, traced.projection.engine, traced.runtime.store, [...(site.subset ? [] : ['ontology/core.ttl', 'ontology/layers/safety.ttl']), ...(site.pageGraphs?.always ?? [])])
+  } finally {
+    traced.runtime.dispose()
+  }
   if (need.length === index.names.length) return undefined
   const only = await renderSite(site, url, { ...opts, styles: false, graphs: new Set(need) })
   only.runtime.dispose()
@@ -186,10 +198,20 @@ export interface BuildOptions extends RenderSiteOptions {
   log?: (line: string) => void
 }
 
-/** A page's file under outDir: /docs/rules/ → docs/rules/index.html. */
+/**
+ * A page's file under outDir: /docs/rules/ → docs/rules/index.html. A route with a segment `.` or
+ * `..` (a slug from data, a Site.routes result) is refused: its page would be written elsewhere,
+ * above outDir for `..`.
+ */
 export function pageFile(outDir: string, base: string, route: string): string {
   const path = route.startsWith(base) ? route.slice(base.length) : route.replace(/^\//, '')
-  return join(outDir, ...path.split('/').filter(Boolean), 'index.html')
+  const segments = path.split('/').filter(Boolean)
+  const dot = segments.find((s) => s === '.' || s === '..')
+  if (dot !== undefined) throw new Error(`The route ${JSON.stringify(route)} has a segment "${dot}": no page is written for it`)
+  const file = join(outDir, ...segments, 'index.html')
+  const root = resolve(outDir)
+  if (!resolve(file).startsWith(root + sep)) throw new Error(`The route ${JSON.stringify(route)} would write ${file}, outside ${outDir}`)
+  return file
 }
 
 /**
@@ -271,38 +293,59 @@ export async function renderPages(job: PagesJob): Promise<{ bytes: number; css?:
   for (const group of job.routes) {
     const [first, ...rest] = group
     const rendered = await renderSite(site, first!, { single: job.single, base: job.base, styles: job.single || (job.styles && css === undefined) })
-    css ??= rendered.css
-    // The graphs its client loads first (a page rendered in place after it gets them all).
-    const graphs = site.pageGraphs && !job.single ? await pageGraphs(site, first!, rendered.html, { base: job.base }) : undefined
-    write(first!, rendered.html, rendered, graphs)
-    if (graphs) named[first!] = graphs
-    // The rest of the group: the same runtime, moved to each address as a followed link moves it.
-    const store = rendered.runtime.store
-    const f = store.factory
-    const r = { f, match: (s: Parameters<GraphStore['match']>[0], p: string | null, o: Parameters<GraphStore['match']>[2]) => store.match(s, p ? f.namedNode(p) : null, o, f.defaultGraph()) }
-    const loc = readLocations(r).find((l) => l.root === site.root)
-    for (const route of rest) {
-      rendered.runtime.apply(followDelta(r, loc!, route))
-      write(route, serializeRoot(rendered.runtime, rendered.projection, site.root, { sandboxes: sandboxesOf(site), prefer: site.prefer, functions: site.functions, hosts: site.hosts }), rendered)
+    try {
+      renderedWell(first!, rendered.errors)
+      css ??= rendered.css
+      // The graphs its client loads first (a page rendered in place after it gets them all).
+      const graphs = site.pageGraphs && !job.single ? await pageGraphs(site, first!, rendered.html, { base: job.base }) : undefined
+      write(first!, rendered.html, rendered, graphs)
+      if (graphs) named[first!] = graphs
+      // The rest of the group: the same runtime, moved to each address as a followed link moves it.
+      const store = rendered.runtime.store
+      const f = store.factory
+      const r = { f, match: (s: Parameters<GraphStore['match']>[0], p: string | null, o: Parameters<GraphStore['match']>[2]) => store.match(s, p ? f.namedNode(p) : null, o, f.defaultGraph()) }
+      const loc = readLocations(r).find((l) => l.root === site.root)
+      for (const route of rest) {
+        rendered.runtime.apply(followDelta(r, loc!, route))
+        const html = serializeRoot(rendered.runtime, rendered.projection, site.root, { sandboxes: sandboxesOf(site), prefer: site.prefer, functions: site.functions, hosts: site.hosts })
+        renderedWell(route, rendered.errors)
+        write(route, html, rendered)
+      }
+    } finally {
+      rendered.runtime.dispose()
     }
-    rendered.runtime.dispose()
   }
   return { bytes, css, graphs: named }
+}
+
+/** A page whose rendering went wrong (Rendered.errors) is not written as if it worked: the build fails, saying why. */
+function renderedWell(route: string, errors: Error[]): void {
+  if (!errors.length) return
+  const said = errors.splice(0).map((e) => e.message)
+  throw new Error(`The page ${route} did not render cleanly:\n  ${[...new Set(said)].join('\n  ')}`)
 }
 
 // The worker beside this module: its source in this repository, its build in the package (lib/).
 const workerPath = fileURLToPath(new URL(import.meta.url.endsWith('.ts') ? './site-worker.ts' : './site-worker.js', import.meta.url))
 
-function inWorker(job: PagesJob): Promise<{ bytes: number; css?: string; graphs: Record<string, string[]> }> {
+/** Render a job's pages in a worker process: what it reports, or why it stopped before it did. */
+export function inWorker(job: PagesJob, worker = workerPath): Promise<{ bytes: number; css?: string; graphs: Record<string, string[]> }> {
   return new Promise((resolveJob, reject) => {
+    let settled = false
+    const settle = (f: () => void) => {
+      if (!settled) (settled = true), f()
+    }
     // tsx loads the TypeScript sources in the worker as in this process.
-    const child = fork(workerPath, [], { execArgv: ['--import', 'tsx'], stdio: ['ignore', 'inherit', 'inherit', 'ipc'] })
+    const child = fork(worker, [], { execArgv: ['--import', 'tsx'], stdio: ['ignore', 'inherit', 'inherit', 'ipc'] })
     child.once('message', (m: { ok: true; bytes: number; css?: string; graphs: Record<string, string[]> } | { ok: false; error: string }) => {
-      if (m.ok) resolveJob({ bytes: m.bytes, css: m.css, graphs: m.graphs })
-      else reject(new Error(m.error))
-      child.disconnect()
+      settle(() => (m.ok ? resolveJob({ bytes: m.bytes, css: m.css, graphs: m.graphs }) : reject(new Error(m.error))))
+      if (child.connected) child.disconnect()
     })
-    child.once('exit', (code) => code && reject(new Error(`a render worker exited with ${code}`)))
+    child.once('error', (e) => settle(() => reject(e)))
+    // Killed (an out-of-memory kill: code null and a signal), or gone without a word (code 0): either way, not done.
+    child.once('exit', (code, signal) =>
+      settle(() => reject(new Error(signal ? `A render worker was killed by ${signal} before it reported its pages` : `A render worker exited with code ${code} before it reported its pages`))),
+    )
     child.send(job)
   })
 }
@@ -323,6 +366,8 @@ export interface HandlerOptions extends RenderSiteOptions {
    * address changes rather than a load and a first projection. Requests are rendered one at a time.
    */
   warm?: boolean
+  /** Hear why a request was answered 500 (a render that threw, or did not render cleanly): by default console.error. */
+  onError?: (e: unknown) => void
 }
 
 const TYPES: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.wasm': 'application/wasm', '.svg': 'image/svg+xml', '.json': 'application/json', '.txt': 'text/plain; charset=utf-8', '.md': 'text/markdown; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2', '.ico': 'image/x-icon' }
@@ -338,23 +383,53 @@ export function createHandler(opts: HandlerOptions): (request: Request) => Promi
   if (!templateFile) throw new Error(`No template in ${assets} (build the client first)`)
   const template = readFileSync(templateFile, 'utf8')
   const base = opts.base ?? '/'
-  let css: string | undefined
+  const csp = opts.site.csp === true ? {} : opts.site.csp || undefined
+  // The stylesheet: rendered once, by the first request that asks (those that ask meanwhile wait for it).
+  let css: Promise<string | undefined> | undefined
+  const stylesheet = () =>
+    (css ??= renderSite(opts.site, base, { ...opts, styles: true }).then(
+      (r) => (r.runtime.dispose(), r.css),
+      (e) => {
+        css = undefined
+        throw e
+      },
+    ))
   const warm = opts.warm ? siteRenderer(opts.site, { ...opts, styles: !!opts.embed }) : undefined
+  const log = opts.onError ?? ((e: unknown) => console.error(e))
   return async (request) => {
+    try {
+      return await respond(request)
+    } catch (e) {
+      // Logged on the server; the client is told no more than that it failed (no stack, no paths).
+      log(e)
+      return new Response('Internal Server Error', { status: 500, headers: { 'content-type': 'text/plain; charset=utf-8' } })
+    }
+  }
+  async function respond(request: Request): Promise<Response> {
     const url = new URL(request.url)
-    const path = decodeURIComponent(url.pathname)
+    let path: string
+    try {
+      path = decodeURIComponent(url.pathname)
+    } catch {
+      // Not UTF-8 when decoded (GET /%ff): no address of the site.
+      return new Response('Bad Request', { status: 400, headers: { 'content-type': 'text/plain; charset=utf-8' } })
+    }
     const file = resolve(assets, '.' + (path.startsWith(base) ? '/' + path.slice(base.length) : path))
-    if (file.startsWith(assets + sep) && extname(file) && extname(file) !== '.html' && existsSync(file)) {
+    if (file.startsWith(assets + sep) && extname(file) && extname(file) !== '.html' && statSync(file, { throwIfNoEntry: false })?.isFile()) {
       return new Response(readFileSync(file), { headers: { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream', 'cache-control': /-[\w-]{8,}\.\w+$/.test(file) ? 'public, max-age=31536000, immutable' : 'public, max-age=600' } })
     }
     if (path === base + 'semblance.css' && !opts.embed) {
-      css ??= (await renderSite(opts.site, base, { ...opts, styles: true })).css
-      return new Response(css, { headers: { 'content-type': 'text/css', 'cache-control': 'public, max-age=600' } })
+      return new Response(await stylesheet(), { headers: { 'content-type': 'text/css', 'cache-control': 'public, max-age=600' } })
     }
     const address = url.pathname + url.search
     const rendered = warm ? await warm.render(address) : await renderSite(opts.site, address, { ...opts, styles: !!opts.embed }).then((r) => (r.runtime.dispose(), r))
-    const page = renderDocument(template, rendered, { mount: opts.site.mount, stylesheet: opts.embed ? 'inline' : { href: base + 'semblance.css' }, attributes: rendered.attributes, csp: opts.site.csp })
-    return new Response(page, { status: rendered.status, headers: { 'content-type': 'text/html; charset=utf-8' } })
+    // Rendered only as far as it could be: not served as a page that worked.
+    if (rendered.errors.length) throw new AggregateError(rendered.errors, `${address} did not render cleanly: ${rendered.errors.map((e) => e.message).join('; ')}`)
+    const page = renderDocument(template, rendered, { mount: opts.site.mount, stylesheet: opts.embed ? 'inline' : { href: base + 'semblance.css' }, attributes: rendered.attributes, csp })
+    const headers: Record<string, string> = { 'content-type': 'text/html; charset=utf-8' }
+    // The policy as a header too: a <meta> cannot carry frame-ancestors or report-uri. The same hashes.
+    if (csp) headers['content-security-policy'] = contentSecurityPolicy({ ...csp, hashes: [...(csp.hashes ?? []), ...inlineScriptHashes(page)], styleHashes: [...(csp.styleHashes ?? []), ...inlineStyleHashes(page)] })
+    return new Response(page, { status: rendered.status, headers })
   }
 }
 
@@ -368,7 +443,10 @@ export async function listen(handler: (request: Request) => Promise<Response>, p
       res.writeHead(response.status, Object.fromEntries(response.headers))
       res.end(Buffer.from(await response.arrayBuffer()))
     } catch (e) {
-      res.writeHead(500, { 'content-type': 'text/plain' }).end(String((e as Error)?.stack ?? e))
+      // Logged here; the client is told no more than that it failed (no stack, no paths).
+      console.error(e)
+      if (res.headersSent) res.destroy()
+      else res.writeHead(500, { 'content-type': 'text/plain; charset=utf-8' }).end('Internal Server Error')
     }
   })
   await new Promise<void>((ok) => server.listen(port, host, ok))
