@@ -1,0 +1,138 @@
+# Lessons
+
+What working on Semblance has taught, as recipes: the symptom, what to do, and where it was learned.
+Read this file before starting work (AGENTS.md, "Self-improvement").
+
+- Add an entry when you recover from a time sink (a retry loop, a dead end, a check that let a
+  defect through, a brief that came back off-target), in the same pull request as the work.
+- Append it at the end of the section it belongs to, not at the end of the file: entries added at
+  the end of the file collide when several branches land.
+- Fix an entry that turned out wrong; delete one that no longer applies; merge duplicates.
+- An entry promoted to a rule says so (`Rule:` and where), and the rule cites the entry. A rule
+  names the check that enforces it, or the issue that will build one.
+
+## Orchestration and sessions
+
+- **Committed work that is not pushed is invisible.** The RDF editor's last four commits sat in an
+  archived session's worktree while the site showed the older editor.
+  - Do: push the branch at every verified commit. Before archiving a session, check its worktree
+    for unpushed commits and uncommitted changes.
+  - Rule: AGENTS.md, "Push what you commit". Learned in October 2026 (3b51f86).
+
+- **An issue edited from an earlier copy undoes everyone else's edits.** The plan issue (#8) and
+  its Coordination table lost other agents' rows to `gh issue edit --body-file` from a stale copy.
+  - Do: fetch the body, change it and write it back in one step; then check both edits are there.
+  - Rule: AGENTS.md, "Re-read a shared issue right before editing it". Learned on #8.
+
+- **A full suite per pull request saturates the shared machine.** With several agents each running
+  everything before merging, the CPU and the test queue stayed full and every run slowed down.
+  - Do: a branch runs the tests its change affects; the coordinator runs `npm run test:full` on
+    `main` after a batch of merges and files what fails.
+  - Rule: AGENTS.md, "Building and testing". Learned in October 2026 (654763c).
+
+- **A worker's brief carries a setup step that holds only on the coordinator's machine.** Briefs
+  said to symlink `node_modules` from the main checkout. On 2026-12-08 the main checkout's
+  `node_modules` was gone, and every worktree that linked it failed to start a test.
+  - Do: `scripts/worktree-setup` in the worktree itself; it installs its own dependencies, builds
+    the engines and checks that they and the test runner work.
+  - Rule: AGENTS.md, "Working in the repository". Learned on #623.
+
+## Tests and oracles
+
+- **Many test runs at once exhaust the machine's memory, and a plain lock starves older waiters.**
+  With eight agents on one lock, short runs kept overtaking a waiting one for half an hour.
+  - Do: run tests through `scripts/test-queue.sh` (two runs at a time, first come first served),
+    or an ARM lease; never `lockf` the test lock directly.
+  - Rule: AGENTS.md, "Building and testing". Learned in October 2026 (9be766c).
+
+- **The full suite no longer fits in one 30-minute run.**
+  - Do: `npm run test:full` (fixed shards, each its own queued run, one summary); never batches of
+    your own. Refresh `test/timings.json` when files are added or slow down.
+  - Learned on #96.
+
+- **A test that times out under a full run usually passes alone.** It still counts: a test that
+  passes only on an idle machine fails the next full run.
+  - Do: re-run it alone before calling it a failure; if it passes, make it fast enough to pass with
+    margin under load, rather than labelling it flaky.
+  - Learned on the full runs of October and November 2026.
+
+- **An oracle that normalises hides the defect it should catch.** `view.compare` rounded numbers to
+  12 digits, so the maintained SUM's drift from evaluation never showed.
+  - Do: compare exactly. Where an oracle must normalise (rounding, canonical lexical forms), say
+    so beside it and add a case at the edge the normalisation hides.
+  - Learned on #600.
+
+- **Parity proves the two sides agree, not that they are right.** The SPARQL rules and their
+  function twins rendered the same English strings in every language, and parity passed.
+  - Do: for a rendering that speaks, assert the translated text in `uk` or `ar` on both sides, not
+    only that the sides match.
+  - Learned on #612.
+
+- **Error paths had no tests, and they held every high-severity engine finding.** A rule, a
+  reaction or a build worker that threw left a half-applied tick, a stopped scheduler or a hung build.
+  - Do: for code that runs authored rules, reactions, timers or workers, a test makes one throw and
+    then checks that a later change leaves the store and the DOM as a fresh mount would.
+  - Check: fault injection in `test/harness.ts` (#624). Learned on #597, #598, #599, #602.
+
+- **A combination the docs call supported had no test, and was broken.** Server rendering with
+  `isolate: 'shadow'` ignored every event.
+  - Do: a claim of support in the docs comes with a test of it, in the same change.
+  - Check: a test per supported combination (#624). Learned on #601.
+
+- **Cost was measured on a store that is no longer the default.** The cost tests ran on Oxigraph
+  with counters that miss WAT's read paths, and the only bench record predated WAT.
+  - Do: measure cost on the default store, and move the measurement when the default changes.
+  - Check: #617. Learned on #617.
+
+- **A sample query is a view, not a check.** The workbench's "Renderings missing a SPARQL or
+  function side" sample reported a gap that was not there.
+  - Do: trust `test/sparql-coverage.test.ts` for rule 2; read the sample as a pointer.
+  - Learned on #618.
+
+## Ontology and vocabulary
+
+- **The translation check read only Turtle labels.** 45 English literals in SPARQL rules and their
+  twins went through rule 7.
+  - Do: a framework string is a `c:Phrase`, read by the rule and by the twin's `say()`.
+  - Check: the phrase scan (#612). Learned on #612.
+
+- **One term declared in several files drifts.** Terms were declared in up to three files, with
+  different comments; shared properties carried one component's narrow `rdfs:domain`.
+  - Do: declare a term once; shared properties live in `ontology/components/common.ttl`.
+  - Check: `test/vocabulary.test.ts` (#611). Learned on #611.
+
+- **A component class without a group failed the reference test on `main`.**
+  - Do: give every new `c:` component class a `sem:group` (or list it as a part in the test).
+  - Rule: AGENTS.md, rule 11. Learned on #203.
+
+- **Accessibility had no check, and the review found three gaps by reading.** The Sheet grid had no
+  grid roles, toolbars no arrow keys, the DataGrid separator no `aria-valuemax`.
+  - Do: follow the WAI-ARIA pattern for the widget, and test its roles and keys.
+  - Check: #625. Learned on #613.
+
+## Packaging and release
+
+- **One fact stated in several places drifted apart.** The engine ABI was 3 in CHANGELOG, 2 in
+  AGENTS.md and #8, 4 in the code; docs/IVM.md named a file that no longer existed.
+  - Do: state a changing fact once, where the code defines it, and point to it from prose.
+  - Check: CHANGELOG states `ABI_VERSION`; named paths and scripts exist (#624). Learned on #596, #615.
+
+- **The pack check passed what a consumer cannot run.** `semblance build --single` imported a
+  devDependency, and `./views`' types promised `addEngine` in Node, where it is not exported.
+  - Do: check what runs from the packed tarball, not what the manifest lists.
+  - Check: runtime dependencies and per-condition types in `scripts/pack-check.ts` (#624). Learned on #605.
+
+## Environment
+
+- **A stale engine build fails in odd ways after a rebase.** Engine work changes the ABI; a build
+  from before it fails with "engine ABI n, host expects m", or with engine test failures that look
+  like real bugs.
+  - Do: run `scripts/worktree-setup` (or `npm run engine:build`) after every rebase; never copy
+    `rdf-engine/build` from another checkout.
+  - Rule: AGENTS.md, "Working in the repository". Learned on PR #172.
+
+- **ARM may refuse to coordinate.** On 2026-12-08 its rollout check failed ("scope directory
+  identity changed"), and sessions had no session UUID to give it.
+  - Do: fall back to the test queue, as AGENTS.md says, and note it in the handover; don't retry
+    the check in a loop.
+  - Learned on #618.

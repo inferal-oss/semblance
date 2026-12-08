@@ -3,7 +3,8 @@
 Guidance for AI agents (and people) building Semblance or building with it. Read
 [README.md](README.md) for the architecture, [docs/GETTING-STARTED.md](docs/GETTING-STARTED.md) and
 [docs/COMPONENTS.md](docs/COMPONENTS.md) for how to build, and [DESIGN.md](DESIGN.md) for the
-design system.
+design system. **Read [docs/LESSONS.md](docs/LESSONS.md) before starting**: what earlier work learned
+the hard way, and how to avoid it.
 
 ## What Semblance is
 
@@ -17,25 +18,35 @@ performs the effects of graph state (the address, storage, timers, network captu
 
 ## Ground rules
 
+Each rule names the check that fails when it is broken, or the issue that will build one.
+
 1. **Ontology first.** A new capability is vocabulary plus rules plus shapes plus styles, in
    Turtle, not host code or a special case in TypeScript. If the host must act (a browser API),
-   the graph says what and the host effect does it. State is triples.
+   the graph says what and the host effect does it. State is triples. *Check:* review only
+   (`release-review`'s ontology brief); whether a finder can check it is #625.
 2. **SPARQL first.** Every rendering and reaction has a SPARQL implementation for every modality
    it renders in. A function rule is an escape hatch and a test/performance oracle, never the only
    implementation. If SPARQL cannot express something, add a building block (put the input in the
-   graph, a maintained view, an engine feature) rather than a function-only rule. The workbench
-   sample "Renderings missing a SPARQL or function side" lists the gaps.
+   graph, a maintained view, an engine feature) rather than a function-only rule.
+   *Check:* `test/sparql-coverage.test.ts`.
 3. **Parity.** Where both exist, the SPARQL rule and its function twin render byte-identical HTML,
-   and a test checks it after every step of an interaction.
+   and a test checks it after every step of an interaction. Parity shows the sides agree, not that
+   they are right: test what a rendering says too (LESSONS, #612). *Check:* `expectSameRendering`
+   (`test/implementations.ts`) in the `sparql-*` and parity tests.
 4. **Identity.** Rules mint IRIs as `<focus>/~<local>`; never blank nodes. Exactly one node per
    component `sem:renders` it. Order siblings with `ord:` (an ambiguous order is an error).
+   *Check:* the engine refuses a blank node from a template, the orderer an ambiguous order; one
+   renderer per component is #625.
 5. **General, not local.** Fix the class of problem in the component, layer or theme, not the
    example where it showed up. When one theme or one example misbehaves, audit all of them.
+   *Check:* review only (the generalize-review and component-overlap skills); #625 asks whether
+   their finders can become one.
 6. **Constant cost.** An interaction costs what it changes, not the size of the app or its
    history. Keep templates attributable to `$this` (bulk evaluation), use `EXISTS` over correlated
    `OPTIONAL`, use member-wise rules (`sem:forEach`) for collections, bound streams with retention
    policies (`ret:`, `docs/RETENTION.md`: data is never dropped, history is bounded with a way back,
-   derived state is evicted). `test/cost.test.ts` and `test/soak.test.ts` must stay green.
+   derived state is evicted). *Check:* `test/cost.test.ts`, `test/soak.test.ts` and the other
+   `*-cost` tests; on the default store, #617.
 7. **Every theme, every width, every language.** Check new UI in all themes (including the
    structural ones: Classic, Tracker, Doodle, Cupertino, Fluent), light and dark, at phone width,
    and in an RTL language. Theme rules sit in a later cascade layer than component rules: a
@@ -46,20 +57,26 @@ performs the effects of graph state (the address, storage, timers, network captu
    missing). A framework string goes in a `c:Phrase` used by both the SPARQL rule and its twin,
    never a literal in the rule. Prose stays in English: specimen help, example intros, walkthroughs,
    the docs and the home page, and the sample content of specimens and examples, since it is written
-   around terms of the ontology and changes with them.
+   around terms of the ontology and changes with them. *Check:* `test/translations.test.ts`
+   (labels), the phrase scan (literals in rules and twins, #612); themes, widths and right to left
+   in the browser, with `scripts/layout-check.ts --check` for overlap and overflow.
 8. **Accessible by construction.** Use the WAI-ARIA pattern for the widget; ARIA relationships by
    minted IRI; keyboard patterns via `key:navigation`; announcements via `ann:announces`.
+   *Check:* #625.
 9. **Slugs are global.** `sem:slug` becomes `data-sem-c`; two classes with one slug share styles.
-   Prefix slugs outside the framework (`"ex-tally"`).
+   Prefix slugs outside the framework (`"ex-tally"`). *Check:* #625.
 10. **New ontology files** go into `ONTOLOGY_FILES` (`src/ontology.ts`) in load order; the dev
-    server must be restarted to see a new file (Vite's glob is fixed at start).
+    server must be restarted to see a new file (Vite's glob is fixed at start). *Check:* #625.
 11. **Every component class has a group.** A new `c:` component class gets a `sem:group` in
     `ontology/components/groups.ttl` (the Reference page lists components by group, and
     `test/reference.test.ts` fails on any left out). A class that is a part, a key binding or a value
     rather than a component of its own is listed among that test's shared or part classes instead.
+    *Check:* `test/reference.test.ts`.
 12. **A component's change is recorded.** Every edit under `ontology/` that alters what the
     ontology says about a component is a version step with a stated reason (below, "When a component
     changes"). A consumer's move is written for them: going forward and back returns what was there.
+    *Check:* `npm run versions -- --check`, `test/versions.test.ts`, `test/reversibility.test.ts`,
+    the Versions workflow.
 
 ## When a component changes
 
@@ -132,12 +149,14 @@ Code and `.codex/skills/` for Codex; read the file directly if your tool does no
 - **plan-coordinator** - be the plan coordinator: read the plan issues (#8, #9) and open issues,
   survey the worktrees, branches and PRs earlier agents left, and hand each piece (partially done
   first) to a worker in its own worktree (a session in Claude Code, a task in Codex); file new
-  issues, link them from the plan and start workers for them when asked.
+  issues, link them from the plan and start workers for them when asked; consolidate the lessons.
+- **release-review** - review the whole repository before a minor release: five read-only area
+  reviews, the top findings verified in the code, then filed as issues under a tracker.
 
 ## Building and testing
 
 ```bash
-npm install
+scripts/worktree-setup # dependencies, engines and layout solver built and checked (also after a rebase)
 npm run engine:build   # Semblance's own SPARQL engines (WAT and Rust) into rdf-engine/build/
 npm run dev            # the site, http://localhost:5173
 npm test               # the given files (queued, when ARM is not available; see below)
@@ -158,18 +177,17 @@ npm run pack:check     # the npm packages as a consumer gets them (docs/RELEASIN
 - **Only when ARM is not available, tests go through the queue**, and tell the operator that
   installing ARM (<https://getarm.org>) would let agents share the machine by its real capacity.
   **The queue: at most two vitest runs at a time, machine-wide, first come first
-  served, each with at most 2 workers (the queue lowers a larger `--maxWorkers`).** Many concurrent runs have exhausted the machine's memory,
-  and a plain lock starves older waiters. Without ARM, always run tests as
+  served, each with at most 2 workers (the queue lowers a larger `--maxWorkers`)** (LESSONS: memory,
+  starved waiters). Without ARM, always run tests as
   `scripts/test-queue.sh npx vitest run --maxWorkers=2 <files>` (`npm test` does this), in the
-  foreground; from a worktree whose checkout predates the script, use the main checkout's copy by
-  its absolute path. Never call `lockf` on the test lock directly: it jumps the queue. A run that
+  foreground. Never call `lockf` on the test lock directly: it jumps the queue. A run that
   holds its slot longer than 30 minutes is stopped (`SEMBLANCE_RUN_LIMIT`), so keep runs to the
   affected files.
 - **A branch or PR runs targeted tests only**: the files its change affects (the components,
   layers and examples it touches, their parity and cost tests), then it merges. It does **not** run
   the full suite. **The full suite runs on `main` after a batch of merges**, once, by whoever
-  coordinates the plan; the failures it finds are filed and fixed as issues. This keeps the machine
-  usable: many agents share it, and per-PR full runs saturated its CPU.
+  coordinates the plan; the failures it finds are filed and fixed as issues (LESSONS: per-PR full
+  runs saturated the machine).
 - **The full suite is `npm run test:full`**, never one `npm test` of everything (it no longer fits
   in 30 minutes) and never batches of your own. It runs fixed shards (soak and shell alone, the
   rest packed by the per-file times in `test/timings.json`), each its own queued run, at most two
@@ -206,20 +224,19 @@ npm run pack:check     # the npm packages as a consumer gets them (docs/RELEASIN
   against `main` that says `Closes #<issue>`, with what changed, the design and the test results;
   merge it once the affected tests pass (the full suite runs on `main` after a batch of merges).
 - Several agents often work at once. Do non-trivial work in your own git worktree
-  (`git worktree add <dir> HEAD`, symlink `node_modules`, copy `rdf-engine/build/*.wasm`), and
-  rebase onto `main` before committing. **After every rebase, run `npm run engine:build`**: the
-  engines' ABI changes with engine work (it is 2 since PR #172), and a stale build fails with
-  "engine ABI 1, host expects 2" or odd engine test failures. Never copy `rdf-engine/build` from
-  another checkout without rebuilding.
+  (`git worktree add <dir> HEAD`, then `scripts/worktree-setup` in it), and rebase onto `main`
+  before committing. Never symlink `node_modules` or copy `rdf-engine/build` from another checkout.
+  **After every rebase, run `scripts/worktree-setup` again**: engine work changes the engines' ABI
+  (`ABI_VERSION` in `rdf-engine/host/engine.ts`, described in `rdf-engine/ABI.md`), and a stale
+  build fails with "engine ABI n, host expects m" or odd engine test failures (LESSONS).
 - In a shared checkout, stage only your own hunks (`git add -p`, or `git apply --cached` of your
   patch); never `git add -A` / `git commit -a`.
 - Commit at every verified step (typecheck and the relevant tests green) with a message that says
   what changed and why. Push `main` to `origin` (github.com/inferal-oss/semblance) when the
   affected tests pass; GitHub Pages deploys the site from `main` to <https://semblance.dev>.
 - **Push what you commit.** Push your branch at every verified commit, not only when opening a PR.
-  A worktree's local commits are invisible to everyone else, and they are lost to the plan when its
-  session ends or is archived (the RDF editor's last four commits once sat unseen that way while the
-  site showed the older editor).
+  A worktree's local commits are invisible to everyone else, and lost to the plan when its session
+  ends or is archived (LESSONS).
 - **Re-read a shared issue right before editing it.** The plan issues (#8, #9) and their tables are
   edited by several agents at once; `gh issue edit --body-file` from a copy read earlier undoes their
   edits. Fetch the body, change it, and write it back in one step; check afterwards that your change
@@ -230,6 +247,25 @@ npm run pack:check     # the npm packages as a consumer gets them (docs/RELEASIN
 - Licence: `MIT OR Apache-2.0`. The npm packages are `@semblance-dev/semblance`,
   `@semblance-dev/semblance-react`, `@semblance-dev/rdf-engine-wat` and `@semblance-dev/rdf-engine-rust`
   (`docs/RELEASING.md`).
+
+## Self-improvement
+
+- **Record the recovery.** When you recover from a time sink (retries of one approach, a dead end,
+  a check that let a defect through, a brief that came back off-target), add an entry to
+  [docs/LESSONS.md](docs/LESSONS.md) in the same pull request: the symptom, "Do:", "Learned on #N",
+  at the end of its section. A situation an entry covers is handled its way, or the entry is fixed.
+- **Every PR description and closing comment answers: what would have made this faster?** A
+  non-trivial answer is a lesson.
+- **No follow-up without an issue.** Every follow-up named in a PR, a handover or a closing comment
+  (a deferred finding, a "later", a known limitation) links its issue, new or existing.
+- **Promotion: lesson → rule → check.** A lesson that recurred, or lost hours once, and gives a
+  short checkable rule becomes a rule here, a few at a time, citing its entries; the entries then
+  point at it. A rule without a check drifts, so a promoted rule names the test or lint that
+  enforces it, or the issue that will build one. When a rule would bind every change and it is
+  unclear whether it should, ask on an issue instead of promoting it. The coordinator promotes,
+  prunes and merges lessons after each batch's full-suite run (the plan-coordinator skill).
+- **State a changing fact once**, where the code defines it, and point to it (LESSONS: the ABI
+  drifted in four places).
 
 ## Map
 
@@ -258,5 +294,7 @@ npm run pack:check     # the npm packages as a consumer gets them (docs/RELEASIN
 | `demo/` | the site (`app.ttl`, `gallery/`, `main.ts` is the host) |
 | `examples/hello/` | the Getting started example |
 | `test/` | unit, integration, parity, cost and soak tests |
+| `docs/LESSONS.md` | what earlier work learned, by topic; read before starting |
+| `scripts/worktree-setup`, `scripts/test-queue.sh`, `scripts/test-full.ts` | a worktree made ready to work in; the machine-wide test queue; the full suite in shards |
 | `scripts/build-package.ts`, `scripts/pack-check.ts`, `scripts/release-version.ts` | the npm packages: JavaScript and declarations into `lib/` from `exports`, the tarball check, one version for all four (`docs/RELEASING.md`, `CHANGELOG.md`) |
 | `packages/` | `react/` (`@semblance-dev/semblance-react`), `rdf-engine-wat/` and `rdf-engine-rust/` (the engine builds as packages; the core meets them in `src/store/engines/`) |
