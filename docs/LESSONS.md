@@ -236,6 +236,16 @@ Read this file before starting work (AGENTS.md, "Self-improvement").
     worker (`kill -STOP`/`-CONT` on a timer) rather than waiting for a full run.
   - Check: `test/site-compaction.test.ts`. Learned on #670.
 
+- **A check that read the file system passed or failed with the checkout.** The docs check took a
+  path the docs named for missing when it was not on disk, so `packages/react/lib/` failed in every
+  worktree that had not built the packages, and `rdf-engine/build/` passed only after
+  `scripts/worktree-setup`. #670 reworded the line; the next build output named would have failed
+  the same way.
+  - Do: a check over the repository asks git what is source and what is built (`git check-ignore`
+    for build output, `.gitignore` as the one statement of it) instead of reading what this checkout
+    happens to hold; run it in a fresh worktree before shipping it.
+  - Check: `test/facts.test.ts`. Learned on #667.
+
 ## Ontology and vocabulary
 
 - **The translation check read only Turtle labels.** 45 English literals in SPARQL rules and their
