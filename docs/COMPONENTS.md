@@ -307,7 +307,9 @@ A pair is dirty when the focus's own triples change, and also:
 - `sem:requires c:icon` — the rule is skipped for a focus without that property;
 - `sem:inputOnly true` — derived triples (other rules' output) do not re-trigger it;
 - `sem:forEach c:item` — the rendering is member-wise: evaluated once per (focus, member), so
-  adding or re-sorting one item touches only that item.
+  adding or re-sorting one item touches only that item. Its SPARQL rule reads the member as
+  `$member`; the engine binds it as `?__member`, so a variable of the rule's own named `?member`
+  stays its own (a rule that writes `?__member` is refused at load).
 
 A graph loaded after start (`runtime.load(turtle)`, or any change that adds or removes a
 `sem:Rule`, a `sem:Rendering` or a triple about one) brings its rules into the running engine as

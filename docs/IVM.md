@@ -1815,8 +1815,8 @@ Where this differs from the design:
 What exists (`src/engine/exact.ts`, `engine.ts`, `src/view/deps.ts`, `runtime.ts`, `src/persistence.ts`):
 
 - **Exact dependencies for SPARQL rules** (§10.1 step 2). A SPARQL rule is a view partitioned by its
-  focus: its WHERE with `$this` as `?this` (a member-wise rule's `$member` as `?member`, the key
-  `[this, member]`) is read by the view compiler's `Dependencies`; every one of the site's 291 SPARQL
+  focus: its WHERE with `$this` as `?this` (a member-wise rule's `$member` as `?__member`, the key
+  `[this, __member]`) is read by the view compiler's `Dependencies`; every one of the site's 291 SPARQL
   rules is read without a problem. `ExactIndex` indexes the active rules by the predicates their
   patterns can match; for a changed triple, each rule it routes to is probed - the triple bound to the
   pattern, joined through the store toward `?this`, with the batch's removals put back (indexed) so the

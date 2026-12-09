@@ -5,7 +5,7 @@ import { type Delta, mint, mintedUnder, owningFocus, quadKey, termKey } from '..
 import { QueryInterrupted, storeFailure, type GraphStore } from '../store/types.ts'
 import { createContext, type FnRule, formatLocale, LANGUAGE, languageChain, type RuleContext } from './context.ts'
 import { matchesRead, type ReadPattern } from '../sparql-reads.ts'
-import { loadRules, type Rule, ruleDefinition, type Selection, selectRules, superclasses } from './rules.ts'
+import { bindMember, loadRules, MEMBER_VARIABLE, type Rule, ruleDefinition, type Selection, selectRules, superclasses } from './rules.ts'
 import type { Watchdog } from './watchdog.ts'
 import { Parked } from './parked.ts'
 import { ExactIndex, ruleDepsCached } from './exact.ts'
@@ -2299,19 +2299,19 @@ export class Engine {
 
   /**
    * A member-wise rule's pairs of one focus: the focus is written in place of $this, the members are
-   * bound to ?member. With prepared queries (constructFor) the text is one per (rule, focus), however
+   * bound to ?__member (MEMBER_VARIABLE, never a rule's own ?member). With prepared queries (constructFor) the text is one per (rule, focus), however
    * many members it has and however often they change. Otherwise one member is written in place of
    * $member and several are spliced in as VALUES (Oxigraph plans a lone member as VALUES badly: a
    * hundred times slower on l10n:Terms).
    */
   private queryMembers(rule: Rule, focus: string, members: string[]): Quad[] {
     const text = rule.queryParts!.join('<' + focus + '>')
-    if (!this.store.constructFor && members.length === 1) return this.construct(rule, text.replaceAll('$member', '<' + members[0] + '>'))
-    const query = text.replaceAll('$member', '?member')
+    if (!this.store.constructFor && members.length === 1) return this.construct(rule, bindMember(text).replaceAll('?' + MEMBER_VARIABLE, '<' + members[0] + '>'))
+    const query = bindMember(text)
     if (this.store.constructFor) {
       const f = this.store.factory
       try {
-        return this.store.constructFor(query, 'member', members.map((m) => f.namedNode(m)), this.graphs)
+        return this.store.constructFor(query, MEMBER_VARIABLE, members.map((m) => f.namedNode(m)), this.graphs)
       } catch (e) {
         throw ruleError(rule, e, this.store, query)
       }
@@ -2319,7 +2319,7 @@ export class Engine {
     const template = query.search(/CONSTRUCT\s*\{/i)
     const where = query.slice(template).search(/WHERE\s*\{/i)
     const at = template + where + query.slice(template + where).indexOf('{') + 1
-    return this.construct(rule, `${query.slice(0, at)} VALUES ?member { ${members.map((m) => `<${m}>`).join(' ')} } ${query.slice(at)}`)
+    return this.construct(rule, `${query.slice(0, at)} VALUES ?${MEMBER_VARIABLE} { ${members.map((m) => `<${m}>`).join(' ')} } ${query.slice(at)}`)
   }
 
   private queryOne(rule: Rule, focus: string): Quad[] {
