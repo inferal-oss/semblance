@@ -7,6 +7,7 @@
 // changes (coalesced, one history step per change), turns Back, Forward and typed
 // URLs into nav:Navigate events, and brings a followed target into view.
 import { md5 } from './components/data.ts'
+import { presentation } from './components/options.ts'
 import type { NamedNode, Quad, Term } from '@rdfjs/types'
 import type { ReactionFn } from './behaviour/events.ts'
 import type { EventBus } from './behaviour/events.ts'
@@ -1215,6 +1216,8 @@ const segmentedDestination: FnRule = (ctx, focus) => {
     const current = currentValues(r, loc)
     for (const q of ctx.match(null, C + 'selects', null)) {
       if (q.subject.termType !== 'NamedNode' || !q.subject.value.startsWith(focus.value + '/~opt-')) continue
+      // A disabled option (c:OptionPresentations) goes nowhere: it is refused, and its button does not submit.
+      if (presentation(ctx, focus, q.object).disabled) continue
       const values: Values = new Map([...current, [d.iri, q.object]])
       const parts = ordered(loc, PATH)
         .filter((x) => {

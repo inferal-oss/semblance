@@ -582,8 +582,16 @@ sty:Raised a sty:Elevation ; sem:slug "raised" ;
 [] a sty:StyleRule ; sty:appliesTo c:Segmented ; sty:atWidth sty:CompactWidth ; sty:part "button" ;
     sty:declares [ sty:property "min-height" ; sty:raw "40px" ] .
 
-[] a sty:StyleRule ; sty:appliesTo c:Segmented ; sty:part "button:hover" ;
+[] a sty:StyleRule ; sty:appliesTo c:Segmented ; sty:part "button:not([aria-disabled=true]):hover" ;
     sty:declares [ sty:property "color" ; sty:token tok:text ] .
+
+# A disabled option of a control over options (c:presents … c:disabled true) that renders its
+# options as buttons (segmented, nav list, theme switcher, chips): in its place and focusable,
+# dimmed, not to be chosen. Hovering or focusing it shows why (its tooltip); themes leave it out of
+# their hover. A radio or a select option is natively disabled, and styled so.
+[] a sty:StyleRule ; sty:appliesTo c:OptionControl ; sty:part "button[aria-disabled=true]" ;
+    sty:declares [ sty:property "opacity" ; sty:raw "0.45" ] ,
+                 [ sty:property "cursor" ; sty:raw "not-allowed" ] .
 
 [] a sty:StyleRule ; sty:appliesTo c:Segmented ; sty:part "button:focus-visible" ;
     sty:declares [ sty:property "outline" ; sty:raw "none" ] ,
@@ -801,7 +809,7 @@ tok:mono a sty:Token ; sty:scale sty:Font ; sem:slug "mono" ; sty:value "'JetBra
                  [ sty:property "cursor" ; sty:raw "pointer" ] ,
                  [ sty:property "transition" ; sty:raw "color var(--sem-motion), background var(--sem-motion), border-color var(--sem-motion)" ] .
 
-[] a sty:StyleRule ; sty:appliesTo c:Chips ; sty:part "button:hover" ;
+[] a sty:StyleRule ; sty:appliesTo c:Chips ; sty:part "button:not([aria-disabled=true]):hover" ;
     sty:declares [ sty:property "color" ; sty:token tok:text ] .
 
 [] a sty:StyleRule ; sty:appliesTo c:Chips ; sty:part "button:focus-visible" ;

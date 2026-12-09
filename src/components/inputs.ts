@@ -7,6 +7,7 @@ import { mint } from '../rdf.ts'
 import type { Delta } from '../rdf.ts'
 import { flip, hitToggles } from './actions.ts'
 import { RDFS_COMMENT, isTrue, labelOf, named, nodes, num, text } from './util.ts'
+import { presentation } from './options.ts'
 
 const C_ROWS = NS.c + 'rows'
 const C_CHECKED = NS.c + 'checked'
@@ -158,7 +159,11 @@ const radioGroup: FnRule = (ctx, focus) => {
     // One text node per option (not one joined string): SPARQL can order nodes, but its
     // GROUP_CONCAT has no defined order. The text reads "Plan: ( ) Free  (•) Pro".
     const line = opts.map((opt, i) =>
-      o.text(`opt-${encodeURIComponent(opt.value)}-line`, `${i ? ' ' : ''}(${opt.value === current ? '•' : ' '}) ${labelOf(ctx, opt)}`),
+      {
+        const shown = presentation(ctx, focus, opt)
+        const note = shown.note !== undefined ? ` (${shown.note})` : ''
+        return o.text(`opt-${encodeURIComponent(opt.value)}-line`, `${i ? ' ' : ''}(${opt.value === current ? '•' : ' '}) ${shown.label ?? labelOf(ctx, opt)}${note}`)
+      },
     )
     o.renders(o.el('root', 'Div', {}, [o.text('line', `${caption ?? labelOf(ctx, property)}:`), ...line]))
     return o.quads
@@ -166,21 +171,26 @@ const radioGroup: FnRule = (ctx, focus) => {
   const disabled = disabledOf(ctx, focus)
   const radios = opts.map((opt) => {
     const key = 'opt-' + encodeURIComponent(opt.value)
-    const comment = text(ctx, opt, RDFS_COMMENT)
+    // How the group presents the option (c:OptionPresentations): its label; a disabled one is a
+    // disabled radio (a native radio cannot stay focusable), its reason the note under it; the
+    // presentation's c:help is the note in place of the option's rdfs:comment; its c:tooltip the row's.
+    const shown = presentation(ctx, focus, opt)
+    const comment = (shown.disabled ? shown.reason : undefined) ?? shown.help ?? text(ctx, opt, RDFS_COMMENT)
     const input = o.el(key + '-input', 'Input', {
       type: 'radio',
       id: mint(focus.value, key + '-input'),
       name: focus.value,
       value: opt.value,
       checked: opt.value === current ? '' : undefined,
-      disabled,
+      disabled: shown.disabled ? '' : disabled,
     })
     const textParts = [
-      o.el(key + '-label', 'Span', { class: 'sem-option-label' }, [o.text(key + '-label-text', labelOf(ctx, opt))]),
+      o.el(key + '-label', 'Span', { class: 'sem-option-label' }, [o.text(key + '-label-text', shown.label ?? labelOf(ctx, opt))]),
       ...(comment !== undefined ? [o.el(key + '-note', 'Span', { class: 'sem-option-note' }, [o.text(key + '-note-text', comment)])] : []),
     ]
     const el = o.el(key, 'Label', { class: 'sem-radio' }, [input, o.el(key + '-text', 'Span', { class: 'sem-option-text' }, textParts)])
     o.t(el, C.selects, opt)
+    if (shown.tooltip !== undefined) o.t(el, SEM.tooltip, shown.tooltip)
     return el
   })
   const parts: NamedNode[] = []

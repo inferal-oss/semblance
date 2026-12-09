@@ -585,7 +585,9 @@ c:NoEdge a sem:Term .
 c:NoOverlapConstraintComponent a sem:Term .
 c:Normal a sem:Term .
 c:OntologyKind a sem:Term .
+c:OptionControl a sem:Term .
 c:OptionNaming a sem:Term .
+c:OptionPresentation a sem:Term .
 c:OtherRole a sem:Term .
 c:Outline a sem:Term .
 c:OutlineItem a sem:Term .
@@ -1294,6 +1296,7 @@ c:positiveValues a sem:Term .
 c:predicateTerm a sem:Term .
 c:prefix a sem:Term .
 c:presenceProperty a sem:Term .
+c:presents a sem:Term .
 c:pressed a sem:Term .
 c:previewDate a sem:Term .
 c:previousLane a sem:Term .
@@ -1314,6 +1317,7 @@ c:ratio a sem:Term .
 c:rdfPageEntry a sem:Term .
 c:rdfPageLimit a sem:Term .
 c:rdfPageOffset a sem:Term .
+c:reason a sem:Term .
 c:recalculated a sem:Term .
 c:recalculationTick a sem:Term .
 c:recentLimit a sem:Term .
@@ -1477,6 +1481,7 @@ c:toggles a sem:Term .
 c:tokenPattern a sem:Term .
 c:toneVariable a sem:Term .
 c:toolbar a sem:Term .
+c:tooltip a sem:Term .
 c:topmost a sem:Term .
 c:total a sem:Term .
 c:traceRecalculation a sem:Term .
@@ -1941,6 +1946,7 @@ l10n:pickedAs a sem:Term .
 l10n:placeholder a sem:Term .
 l10n:pm a sem:Term .
 l10n:prefers a sem:Term .
+l10n:reason a sem:Term .
 l10n:rightToLeft a sem:Term .
 l10n:secondaryUnit a sem:Term .
 l10n:shapeName a sem:Term .
@@ -1951,6 +1957,7 @@ l10n:timeHint a sem:Term .
 l10n:timePattern a sem:Term .
 l10n:title a sem:Term .
 l10n:today a sem:Term .
+l10n:tooltip a sem:Term .
 l10n:trigger a sem:Term .
 l10n:unit a sem:Term .
 l10n:xLabel a sem:Term .

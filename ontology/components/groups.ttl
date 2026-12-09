@@ -83,6 +83,7 @@ clip:Copier sem:group c:ActionsGroup .
 c:TextField sem:group c:InputsGroup . c:TextArea sem:group c:InputsGroup . c:Checkbox sem:group c:InputsGroup .
 c:RadioGroup sem:group c:InputsGroup . c:ToggleSwitch sem:group c:InputsGroup . c:Slider sem:group c:InputsGroup .
 c:Field sem:group c:InputsGroup . c:Selector sem:group c:InputsGroup . c:Chooser sem:group c:InputsGroup .
+c:OptionControl sem:group c:InputsGroup . c:OptionPresentation sem:group c:InputsGroup .
 c:TextEntry sem:group c:InputsGroup . c:Choice sem:group c:InputsGroup . c:Segmented sem:group c:InputsGroup .
 c:Chips sem:group c:InputsGroup . c:CodeInput sem:group c:InputsGroup . c:ThemeSwitcher sem:group c:InputsGroup .
 c:SearchField sem:group c:InputsGroup . c:LabelPlacement sem:group c:InputsGroup .

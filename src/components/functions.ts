@@ -13,6 +13,7 @@ import { formulaFunctions } from './formula.ts'
 import { moneyFunctions } from './money.ts'
 import { functions as boardFunctions } from './board.ts'
 import { typeaheadFunctions } from './typeahead.ts'
+import { hoverText, optionsFunctions, presentation } from './options.ts'
 import { filesFunctions, uploadFunctions } from './upload.ts'
 import { paletteFunctions } from './palette.ts'
 import { functions as calendarFunctions } from './calendar.ts'
@@ -384,7 +385,12 @@ const segmented: FnRule = (ctx, focus) => {
   const current = ctx.object(target, property)?.value
   const caption = text(ctx, focus, C.label) ?? label(ctx, property)
   if (ctx.modality === MOD.Text) {
-    const line = options(ctx, focus, property).map((opt) => `(${opt.value === current ? '•' : ' '}) ${label(ctx, opt)}`).join('  ')
+    const line = options(ctx, focus, property)
+      .map((opt) => {
+        const shown = presentation(ctx, focus, opt)
+        return `(${opt.value === current ? '•' : ' '}) ${shown.label ?? label(ctx, opt)}${shown.note !== undefined ? ` (${shown.note})` : ''}`
+      })
+      .join('  ')
     o.renders(o.el('root', 'Div', {}, [o.text('line', `${caption}: ${line}`)]))
     return o.quads
   }
@@ -394,13 +400,19 @@ const segmented: FnRule = (ctx, focus) => {
   const item = isA(ctx, focus, NS.c + 'NavList') ? ctx.nn(LC.NavItem) : undefined
   const buttons = options(ctx, focus, property).map((opt) => {
     const key = encodeForUri(opt.value)
-    const symbol = str(ctx.object(opt, SEM.symbol))
+    // How this control presents the option (c:OptionPresentations).
+    const shown = presentation(ctx, focus, opt)
+    const symbol = shown.symbol ?? str(ctx.object(opt, SEM.symbol)) ?? undefined
     const parts = [
       ...(symbol ? [o.el('opt-' + key + '-symbol', 'Span', {}, [o.text('opt-' + key + '-symbol-text', symbol)])] : []),
-      o.el('opt-' + key + '-label', 'Span', {}, [o.text('opt-' + key + '-label-text', label(ctx, opt))]),
+      o.el('opt-' + key + '-label', 'Span', {}, [o.text('opt-' + key + '-label-text', shown.label ?? label(ctx, opt))]),
     ]
-    const b = o.el('opt-' + key, 'Button', { type: navigates ? 'submit' : 'button', value: opt.value }, parts)
+    // A disabled option does not submit (it is refused, not a destination).
+    const b = o.el('opt-' + key, 'Button', { type: navigates && !shown.disabled ? 'submit' : 'button', value: opt.value }, parts)
     o.attr(b, 'aria-pressed', String(opt.value === current))
+    if (shown.disabled) o.attr(b, 'aria-disabled', 'true')
+    const hover = hoverText(shown)
+    if (hover !== undefined) o.t(b, SEM.tooltip, hover)
     o.t(b, C.selects, opt)
     if (item) o.t(b, LC.role, item)
     return b
@@ -642,14 +654,19 @@ const choice: FnRule = (ctx, focus) => {
   const opts = options(ctx, focus, property)
   if (ctx.modality === MOD.Text) {
     const chosen = opts.find((t) => t.value === current)
-    o.renders(o.el('root', 'Div', {}, [o.text('line', `${caption}: ${chosen ? label(ctx, chosen) : '–'} ▾`)]))
+    const chosenLabel = chosen && (presentation(ctx, focus, chosen).label ?? label(ctx, chosen))
+    o.renders(o.el('root', 'Div', {}, [o.text('line', `${caption}: ${chosenLabel ?? '–'} ▾`)]))
     return o.quads
   }
   const selectId = mint(focus.value, 'select')
   const disabled = ctx.object(focus, C.disabled)?.value === 'true'
   const select = o.el('select', 'Select', { id: selectId, disabled: disabled ? '' : undefined }, opts.map((opt) => {
     const key = encodeForUri(opt.value)
-    return o.el('opt-' + key, 'Option', { value: opt.value, selected: opt.value === current ? '' : undefined }, [o.text('opt-' + key + '-text', label(ctx, opt))])
+    // How the choice presents the option (c:OptionPresentations): a disabled one is a disabled
+    // option (a native option cannot stay focusable), its reason its title.
+    const shown = presentation(ctx, focus, opt)
+    const attrs = { value: opt.value, selected: opt.value === current ? '' : undefined, disabled: shown.disabled ? '' : undefined, title: hoverText(shown) }
+    return o.el('opt-' + key, 'Option', attrs, [o.text('opt-' + key + '-text', shown.label ?? label(ctx, opt))])
   }))
   const captionEl = o.el('caption', 'Span', {}, [o.text('caption-text', caption)])
   const root = o.el('root', 'Label', { for: selectId }, [captionEl, select])
@@ -675,13 +692,22 @@ const chips: FnRule = (ctx, focus) => {
   const caption = text(ctx, focus, C.label) ?? label(ctx, property)
   const opts = options(ctx, focus, property)
   if (ctx.modality === MOD.Text) {
-    o.renders(o.el('root', 'Div', {}, [o.text('line', `${caption}: ${opts.map((t) => `${on.has(t.value) ? '[x]' : '[ ]'} ${label(ctx, t)}`).join('  ')}`)]))
+    const item = (t: Term) => {
+      const shown = presentation(ctx, focus, t)
+      return `${on.has(t.value) ? '[x]' : '[ ]'} ${shown.label ?? label(ctx, t)}${shown.note !== undefined ? ` (${shown.note})` : ''}`
+    }
+    o.renders(o.el('root', 'Div', {}, [o.text('line', `${caption}: ${opts.map(item).join('  ')}`)]))
     return o.quads
   }
   const pills = opts.map((opt) => {
     const key = encodeForUri(opt.value)
-    const b = o.el('chip-' + key, 'Button', { type: 'button' }, [o.text('chip-' + key + '-text', label(ctx, opt))])
+    // How the chips present the option (c:OptionPresentations).
+    const shown = presentation(ctx, focus, opt)
+    const b = o.el('chip-' + key, 'Button', { type: 'button' }, [o.text('chip-' + key + '-text', shown.label ?? label(ctx, opt))])
     o.attr(b, 'aria-pressed', String(on.has(opt.value)))
+    if (shown.disabled) o.attr(b, 'aria-disabled', 'true')
+    const hover = hoverText(shown)
+    if (hover !== undefined) o.t(b, SEM.tooltip, hover)
     o.t(b, C.selects, opt)
     return b
   })
@@ -903,6 +929,7 @@ export const functions: Record<string, FnRule> = {
   ...moneyFunctions,
   ...boardFunctions,
   ...typeaheadFunctions,
+  ...optionsFunctions,
   ...uploadFunctions,
   ...paletteFunctions,
   ...filesFunctions,
