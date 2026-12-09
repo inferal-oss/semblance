@@ -106,9 +106,9 @@ c:Chart sem:version 1 ; sem:closure "c4cbf309f649c5a7" ; sem:internal "new" .
 c:ChartPoint sem:version 2 ; sem:closure "e8efc0f602b5e769" ; sem:changedBy change:charts-on-shared-parts .
 c:ChartSeries sem:version 1 ; sem:closure "14f559da52a07575" ; sem:internal "new" .
 c:Checkbox sem:version 2 ; sem:closure "a0f19d0239456e48" ; sem:changedBy change:choice-labels-wrap .
-c:Chips sem:version 1 ; sem:closure "133a4a7a58f76b04" ; sem:internal "new" .
-c:Choice sem:version 1 ; sem:closure "f0068d241e6836ac" ; sem:internal "new" .
-c:Chooser sem:version 1 ; sem:closure "523738c50240d62d" ; sem:internal "new" .
+c:Chips sem:version 2 ; sem:closure "d13d2377cf775619" ; sem:changedBy change:option-presentations .
+c:Choice sem:version 2 ; sem:closure "f92129f8dd2ac821" ; sem:changedBy change:option-presentations .
+c:Chooser sem:version 2 ; sem:closure "c64489e42a872a35" ; sem:changedBy change:option-presentations .
 c:ClassDoc sem:version 2 ; sem:closure "358056cbb5021c4c" ; sem:changedBy change:code-says-its-language .
 c:Code sem:version 2 ; sem:closure "0685f1934a55142a" ; sem:internal "Each sx:matches joins its group again instead of sitting in its own LATERAL, now that compiled Rust passes a BIND's value into a magic relation (#281); the same rows and HTML" .
 c:CodeEditor sem:version 3 ; sem:closure "eb9159560739bc67" ; sem:changedBy change:code-says-its-language .
@@ -194,6 +194,7 @@ c:Money sem:version 1 ; sem:closure "ec8b96654f17c964" ; sem:internal "new" .
 c:MonthGrid sem:version 1 ; sem:closure "4d62819ed3ae8285" ; sem:internal "new" .
 c:NavLink sem:version 1 ; sem:closure "5793dd3d481b7937" ; sem:internal "new" .
 c:NavList sem:version 1 ; sem:closure "30ac8ee5553b0523" ; sem:internal "new" .
+c:OptionControl sem:version 1 ; sem:closure "74630bf9b28c51b8" ; sem:internal "new" .
 c:Outline sem:version 1 ; sem:closure "7452208d66ef1650" ; sem:internal "new" .
 c:OutlineItem sem:version 1 ; sem:closure "4926767874dd9efb" ; sem:internal "new" .
 c:Overlay sem:version 2 ; sem:closure "21663a562016264b" ; sem:changedBy change:overlay-dismissible .
@@ -211,7 +212,7 @@ c:QueryEditor sem:version 1 ; sem:closure "87abc3a0a40e6af1" ; sem:internal "new
 c:QueryResultView sem:version 1 ; sem:closure "8b3100c0bd012ffa" ; sem:internal "new" .
 c:QueryView sem:version 2 ; sem:closure "8638da55fcc6bfc8" ; sem:changedBy change:code-says-its-language .
 c:QueryWorkbench sem:version 2 ; sem:closure "bd506d48cbd5de2d" ; sem:internal "Each sx:matches joins its group again instead of sitting in its own LATERAL, now that compiled Rust passes a BIND's value into a magic relation (#281); the same rows and HTML" .
-c:RadioGroup sem:version 2 ; sem:closure "0c482a85e0a3952c" ; sem:changedBy change:choice-labels-wrap .
+c:RadioGroup sem:version 3 ; sem:closure "a94f1be985d3fd1e" ; sem:changedBy change:option-presentations .
 c:Raisable sem:version 1 ; sem:closure "88bcf9c2effe9e18" ; sem:internal "new" .
 c:RdfDropRow sem:version 1 ; sem:closure "da73dbbbe08b9a74" ; sem:internal "new" .
 c:RdfEditor sem:version 2 ; sem:closure "f7d1503fda4621c3" ; sem:changedBy change:rdf-editor-entry-pages .
@@ -229,8 +230,8 @@ c:RunQueryButton sem:version 1 ; sem:closure "3bc2ec8f61d0099c" ; sem:internal "
 c:ScatterChart sem:version 1 ; sem:closure "1342bf38f2800d75" ; sem:internal "new" .
 c:ScatterPoint sem:version 1 ; sem:closure "9b5267d98d1f3100" ; sem:internal "new" .
 c:SearchField sem:version 2 ; sem:closure "4f169cbd8809357c" ; sem:changedBy change:search-field-disabled .
-c:Segmented sem:version 1 ; sem:closure "a3b208f5df88fc42" ; sem:internal "new" .
-c:Selector sem:version 1 ; sem:closure "ec774feecdfa9139" ; sem:internal "new" .
+c:Segmented sem:version 2 ; sem:closure "0a2225b3bdf9e280" ; sem:changedBy change:option-presentations .
+c:Selector sem:version 2 ; sem:closure "4d77da72f480beaf" ; sem:changedBy change:option-presentations .
 c:SeriesChart sem:version 2 ; sem:closure "183808c912527bb0" ; sem:changedBy change:charts-on-shared-parts .
 c:Setter sem:version 1 ; sem:closure "64b1555171d4d66a" ; sem:internal "new" .
 c:ShapeField sem:version 1 ; sem:closure "fd87f89699d55824" ; sem:internal "new" .

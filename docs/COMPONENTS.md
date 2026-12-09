@@ -766,6 +766,53 @@ text values, field and entry modes, units and locale formatting keep their behav
 Keep item and content IRIs stable when changing the list. A host slot inside a value then keeps
 its DOM and drafts when another item is inserted or the list is reordered.
 
+### Options a control presents its own way
+
+A control over options (`c:Segmented`, and so `c:NavList` and `c:ThemeSwitcher`; `c:RadioGroup`;
+`c:Choice`; `c:Chips`: each a `c:OptionControl`) shows every option of its property as the option
+says (its label, symbol, comment). When one control should show one of them otherwise, it says so with
+`c:presents`, a `c:OptionPresentation` naming the `c:option`:
+
+```turtle
+ex:backendPicker a c:Segmented ; c:controls ex:run ; c:property ex:backend ;
+    c:presents [ c:option ex:kvm ; c:disabled true ; c:reason "KVM needs a Linux host" ] ,
+               [ c:option ex:hvf ; c:label "HVF (Apple)" ; c:tooltip "Hypervisor.framework" ] .
+```
+
+The presentation belongs to the control and the option together: an option is an individual of the
+property's range, shared by every control over it, so another control may still offer it as it is.
+What a presentation can say:
+
+| term | what the control does |
+|---|---|
+| `c:disabled true` | Shown, not to be chosen: `c:Select`, `c:Pick` and `c:ChipsToggle` refuse it, by click, key, the compact picker or a change. |
+| `c:reason` | Why it is disabled (else "Unavailable", `c:UnavailablePhrase`). |
+| `c:label` | Its label in this control, in place of its own. |
+| `c:help` | Its description in this control. |
+| `c:tooltip` | What hovering or focusing it shows. |
+| `sem:symbol` | Its symbol in this control, where the control shows symbols (`c:Segmented`). |
+
+How each control shows it:
+
+- **Buttons** (`c:Segmented`, `c:NavList`, `c:ThemeSwitcher`, `c:Chips`): a disabled option keeps its
+  place and its tab stop, dimmed, with `aria-disabled="true"` (never `disabled`, so it can say why);
+  arrow keys focus it without choosing it; on a navigating control its button does not submit.
+  Hovering or focusing an option shows its reason when disabled, else its tooltip, else its help
+  (`sem:tooltip`: also its `aria-description`).
+- **Native radios** (`c:RadioGroup`): a disabled option is a disabled radio, which a browser keeps out
+  of the tab order, so the reason is the visible note under it; else the note is `c:help`, else the
+  option's `rdfs:comment`. `c:tooltip` is the row's tooltip.
+- **Native select options** (`c:Choice`, and a segmented control's compact picker): a disabled option is
+  a disabled `<option>`; its reason (else its tooltip, else its help) is the option's `title`.
+- **Text**: the label in this control; a disabled option says so,
+  `Backend: ( ) TCG  (•) HVF  ( ) KVM (Unavailable: KVM needs a Linux host)` (a choice's text shows
+  the chosen option only).
+
+Name the presentation (an IRI) to give its texts in several languages (`"…"@en , "…"@uk`); one named
+presentation may be pointed at by several controls. A presentation is a fact like any other: remove it,
+or its `c:disabled`, when the option applies, and the option can be chosen. Menus are not option
+controls: a menu item is a node of its own and takes `c:disabled` itself.
+
 ### Overlays that wait for a step
 
 An overlay (`c:Dialog`, `c:Drawer`, and the other `c:Overlay` kinds) is open while `c:open` is

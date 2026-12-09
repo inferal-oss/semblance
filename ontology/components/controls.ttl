@@ -363,7 +363,7 @@ WHERE {
 # --- Segmented control -------------------------------------------------------------------
 
 c:Segmented a owl:Class ;
-    rdfs:subClassOf sem:Component , c:Chooser , c:Selector ;
+    rdfs:subClassOf sem:Component , c:Chooser , c:Selector , c:OptionControl ;
     rdfs:comment """Sets one property (c:property) of one node (c:controls). The options are not
 configured: they are the individuals in the property's rdfs:range, ordered by sem:order,
 labelled by rdfs:label and sem:symbol."""@en ;
@@ -379,7 +379,8 @@ c:ThemeSwitcher a owl:Class ;
 c:SegmentedRendering a sem:Rendering ;
     sem:targets c:Segmented ;
     sem:stratum 0 ;
-    sem:follows c:controls .
+    sem:follows c:controls ;
+    sem:readsMinted true .
 c:SegmentedRendering-fn a sem:Rule ;
     sem:implements c:SegmentedRendering ;
     sem:function "segmented" .
@@ -393,7 +394,8 @@ CONSTRUCT {
   ?root rdfhtml:attribute ?methodAttr . ?methodAttr a rdfhtml:Attribute ; rdfhtml:attributeName "method" ; rdfhtml:attributeValue "get" .
   ?root rdfhtml:attribute ?roleAttr . ?roleAttr a rdfhtml:Attribute ; rdfhtml:attributeName "role" ; rdfhtml:attributeValue "group" .
   ?root rdfhtml:attribute ?labelAttr . ?labelAttr a rdfhtml:Attribute ; rdfhtml:attributeName "aria-label" ; rdfhtml:attributeValue ?caption .
-  ?button a rdfhtml:Button ; rdfhtml:type ?buttonType ; rdfhtml:value ?optValue ; rdfhtml:hasChild ?symbol, ?name ; c:selects ?opt ; lc:role ?item .
+  ?button a rdfhtml:Button ; rdfhtml:type ?buttonType ; rdfhtml:value ?optValue ; rdfhtml:hasChild ?symbol, ?name ; c:selects ?opt ; lc:role ?item ; sem:tooltip ?hover .
+  ?button rdfhtml:attribute ?offAttr . ?offAttr a rdfhtml:Attribute ; rdfhtml:attributeName "aria-disabled" ; rdfhtml:attributeValue "true" .
   ?button rdfhtml:attribute ?pressedAttr . ?pressedAttr a rdfhtml:Attribute ; rdfhtml:attributeName "aria-pressed" ; rdfhtml:attributeValue ?pressed .
   ?symbol a rdfhtml:Span ; rdfhtml:hasChild ?symbolText ; ord:immediatelyPrecedes ?name .
   ?symbolText a rdfhtml:Text ; rdfhtml:data ?symbolData .
@@ -460,8 +462,18 @@ WHERE {
   OPTIONAL { FILTER(!BOUND(?optLabelBaseR_u) && !BOUND(?optLabelBaseR_en)) ?l10nAt_optLabelBaseR_any l10n:of ?opt ; l10n:name ?optLabelBaseR_any } OPTIONAL { FILTER(!BOUND(?optLabelBaseR_u) && !BOUND(?optLabelBaseR_en)) ?opt rdfs:label ?optLabelBaseR_any FILTER(isLiteral(?optLabelBaseR_any)) FILTER(NOT EXISTS { ?l10nAt l10n:of ?opt ; l10n:name ?l10nPick }) }
   BIND(STR(COALESCE(?optLabelBaseR_u, ?optLabelBaseR_en, ?optLabelBaseR_any)) AS ?optLabelBaseR)
   BIND(COALESCE(?optLabelBaseC, ?optLabelBaseR, REPLACE(STR(?opt), "^.*[#/]", "")) AS ?optLabelBase) }
-      BIND(COALESCE(?optLabelLocal, ?optLabelBase) AS ?optLabel)
-      LATERAL { OPTIONAL { ?opt sem:symbol ?sym FILTER(STR(?sym) != "") } }
+      # How this control presents the option (c:OptionPresentations): its label, symbol, whether it
+      # is disabled (aria-disabled, focusable, refused by c:Select) and what hovering it says.
+      BIND(IRI(CONCAT(STR(?self), "/~present-", ENCODE_FOR_URI(STR(?opt)))) AS ?present)
+      LATERAL { OPTIONAL { ?present c:label ?presentLabel } OPTIONAL { ?present sem:symbol ?presentSym }
+        OPTIONAL { ?present c:disabled ?presentOff } OPTIONAL { ?present c:reason ?presentReason }
+        OPTIONAL { ?present c:tooltip ?presentTip } OPTIONAL { ?present c:help ?presentHelp } }
+      BIND(BOUND(?presentOff) AS ?off)
+      BIND(IF(?off, IRI(CONCAT(STR(?self), "/~", ?key, "-aria-disabled")), ?none) AS ?offAttr)
+      BIND(COALESCE(IF(?off, ?presentReason, ?none), ?presentTip, ?presentHelp) AS ?hover)
+      BIND(COALESCE(?presentLabel, ?optLabelLocal, ?optLabelBase) AS ?optLabel)
+      LATERAL { OPTIONAL { ?opt sem:symbol ?optSym FILTER(STR(?optSym) != "") } }
+      BIND(COALESCE(?presentSym, ?optSym) AS ?sym)
       BIND(STR(?sym) AS ?symbolData)
       BIND(IF(BOUND(?sym), IRI(CONCAT(STR(?self), "/~", ?key, "-symbol")), ?none) AS ?symbol)
       BIND(IF(BOUND(?sym), IRI(CONCAT(STR(?self), "/~", ?key, "-symbol-text")), ?none) AS ?symbolText)
@@ -489,7 +501,8 @@ WHERE {
       BIND(IRI(CONCAT(STR(?self), "/~opt-", ENCODE_FOR_URI(STR(?b)))) AS ?after)
     }
   }
-  BIND(IF(?navigates, "submit", "button") AS ?buttonType)
+  # A disabled option does not submit (it is refused, not a destination).
+  BIND(IF(?navigates && !COALESCE(?off, false), "submit", "button") AS ?buttonType)
 }""" .
 
 c:SegmentedRendering-sparql-text a sem:Rule ;
@@ -547,8 +560,10 @@ WHERE {
   OPTIONAL { FILTER(!BOUND(?optLabelBaseR_u) && !BOUND(?optLabelBaseR_en)) ?l10nAt_optLabelBaseR_any l10n:of ?opt ; l10n:name ?optLabelBaseR_any } OPTIONAL { FILTER(!BOUND(?optLabelBaseR_u) && !BOUND(?optLabelBaseR_en)) ?opt rdfs:label ?optLabelBaseR_any FILTER(isLiteral(?optLabelBaseR_any)) FILTER(NOT EXISTS { ?l10nAt l10n:of ?opt ; l10n:name ?l10nPick }) }
   BIND(STR(COALESCE(?optLabelBaseR_u, ?optLabelBaseR_en, ?optLabelBaseR_any)) AS ?optLabelBaseR)
   BIND(COALESCE(?optLabelBaseC, ?optLabelBaseR, REPLACE(STR(?opt), "^.*[#/]", "")) AS ?optLabelBase) }
-      BIND(COALESCE(?optLabelLocal, ?optLabelBase) AS ?optLabel)
-        BIND(CONCAT("(", IF(EXISTS { ?target ?property ?opt }, "•", " "), ") ", ?optLabel) AS ?item)
+        BIND(IRI(CONCAT(STR($this), "/~present-", ENCODE_FOR_URI(STR(?opt)))) AS ?present)
+        LATERAL { OPTIONAL { ?present c:label ?presentLabel } OPTIONAL { ?present c:note ?presentNote } }
+      BIND(COALESCE(?presentLabel, ?optLabelLocal, ?optLabelBase) AS ?optLabel)
+        BIND(CONCAT("(", IF(EXISTS { ?target ?property ?opt }, "•", " "), ") ", ?optLabel, IF(BOUND(?presentNote), CONCAT(" (", ?presentNote, ")"), "")) AS ?item)
         BIND($this AS ?self)
       } ORDER BY ?k1 ?k2 }
     } GROUP BY ?self
@@ -593,19 +608,110 @@ WHERE {
   BIND(COALESCE(?c, ?r, REPLACE(STR(?subject), "^.*[#/]", "")) AS ?label)
 }""" .
 
+# --- Option controls: an option presented its own way, by one control --------------------------
+# A control over options (c:Segmented, and so c:NavList and c:ThemeSwitcher; c:RadioGroup;
+# c:Choice; c:Chips) may present any of its options its own way. The presentation belongs to the
+# control and the option together, since an option is an individual of the property's range,
+# shared by every control over it:
+#   ex:picker c:presents [ c:option ex:kvm ; c:disabled true ; c:reason "KVM needs a Linux host" ] .
+# What a presentation says, and what each control does with it:
+#   c:disabled true  shown but not to be chosen: c:Select, c:Pick and c:ChipsToggle refuse it. A
+#                    button (segmented, chips) stays in the tab order with aria-disabled, so it can
+#                    say why; a native radio or select option is disabled. In text, it says so.
+#   c:reason         why it is disabled (else c:UnavailablePhrase): on hover and focus, under a radio,
+#                    as a select option's title, and in text.
+#   c:label          its label in this control, in place of its own.
+#   c:help           its description in this control: under a radio, in place of its rdfs:comment;
+#                    elsewhere on hover and focus (after c:reason and c:tooltip).
+#   c:tooltip        what hovering or focusing it shows (a radio's row; a select option's title).
+#   sem:symbol       its symbol in this control, where the control shows symbols (segmented).
+# Texts are translatable (name the presentation node, an IRI, to give several languages). A
+# building block, c:OptionPresentations, resolves them for the viewer under the control
+# (<focus>/~present-<option>), where every control's SPARQL rule and function twin read them.
+
+c:OptionControl a owl:Class ;
+    rdfs:label "Option control"@en , "Елемент вибору варіанта"@uk , "Optionssteuerung"@de , "عنصر تحكم بالخيارات"@ar ;
+    rdfs:comment "Mixin: a control over options (c:options, else the individuals of c:property's range) that may present any of them its own way (c:presents)."@en .
+c:presents a owl:ObjectProperty ; rdfs:domain c:OptionControl ; rdfs:range c:OptionPresentation ;
+    rdfs:comment "How this control presents one of its options (c:OptionPresentation): disabled with a reason, another label, a description, a tooltip, a symbol."@en .
+c:OptionPresentation a owl:Class ;
+    rdfs:label "Option presentation"@en , "Подання варіанта"@uk , "Darstellung einer Option"@de , "عرض الخيار"@ar ;
+    rdfs:comment """How one control presents one of its options: c:option names the option (an IRI among the
+control's options); c:disabled true with c:reason, c:label, c:help, c:tooltip and sem:symbol say how.
+Several presentations of one option combine (disabled if any says so; of two texts, the least)."""@en .
+c:reason a owl:DatatypeProperty ; rdfs:domain c:OptionPresentation ;
+    rdfs:comment "Why a disabled option cannot be chosen: shown on hover and focus, under a radio, as a select option's title, and in text."@en .
+c:tooltip a owl:DatatypeProperty ; rdfs:domain c:OptionPresentation ;
+    rdfs:comment "What hovering or focusing an option shows, and its accessible description."@en .
+c:UnavailablePhrase a c:Phrase ;
+    rdfs:label "Unavailable"@en , "Недоступно"@uk , "Nicht verfügbar"@de , "غير متاح"@ar .
+
+# The presentations, resolved for the viewer, before anything renders: per option, a node under the
+# control (<focus>/~present-<option>) with c:option, c:disabled true and c:reason (the reason, else
+# the phrase) and c:note (the phrase and the reason, as text says it) when disabled, and c:label,
+# c:help, c:tooltip and sem:symbol, each one text in the viewer's language.
+c:OptionPresentations a sem:Rendering ;
+    sem:targets c:OptionControl ;
+    sem:requires c:presents ;
+    sem:follows c:presents ;
+    sem:stratum -20 ;
+    sem:inputOnly true .
+c:OptionPresentations-fn a sem:Rule ; sem:implements c:OptionPresentations ; sem:function "options:presentations" .
+c:OptionPresentations-sparql a sem:Rule ; sem:implements c:OptionPresentations ;
+    sem:construct """
+CONSTRUCT {
+  ?node c:option ?opt ; c:disabled ?off ; c:reason ?reason ; c:note ?note ; c:label ?label ; c:help ?help ; c:tooltip ?tip ; sem:symbol ?symbol .
+}
+WHERE {
+  { SELECT ?self ?opt (MAX(?off0) AS ?offAny) (MIN(?why0) AS ?why) (MIN(?label0) AS ?label) (MIN(?help0) AS ?help) (MIN(?tip0) AS ?tip) (MIN(?symbol0) AS ?symbol) WHERE {
+    $this c:presents ?p . ?p c:option ?opt FILTER(isIRI(?opt)) BIND($this AS ?self)
+    BIND(IF(EXISTS { ?p c:disabled ?d FILTER(STR(?d) = "true") }, 1, 0) AS ?off0)
+    OPTIONAL { ?why_uAt l10n:of ?p ; l10n:reason ?why_u }
+    OPTIONAL { ?p c:reason ?why_u FILTER(isLiteral(?why_u) && lang(?why_u) = "") FILTER(NOT EXISTS { ?l10nAt l10n:of ?p ; l10n:reason ?l10nPick }) }
+    OPTIONAL { FILTER(!BOUND(?why_u)) ?p c:reason ?why_en FILTER(langMatches(lang(?why_en), "en")) FILTER(NOT EXISTS { ?l10nAt l10n:of ?p ; l10n:reason ?l10nPick }) }
+    OPTIONAL { FILTER(!BOUND(?why_u) && !BOUND(?why_en)) ?p c:reason ?why_any FILTER(isLiteral(?why_any)) FILTER(NOT EXISTS { ?l10nAt l10n:of ?p ; l10n:reason ?l10nPick }) }
+    BIND(STR(COALESCE(?why_u, ?why_en, ?why_any)) AS ?why0)
+    OPTIONAL { ?label_uAt l10n:of ?p ; l10n:label ?label_u }
+    OPTIONAL { ?p c:label ?label_u FILTER(isLiteral(?label_u) && lang(?label_u) = "") FILTER(NOT EXISTS { ?l10nAt l10n:of ?p ; l10n:label ?l10nPick }) }
+    OPTIONAL { FILTER(!BOUND(?label_u)) ?p c:label ?label_en FILTER(langMatches(lang(?label_en), "en")) FILTER(NOT EXISTS { ?l10nAt l10n:of ?p ; l10n:label ?l10nPick }) }
+    OPTIONAL { FILTER(!BOUND(?label_u) && !BOUND(?label_en)) ?p c:label ?label_any FILTER(isLiteral(?label_any)) FILTER(NOT EXISTS { ?l10nAt l10n:of ?p ; l10n:label ?l10nPick }) }
+    BIND(STR(COALESCE(?label_u, ?label_en, ?label_any)) AS ?label0)
+    OPTIONAL { ?help_uAt l10n:of ?p ; l10n:help ?help_u }
+    OPTIONAL { ?p c:help ?help_u FILTER(isLiteral(?help_u) && lang(?help_u) = "") FILTER(NOT EXISTS { ?l10nAt l10n:of ?p ; l10n:help ?l10nPick }) }
+    OPTIONAL { FILTER(!BOUND(?help_u)) ?p c:help ?help_en FILTER(langMatches(lang(?help_en), "en")) FILTER(NOT EXISTS { ?l10nAt l10n:of ?p ; l10n:help ?l10nPick }) }
+    OPTIONAL { FILTER(!BOUND(?help_u) && !BOUND(?help_en)) ?p c:help ?help_any FILTER(isLiteral(?help_any)) FILTER(NOT EXISTS { ?l10nAt l10n:of ?p ; l10n:help ?l10nPick }) }
+    BIND(STR(COALESCE(?help_u, ?help_en, ?help_any)) AS ?help0)
+    OPTIONAL { ?tip_uAt l10n:of ?p ; l10n:tooltip ?tip_u }
+    OPTIONAL { ?p c:tooltip ?tip_u FILTER(isLiteral(?tip_u) && lang(?tip_u) = "") FILTER(NOT EXISTS { ?l10nAt l10n:of ?p ; l10n:tooltip ?l10nPick }) }
+    OPTIONAL { FILTER(!BOUND(?tip_u)) ?p c:tooltip ?tip_en FILTER(langMatches(lang(?tip_en), "en")) FILTER(NOT EXISTS { ?l10nAt l10n:of ?p ; l10n:tooltip ?l10nPick }) }
+    OPTIONAL { FILTER(!BOUND(?tip_u) && !BOUND(?tip_en)) ?p c:tooltip ?tip_any FILTER(isLiteral(?tip_any)) FILTER(NOT EXISTS { ?l10nAt l10n:of ?p ; l10n:tooltip ?l10nPick }) }
+    BIND(STR(COALESCE(?tip_u, ?tip_en, ?tip_any)) AS ?tip0)
+    OPTIONAL { ?p sem:symbol ?symbolRaw FILTER(STR(?symbolRaw) != "") }
+    BIND(STR(?symbolRaw) AS ?symbol0)
+  } GROUP BY ?self ?opt }
+  OPTIONAL { ?offPhraseAt l10n:of c:UnavailablePhrase ; l10n:name ?offPhrasePick }
+  OPTIONAL { FILTER(!BOUND(?offPhrasePick)) c:UnavailablePhrase rdfs:label ?offPhraseOnly FILTER(langMatches(lang(?offPhraseOnly), "en")) }
+  BIND(STR(COALESCE(?offPhrasePick, ?offPhraseOnly, "Unavailable")) AS ?phrase)
+  BIND(?offAny = 1 AS ?isOff)
+  BIND(IF(?isOff, true, ?none) AS ?off)
+  BIND(IF(?isOff, COALESCE(?why, ?phrase), ?none) AS ?reason)
+  BIND(IF(?isOff, CONCAT(?phrase, IF(BOUND(?why), CONCAT(": ", ?why), "")), ?none) AS ?note)
+  BIND(IRI(CONCAT(STR($this), "/~present-", ENCODE_FOR_URI(STR(?opt)))) AS ?node)
+}""" .
+
 # --- Selector: a click selects a value ---------------------------------------------------------
 # A click on an element that c:selects a value writes it as c:property of c:controls: a segmented
 # control's option, a tree's node, a crumb, a term's name. Components opt in by type.
 
 c:Selector a owl:Class ;
     rdfs:label "Selector"@en , "Вибір"@uk , "Auswahl"@de , "مُحدِّد"@ar ;
-    rdfs:comment "Mixin: a click on a rendered element of it that c:selects a value writes that value as c:property of c:controls, in place of the one there."@en .
+    rdfs:comment "Mixin: a click on a rendered element of it that c:selects a value writes that value as c:property of c:controls, in place of the one there, unless the component presents that value as disabled (c:presents)."@en .
 c:Select a beh:Reaction ;
     rdfs:label "Select"@en ;
     beh:when beh:Click ;
     beh:sourceClass c:Selector ;
-    beh:deletes """CONSTRUCT { ?target ?p ?old } WHERE { $event beh:node ?hit . ?n rdfhtml:hasChild* ?hit . ?n c:selects ?option . $this c:controls ?target ; c:property ?p . ?target ?p ?old }""" ;
-    beh:inserts """CONSTRUCT { ?target ?p ?option } WHERE { $event beh:node ?hit . ?n rdfhtml:hasChild* ?hit . ?n c:selects ?option . $this c:controls ?target ; c:property ?p }""" ;
+    beh:deletes """CONSTRUCT { ?target ?p ?old } WHERE { $event beh:node ?hit . ?n rdfhtml:hasChild* ?hit . ?n c:selects ?option . $this c:controls ?target ; c:property ?p . ?target ?p ?old . FILTER NOT EXISTS { $this c:presents ?pres . ?pres c:option ?option ; c:disabled ?presOff FILTER(STR(?presOff) = "true") } }""" ;
+    beh:inserts """CONSTRUCT { ?target ?p ?option } WHERE { $event beh:node ?hit . ?n rdfhtml:hasChild* ?hit . ?n c:selects ?option . $this c:controls ?target ; c:property ?p . FILTER NOT EXISTS { $this c:presents ?pres . ?pres c:option ?option ; c:disabled ?presOff FILTER(STR(?presOff) = "true") } }""" ;
     sem:function "segmented:select" .
 
 # --- On a compact screen: a picker ------------------------------------------------------------------
@@ -632,7 +738,8 @@ c:SegmentedPicker a sem:Rendering ;
     sem:requires c:compactAs ;
     sem:modality mod:Screen ;
     sem:stratum 0 ;
-    sem:follows c:controls .
+    sem:follows c:controls ;
+    sem:readsMinted true .
 c:SegmentedPicker-fn a sem:Rule ; sem:implements c:SegmentedPicker ; sem:function "segmented:picker" .
 c:SegmentedPicker-sparql a sem:Rule ;
     sem:implements c:SegmentedPicker ;
@@ -641,7 +748,7 @@ CONSTRUCT {
   ?root rdfhtml:hasChild ?picker .
   ?picker a rdfhtml:Select ; rdfhtml:class "sem-picker" ; rdfhtml:attribute ?labelAttr ; rdfhtml:hasChild ?option ; ord:immediatelyPrecedes ?firstButton .
   ?labelAttr a rdfhtml:Attribute ; rdfhtml:attributeName "aria-label" ; rdfhtml:attributeValue ?caption .
-  ?option a rdfhtml:Option ; rdfhtml:value ?optValue ; rdfhtml:selected ?selected ; rdfhtml:hasChild ?optText .
+  ?option a rdfhtml:Option ; rdfhtml:value ?optValue ; rdfhtml:selected ?selected ; rdfhtml:disabled ?optDisabled ; rdfhtml:title ?hover ; rdfhtml:hasChild ?optText .
   ?optText a rdfhtml:Text ; rdfhtml:data ?optLabel .
   ?before ord:immediatelyPrecedes ?after .
 }
@@ -707,7 +814,14 @@ WHERE {
   OPTIONAL { FILTER(!BOUND(?optLabelBaseR_u) && !BOUND(?optLabelBaseR_en)) ?l10nAt_optLabelBaseR_any l10n:of ?opt ; l10n:name ?optLabelBaseR_any } OPTIONAL { FILTER(!BOUND(?optLabelBaseR_u) && !BOUND(?optLabelBaseR_en)) ?opt rdfs:label ?optLabelBaseR_any FILTER(isLiteral(?optLabelBaseR_any)) FILTER(NOT EXISTS { ?l10nAt l10n:of ?opt ; l10n:name ?l10nPick }) }
   BIND(STR(COALESCE(?optLabelBaseR_u, ?optLabelBaseR_en, ?optLabelBaseR_any)) AS ?optLabelBaseR)
   BIND(COALESCE(?optLabelBaseC, ?optLabelBaseR, REPLACE(STR(?opt), "^.*[#/]", "")) AS ?optLabelBase) }
-      BIND(COALESCE(?optLabelLocal, ?optLabelBase) AS ?optLabel)
+      # How the control presents the option (c:OptionPresentations): a disabled one is a disabled
+      # option (a native option cannot stay focusable), its reason its title.
+      BIND(IRI(CONCAT(STR(?self), "/~present-", ENCODE_FOR_URI(STR(?opt)))) AS ?present)
+      LATERAL { OPTIONAL { ?present c:label ?presentLabel } OPTIONAL { ?present c:disabled ?presentOff } OPTIONAL { ?present c:reason ?presentReason }
+        OPTIONAL { ?present c:tooltip ?presentTip } OPTIONAL { ?present c:help ?presentHelp } }
+      BIND(IF(BOUND(?presentOff), "", ?none) AS ?optDisabled)
+      BIND(COALESCE(IF(BOUND(?presentOff), ?presentReason, ?none), ?presentTip, ?presentHelp) AS ?hover)
+      BIND(COALESCE(?presentLabel, ?optLabelLocal, ?optLabelBase) AS ?optLabel)
     } UNION {
       { $this c:options/rdf:rest* ?pairCell . ?pairCell rdf:first ?a ; rdf:rest/rdf:first ?b FILTER(isIRI(?a) && isIRI(?b)) BIND($this AS ?self) }
       UNION
@@ -739,13 +853,13 @@ WHERE {
 
 c:Chooser a owl:Class ;
     rdfs:label "Chooser"@en , "Вибір значення"@uk , "Wertauswahl"@de , "مُختار القيمة"@ar ;
-    rdfs:comment "Mixin: a change of it (beh:value, an IRI) writes that value as c:property of c:controls, in place of the one there, unless it is c:disabled."@en .
+    rdfs:comment "Mixin: a change of it (beh:value, an IRI) writes that value as c:property of c:controls, in place of the one there, unless it is c:disabled or presents that value as disabled (c:presents)."@en .
 c:Pick a beh:Reaction ;
     rdfs:label "Pick"@en ;
     beh:when beh:Change ;
     beh:sourceClass c:Chooser ;
-    beh:deletes """CONSTRUCT { ?target ?p ?old } WHERE { $this c:controls ?target ; c:property ?p . ?target ?p ?old . FILTER NOT EXISTS { $this c:disabled true } }""" ;
-    beh:inserts """CONSTRUCT { ?target ?p ?option } WHERE { $this c:controls ?target ; c:property ?p . $event beh:value ?v . FILTER NOT EXISTS { $this c:disabled true } BIND(IRI(?v) AS ?option) }""" ;
+    beh:deletes """CONSTRUCT { ?target ?p ?old } WHERE { $this c:controls ?target ; c:property ?p . ?target ?p ?old . FILTER NOT EXISTS { $this c:disabled true } FILTER NOT EXISTS { $event beh:value ?v . $this c:presents ?pres . ?pres c:option ?refused ; c:disabled ?presOff FILTER(STR(?refused) = STR(?v) && STR(?presOff) = "true") } }""" ;
+    beh:inserts """CONSTRUCT { ?target ?p ?option } WHERE { $this c:controls ?target ; c:property ?p . $event beh:value ?v . FILTER NOT EXISTS { $this c:disabled true } FILTER NOT EXISTS { $event beh:value ?v . $this c:presents ?pres . ?pres c:option ?refused ; c:disabled ?presOff FILTER(STR(?refused) = STR(?v) && STR(?presOff) = "true") } BIND(IRI(?v) AS ?option) }""" ;
     sem:function "choice:select" .
 
 # --- Flippable: any component, with its making on the back ----------------------------------
@@ -1034,7 +1148,7 @@ c:options a owl:ObjectProperty ; rdfs:range rdf:List ;
     rdfs:comment "Explicit, ordered options (overrides the property's range)."@en .
 
 c:Choice a owl:Class ;
-    rdfs:subClassOf sem:Component , c:Chooser ;
+    rdfs:subClassOf sem:Component , c:Chooser , c:OptionControl ;
     rdfs:comment "A dropdown setting a single-valued property: a form field (its caption over the select), or, placed inline (c:labelPlacement c:LabelInline), a compact caption-and-select pill for a toolbar."@en ;
     sem:slug "choice" ;
     pos:rowParts 2 .
@@ -1090,7 +1204,8 @@ WHERE {
 c:ChoiceRendering a sem:Rendering ;
     sem:targets c:Choice ;
     sem:stratum 0 ;
-    sem:follows c:controls .
+    sem:follows c:controls ;
+    sem:readsMinted true .
 c:ChoiceRendering-fn a sem:Rule ;
     sem:implements c:ChoiceRendering ;
     sem:function "choice" .
@@ -1107,7 +1222,7 @@ CONSTRUCT {
   ?pill lc:role lc:SingleLineControl ; lc:atWidth sty:RegularWidth .
   ?select lc:role lc:SingleLineControl ; lc:atWidth ?compact .
   ?captionEl lc:role lc:FieldLabel ; lc:atWidth ?compact .
-  ?option a rdfhtml:Option ; rdfhtml:value ?optValue ; rdfhtml:selected ?selected ; rdfhtml:hasChild ?optText .
+  ?option a rdfhtml:Option ; rdfhtml:value ?optValue ; rdfhtml:selected ?selected ; rdfhtml:disabled ?optDisabled ; rdfhtml:title ?hover ; rdfhtml:hasChild ?optText .
   ?optText a rdfhtml:Text ; rdfhtml:data ?optLabel .
   ?before ord:immediatelyPrecedes ?after .
 }
@@ -1167,7 +1282,14 @@ WHERE {
   OPTIONAL { FILTER(!BOUND(?optLabelBaseR_u) && !BOUND(?optLabelBaseR_en)) ?l10nAt_optLabelBaseR_any l10n:of ?opt ; l10n:name ?optLabelBaseR_any } OPTIONAL { FILTER(!BOUND(?optLabelBaseR_u) && !BOUND(?optLabelBaseR_en)) ?opt rdfs:label ?optLabelBaseR_any FILTER(isLiteral(?optLabelBaseR_any)) FILTER(NOT EXISTS { ?l10nAt l10n:of ?opt ; l10n:name ?l10nPick }) }
   BIND(STR(COALESCE(?optLabelBaseR_u, ?optLabelBaseR_en, ?optLabelBaseR_any)) AS ?optLabelBaseR)
   BIND(COALESCE(?optLabelBaseC, ?optLabelBaseR, REPLACE(STR(?opt), "^.*[#/]", "")) AS ?optLabelBase) }
-      BIND(COALESCE(?optLabelLocal, ?optLabelBase) AS ?optLabel)
+      # How the choice presents the option (c:OptionPresentations): a disabled one is a disabled
+      # option (a native option cannot stay focusable), its reason its title.
+      BIND(IRI(CONCAT(STR(?self), "/~present-", ENCODE_FOR_URI(STR(?opt)))) AS ?present)
+      LATERAL { OPTIONAL { ?present c:label ?presentLabel } OPTIONAL { ?present c:disabled ?presentOff } OPTIONAL { ?present c:reason ?presentReason }
+        OPTIONAL { ?present c:tooltip ?presentTip } OPTIONAL { ?present c:help ?presentHelp } }
+      BIND(IF(BOUND(?presentOff), "", ?none) AS ?optDisabled)
+      BIND(COALESCE(IF(BOUND(?presentOff), ?presentReason, ?none), ?presentTip, ?presentHelp) AS ?hover)
+      BIND(COALESCE(?presentLabel, ?optLabelLocal, ?optLabelBase) AS ?optLabel)
     } UNION {
       { $this c:options/rdf:rest* ?pairCell . ?pairCell rdf:first ?a ; rdf:rest/rdf:first ?b FILTER(isIRI(?a) && isIRI(?b)) BIND($this AS ?self) }
       UNION
@@ -1245,7 +1367,9 @@ WHERE {
   OPTIONAL { FILTER(!BOUND(?chosenLabelBaseR_u) && !BOUND(?chosenLabelBaseR_en)) ?l10nAt_chosenLabelBaseR_any l10n:of ?chosen ; l10n:name ?chosenLabelBaseR_any } OPTIONAL { FILTER(!BOUND(?chosenLabelBaseR_u) && !BOUND(?chosenLabelBaseR_en)) ?chosen rdfs:label ?chosenLabelBaseR_any FILTER(isLiteral(?chosenLabelBaseR_any)) FILTER(NOT EXISTS { ?l10nAt l10n:of ?chosen ; l10n:name ?l10nPick }) }
   BIND(STR(COALESCE(?chosenLabelBaseR_u, ?chosenLabelBaseR_en, ?chosenLabelBaseR_any)) AS ?chosenLabelBaseR)
   BIND(COALESCE(?chosenLabelBaseC, ?chosenLabelBaseR, REPLACE(STR(?chosen), "^.*[#/]", "")) AS ?chosenLabelBase) }
-      BIND(COALESCE(?chosenLabelLocal, ?chosenLabelBase) AS ?chosenLabel)
+      BIND(IRI(CONCAT(STR($this), "/~present-", ENCODE_FOR_URI(STR(?chosen)))) AS ?chosenPresent)
+      LATERAL { OPTIONAL { ?chosenPresent c:label ?chosenPresentLabel } }
+      BIND(COALESCE(?chosenPresentLabel, ?chosenLabelLocal, ?chosenLabelBase) AS ?chosenLabel)
   }
   BIND(CONCAT(?caption, ": ", COALESCE(?chosenLabel, "–"), " ▾") AS ?line)
 }""" .
@@ -1288,13 +1412,14 @@ WHERE {
 }""" .
 
 c:Chips a owl:Class ;
-    rdfs:subClassOf sem:Component ;
+    rdfs:subClassOf sem:Component , c:OptionControl ;
     rdfs:comment "Pills toggling membership of values of a multi-valued property."@en ;
     sem:slug "chips" .
 c:ChipsRendering a sem:Rendering ;
     sem:targets c:Chips ;
     sem:stratum 0 ;
-    sem:follows c:controls .
+    sem:follows c:controls ;
+    sem:readsMinted true .
 c:ChipsRendering-fn a sem:Rule ;
     sem:implements c:ChipsRendering ;
     sem:function "chips" .
@@ -1367,7 +1492,8 @@ CONSTRUCT {
   ?root rdfhtml:attribute ?labelAttr . ?labelAttr a rdfhtml:Attribute ; rdfhtml:attributeName "aria-label" ; rdfhtml:attributeValue ?caption .
   ?captionEl a rdfhtml:Span ; rdfhtml:hasChild ?captionText ; ord:immediatelyPrecedes ?firstChip .
   ?captionText a rdfhtml:Text ; rdfhtml:data ?caption .
-  ?chip a rdfhtml:Button ; rdfhtml:type "button" ; rdfhtml:hasChild ?chipText ; c:selects ?opt .
+  ?chip a rdfhtml:Button ; rdfhtml:type "button" ; rdfhtml:hasChild ?chipText ; c:selects ?opt ; sem:tooltip ?hover .
+  ?chip rdfhtml:attribute ?offAttr . ?offAttr a rdfhtml:Attribute ; rdfhtml:attributeName "aria-disabled" ; rdfhtml:attributeValue "true" .
   ?chip rdfhtml:attribute ?pressedAttr . ?pressedAttr a rdfhtml:Attribute ; rdfhtml:attributeName "aria-pressed" ; rdfhtml:attributeValue ?pressed .
   ?chipText a rdfhtml:Text ; rdfhtml:data ?optLabel .
   ?before ord:immediatelyPrecedes ?after .
@@ -1422,7 +1548,14 @@ WHERE {
   OPTIONAL { FILTER(!BOUND(?optLabelBaseR_u) && !BOUND(?optLabelBaseR_en)) ?l10nAt_optLabelBaseR_any l10n:of ?opt ; l10n:name ?optLabelBaseR_any } OPTIONAL { FILTER(!BOUND(?optLabelBaseR_u) && !BOUND(?optLabelBaseR_en)) ?opt rdfs:label ?optLabelBaseR_any FILTER(isLiteral(?optLabelBaseR_any)) FILTER(NOT EXISTS { ?l10nAt l10n:of ?opt ; l10n:name ?l10nPick }) }
   BIND(STR(COALESCE(?optLabelBaseR_u, ?optLabelBaseR_en, ?optLabelBaseR_any)) AS ?optLabelBaseR)
   BIND(COALESCE(?optLabelBaseC, ?optLabelBaseR, REPLACE(STR(?opt), "^.*[#/]", "")) AS ?optLabelBase) }
-      BIND(COALESCE(?optLabelLocal, ?optLabelBase) AS ?optLabel)
+      # How the chips present the option (c:OptionPresentations): its label, whether it is disabled
+      # (aria-disabled, focusable, refused by c:ChipsToggle) and what hovering it says.
+      BIND(IRI(CONCAT(STR(?self), "/~present-", ENCODE_FOR_URI(STR(?opt)))) AS ?present)
+      LATERAL { OPTIONAL { ?present c:label ?presentLabel } OPTIONAL { ?present c:disabled ?presentOff } OPTIONAL { ?present c:reason ?presentReason }
+        OPTIONAL { ?present c:tooltip ?presentTip } OPTIONAL { ?present c:help ?presentHelp } }
+      BIND(IF(BOUND(?presentOff), IRI(CONCAT(STR(?self), "/~", ?key, "-aria-disabled")), ?none) AS ?offAttr)
+      BIND(COALESCE(IF(BOUND(?presentOff), ?presentReason, ?none), ?presentTip, ?presentHelp) AS ?hover)
+      BIND(COALESCE(?presentLabel, ?optLabelLocal, ?optLabelBase) AS ?optLabel)
     } UNION {
       { $this c:options/rdf:first ?f FILTER(isIRI(?f)) BIND($this AS ?self) }
       UNION
@@ -1516,8 +1649,10 @@ WHERE {
   OPTIONAL { FILTER(!BOUND(?optLabelBaseR_u) && !BOUND(?optLabelBaseR_en)) ?l10nAt_optLabelBaseR_any l10n:of ?opt ; l10n:name ?optLabelBaseR_any } OPTIONAL { FILTER(!BOUND(?optLabelBaseR_u) && !BOUND(?optLabelBaseR_en)) ?opt rdfs:label ?optLabelBaseR_any FILTER(isLiteral(?optLabelBaseR_any)) FILTER(NOT EXISTS { ?l10nAt l10n:of ?opt ; l10n:name ?l10nPick }) }
   BIND(STR(COALESCE(?optLabelBaseR_u, ?optLabelBaseR_en, ?optLabelBaseR_any)) AS ?optLabelBaseR)
   BIND(COALESCE(?optLabelBaseC, ?optLabelBaseR, REPLACE(STR(?opt), "^.*[#/]", "")) AS ?optLabelBase) }
-      BIND(COALESCE(?optLabelLocal, ?optLabelBase) AS ?optLabel)
-        BIND(CONCAT(IF(EXISTS { ?target ?property ?opt }, "[x]", "[ ]"), " ", ?optLabel) AS ?item)
+        BIND(IRI(CONCAT(STR($this), "/~present-", ENCODE_FOR_URI(STR(?opt)))) AS ?present)
+        LATERAL { OPTIONAL { ?present c:label ?presentLabel } OPTIONAL { ?present c:note ?presentNote } }
+      BIND(COALESCE(?presentLabel, ?optLabelLocal, ?optLabelBase) AS ?optLabel)
+        BIND(CONCAT(IF(EXISTS { ?target ?property ?opt }, "[x]", "[ ]"), " ", ?optLabel, IF(BOUND(?presentNote), CONCAT(" (", ?presentNote, ")"), "")) AS ?item)
         BIND($this AS ?self)
       } ORDER BY ?k1 ?k2 }
     } GROUP BY ?self
@@ -1564,6 +1699,6 @@ WHERE {
 c:ChipsToggle a beh:Reaction ;
     beh:when beh:Click ;
     beh:sourceClass c:Chips ;
-    beh:deletes """CONSTRUCT { ?target ?p ?option } WHERE { $event beh:node ?hit . ?n rdfhtml:hasChild* ?hit . ?n c:selects ?option . $this c:controls ?target ; c:property ?p . ?target ?p ?option }""" ;
-    beh:inserts """CONSTRUCT { ?target ?p ?option } WHERE { $event beh:node ?hit . ?n rdfhtml:hasChild* ?hit . ?n c:selects ?option . $this c:controls ?target ; c:property ?p . FILTER NOT EXISTS { ?target ?p ?option } }""" ;
+    beh:deletes """CONSTRUCT { ?target ?p ?option } WHERE { $event beh:node ?hit . ?n rdfhtml:hasChild* ?hit . ?n c:selects ?option . $this c:controls ?target ; c:property ?p . ?target ?p ?option . FILTER NOT EXISTS { $this c:presents ?pres . ?pres c:option ?option ; c:disabled ?presOff FILTER(STR(?presOff) = "true") } }""" ;
+    beh:inserts """CONSTRUCT { ?target ?p ?option } WHERE { $event beh:node ?hit . ?n rdfhtml:hasChild* ?hit . ?n c:selects ?option . $this c:controls ?target ; c:property ?p . FILTER NOT EXISTS { ?target ?p ?option } FILTER NOT EXISTS { $this c:presents ?pres . ?pres c:option ?option ; c:disabled ?presOff FILTER(STR(?presOff) = "true") } }""" ;
     sem:function "chips:toggle" .

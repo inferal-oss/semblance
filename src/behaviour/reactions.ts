@@ -2,6 +2,7 @@
 // (used where SPARQL is unavailable or functions are preferred).
 import { BEH, C, H, XSD_BOOLEAN } from '../ns.ts'
 import type { ReactionFn } from './events.ts'
+import { refuses } from '../components/options.ts'
 import { reactions as layoutReactions } from '../components/layout.ts'
 import { reactions as typeReactions } from '../components/type.ts'
 import { reactions as actionsReactions } from '../components/actions.ts'
@@ -84,7 +85,8 @@ const segmentedSelect: ReactionFn = (ctx) => {
   const option = selection(ctx)
   const target = ctx.object(ctx.target, C.controls)
   const p = ctx.object(ctx.target, C.property)
-  if (!option || !target || !p) return { add: [], remove: [] }
+  // A disabled option (c:presents … c:disabled true) is refused.
+  if (!option || !target || !p || refuses(ctx, ctx.target, option)) return { add: [], remove: [] }
   return { remove: ctx.match(target, p.value, null), add: [f.quad(target, p, option)] }
 }
 
@@ -114,7 +116,8 @@ const choiceSelect: ReactionFn = (ctx) => {
   const target = ctx.object(ctx.target, C.controls)
   const p = ctx.object(ctx.target, C.property)
   const value = ctx.object(ctx.event, BEH.value)
-  if (!target || !p || !value) return { add: [], remove: [] }
+  // A disabled option (c:presents … c:disabled true) is refused.
+  if (!target || !p || !value || refuses(ctx, ctx.target, f.namedNode(value.value))) return { add: [], remove: [] }
   return { remove: ctx.match(target, p.value, null), add: [f.quad(target, p, f.namedNode(value.value))] }
 }
 
@@ -123,7 +126,8 @@ const chipsToggle: ReactionFn = (ctx) => {
   const option = selection(ctx)
   const target = ctx.object(ctx.target, C.controls)
   const p = ctx.object(ctx.target, C.property)
-  if (!option || !target || !p) return { add: [], remove: [] }
+  // A disabled option (c:presents … c:disabled true) is refused, on or off.
+  if (!option || !target || !p || refuses(ctx, ctx.target, option)) return { add: [], remove: [] }
   const existing = ctx.match(target, p.value, option)
   return existing.length ? { remove: existing, add: [] } : { remove: [], add: [f.quad(target, p, option)] }
 }

@@ -7,6 +7,17 @@ Each entry states the engines' ABI version (`rdf-engine/ABI.md`).
 
 ## Unreleased
 
+- A control over options (`c:OptionControl`: `c:Segmented`, `c:NavList`, `c:ThemeSwitcher`,
+  `c:RadioGroup`, `c:Choice`, `c:Chips`) can present any of its options its own way:
+  `c:presents [ c:option ex:kvm ; c:disabled true ; c:reason "KVM needs a Linux host" ]`, with
+  `c:label`, `c:help`, `c:tooltip` and `sem:symbol` too (a `c:OptionPresentation`). A disabled option
+  keeps its place and cannot be chosen: `c:Select`, `c:Pick` and `c:ChipsToggle` refuse it. A button
+  option stays focusable, dimmed and `aria-disabled="true"`, its reason (else "Unavailable",
+  `c:UnavailablePhrase`) its tooltip and `aria-description` on hover and focus, and does not submit
+  on a navigating control; a radio or a select option is disabled, its reason the note under it or its
+  title; text says "( ) KVM (Unavailable: KVM needs a Linux host)". The presentation is the
+  control's: another control over the same property still offers the option. Resolved for the viewer
+  by a new building block, `c:OptionPresentations`, at `<control>/~present-<option>` (#634).
 - Hosting: the request handler answers a malformed address 400 and a failed render 500 with no
   stack (`listen` too; `onError` hears why), a page that did not render cleanly (`Rendered.errors`,
   new: ordering and attribute errors, once only on the console) is a 500 and fails a static build,

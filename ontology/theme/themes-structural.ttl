@@ -2438,7 +2438,7 @@ sty:Doodle a sty:Theme ; sem:slug "doodle" ; sem:order 9 ; sem:symbol "✎" ;
     sty:part ":is([data-sem-c=button], [data-sem-c=run-query-button], [data-sem-c=icon-button], [data-sem-c=toggle], [data-sem-c=menu], [data-sem-c=popover] > .sem-trigger, [data-sem-c=chips] button, [data-sem-c=gallery] > .sem-controls > :is(.sem-prev, .sem-next), [data-sem-c=lightbox] > .sem-panel :is(.sem-zoom, .sem-original, .sem-stage > .sem-prev, .sem-stage > .sem-next), [data-sem-c=pagination] button, [data-sem-c=choice][data-sem-label-placement=inline], [data-sem-c=flippable] .sem-flip):not([data-sem-emphasis=ghost]):nth-child(2n):not(:where([data-sem-theme=doodle] [data-sem-theme]:not([data-sem-theme=doodle]), [data-sem-theme=doodle] [data-sem-theme]:not([data-sem-theme=doodle]) *))" ;
     sty:declares [ sty:property "border-radius" ; sty:raw "var(--wob-b)" ] .
 [] a sty:StyleRule ; sty:when sty:Doodle ;
-    sty:part ":is([data-sem-c=button], [data-sem-c=run-query-button], [data-sem-c=icon-button], [data-sem-c=toggle], [data-sem-c=menu], [data-sem-c=popover] > .sem-trigger, [data-sem-c=chips] button, [data-sem-c=gallery] > .sem-controls > :is(.sem-prev, .sem-next), [data-sem-c=lightbox] > .sem-panel :is(.sem-zoom, .sem-original, .sem-stage > .sem-prev, .sem-stage > .sem-next), [data-sem-c=pagination] button, [data-sem-c=choice][data-sem-label-placement=inline], [data-sem-c=flippable] .sem-flip):not([data-sem-emphasis=ghost]):not(:disabled):hover:not(:where([data-sem-theme=doodle] [data-sem-theme]:not([data-sem-theme=doodle]), [data-sem-theme=doodle] [data-sem-theme]:not([data-sem-theme=doodle]) *))" ;
+    sty:part ":is([data-sem-c=button], [data-sem-c=run-query-button], [data-sem-c=icon-button], [data-sem-c=toggle], [data-sem-c=menu], [data-sem-c=popover] > .sem-trigger, [data-sem-c=chips] button, [data-sem-c=gallery] > .sem-controls > :is(.sem-prev, .sem-next), [data-sem-c=lightbox] > .sem-panel :is(.sem-zoom, .sem-original, .sem-stage > .sem-prev, .sem-stage > .sem-next), [data-sem-c=pagination] button, [data-sem-c=choice][data-sem-label-placement=inline], [data-sem-c=flippable] .sem-flip):not([data-sem-emphasis=ghost]):not(:disabled, [aria-disabled=true]):hover:not(:where([data-sem-theme=doodle] [data-sem-theme]:not([data-sem-theme=doodle]), [data-sem-theme=doodle] [data-sem-theme]:not([data-sem-theme=doodle]) *))" ;
     sty:declares [ sty:property "transform" ; sty:raw "rotate(-1.5deg) translateY(-1px)" ] ,
                  [ sty:property "box-shadow" ; sty:raw "3px 4px 0 var(--ink)" ] .
 [] a sty:StyleRule ; sty:when sty:Doodle ;
@@ -2929,7 +2929,7 @@ sty:Doodle a sty:Theme ; sem:slug "doodle" ; sem:order 9 ; sem:symbol "✎" ;
                  [ sty:property "border-bottom-color" ; sty:raw "var(--fl-stroke-bottom)" ] ,
                  [ sty:property "box-shadow" ; sty:raw "none" ] .
 [] a sty:StyleRule ; sty:when sty:Fluent ;
-    sty:part ":is([data-sem-c=button], [data-sem-c=run-query-button], [data-sem-c=icon-button], [data-sem-c=toggle], [data-sem-c=menu], [data-sem-c=popover] > .sem-trigger, [data-sem-c=flippable] .sem-flip, [data-sem-c=chips] button, [data-sem-c=gallery] > .sem-controls > :is(.sem-prev, .sem-next), [data-sem-c=lightbox] > .sem-panel :is(.sem-zoom, .sem-original, .sem-stage > .sem-prev, .sem-stage > .sem-next), [data-sem-c=pagination] button):not([data-sem-emphasis], [data-sem-tone], [aria-current=page], [aria-pressed=true]):not(:disabled):hover:not(:where([data-sem-theme=fluent] [data-sem-theme]:not([data-sem-theme=fluent]), [data-sem-theme=fluent] [data-sem-theme]:not([data-sem-theme=fluent]) *))" ;
+    sty:part ":is([data-sem-c=button], [data-sem-c=run-query-button], [data-sem-c=icon-button], [data-sem-c=toggle], [data-sem-c=menu], [data-sem-c=popover] > .sem-trigger, [data-sem-c=flippable] .sem-flip, [data-sem-c=chips] button, [data-sem-c=gallery] > .sem-controls > :is(.sem-prev, .sem-next), [data-sem-c=lightbox] > .sem-panel :is(.sem-zoom, .sem-original, .sem-stage > .sem-prev, .sem-stage > .sem-next), [data-sem-c=pagination] button):not([data-sem-emphasis], [data-sem-tone], [aria-current=page], [aria-pressed=true]):not(:disabled, [aria-disabled=true]):hover:not(:where([data-sem-theme=fluent] [data-sem-theme]:not([data-sem-theme=fluent]), [data-sem-theme=fluent] [data-sem-theme]:not([data-sem-theme=fluent]) *))" ;
     sty:declares [ sty:property "background" ; sty:raw "var(--fl-fill-hover)" ] ,
                  [ sty:property "border-color" ; sty:raw "var(--fl-stroke)" ] ,
                  [ sty:property "border-bottom-color" ; sty:raw "var(--fl-stroke-bottom)" ] .
@@ -3159,7 +3159,7 @@ sty:Doodle a sty:Theme ; sem:slug "doodle" ; sem:order 9 ; sem:symbol "✎" ;
                  [ sty:property "font-weight" ; sty:raw "400" ] ,
                  [ sty:property "padding" ; sty:raw "4px 12px" ] .
 [] a sty:StyleRule ; sty:when sty:Fluent ;
-    sty:part ":is([data-sem-c=segmented], [data-sem-c=theme-switcher]) button:hover:not(:where([data-sem-theme=fluent] [data-sem-theme]:not([data-sem-theme=fluent]), [data-sem-theme=fluent] [data-sem-theme]:not([data-sem-theme=fluent]) *))" ;
+    sty:part ":is([data-sem-c=segmented], [data-sem-c=theme-switcher]) button:not([aria-disabled=true]):hover:not(:where([data-sem-theme=fluent] [data-sem-theme]:not([data-sem-theme=fluent]), [data-sem-theme=fluent] [data-sem-theme]:not([data-sem-theme=fluent]) *))" ;
     sty:declares [ sty:property "background" ; sty:raw "var(--fl-subtle-hover)" ] ,
                  [ sty:property "color" ; sty:raw "var(--sem-text)" ] .
 [] a sty:StyleRule ; sty:when sty:Fluent ;
@@ -3235,7 +3235,7 @@ sty:Doodle a sty:Theme ; sem:slug "doodle" ; sem:order 9 ; sem:symbol "✎" ;
                  [ sty:property "padding" ; sty:raw "8px 12px 8px 16px" ] ,
                  [ sty:property "box-shadow" ; sty:raw "none" ] .
 [] a sty:StyleRule ; sty:when sty:Fluent ;
-    sty:part ":is([data-sem-c=nav-list] button, [data-sem-c=nav-link]):hover:not(:where([data-sem-theme=fluent] [data-sem-theme]:not([data-sem-theme=fluent]), [data-sem-theme=fluent] [data-sem-theme]:not([data-sem-theme=fluent]) *))" ;
+    sty:part ":is([data-sem-c=nav-list] button:not([aria-disabled=true]), [data-sem-c=nav-link]):hover:not(:where([data-sem-theme=fluent] [data-sem-theme]:not([data-sem-theme=fluent]), [data-sem-theme=fluent] [data-sem-theme]:not([data-sem-theme=fluent]) *))" ;
     sty:declares [ sty:property "background" ; sty:raw "var(--fl-subtle-hover)" ] .
 [] a sty:StyleRule ; sty:when sty:Fluent ;
     sty:part ":is([data-sem-c=nav-list] button[aria-pressed=true], [data-sem-c=nav-link][aria-current=page]):not(:where([data-sem-theme=fluent] [data-sem-theme]:not([data-sem-theme=fluent]), [data-sem-theme=fluent] [data-sem-theme]:not([data-sem-theme=fluent]) *))" ;

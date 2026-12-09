@@ -17,7 +17,7 @@
 # Gallery page: Inputs.
 
 ui:gallery-inputs a c:Stack ; pos:direction pos:Column ; pos:gap tok:space-5 ;
-    c:children ( ui:gallery-inputs-intro ui:inp-text ui:inp-search ui:inp-codes ui:inp-editor ui:inp-checkboxes ui:inp-radios ui:inp-switches
+    c:children ( ui:gallery-inputs-intro ui:inp-text ui:inp-search ui:inp-codes ui:inp-editor ui:inp-checkboxes ui:inp-radios ui:inp-presents ui:inp-switches
                  ui:inp-sliders ui:inp-fields ui:inp-selection ui:inp-typeahead ui:inp-tags ui:inp-dates ui:inp-month ui:inp-files ) .
 ui:gallery-inputs-intro a c:Heading ; c:label "Inputs" , "Поля введення"@uk , "Eingaben"@de , "المدخلات"@ar .
 
@@ -134,6 +134,29 @@ ui:inp-radios a c:Flippable ; c:front ui:inp-radios-spec .
 ui:inp-radios-spec a c:Specimen ; c:demonstrates c:RadioGroup ; c:label "Radio group" , "Група перемикачів"@uk , "Optionsgruppe"@de , "مجموعة خيارات"@ar ;
     c:help "Edits c:property of c:controls, like c:Segmented and c:Choice: here all four edit the same triple (ui:inputsDemo ui:inp-plan), so choosing in one updates the others. pos:direction pos:Row lays the options out in a row; rdfs:comment describes each option." ;
     c:children ( ui:inp-rg-col ) .
+
+# --- Options a control presents its own way ---------------------------------------------------------
+
+# Three controls over the same triple as the radio groups above, each presenting the plans its own
+# way (c:presents). Team needs a billing account here: one presentation, named so its reason can be
+# translated, which all three point at; the control and the option it names make the pair. The
+# radio group also says more about Free; the segmented control gives Pro another label and a symbol.
+ui:inp-pres-team a c:OptionPresentation ; c:option ui:inp-plan-team ; c:disabled true ;
+    c:reason "Team needs a billing account. Add one in Settings."@en ,
+             "Team потребує платіжного рахунку. Додайте його в налаштуваннях."@uk ,
+             "Team braucht ein Abrechnungskonto. Fügen Sie eines in den Einstellungen hinzu."@de ,
+             "تتطلب خطة Team حساب فوترة. أضف حسابًا في الإعدادات."@ar .
+ui:inp-pres-seg a c:Segmented ; c:label "Plan" ; c:controls ui:inputsDemo ; c:property ui:inp-plan ;
+    c:presents ui:inp-pres-team , [ c:option ui:inp-plan-pro ; c:label "Pro, your plan" ; sem:symbol "★" ; c:tooltip "What you have now" ] .
+ui:inp-pres-radios a c:RadioGroup ; c:label "Plan" ; c:controls ui:inputsDemo ; c:property ui:inp-plan ;
+    c:presents ui:inp-pres-team , [ c:option ui:inp-plan-free ; c:help "Good for trying it out; you can move up at any time." ] .
+ui:inp-pres-choice a c:Choice ; c:label "Plan" ; c:controls ui:inputsDemo ; c:property ui:inp-plan ; c:presents ui:inp-pres-team .
+ui:inp-pres-col a c:Stack ; pos:direction pos:Column ; pos:gap tok:space-4 ; c:children ( ui:inp-pres-seg ui:inp-pres-radios ui:inp-pres-choice ) .
+ui:inp-presents a c:Flippable ; c:front ui:inp-presents-spec .
+ui:inp-presents-spec a c:Specimen ; c:demonstrates c:OptionControl , c:OptionPresentation ;
+    c:label "Options presented by the control" , "Варіанти в поданні елемента"@uk , "Optionen, wie das Steuerelement sie zeigt"@de , "الخيارات كما يعرضها عنصر التحكم"@ar ;
+    c:help "A control over options (c:Segmented, c:NavList, c:ThemeSwitcher, c:RadioGroup, c:Choice, c:Chips) may present any of them its own way: c:presents a c:OptionPresentation naming the c:option, with c:disabled and c:reason, c:label, c:help, c:tooltip or sem:symbol. A disabled option keeps its place and cannot be chosen: a button stays focusable, dimmed and aria-disabled, showing its reason on hover and focus; a radio or a select option is disabled, its reason the note under it or its title. The presentation belongs to the control: the radio groups above still offer Team." ;
+    c:children ( ui:inp-pres-col ) .
 
 # --- ToggleSwitch -----------------------------------------------------------------------------------
 

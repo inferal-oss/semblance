@@ -5,6 +5,7 @@ import type { FnRule, Out } from '../engine/context.ts'
 import { C, MOD, NS, RDF_TYPE, XSD_INTEGER } from '../ns.ts'
 import { el, marked, md5Key } from './data.ts'
 import { isTrue, labelOf, named, nodes, num, text, encodeForUri } from './util.ts'
+import { hoverText, presentation } from './options.ts'
 
 const C_ITEMS = NS.c + 'items'
 const C_PARENT_PROPERTY = NS.c + 'parentProperty'
@@ -338,7 +339,11 @@ const picker: FnRule = (ctx, focus) => {
     { class: 'sem-picker', 'aria-label': caption },
     options.map((opt) => {
       const key = 'pick-' + encodeForUri(opt.value)
-      return o.el(key, 'Option', { value: opt.value, selected: opt.value === current ? '' : undefined }, [o.text(key + '-text', labelOf(ctx, opt))])
+      // How the control presents the option (c:OptionPresentations): a disabled one is a disabled
+      // option (a native option cannot stay focusable), its reason its title.
+      const shown = presentation(ctx, focus, opt)
+      const attrs = { value: opt.value, selected: opt.value === current ? '' : undefined, disabled: shown.disabled ? '' : undefined, title: hoverText(shown) }
+      return o.el(key, 'Option', attrs, [o.text(key + '-text', shown.label ?? labelOf(ctx, opt))])
     }),
   )
   o.t(o.node('root'), H_HAS_CHILD, select)

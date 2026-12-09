@@ -280,14 +280,14 @@ WHERE {
 # --- RadioGroup ------------------------------------------------------------------------------------
 
 c:RadioGroup a owl:Class ;
-    rdfs:subClassOf sem:Component , c:Chooser ;
+    rdfs:subClassOf sem:Component , c:Chooser , c:OptionControl ;
     rdfs:comment """Sets one property (c:property) of one node (c:controls), like c:Segmented and c:Choice:
 the options are c:options, else the individuals in the property's rdfs:range (ordered by
 sem:order, labelled by rdfs:label, described by rdfs:comment). Native radio inputs, so arrow keys
 move the selection; each option element carries c:selects. c:label is a visible caption;
 pos:direction pos:Row lays the options out in a row."""@en ;
     sem:slug "radio-group" .
-c:RadioGroupRendering a sem:Rendering ; sem:targets c:RadioGroup ; sem:stratum 0 .
+c:RadioGroupRendering a sem:Rendering ; sem:targets c:RadioGroup ; sem:stratum 0 ; sem:readsMinted true .
 c:RadioGroupRendering-fn a sem:Rule ; sem:implements c:RadioGroupRendering ; sem:function "inputs:radio-group" .
 # The options are c:options (in list order), else the individuals of the property's range by
 # sem:order, then IRI. Each option row finds the option just before it (a LATERAL subquery), which
@@ -306,10 +306,10 @@ CONSTRUCT {
   ?caption a rdfhtml:Div ; rdfhtml:id ?captionId ; rdfhtml:class "sem-caption" ; rdfhtml:hasChild ?captionText ; ord:immediatelyPrecedes ?options .
   ?captionText a rdfhtml:Text ; rdfhtml:data ?labelData .
   ?options a rdfhtml:Div ; rdfhtml:class "sem-options" ; rdfhtml:hasChild ?radio ; ord:immediatelyPrecedes ?afterDescribed .
-  ?radio a rdfhtml:Label ; rdfhtml:class "sem-radio" ; rdfhtml:hasChild ?radioInput, ?radioText ; c:selects ?opt .
+  ?radio a rdfhtml:Label ; rdfhtml:class "sem-radio" ; rdfhtml:hasChild ?radioInput, ?radioText ; c:selects ?opt ; sem:tooltip ?optTip .
   ?prevRadio ord:immediatelyPrecedes ?radio .
   ?radioInput a rdfhtml:Input ; rdfhtml:type "radio" ; rdfhtml:id ?radioInputId ; rdfhtml:name ?groupName ; rdfhtml:value ?optValue ;
-              rdfhtml:checked ?radioChecked ; rdfhtml:disabled ?disabled ; ord:immediatelyPrecedes ?radioText .
+              rdfhtml:checked ?radioChecked ; rdfhtml:disabled ?radioDisabled ; ord:immediatelyPrecedes ?radioText .
   ?radioText a rdfhtml:Span ; rdfhtml:class "sem-option-text" ; rdfhtml:hasChild ?optLabel, ?optNote .
   ?optLabel a rdfhtml:Span ; rdfhtml:class "sem-option-label" ; rdfhtml:hasChild ?optLabelText ; ord:immediatelyPrecedes ?optNote .
   ?optLabelText a rdfhtml:Text ; rdfhtml:data ?optLabelData .
@@ -393,10 +393,20 @@ WHERE {
   OPTIONAL { ?optL1At l10n:of ?opt ; l10n:name ?optL1 }
   OPTIONAL { ?opt rdfs:label ?optL1 FILTER(lang(?optL1) = "") FILTER(NOT EXISTS { ?l10nAt l10n:of ?opt ; l10n:name ?l10nPick }) }
   OPTIONAL { ?l10nAt_optL2 l10n:of ?opt ; l10n:name ?optL2 } OPTIONAL { ?opt rdfs:label ?optL2 FILTER(langMatches(lang(?optL2), "en")) FILTER(NOT EXISTS { ?l10nAt l10n:of ?opt ; l10n:name ?l10nPick }) }
-  BIND(STR(COALESCE(?optL0, ?optL1, ?optL2, REPLACE(STR(?opt), "^.*[#/]", ""))) AS ?optLabelData)
+  BIND(STR(COALESCE(?optL0, ?optL1, ?optL2, REPLACE(STR(?opt), "^.*[#/]", ""))) AS ?optLabelData0)
+  BIND(IRI(CONCAT(STR($this), "/~present-", ENCODE_FOR_URI(STR(?opt)))) AS ?labelPresent)
+  LATERAL { OPTIONAL { ?labelPresent c:label ?optLabelOverride } }
+  BIND(COALESCE(?optLabelOverride, ?optLabelData0) AS ?optLabelData)
   OPTIONAL { ?opt rdfs:comment ?comment0 FILTER(lang(?comment0) = "") }
   OPTIONAL { ?opt rdfs:comment ?comment1 FILTER(langMatches(lang(?comment1), "en")) }
-  BIND(STR(COALESCE(?comment0, ?comment1)) AS ?optNoteData)
+  # How the group presents the option (c:OptionPresentations): its label; a disabled one is a
+  # disabled radio (a native radio cannot stay focusable), its reason the note under it; the
+  # presentation's c:help is the note in place of the option's rdfs:comment; its c:tooltip the row's.
+  BIND(IRI(CONCAT(STR($this), "/~present-", ENCODE_FOR_URI(STR(?opt)))) AS ?present)
+  LATERAL { OPTIONAL { ?present c:label ?presentLabel } OPTIONAL { ?present c:disabled ?presentOff } OPTIONAL { ?present c:reason ?presentReason }
+    OPTIONAL { ?present c:tooltip ?optTip } OPTIONAL { ?present c:help ?presentHelp } }
+  BIND(IF(BOUND(?presentOff) || EXISTS { $this c:disabled ?groupOff FILTER(STR(?groupOff) = "true") }, "", ?none) AS ?radioDisabled)
+  BIND(STR(COALESCE(IF(BOUND(?presentOff), ?presentReason, ?none), ?presentHelp, ?comment0, ?comment1)) AS ?optNoteData)
   BIND(CONCAT(STR($this), "/~opt-", REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(ENCODE_FOR_URI(STR(?opt)), "%21", "!"), "%27", "'"), "%28", "("), "%29", ")"), "%2A", "*")) AS ?radioBase)
   BIND(IRI(?radioBase) AS ?radio)
   BIND(IRI(CONCAT(STR($this), "/~opt-", REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(ENCODE_FOR_URI(STR(?prev)), "%21", "!"), "%27", "'"), "%28", "("), "%29", ")"), "%2A", "*"))) AS ?prevRadio)
@@ -467,8 +477,11 @@ WHERE {
   OPTIONAL { ?optL1At l10n:of ?opt ; l10n:name ?optL1 }
   OPTIONAL { ?opt rdfs:label ?optL1 FILTER(lang(?optL1) = "") FILTER(NOT EXISTS { ?l10nAt l10n:of ?opt ; l10n:name ?l10nPick }) }
   OPTIONAL { ?l10nAt_optL2 l10n:of ?opt ; l10n:name ?optL2 } OPTIONAL { ?opt rdfs:label ?optL2 FILTER(langMatches(lang(?optL2), "en")) FILTER(NOT EXISTS { ?l10nAt l10n:of ?opt ; l10n:name ?l10nPick }) }
-  BIND(STR(COALESCE(?optL0, ?optL1, ?optL2, REPLACE(STR(?opt), "^.*[#/]", ""))) AS ?optLabel)
-  BIND(CONCAT(IF(BOUND(?prev), " ", ""), IF(EXISTS { ?target ?prop ?opt }, "(•) ", "( ) "), ?optLabel) AS ?optLineData)
+  BIND(STR(COALESCE(?optL0, ?optL1, ?optL2, REPLACE(STR(?opt), "^.*[#/]", ""))) AS ?optLabel0)
+  BIND(IRI(CONCAT(STR($this), "/~present-", ENCODE_FOR_URI(STR(?opt)))) AS ?present)
+  LATERAL { OPTIONAL { ?present c:label ?presentLabel } OPTIONAL { ?present c:note ?presentNote } }
+  BIND(COALESCE(?presentLabel, ?optLabel0) AS ?optLabel)
+  BIND(CONCAT(IF(BOUND(?prev), " ", ""), IF(EXISTS { ?target ?prop ?opt }, "(•) ", "( ) "), ?optLabel, IF(BOUND(?presentNote), CONCAT(" (", ?presentNote, ")"), "")) AS ?optLineData)
   BIND(IRI(CONCAT(STR($this), "/~opt-", REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(ENCODE_FOR_URI(STR(?opt)), "%21", "!"), "%27", "'"), "%28", "("), "%29", ")"), "%2A", "*"), "-line")) AS ?optLine)
   BIND(IRI(CONCAT(STR($this), "/~opt-", REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(ENCODE_FOR_URI(STR(?prev)), "%21", "!"), "%27", "'"), "%28", "("), "%29", ")"), "%2A", "*"), "-line")) AS ?prevLine)
   BIND(IF(BOUND(?prev), ?none, ?optLine) AS ?firstLine)

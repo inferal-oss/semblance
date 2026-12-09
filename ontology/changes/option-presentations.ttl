@@ -1,0 +1,56 @@
+@prefix chg: <https://semblance.dev/ns/change#> .
+@prefix mig: <https://semblance.dev/ns/migration#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix change: <https://semblance.dev/change/> .
+@prefix c: <https://semblance.dev/ns/component#> .
+@prefix sem: <https://semblance.dev/ns/core#> .
+
+# What changed for whoever has to move with it: AGENTS.md, "When a component changes".
+
+change:option-presentations a chg:Change ;
+    rdfs:label "A control over options presents any of them its own way: disabled with a reason, another label, a description, a tooltip, a symbol"@en ;
+    chg:issue <https://github.com/inferal-oss/semblance/issues/634> ;
+    chg:motivation """An option is an individual of the property's range, shared by every control over that
+property, so whatever an option says of itself (its label, symbol, comment) holds wherever it is
+offered. A control could not show one of its options otherwise: not grey out a choice that exists but
+does not apply here (a backend the host lacks, a plan that needs a billing account) and say why, not
+give it a label or a description that fits this place. Hiding the option or undoing its write hides
+the reason too.""" ;
+    chg:substance """New: c:OptionControl, a mixin of c:Segmented (and so c:NavList and c:ThemeSwitcher),
+c:RadioGroup, c:Choice and c:Chips. Such a control c:presents a c:OptionPresentation naming one of its
+options (c:option) and saying how to show it there: c:disabled true with c:reason, c:label, c:help,
+c:tooltip, sem:symbol. Several presentations of one option combine (disabled if any says so; of two
+texts, the least). A named presentation's texts may be given in several languages, and one
+presentation may be pointed at by several controls. c:UnavailablePhrase ("Unavailable") is the reason
+when none is given.
+
+A new building block, c:OptionPresentations (stratum -20, input only), resolves each control's
+presentations for the viewer at <control>/~present-<option> (c:option, c:disabled, c:reason, c:note,
+c:label, c:help, c:tooltip, sem:symbol), where every control's SPARQL rule and function twin read them.
+The controls' renderings now read what is minted under their focus (sem:readsMinted).
+
+What each control renders. A button option (segmented, nav list, theme switcher, chips): the label and
+symbol in this control; when disabled, aria-disabled="true" (it stays focusable, and is not natively
+disabled), a plain button that does not submit on a navigating control (c:SegmentedDestination gives it
+no formaction), and dimmed by the default theme (opacity, a not-allowed cursor; every theme leaves it
+out of its hover); its sem:tooltip (so data-sem-tooltip and aria-description) is the reason when
+disabled, else the tooltip, else the help. A radio (c:RadioGroup): the label; a disabled option is a
+disabled radio, its reason the note under it; else the note is c:help, else the option's rdfs:comment;
+the row's tooltip is c:tooltip. A select option (c:Choice, and a segmented control's compact picker):
+the label; a disabled option is a disabled <option>, its title the reason, else the tooltip, else the
+help. Text: the label in this control, and after a disabled option "(Unavailable: <reason>)"; a
+choice's text names the chosen option by its label in this control.
+
+Behaviour. c:Select (c:Selector), c:Pick (c:Chooser) and c:ChipsToggle refuse an option the control
+presents as disabled, by any way of choosing it (a click, a key, the compact picker, a change); the
+keyboard layer moves focus onto such a part without activating it. A value already written (by data, or
+another control) stays and shows as chosen; a chip that is on and disabled is not taken off by a click.
+
+Nothing that was stated before renders or behaves differently: a control without c:presents is as it was.""" ;
+    chg:forwardGuide """Nothing to move: no term went or changed meaning. To show an option otherwise in one
+control, state c:presents on it. A host that greyed an option out by refusing or undoing its write can
+state c:presents [ c:option <it> ; c:disabled true ; c:reason "why" ] instead.""" ;
+    chg:backwardGuide """Going back, c:presents, c:OptionPresentation and what they say are no longer read:
+remove them (the options show as they are and every one can be chosen). A disabled option's refusal
+then needs the host again.""" ;
+    chg:affects c:Segmented , c:Choice , c:Chips , c:RadioGroup , c:Chooser , c:Selector .

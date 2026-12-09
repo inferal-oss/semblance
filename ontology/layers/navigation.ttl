@@ -829,6 +829,9 @@ WHERE {
   { $this c:options/rdf:rest*/rdf:first ?opt } UNION { FILTER NOT EXISTS { $this c:options ?explicit } ?property rdfs:range ?range . ?opt a ?range }
   BIND(IRI(CONCAT(STR($this), "/~opt-", ENCODE_FOR_URI(STR(?opt)))) AS ?button)
   ?button c:selects ?opt .
+  # A disabled option (c:OptionPresentations) goes nowhere: it is refused, and its button does not submit.
+  BIND(IRI(CONCAT(STR($this), "/~present-", ENCODE_FOR_URI(STR(?opt)))) AS ?present)
+  FILTER NOT EXISTS { ?present c:disabled ?off }
   OPTIONAL { SELECT ?button (GROUP_CONCAT(?part; separator="") AS ?parts) WHERE {
     { SELECT DISTINCT ?button ?d2 ?part ?at WHERE {
       $this c:controls ?target ; c:property ?property .

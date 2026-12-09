@@ -29,7 +29,7 @@
                  [ sty:property "font-weight" ; sty:raw "500" ] ,
                  [ sty:property "color" ; sty:raw "var(--sem-muted)" ] .
 [] a sty:StyleRule ; sty:when sty:Semblance ;
-    sty:part ":is([data-sem-c=segmented], [data-sem-c=theme-switcher]) button:hover:not(:where([data-sem-theme=semblance] [data-sem-theme]:not([data-sem-theme=semblance]), [data-sem-theme=semblance] [data-sem-theme]:not([data-sem-theme=semblance]) *))" ;
+    sty:part ":is([data-sem-c=segmented], [data-sem-c=theme-switcher]) button:not([aria-disabled=true]):hover:not(:where([data-sem-theme=semblance] [data-sem-theme]:not([data-sem-theme=semblance]), [data-sem-theme=semblance] [data-sem-theme]:not([data-sem-theme=semblance]) *))" ;
     sty:declares [ sty:property "color" ; sty:raw "var(--sem-text)" ] ,
                  [ sty:property "background" ; sty:raw "var(--sem-gray-4)" ] .
 [] a sty:StyleRule ; sty:when sty:Semblance ;
@@ -70,7 +70,7 @@
                  [ sty:property "color" ; sty:raw "var(--sem-text)" ] ,
                  [ sty:property "font-weight" ; sty:raw "500" ] .
 [] a sty:StyleRule ; sty:when sty:Semblance ;
-    sty:part "[data-sem-c=chips] button:hover:not(:where([data-sem-theme=semblance] [data-sem-theme]:not([data-sem-theme=semblance]), [data-sem-theme=semblance] [data-sem-theme]:not([data-sem-theme=semblance]) *))" ;
+    sty:part "[data-sem-c=chips] button:not([aria-disabled=true]):hover:not(:where([data-sem-theme=semblance] [data-sem-theme]:not([data-sem-theme=semblance]), [data-sem-theme=semblance] [data-sem-theme]:not([data-sem-theme=semblance]) *))" ;
     sty:declares [ sty:property "background" ; sty:raw "var(--sem-surface-hover)" ] .
 [] a sty:StyleRule ; sty:when sty:Semblance ;
     sty:part "[data-sem-c=chips] button[aria-pressed=true]:not(:where([data-sem-theme=semblance] [data-sem-theme]:not([data-sem-theme=semblance]), [data-sem-theme=semblance] [data-sem-theme]:not([data-sem-theme=semblance]) *))" ;
@@ -140,7 +140,7 @@
     sty:declares [ sty:property "font-weight" ; sty:raw "500" ] ,
                  [ sty:property "color" ; sty:raw "var(--sem-muted)" ] .
 [] a sty:StyleRule ; sty:when sty:Semblance ;
-    sty:part "[data-sem-c=nav-list] button:hover:not(:where([data-sem-theme=semblance] [data-sem-theme]:not([data-sem-theme=semblance]), [data-sem-theme=semblance] [data-sem-theme]:not([data-sem-theme=semblance]) *))" ;
+    sty:part "[data-sem-c=nav-list] button:not([aria-disabled=true]):hover:not(:where([data-sem-theme=semblance] [data-sem-theme]:not([data-sem-theme=semblance]), [data-sem-theme=semblance] [data-sem-theme]:not([data-sem-theme=semblance]) *))" ;
     sty:declares [ sty:property "color" ; sty:raw "var(--sem-text)" ] ,
                  [ sty:property "background" ; sty:raw "var(--sem-gray-3)" ] .
 [] a sty:StyleRule ; sty:when sty:Semblance ;

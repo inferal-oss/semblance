@@ -289,6 +289,8 @@ c:externalHint l10n:pickedAs l10n:hint .
 ann:announces l10n:pickedAs l10n:announcement .
 c:emptyText l10n:pickedAs l10n:emptyText .
 c:countLabel l10n:pickedAs l10n:countLabel .
+c:reason l10n:pickedAs l10n:reason .
+c:tooltip l10n:pickedAs l10n:tooltip .
 c:pausedLabel l10n:pickedAs l10n:pausedLabel .
 c:splitLabel l10n:pickedAs l10n:splitLabel .
 c:moreLabel l10n:pickedAs l10n:moreLabel .
@@ -315,6 +317,8 @@ l10n:hint a owl:DatatypeProperty ; rdfs:comment "Derived (l10n:Terms): the c:ext
 l10n:announcement a owl:DatatypeProperty ; rdfs:comment "Derived (l10n:Terms): the ann:announces in the viewer's language."@en .
 l10n:emptyText a owl:DatatypeProperty ; rdfs:comment "Derived (l10n:Terms): the c:emptyText in the viewer's language."@en .
 l10n:countLabel a owl:DatatypeProperty ; rdfs:comment "Derived (l10n:Terms): the c:countLabel in the viewer's language."@en .
+l10n:reason a owl:DatatypeProperty ; rdfs:comment "Derived (l10n:Terms): the c:reason in the viewer's language."@en .
+l10n:tooltip a owl:DatatypeProperty ; rdfs:comment "Derived (l10n:Terms): the c:tooltip in the viewer's language."@en .
 l10n:badge a owl:DatatypeProperty ; rdfs:comment "Derived (l10n:Terms): the c:badge in the viewer's language."@en .
 l10n:note a owl:DatatypeProperty ; rdfs:comment "Derived (l10n:Terms): the c:note in the viewer's language."@en .
 l10n:subtitle a owl:DatatypeProperty ; rdfs:comment "Derived (l10n:Terms): the c:subtitle in the viewer's language."@en .

@@ -247,7 +247,8 @@ function focusPart(root: Element, part: HTMLElement | undefined) {
   if (!part) return
   rove(root, part)
   part.focus?.()
-  if (root.hasAttribute('data-sem-nav-activate') && part.getAttribute('aria-pressed') !== 'true' && part.getAttribute('aria-selected') !== 'true') part.click()
+  // A disabled part (aria-disabled) takes focus, so it can say why, but is not activated.
+  if (root.hasAttribute('data-sem-nav-activate') && part.getAttribute('aria-pressed') !== 'true' && part.getAttribute('aria-selected') !== 'true' && part.getAttribute('aria-disabled') !== 'true') part.click()
 }
 
 /**
