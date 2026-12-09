@@ -119,7 +119,10 @@ The first release. Node 22.12 or later; Vite 8 for the browser and the plugin.
   changes; templates (`iv:targets`, `iv:perReferrer`) may arrive at any time and hear of the
   referrers rules derive; a maintained rule whose view the one-time check rejects is evaluated
   without it ([docs/IVM.md](docs/IVM.md)). SUM and AVG of integers and decimals are exact (a
-  scaled BigInt; AVG to 18 fraction digits, as evaluation does).
+  scaled BigInt; AVG to 18 fraction digits, as evaluation does). A tick visits the views its change
+  reaches: views are filed by what they read, a template's instances routed to the foci a change
+  touches, and an instance that comes or goes is defined or dropped alone, so one change costs the
+  same beside 10 formula views and beside 1,000 (`ViewTotals.steps`).
 - The engine (ABI 4) answers several patterns in one call (`match_batch`; `Engine.matchBatch`, the
   stores' optional `matchBatch`): maintained views ask it for the partitions a change may start once
   per step.

@@ -24,6 +24,7 @@ import { NUMERIC, Terms } from './terms.ts'
 import { decimalText, exactValue } from './exact.ts'
 import { ResultSetWriter, resultSetQuads, runQuery, type RunResult } from './runs.ts'
 import { resultColumns } from '../sparql-forms.ts'
+import { type Filed, StepQueue, ViewIndex } from './reach.ts'
 import { ZSet } from './zset.ts'
 
 export const IV = 'https://semblance.dev/ns/view#'
@@ -91,6 +92,8 @@ export interface ViewTotals {
   /** Partitions evaluated, and rebuilds (a change reaching every partition). */
   partitions: number
   rebuilds: number
+  /** Views a tick visited (stepped, or found its change did not reach them): only those its change reaches, however many there are. */
+  steps: number
 }
 
 export interface ViewDelta {
@@ -221,18 +224,28 @@ interface Definition {
   bind?: { name: string; from: string; property: string }
 }
 
+/** A template: its class (iv:targets), the property that names it (iv:perReferrer), or the queries it runs (iv:perQuery); `derived`: it reads what a rendering derives. */
+interface Template {
+  cls?: string
+  referrer?: string
+  perQuery?: PerQuery
+  derived?: boolean
+}
+
 /** A parameter, resolved: what it reads, so a change to that re-resolves it. */
 interface Param {
   name: string
   value?: Term
   /** Whether a changed triple can change the parameter's value. */
   reads: (q: Quad) => boolean
+  /** The predicates such a triple has ('any': it cannot tell), so a tick asks only the views a change can retune. */
+  predicates: string[] | 'any'
 }
 
 export class ViewRuntime {
   readonly graph: NamedNode
   readonly terms = new Terms()
-  readonly totals: ViewTotals = { ticks: 0, rowsIn: 0, state: 0, ms: 0, partitions: 0, rebuilds: 0 }
+  readonly totals: ViewTotals = { ticks: 0, rowsIn: 0, state: 0, ms: 0, partitions: 0, rebuilds: 0, steps: 0 }
   /** Every tick the runtime has run, numbered (delta logs name ticks by it). */
   tickNo = 0
   /** Compare every view with a from-scratch evaluation after every tick, and refuse fallbacks (tests). */
@@ -271,6 +284,12 @@ export class ViewRuntime {
   /** Times each view's step (the watchdog blames the slowest work of a turn). */
   watchdog?: { clock(): number; note(kind: 'view', iri: string, focus: string | undefined, count: number, ms: number): void }
   private views = new Map<string, MaintainedView>()
+  /** The views by what they read: a tick visits the views its change reaches (reach.ts). */
+  private readonly index = new ViewIndex()
+  /** The least step position given out since the last sort (a view that reads no view goes first). */
+  private firstPos = 0
+  /** Views went first (place) or left since the last sort: `order` is rebuilt from their positions when read. */
+  private orderStale = false
   private afterTicks: ((tick: number) => void)[] = []
   /** Views in the order they step: a view after the views it reads (iv:reads). */
   private order: MaintainedView[] = []
@@ -278,7 +297,10 @@ export class ViewRuntime {
    * Templates: template IRI -> its class (iv:targets), or the property that names it (iv:perReferrer), or
    * names a query (iv:perQuery); `derived`: it reads what a rendering derives, where its referrers may be too.
    */
-  private templates = new Map<string, { cls?: string; referrer?: string; perQuery?: PerQuery; derived?: boolean }>()
+  private templates = new Map<string, Template>()
+  /** Templates by their class (iv:targets), and the iv:perQuery ones: a changed triple finds its templates directly. */
+  private templatesByClass = new Map<string, Set<string>>()
+  private perQueryTemplates = new Set<string>()
   /** iv:perQuery instances: template -> instance IRI -> its definition's signature; and instance -> template. */
   private perQuery = new Map<string, Map<string, string>>()
   private instanceTemplate = new Map<string, string>()
@@ -348,9 +370,9 @@ export class ViewRuntime {
       out.clear()
     }
     sinkNow()
-    for (const v of this.order) {
+    for (const v of this.stepOrder()) {
       if (this.demanded(v)) out.plus(v.initial(now))
-      else v.suspended = true
+      else this.suspend(v)
       sinkNow()
     }
     this.check(now)
@@ -370,14 +392,14 @@ export class ViewRuntime {
     const cls = this.store.match(f.namedNode(iri), f.namedNode(IV + 'targets'), null)[0]?.object
     const referrer = this.store.match(f.namedNode(iri), f.namedNode(IV + 'perReferrer'), null)[0]?.object
     if (!cls && referrer?.termType !== 'NamedNode') {
-      this.templates.delete(iri)
+      this.setTemplate(iri, undefined)
       // A query that is a view of its own (a followed one) still says which nodes it runs for (iv:run).
       const referrers = this.queryReferrers(iri)
       return [referrers.length ? { iri, node: iri, referrers } : { iri, node: iri }]
     }
     const derived = this.readsRendering(f.namedNode(iri))
     const was = this.templates.get(iri)
-    this.templates.set(iri, cls ? { cls: cls.value, derived } : { referrer: referrer!.value, derived })
+    this.setTemplate(iri, cls ? { cls: cls.value, derived } : { referrer: referrer!.value, derived })
     // A template that came later than the views (a graph loaded after start) with nothing to define
     // yet: what rules derive is read for it from now on, or it never hears of its referrers (#420).
     if (derived && (was?.derived !== derived || was.cls !== cls?.value || was.referrer !== referrer?.value)) this.derivedPreds = undefined
@@ -385,6 +407,30 @@ export class ViewRuntime {
       ? this.store.match(null, f.namedNode(RDF_TYPE), cls as NamedNode).map((q) => q.subject)
       : this.store.match(null, referrer as NamedNode, f.namedNode(iri)).map((q) => q.subject)
     return [...new Set(foci.filter((t) => t.termType === 'NamedNode').map((t) => t.value))].map((focus) => ({ iri: this.instanceOf(iri, focus), node: iri, focus }))
+  }
+
+  /** Record (or, undefined, forget) a template, and file it by its class or as an iv:perQuery one. */
+  private setTemplate(iri: string, t: Template | undefined) {
+    const was = this.templates.get(iri)
+    if (was?.cls) {
+      const s = this.templatesByClass.get(was.cls)
+      s?.delete(iri)
+      if (s && !s.size) this.templatesByClass.delete(was.cls)
+    }
+    this.perQueryTemplates.delete(iri)
+    if (!t) return void this.templates.delete(iri)
+    this.templates.set(iri, t)
+    if (t.cls) (this.templatesByClass.get(t.cls) ?? this.templatesByClass.set(t.cls, new Set()).get(t.cls)!).add(iri)
+    if (t.perQuery) this.perQueryTemplates.add(iri)
+  }
+
+  /** Whether a node is an instance of a template (iv:targets its class, or names it by iv:perReferrer), as definitions() finds them. */
+  private isInstance(tpl: string, focus: string): boolean {
+    const t = this.templates.get(tpl)
+    const f = this.store.factory
+    if (t?.cls) return this.store.match(f.namedNode(focus), f.namedNode(RDF_TYPE), f.namedNode(t.cls)).length > 0
+    if (t?.referrer) return this.store.match(f.namedNode(focus), f.namedNode(t.referrer), f.namedNode(tpl)).length > 0
+    return false
   }
 
   /**
@@ -422,10 +468,16 @@ export class ViewRuntime {
    * routed once per template), `grown` the views' output so far (routed as it grows); a superset of
    * what the instance sees.
    */
-  private reaches(v: MaintainedView, fixed: Delta[], grown: Delta, removed: Quad[]): boolean {
+  private reaches(v: MaintainedView, fixed: Delta[], grown: Delta, removed: readonly Quad[]): boolean {
     if (!v.def.focus || v.window || v.plan.kind !== 'maintained' || v.plan.parts.some((p) => p.derived?.length || p.window)) return true
     const deps = this.router(v)
     if (!deps) return true
+    const hit = this.routeHit(v, deps, fixed, grown, removed)
+    return hit.foci === 'all' || hit.foci.has(v.def.focus)
+  }
+
+  /** Route this pass's change for a template (of instance `v`) once, and what views wrote as it grows: the foci it reaches. */
+  private routeHit(v: MaintainedView, deps: Dependencies, fixed: Delta[], grown: Delta, removed: readonly Quad[]): { fixed: boolean; adds: number; removes: number; foci: Set<string> | 'all' } {
     let hit = this.routed.get(v.def.node)
     if (!hit) this.routed.set(v.def.node, (hit = { fixed: false, adds: 0, removes: 0, foci: new Set() }))
     let lookup: Lookup | undefined
@@ -446,7 +498,7 @@ export class ViewRuntime {
     }
     for (; hit.removes < grown.remove.length; hit.removes++) route(grown.remove[hit.removes]!)
     for (; hit.adds < grown.add.length; hit.adds++) route(grown.add[hit.adds]!)
-    return hit.foci === 'all' || hit.foci.has(v.def.focus)
+    return hit
   }
 
   /** Whether a view node reads what a rendering or a building block derives (iv:reads <rendering>, or iv:reads iv:Everything). */
@@ -494,8 +546,8 @@ export class ViewRuntime {
   private refreshNodes(): Map<string, string[]> | undefined {
     let out: Map<string, string[]> | undefined
     const f = this.store.factory
-    for (const v of this.views.values()) {
-      const by = v.onRequest ? this.templates.get(v.def.node)?.perQuery?.refreshedBy : undefined
+    for (const v of this.index.onRequest) {
+      const by = this.templates.get(v.def.node)?.perQuery?.refreshedBy
       if (!by) continue
       for (const ref of v.def.referrers ?? []) {
         for (const q of this.store.match(f.namedNode(ref), f.namedNode(by), null)) {
@@ -548,7 +600,7 @@ export class ViewRuntime {
   private queryDefinitions(tpl: string, pq: PerQuery): Definition[] {
     const f = this.store.factory
     const nn = (x: string) => f.namedNode(x)
-    this.templates.set(tpl, { perQuery: pq })
+    this.setTemplate(tpl, { perQuery: pq })
     const byIri = new Map<string, Definition>()
     for (const { subject, object, n } of this.namedQueries(pq)) {
       if (subject.termType !== 'NamedNode' || object.termType !== 'NamedNode') continue
@@ -658,11 +710,23 @@ export class ViewRuntime {
     this.redefined = new Set()
     const nodes = new Set<string>()
     const members = new Set<string>()
+    // Instances of a template (iv:targets, iv:perReferrer) whose focus came or went: template -> foci.
+    const foci = new Map<string, Set<string>>()
+    const focusOf = (q: Quad, derivedOnly: boolean) => {
+      if (q.subject.termType !== 'NamedNode') return
+      const p = q.predicate.value
+      const add = (tpl: string) => {
+        if (derivedOnly && !this.templates.get(tpl)?.derived) return
+        ;(foci.get(tpl) ?? foci.set(tpl, new Set()).get(tpl)!).add(q.subject.value)
+      }
+      if (p === RDF_TYPE) for (const tpl of this.templatesByClass.get(q.object.value) ?? []) add(tpl)
+      if (q.object.termType === 'NamedNode' && this.templates.get(q.object.value)?.referrer === p) add(q.object.value)
+    }
     const refreshed = this.refreshNodes()
     for (const q of [...changes.add, ...changes.remove]) {
       // A cell of a list of queries (iv:listed) may be a blank node.
       if (q.subject.termType !== 'NamedNode') {
-        for (const [tpl, t] of this.templates) if (t.perQuery?.cells && this.perQueryReads(t.perQuery, q)) members.add(tpl)
+        for (const tpl of this.perQueryTemplates) if (this.templates.get(tpl)!.perQuery!.cells && this.perQueryReads(this.templates.get(tpl)!.perQuery!, q)) members.add(tpl)
         continue
       }
       const s = q.subject.value
@@ -671,27 +735,24 @@ export class ViewRuntime {
       if (q.predicate.value === RDF_TYPE && q.object.value === IV + 'View') nodes.add(s)
       else if (this.views.has(s) || this.templates.has(s) || this.undefinedViews.has(s)) nodes.add(s)
       // An instance of a template's class, or a node naming it (iv:perReferrer), came or went.
-      for (const [tpl, t] of this.templates) {
-        if (t.cls !== undefined && q.predicate.value === RDF_TYPE && q.object.value === t.cls) members.add(tpl)
-        if (t.referrer !== undefined && q.predicate.value === t.referrer && q.object.value === tpl) members.add(tpl)
-      }
-      for (const v of this.views.values()) {
-        if (v.window === s) redefine.add(v.iri)
-        if (v.def.node === s) redefine.add(v.iri)
-        // A query a template's instance runs: its text, or c:runCount, changed. It runs again.
-        if (v.def.query === s) redefine.add(v.iri)
-      }
-      for (const [tpl, t] of this.templates) if (t.perQuery && this.perQueryReads(t.perQuery, q)) members.add(tpl)
+      focusOf(q, false)
+      // Its node, its window, or a query a template's instance runs (its text, or c:runCount) changed: it is defined again.
+      for (const v of this.index.byNode.get(s) ?? []) redefine.add(v.iri)
+      for (const tpl of this.perQueryTemplates) if (this.perQueryReads(this.templates.get(tpl)!.perQuery!, q)) members.add(tpl)
     }
     // A template that reads what a rendering derives: its referrers (or instances) may be derived too.
-    for (const q of [...derived.add, ...derived.remove]) {
-      for (const [tpl, t] of this.templates) {
-        if (!t.derived) continue
-        if (t.cls !== undefined && q.predicate.value === RDF_TYPE && q.object.value === t.cls) members.add(tpl)
-        if (t.referrer !== undefined && q.predicate.value === t.referrer && q.object.value === tpl) members.add(tpl)
+    for (const q of [...derived.add, ...derived.remove]) focusOf(q, true)
+    // Only the instances that came or went are defined or dropped, one at a time; the others keep their state.
+    const instanceDefs = new Map<string, Definition>()
+    for (const [tpl, fs] of foci) {
+      if (nodes.has(tpl)) continue
+      for (const focus of fs) {
+        const iri = this.instanceOf(tpl, focus)
+        const is = this.isInstance(tpl, focus)
+        if (is) instanceDefs.set(iri, { iri, node: tpl, focus })
+        if (is !== this.views.has(iri)) redefine.add(iri)
       }
     }
-    // Only the instances that came or went are defined or dropped; the others keep their state.
     for (const tpl of members) {
       if (nodes.has(tpl)) continue
       const before = this.perQuery.get(tpl)
@@ -699,14 +760,10 @@ export class ViewRuntime {
         const after = new Map(this.definitions(tpl).map((d) => [d.iri, JSON.stringify(d)]))
         for (const [iri, sig] of after) if (before.get(iri) !== sig || !this.views.has(iri)) redefine.add(iri)
         for (const iri of before.keys()) if (!after.has(iri)) redefine.add(iri)
-        continue
       }
-      const defined = new Set(this.definitions(tpl).map((d) => d.iri))
-      for (const v of this.views.values()) if (v.def.node === tpl && !defined.has(v.iri)) redefine.add(v.iri)
-      for (const iri of defined) if (!this.views.has(iri)) redefine.add(iri)
     }
     for (const node of nodes) {
-      for (const v of this.views.values()) if (v.def.node === node) redefine.add(v.iri)
+      for (const v of this.index.byDefNode.get(node) ?? []) redefine.add(v.iri)
       if (this.store.match(this.store.factory.namedNode(node), this.store.factory.namedNode(RDF_TYPE), this.store.factory.namedNode(IV + 'View')).length) for (const d of this.definitions(node)) redefine.add(d.iri)
     }
     // A query that is a view of its own says which nodes it runs for (iv:run): one that came later
@@ -720,9 +777,10 @@ export class ViewRuntime {
     }
     // A parameter changed: retune in place (LIMIT / OFFSET), else compile again.
     const retuned = new Set<string>()
-    for (const v of this.views.values()) {
+    const changed = [...changes.add, ...changes.remove]
+    for (const v of this.index.retunable(new Set(changed.map((q) => q.predicate.value)))) {
       if (redefine.has(v.iri) || !v.params.length) continue
-      if (![...changes.add, ...changes.remove].some((q) => v.params.some((p) => p.reads(q)))) continue
+      if (!changed.some((q) => v.params.some((p) => p.reads(q)))) continue
       const params = this.resolve(v.def, v.paramNodes)
       if (params.every((p, i) => sameTerm(p.value, v.params[i]?.value))) continue
       // Run on request: a new value is a new run.
@@ -731,40 +789,129 @@ export class ViewRuntime {
         continue
       }
       const next = this.compileFor(v.def, params)
-      if (next && v.retune(next, params, out, now, changes.remove)) retuned.add(v.iri)
-      else redefine.add(v.iri)
+      if (next && v.retune(next, params, out, now, changes.remove)) {
+        retuned.add(v.iri)
+        // Its plan may read other predicates now.
+        this.index.remove(v)
+        this.file(v)
+      } else redefine.add(v.iri)
     }
+    const dropped = new Map<string, Definition>()
     for (const iri of redefine) {
       const old = this.views.get(iri)
-      old?.drop(out)
+      if (!old) continue
+      dropped.set(iri, old.def)
+      old.drop(out)
+      this.index.remove(old)
+      this.suspended.delete(old)
       this.views.delete(iri)
     }
     if (redefine.size) {
       const defs = new Map<string, Definition>()
-      for (const node of new Set([...nodes, ...[...redefine].map((i) => this.defNode(i)).filter((x): x is string => !!x)])) {
+      const viaNode = new Set<string>()
+      for (const iri of redefine) {
+        // An instance of a template whose node did not change: defined on its own, if its focus still is one.
+        const d = instanceDefs.get(iri) ?? dropped.get(iri)
+        const t = d?.focus && !d.query && !d.hosted && !nodes.has(d.node) ? this.templates.get(d.node) : undefined
+        if (d && t && !t.perQuery) {
+          if (instanceDefs.has(iri) || this.isInstance(d.node, d.focus!)) defs.set(iri, { iri, node: d.node, focus: d.focus })
+          continue
+        }
+        const node = this.defNode(iri)
+        if (node) viaNode.add(node)
+      }
+      for (const node of new Set([...nodes, ...viaNode])) {
         if (!this.store.match(this.store.factory.namedNode(node), this.store.factory.namedNode(RDF_TYPE), this.store.factory.namedNode(IV + 'View')).length) continue
         for (const d of this.definitions(node)) if (redefine.has(d.iri)) defs.set(d.iri, d)
       }
       for (const d of defs.values()) this.define(d, out)
-      this.sort()
+      this.place([...defs.keys()].map((iri) => this.views.get(iri)).filter((v): v is MaintainedView => !!v), nodes)
     }
     let worked = false
     this.routed.clear()
     const viewDelta: Delta = { add: [], remove: [] }
     const applied: Delta = { add: [], remove: [] }
-    const flush = () => {
-      if (!out.size) return
-      const d = this.sink(out)
-      out.clear()
-      merge(applied, d)
-      merge(viewDelta, d)
+    // The views to step, in step order: those the change reaches, and those defined again.
+    const queue = new StepQueue()
+    let at = -Infinity
+    const enqueue = (v: MaintainedView) => {
+      if (v.pos > at) queue.push(v)
     }
+    // A template whose instances a change reaches: its router says which (all, when it cannot tell).
+    const reachedFoci = new Map<string, Set<string> | 'all'>()
+    const fixedFor = (v: MaintainedView) => (v.readsDerived ? [changes, derived, written] : v.readsViews ? [changes, written] : [changes])
+    const removedFor = (v: MaintainedView) => (v.readsViews || v.readsDerived ? [...changes.remove, ...(v.readsDerived ? derived.remove : []), ...written.remove, ...viewDelta.remove] : changes.remove)
+    const touch = (tpl: string) => {
+      const inst = this.index.instances.get(tpl)
+      const sample = inst?.values().next().value
+      if (!sample) return
+      let seen = reachedFoci.get(tpl)
+      if (seen === 'all') return
+      const deps = this.router(sample)
+      const hit = deps ? this.routeHit(sample, deps, fixedFor(sample), sample.readsViews || sample.readsDerived ? viewDelta : NONE, removedFor(sample)) : undefined
+      if (!hit || hit.foci === 'all') {
+        reachedFoci.set(tpl, 'all')
+        for (const v of inst!.values()) enqueue(v)
+        return
+      }
+      if (!seen) reachedFoci.set(tpl, (seen = new Set()))
+      for (const focus of hit.foci) {
+        if (seen.has(focus)) continue
+        seen.add(focus)
+        const v = inst!.get(focus)
+        if (v) enqueue(v)
+      }
+    }
+    // What a part of the tick's change reaches: `sees` says which views see that part.
+    const readers = new Set<string>()
+    const reach = (quads: Quad[], sees: (v: MaintainedView) => boolean, readersOnly = false) => {
+      if (!quads.length) return
+      this.index.reached(
+        new Set(quads.map((q) => q.predicate.value)),
+        (v) => sees(v) && enqueue(v),
+        (tpl) => {
+          const sample = this.index.instances.get(tpl)?.values().next().value
+          if (!sample || !sees(sample)) return
+          if (sample.readsViews || sample.readsDerived) readers.add(tpl)
+          touch(tpl)
+        },
+        readersOnly,
+      )
+    }
+    const readsViews = (v: MaintainedView) => v.readsViews || v.readsDerived
+    let grownAdds = 0
+    let grownRemoves = 0
+    const flush = () => {
+      if (out.size) {
+        const d = this.sink(out)
+        out.clear()
+        merge(applied, d)
+        merge(viewDelta, d)
+      }
+      // What the views wrote reaches the views that read them.
+      if (grownAdds === viewDelta.add.length && grownRemoves === viewDelta.remove.length) return
+      const fresh = [...viewDelta.remove.slice(grownRemoves), ...viewDelta.add.slice(grownAdds)]
+      grownAdds = viewDelta.add.length
+      grownRemoves = viewDelta.remove.length
+      reach(fresh, readsViews, true)
+      for (const tpl of readers) touch(tpl)
+    }
+    for (const v of this.index.always) enqueue(v)
+    for (const iri of redefine) {
+      const v = this.views.get(iri)
+      if (v) enqueue(v)
+    }
+    reach([...changes.add, ...changes.remove], () => true)
+    reach([...derived.add, ...derived.remove], (v) => v.readsDerived, true)
+    reach([...written.add, ...written.remove], readsViews, true)
     flush()
     let withViews: { at: string; delta: Delta } | undefined
-    for (const v of this.order) {
-      if (v.suspended) continue
+    for (let v = queue.pop(); v; v = queue.pop()) {
+      at = v.pos
+      if (this.views.get(v.iri) !== v || v.suspended) continue
+      this.totals.steps++
       if ((v.whileShown || v.def.query) && !this.demanded(v)) {
-        v.suspended = true
+        this.suspend(v)
         continue
       }
       if (redefine.has(v.iri) && !retuned.has(v.iri)) {
@@ -779,22 +926,22 @@ export class ViewRuntime {
       // writes (probes then share its removed triples' index), unless the write has figures of its own.
       let own = changes
       if (v.readsViews || v.readsDerived) {
-        const at = (v.readsDerived ? 'd' : 'v') + (viewDelta.add.length + viewDelta.remove.length)
-        const mine = (q: Quad) => q.subject.value === v.iri
+        const mark = (v.readsDerived ? 'd' : 'v') + (viewDelta.add.length + viewDelta.remove.length)
+        const mine = (q: Quad) => q.subject.value === v!.iri
         const build = (skip?: (q: Quad) => boolean): Delta => {
           const d: Delta = { add: [...changes.add], remove: [...changes.remove] }
-          if (v.readsDerived) merge(d, derived)
+          if (v!.readsDerived) merge(d, derived)
           merge(d, skip ? { add: written.add.filter((q) => !skip(q)), remove: written.remove.filter((q) => !skip(q)) } : written)
           merge(d, viewDelta)
           return d
         }
         if (written.add.some(mine) || written.remove.some(mine)) own = build(mine)
         else {
-          if (withViews?.at !== at) withViews = { at, delta: build() }
+          if (withViews?.at !== mark) withViews = { at: mark, delta: build() }
           own = withViews.delta
         }
       }
-      if (!this.reaches(v, v.readsDerived ? [changes, derived, written] : v.readsViews ? [changes, written] : [changes], v.readsViews || v.readsDerived ? viewDelta : NONE, own.remove)) continue
+      if (!this.reaches(v, fixedFor(v), v.readsViews || v.readsDerived ? viewDelta : NONE, own.remove)) continue
       const w = this.watchdog
       const t0 = w ? w.clock() : 0
       const d = v.step(own, now)
@@ -861,14 +1008,20 @@ export class ViewRuntime {
     const applied: Delta = { add: [], remove: [] }
     let rebuilt = false
     this.resumeLeft = false
-    for (const v of this.order) {
-      if (!v.suspended || !this.demanded(v)) continue
+    // The suspended views alone, in step order.
+    for (const v of [...this.suspended].sort((a, b) => a.pos - b.pos)) {
+      if (this.views.get(v.iri) !== v || !v.suspended) {
+        this.suspended.delete(v)
+        continue
+      }
+      if (!this.demanded(v)) continue
       if (rebuilt && performance.now() >= until) {
         this.resumeLeft = true
         break
       }
       rebuilt = true
       v.suspended = false
+      this.suspended.delete(v)
       out.plus(v.rebuild(now))
       const d = this.sink(out)
       out.clear()
@@ -904,6 +1057,14 @@ export class ViewRuntime {
 
   /** The views the next tick defines again. */
   private redefined = new Set<string>()
+
+  /** Views suspended while what they are shown for is hidden (resume rebuilds them). */
+  private suspended = new Set<MaintainedView>()
+
+  private suspend(v: MaintainedView) {
+    v.suspended = true
+    this.suspended.add(v)
+  }
 
   private demanded(v: MaintainedView): boolean {
     // An instance of an iv:perQuery template runs while a node naming its query is shown.
@@ -980,6 +1141,8 @@ export class ViewRuntime {
     if (!v) return
     const out = new ZSet<Quad>()
     v.drop(out)
+    this.index.remove(v)
+    this.suspended.delete(v)
     this.views.delete(iri)
     this.sort()
     this.sink(out)
@@ -1066,7 +1229,7 @@ export class ViewRuntime {
     const bound: Param[] = []
     if (def.bind) {
       const { name, from, property } = def.bind
-      bound.push({ name, value: this.store.match(f.namedNode(from), f.namedNode(property), null)[0]?.object, reads: (q) => q.subject.value === from && q.predicate.value === property })
+      bound.push({ name, value: this.store.match(f.namedNode(from), f.namedNode(property), null)[0]?.object, reads: (q) => q.subject.value === from && q.predicate.value === property, predicates: [property] })
     }
     return [...bound, ...nodes.map((n) => {
       const name = this.one(n, IV + 'variable')?.value ?? ''
@@ -1076,22 +1239,27 @@ export class ViewRuntime {
       const fallback = this.one(n, IV + 'default')
       let value: Term | undefined
       let reads: Param['reads'] = () => false
+      let predicates: Param['predicates'] = []
       if (select) {
         const text = def.focus ? select.replaceAll('$this', `<${def.focus}>`) : select
         // What it reads: the triple patterns of its query (anything, when they cannot be read).
         try {
           const deps = new Dependencies(f, parseQuery(text, prefixMap(this.prefixes())).select.where, [])
           reads = deps.problem ? () => true : (q) => deps.route(q).length > 0
+          const read = deps.predicates()
+          predicates = deps.problem || read.any ? 'any' : read.iris
         } catch {
           reads = () => true
+          predicates = 'any'
         }
         const row = this.store.sparql ? this.store.select(this.prefixes() + '\n' + text, this.datasetFor({ readsViews: true }) as never)[0] : undefined
         value = row?.get('value') ?? (row ? [...row.values()][0] : undefined)
       } else if (property && from) {
         reads = (q) => q.subject.equals(from) && q.predicate.equals(property)
+        predicates = [property.value]
         value = this.store.match(from as NamedNode, property as NamedNode, null)[0]?.object
       }
-      return { name, value: value ?? fallback, reads }
+      return { name, value: value ?? fallback, reads, predicates }
     })]
   }
 
@@ -1236,7 +1404,10 @@ export class ViewRuntime {
     view.reads = this.store.match(s, f.namedNode(IV + 'reads'), null).map((q) => q.object.value)
     view.readsViews = view.reads.length > 0
     view.readsDerived = this.readsRendering(s)
+    const old = this.views.get(def.iri)
+    if (old) this.index.remove(old), this.suspended.delete(old)
     this.views.set(def.iri, view)
+    this.file(view)
     out.plus(view.planQuads())
   }
 
@@ -1262,7 +1433,45 @@ export class ViewRuntime {
     }
     for (const v of this.views.values()) visit(v, 0)
     this.order = order
+    order.forEach((v, i) => (v.pos = i))
+    this.firstPos = 0
+    this.orderStale = false
     this.unread()
+  }
+
+  /** The views in step order. */
+  private stepOrder(): MaintainedView[] {
+    if (this.orderStale) {
+      this.order = [...this.views.values()].sort((a, b) => a.pos - b.pos)
+      this.orderStale = false
+    }
+    return this.order
+  }
+
+  /**
+   * Put views defined again in the step order. Instances of a template that had instances before,
+   * reading no view, go first (nothing they read steps before them): one at a time, without
+   * ordering every view again. Anything else sorts.
+   */
+  private place(defined: MaintainedView[], nodes: Set<string>) {
+    const added = new Map<string, number>()
+    for (const v of defined) added.set(v.def.node, (added.get(v.def.node) ?? 0) + 1)
+    const first = (v: MaintainedView) =>
+      !!v.def.focus &&
+      (this.index.byDefNode.get(v.def.node)?.size ?? 0) > added.get(v.def.node)! &&
+      !v.reads.some((r) => r === EVERYTHING || this.views.has(r) || this.index.byDefNode.has(r))
+    if (nodes.size || !defined.every(first)) return this.sort()
+    for (const v of defined) v.pos = --this.firstPos
+    this.orderStale = true
+  }
+
+  /** File a view in the index by what it reads. */
+  private file(v: MaintainedView) {
+    const plan = v.plan
+    const read = readPredicates(plan)
+    const routable = !!v.def.focus && !v.window && !v.onRequest && !v.def.query && !v.def.hosted && plan.kind === 'maintained' && !plan.parts.some((p) => p.derived?.length || p.window)
+    const timed = plan.kind === 'maintained' && plan.parts.some((p) => !!p.window)
+    this.index.add(v, read.any ? 'any' : [...read.iris], routable, timed)
   }
 
   /** Pairs already warned about (unread). */
@@ -1448,7 +1657,7 @@ export class ViewRuntime {
 
   private reschedule() {
     let next: number | undefined
-    for (const v of this.views.values()) {
+    for (const v of this.index.timed) {
       const at = v.nextExpiry()
       if (at !== undefined && (next === undefined || at < next)) next = at
     }
@@ -2169,6 +2378,10 @@ export class MaintainedView implements ViewHandle {
   params: Param[] = []
   paramNodes: Term[] = []
   suspended = false
+  /** Its place in the step order (ViewRuntime.sort): a view after the views it reads. */
+  pos = 0
+  /** What the runtime's index filed it under (reach.ts). */
+  filed?: Filed
   private parts: PartState[] = []
   private topk?: TopKState
   private orderPost?: PostCache
