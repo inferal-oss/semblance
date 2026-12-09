@@ -379,7 +379,7 @@ c:HexDumpPhrase a c:Phrase ; rdfs:label "Hex dump"@en , "Шістнадцятк�
 c:OffsetPhrase a c:Phrase ; rdfs:label "Offset"@en , "Зсув"@uk , "Offset"@de , "الإزاحة"@ar .
 c:HexColumnPhrase a c:Phrase ; rdfs:label "Hex"@en , "Hex"@uk , "Hex"@de , "سداسي عشري"@ar .
 c:OneBytePhrase a c:Phrase ; rdfs:label "1 byte"@en , "1 байт"@uk , "1 Byte"@de , "بايت واحد"@ar .
-c:BytesPhrase a c:Phrase ; rdfs:label "{n} bytes"@en , "Байтів: {n}"@uk , "{n} Bytes"@de , "البايتات: {n}"@ar .
+c:ByteCountPhrase a c:Phrase ; rdfs:label "{n} bytes"@en , "Байтів: {n}"@uk , "{n} Bytes"@de , "البايتات: {n}"@ar .
 c:OneMoreBytePhrase a c:Phrase ; rdfs:label "1 more byte"@en , "ще 1 байт"@uk , "1 weiteres Byte"@de , "بايت واحد إضافي"@ar .
 c:MoreBytesPhrase a c:Phrase ; rdfs:label "{n} more bytes"@en , "ще байтів: {n}"@uk , "{n} weitere Bytes"@de , "بايتات إضافية: {n}"@ar .
 c:HexViewRendering a sem:Rendering ; sem:targets c:HexView ; sem:stratum 0 ; sem:follows c:of , c:bindFrom .
@@ -478,7 +478,7 @@ WHERE {
       } GROUP BY ?head } }
       BIND(SUBSTR(COALESCE(?asciiAll, ""), 1, ?shown) AS ?ascii)
       OPTIONAL { ?oneByteAt l10n:of c:OneBytePhrase ; l10n:name ?oneByte0 } OPTIONAL { c:OneBytePhrase rdfs:label ?oneByte1 FILTER(LANGMATCHES(LANG(?oneByte1), "en")) }
-      OPTIONAL { ?bytesWordAt l10n:of c:BytesPhrase ; l10n:name ?bytesWord0 } OPTIONAL { c:BytesPhrase rdfs:label ?bytesWord1 FILTER(LANGMATCHES(LANG(?bytesWord1), "en")) }
+      OPTIONAL { ?bytesWordAt l10n:of c:ByteCountPhrase ; l10n:name ?bytesWord0 } OPTIONAL { c:ByteCountPhrase rdfs:label ?bytesWord1 FILTER(LANGMATCHES(LANG(?bytesWord1), "en")) }
       BIND(STR(COALESCE(?bytesWord0, ?bytesWord1)) AS ?bytesPattern)
       BIND(IF(?bytes = 1, STR(COALESCE(?oneByte0, ?oneByte1)), CONCAT(STRBEFORE(?bytesPattern, "{n}"), STR(?bytes), STRAFTER(?bytesPattern, "{n}"))) AS ?count)
       BIND(IRI(CONCAT(STR($this), "/~table")) AS ?table)

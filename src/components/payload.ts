@@ -237,7 +237,7 @@ const hexView: FnRule = (ctx, focus) => {
     ]),
   ))
   const table = el(o, 'table', 'Table', {}, [head, body])
-  o.attr(table, 'aria-label', bytes.length === 1 ? say(ctx, NS.c + 'OneBytePhrase') : say(ctx, NS.c + 'BytesPhrase', { n: bytes.length }))
+  o.attr(table, 'aria-label', bytes.length === 1 ? say(ctx, NS.c + 'OneBytePhrase') : say(ctx, NS.c + 'ByteCountPhrase', { n: bytes.length }))
   const root = el(o, 'root', 'Div', { tabIndex: '0' }, [table, ...(more ? [el(o, 'more', 'P', { class: 'sem-more' }, [o.text('more-text', more)])] : [])])
   o.attr(root, 'role', 'region').attr(root, 'aria-label', say(ctx, NS.c + 'HexDumpPhrase'))
   o.renders(root)

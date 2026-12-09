@@ -6,7 +6,7 @@ import { setup, SCREEN_LAYERS } from './helpers.ts'
 
 // What components say of their own accord (c:Phrase) is read in the viewer's language by the
 // SPARQL rules and their function twins alike (#612): the same HTML, in that language.
-const X = 'https://example.org/phrases#'
+const X = 'https://example.org/phrases/'
 const graph = `
   @prefix c: <${NS.c}> . @prefix sem: <${NS.sem}> . @prefix x: <${X}> .
   x:q a sem:View ; sem:select "SELECT ?name WHERE { VALUES ?name { } }" .
