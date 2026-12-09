@@ -1,5 +1,6 @@
 import { Parser } from 'n3'
 import { describe, expect, it } from 'vitest'
+import { Parked } from '../src/engine/parked.ts'
 import { HtmlIndex } from '../src/render/html-index.ts'
 import * as small from '../src/small.ts'
 import type { SmallMap, SmallSet } from '../src/small.ts'
@@ -103,5 +104,43 @@ describe('the HTML index in compact form (#554)', () => {
     expect(n.parents).toBe('https://example.org/ui#list')
     expect(small.get(n.props, 'title')).toEqual(['item 0', 'other 0'])
     expect(index.attributes('https://example.org/ui#list')).toEqual([['class', 'items']])
+  })
+})
+
+describe("the engine's parked work in compact form (#554)", () => {
+  it('takes what a focus has parked in the order a full scan visits it, and forgets it', () => {
+    const parked = new Parked<string>((key) => key.split('|')[0]!)
+    const empty = parked.bytes()
+    for (const key of ['a', 'b', 'a|1', 'a|2', 'a|3']) parked.add('r1', key)
+    parked.add('r2', 'a')
+    parked.add('r1', 'a')
+    expect(parked.size).toBe(6)
+    expect(parked.bytes()).toBeGreaterThan(empty)
+    expect(parked.take('a', (_, key) => key !== 'a|2').map(([r, k]) => r + ' ' + k)).toEqual(['r1 a', 'r1 a|1', 'r1 a|3', 'r2 a'])
+    expect([...parked.foci()]).toEqual(['a', 'b'])
+    expect(parked.take('a').map(([r, k]) => r + ' ' + k)).toEqual(['r1 a|2'])
+    parked.delete('r1', 'b')
+    expect(parked.size).toBe(0)
+    expect(parked.hasFocus('a') || parked.hasFocus('b')).toBe(false)
+  })
+})
+
+describe('ordering edges in compact form (#554)', () => {
+  const prefix = `@prefix ui: <https://example.org/ui#> .
+@prefix h: <https://ia2.dev/spec/rdf-html#> .
+@prefix ord: <https://ontology.inferal.com/modules/ordering/> .`
+  const parse = (text: string) => new Parser().parse(prefix + text)
+
+  it('orders children by one edge (held as a string) and by several (an array)', () => {
+    const index = new HtmlIndex(() => {})
+    const graph = parse(`ui:p a h:Div ; h:hasChild ui:a , ui:b , ui:c , ui:d .
+ui:a a h:Span . ui:b a h:Span . ui:c a h:Span . ui:d a h:Span .
+ui:c ord:immediatelyPrecedes ui:a . ui:a ord:precedes ui:b , ui:d . ui:b ord:precedes ui:d .`)
+    index.apply({ add: graph, remove: [] })
+    const ui = (x: string) => 'https://example.org/ui#' + x
+    expect(index.childrenOf(ui('p'))).toEqual(['c', 'a', 'b', 'd'].map(ui))
+    index.apply({ add: [], remove: graph })
+    expect(index.footprint().nodes).toBe(0)
+    expect(index.footprint().strict).toBe(0)
   })
 })

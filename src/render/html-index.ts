@@ -123,15 +123,12 @@ export function resolveUrl(value: string, base: string): string {
 
 const newDirty = (): Dirty => ({ attrs: new Set(), data: new Set(), children: new Set(), recreate: new Set(), roots: new Set(), islands: new Set(), moved: new Map() })
 
-const inc = <K, V>(m: Map<K, Set<V>>, k: K, v: V, sign: number) => {
-  let s = m.get(k)
-  if (sign > 0) {
-    if (!s) m.set(k, (s = new Set()))
-    s.add(v)
-  } else if (s) {
-    s.delete(v)
-    if (!s.size) m.delete(k)
-  }
+/** Add `v` to the compact set of `k` in `m`, or take it away (src/small.ts). */
+const inc = (m: Map<string, SmallSet>, k: string, v: string, sign: number) => {
+  const had = m.get(k)
+  const now = sign > 0 ? small.add(had, v) : small.remove(had, v)
+  if (now === undefined) m.delete(k)
+  else if (now !== had) m.set(k, now)
 }
 
 /**
@@ -186,8 +183,8 @@ export class HtmlIndex {
   readonly islandSlots = new Set<string>()
   /** The nodes of each host-owned slot name (sem:slot), so a host finds its slot without a scan. */
   readonly slots = new Map<string, Set<string>>()
-  private immediate = new Map<string, Set<string>>()
-  private strict = new Map<string, Set<string>>()
+  private immediate = new Map<string, SmallSet>()
+  private strict = new Map<string, SmallSet>()
   private rootByFocus = new Map<string, string>()
   private focusByRoot = new Map<string, string>()
   /** Parents of nodes that are children only through the precedence chain. */
@@ -216,9 +213,9 @@ export class HtmlIndex {
     for (const a of this.attrs.values()) attrsBytes += small.objectBytes(4) + small.setOfBytes(a.owners)
     let orderedBytes = small.mapBytes(this.ordered.size)
     for (const o of this.ordered.values()) orderedBytes += small.objectBytes(2) + small.arrayBytes(o.list.length) + (o.out ? small.setBytes(o.out.size) : 0)
-    const edgesBytes = (edges: Map<string, Set<string>>) => {
+    const edgesBytes = (edges: Map<string, SmallSet>) => {
       let n = small.mapBytes(edges.size)
-      for (const to of edges.values()) n += small.setBytes(to.size)
+      for (const to of edges.values()) n += small.setOfBytes(to)
       return n
     }
     return { nodes: this.nodes.size, attrs: this.attrs.size, immediate: this.immediate.size, strict: this.strict.size, roots: this.rootByFocus.size, chainParents: this.chainParent.size, ordered: this.ordered.size, aside: this.asideIn.size, consumers: this.consumers.size, nodesBytes, attrsBytes, orderedBytes, immediateBytes: edgesBytes(this.immediate), strictBytes: edgesBytes(this.strict) }
@@ -648,7 +645,7 @@ export class HtmlIndex {
     while (todo.length) {
       const a = todo.pop()!
       for (const edges of [this.immediate, this.strict]) {
-        for (const b of edges.get(a) ?? []) {
+        for (const b of small.members(edges.get(a))) {
           if (all.has(b)) continue
           // A child ordered next to the node it is in: the node stays out of its own children.
           if (b === parent) {

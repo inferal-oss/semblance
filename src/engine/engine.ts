@@ -541,7 +541,7 @@ export class Engine {
     let typesBytes = small.mapBytes(this.types.size) + small.mapBytes(this.targets.size)
     for (const classes of this.types.values()) typesBytes += small.setBytes(classes.size)
     for (const classes of this.targets.values()) typesBytes += small.setBytes(classes.size)
-    return { refsBytes, outputsBytes, linksBytes, readersBytes, typesBytes }
+    return { refsBytes, outputsBytes, linksBytes, readersBytes, typesBytes, deferredBytes: this.deferred.bytes() }
   }
 
   private entries(): Record<string, number> {
