@@ -197,6 +197,17 @@ Read this file before starting work (AGENTS.md, "Self-improvement").
     makes: test an engine's arithmetic at its precision's edge (`test/rdf-engine-numbers.test.ts`).
   - Learned on #548.
 
+- **A field given to every term grew the most numerous object, which is not a term.** Two id slots
+  on the term base class kept term objects out of dictionary mode (16 MiB). The quad class extends
+  that base too, so each of 280k quads grew from 36 to 52 bytes. Only a diff of whole snapshots by
+  constructor showed it; the structure being changed looked right.
+  - Do: before adding a field to a base class, list its subclasses and how many of each a walk
+    holds (`scripts/heap-summary.ts a b`, the counts column). Put the fields on the classes that
+    need them. Properties added or deleted after construction put an object in dictionary mode:
+    give it every field in its constructor. Check with `node --allow-natives-syntax`
+    (`%HasFastProperties`) on main and on the branch.
+  - Learned on #671.
+
 ## Ontology and vocabulary
 
 - **The translation check read only Turtle labels.** 45 English literals in SPARQL rules and their
