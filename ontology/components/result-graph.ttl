@@ -69,9 +69,6 @@ c:nearIndex a owl:DatatypeProperty ; rdfs:comment "Derived: a near node's place 
 c:angle a owl:DatatypeProperty ; rdfs:comment "Derived: a near node's angle on the inner ring, in radians (-π/2 at the top)."@en .
 c:ringOuter a owl:DatatypeProperty ; rdfs:comment "Derived, on a graph's parts: the outer ring's radius."@en .
 c:ringCentre a owl:DatatypeProperty ; rdfs:comment "Derived, on a graph's parts: the rings' centre's y."@en .
-c:x a owl:DatatypeProperty ; rdfs:comment "Derived: a shown graph node's x."@en .
-c:y a owl:DatatypeProperty ; rdfs:comment "Derived: a shown graph node's y."@en .
-c:height a owl:DatatypeProperty ; rdfs:comment "Derived, on a graph's parts: how tall its drawing is."@en .
 
 # Every node and link of the run: each row's ?s ?p ?o (or ?subject ?predicate ?object, a CONSTRUCT's
 # triples), else its first value that is no literal linked to each other value (?variable). A link is

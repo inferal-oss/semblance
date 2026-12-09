@@ -77,9 +77,6 @@ c:PalettePlaces a c:PaletteSource ; sem:order 3 ;
     rdfs:label "Places"@en , "Місця"@uk , "Orte"@de , "الأماكن"@ar ;
     rdfs:comment "Every place the app's location can be: the content of each case of a c:Switch over a nav:Dimension's node and property, gone to as a link (c:to) to it would go."@en .
 
-c:lists a owl:ObjectProperty ; rdfs:domain c:CommandPalette ; rdfs:range c:PaletteSource ;
-    rdfs:label "Lists"@en , "Показує"@uk , "Listet"@de , "يعرض"@ar ;
-    rdfs:comment "What the palette lists from the graph (any number; none: all of c:PaletteCommands, c:PaletteShortcuts, c:PalettePlaces)."@en .
 c:entries a owl:ObjectProperty ; rdfs:domain c:CommandPalette ; rdfs:range rdf:List ;
     rdfs:label "Entries"@en , "Записи"@uk , "Einträge"@de , "الإدخالات"@ar ;
     rdfs:comment "More items the app lists, in this order: a key:Command, a component (clicked), or any node with a c:to (gone to). Each is labelled by c:label or rdfs:label and described by c:help or rdfs:comment."@en .

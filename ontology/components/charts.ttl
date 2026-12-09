@@ -580,11 +580,9 @@ c:seriesHidden a owl:DatatypeProperty ; rdfs:range xsd:boolean ; rdfs:comment "D
 c:valueScale a owl:ObjectProperty ; rdfs:range c:ValueScale .
 c:series a owl:ObjectProperty ; rdfs:comment "Derived: a point's series."@en .
 c:category a owl:DatatypeProperty ; rdfs:comment "Derived: a point's category."@en .
-c:value a owl:DatatypeProperty .
 c:seriesIndex a owl:DatatypeProperty . c:categoryIndex a owl:DatatypeProperty . c:index a owl:DatatypeProperty .
 c:base a owl:DatatypeProperty . c:nextValue a owl:DatatypeProperty . c:nextBase a owl:DatatypeProperty .
 c:first a owl:DatatypeProperty ; rdfs:range xsd:boolean .
-c:min a owl:DatatypeProperty . c:max a owl:DatatypeProperty .
 # Dual axes and annotations. A declared legend's series on the secondary axis (c:axis c:SecondaryAxis) is
 # scaled on its own (c:secondaryScale, ticks at the plot's inline end) and says c:secondaryUnit. A chart's
 # annotations (c:annotation) are thresholds (c:Threshold, c:at) and marked ranges (c:MarkedRange,
@@ -1465,7 +1463,6 @@ c:ColumnChart a owl:Class ; rdfs:subClassOf c:AxisChart ;
 c:ColumnPoint a owl:Class ; rdfs:subClassOf c:ChartPoint ;
     rdfs:comment "Internal: a point of a column chart: a bar from its base to its value."@en ;
     sem:slug "column-point" .
-c:rank a owl:DatatypeProperty ; rdfs:comment "Derived: how many shown series with points come before a point's series."@en .
 c:ColumnPointRendering-fn a sem:Rule ; sem:implements c:ColumnPointRendering ; sem:function "series:column-point" .
 
 c:ColumnPointRendering a sem:Rendering ; sem:targets c:ColumnPoint ; sem:modality mod:Screen ; sem:stratum 0 ; sem:follows c:inChart .
@@ -1560,7 +1557,6 @@ c:sizeVariable a owl:DatatypeProperty ; rdfs:comment "SELECT variable for a poin
 c:xLabel a owl:DatatypeProperty ; rdfs:comment "What a point's x is called in words (default: the x variable's name)."@en .
 c:sizeLabel a owl:DatatypeProperty ; rdfs:comment "What a point's size is called in words (default: the size variable's name)."@en .
 c:fromZero a owl:DatatypeProperty ; rdfs:domain owl:Class ; rdfs:range xsd:boolean ; rdfs:comment "On a chart kind: false when its scales need not include zero."@en .
-c:x a owl:DatatypeProperty ; rdfs:comment "Derived: a point's x."@en .
 c:size a owl:DatatypeProperty ; rdfs:comment "Derived: a point's size."@en .
 c:xScale a owl:ObjectProperty ; rdfs:range c:ValueScale ; rdfs:comment "Derived: a chart's x scale."@en .
 c:sizeMax a owl:DatatypeProperty ; rdfs:comment "Derived: the greatest size of a chart's points."@en .
@@ -2728,7 +2724,7 @@ c:milestoneVariable a owl:DatatypeProperty ; rdfs:comment "SELECT variable for a
 c:toneVariable a owl:DatatypeProperty ; rdfs:comment "SELECT variable for a task's sty:Tone (default tone)."@en .
 c:hrefVariable a owl:DatatypeProperty ; rdfs:comment "SELECT variable for a task's link, http(s) or a path on the site (default href)."@en .
 # Derived, by c:GanttPlan.
-c:inChart a owl:ObjectProperty ; rdfs:domain c:GanttTask ; rdfs:comment "Derived: the chart a task belongs to."@en .
+c:inChart a owl:ObjectProperty ; rdfs:comment "Derived: the chart a part (a task, a point, a series, a category) belongs to."@en .
 c:baselineStart a owl:DatatypeProperty ; rdfs:comment "Derived: a task's baseline start, a day number (c:start and c:end are its own)."@en .
 c:baselineEnd a owl:DatatypeProperty ; rdfs:comment "Derived: a task's baseline end, a day number."@en .
 c:uncertaintyEnd a owl:DatatypeProperty ; rdfs:comment "Derived: the latest day a task may end."@en .

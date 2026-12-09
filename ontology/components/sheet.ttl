@@ -44,7 +44,6 @@ value its query computes from the cells it reads (c:dataset), shown read-only.""
     sem:slug "sheet-cell" .
 c:cell a owl:ObjectProperty ; rdfs:domain c:Sheet ; rdfs:range c:SheetCell ;
     rdfs:comment "A cell the sheet places."@en .
-c:row a owl:DatatypeProperty ; rdfs:range xsd:integer ; rdfs:comment "A cell's row, from 1."@en .
 c:column a owl:DatatypeProperty ; rdfs:range xsd:integer ; rdfs:comment "A cell's column, from 1 (lettered A, B, C…)."@en .
 c:formulaText a owl:DatatypeProperty ; rdfs:domain c:SheetCell ;
     rdfs:comment "A cell's formula as people write it (\"=SUM(D2:D5)\", \"=B2*C2\"): c:SheetFormula reads it into the cell's query and inputs; on a cell with a query of its own, only how it reads."@en .
@@ -52,8 +51,6 @@ c:selectedCell a owl:ObjectProperty ; rdfs:domain c:Sheet ; rdfs:range c:SheetCe
     rdfs:comment "The cell whose formula and dependencies the sheet shows; a range is selected from it."@en .
 c:selectionEnd a owl:ObjectProperty ; rdfs:domain c:Sheet ; rdfs:range c:SheetCell ;
     rdfs:comment "The far corner of the selected range (Shift with a click or an arrow key); the range spans it and c:selectedCell. Absent: only the selected cell."@en .
-c:selects a owl:ObjectProperty ; rdfs:domain c:Sheet ; rdfs:range c:SheetCell ;
-    rdfs:comment "Derived (c:SheetSelection): a cell of the selected range, the selected cell included."@en .
 c:traceRecalculation a owl:DatatypeProperty ; rdfs:domain c:Sheet ; rdfs:range xsd:boolean ;
     rdfs:comment "Asks the host to write which formulas each change re-ran (c:recalculated, c:recalculationTick)."@en .
 c:recalculated a owl:ObjectProperty ; rdfs:domain c:Sheet ; rdfs:range c:SheetCell ;

@@ -111,8 +111,6 @@ c:optionClass a owl:ObjectProperty ; rdfs:domain c:Typeahead ; rdfs:range owl:Cl
 c:optionsFrom a owl:ObjectProperty ; rdfs:domain c:Typeahead ;
     rdfs:label "Options listed by"@en ;
     rdfs:comment "Options are what this node lists (c:lists): a c:TermTree's terms, say. They follow its c:lists exactly."@en .
-c:lists a rdf:Property ;
-    rdfs:comment "What a node lists, one value each: stated, or derived by a component from what it shows (a c:TermTree lists every term of its sections). A typeahead's c:optionsFrom offers them."@en .
 c:optionNames a owl:ObjectProperty ; rdfs:domain c:Typeahead ; rdfs:range c:OptionNaming ;
     rdfs:comment "How options are called (default c:Labels)."@en .
 c:OptionNaming a owl:Class ; rdfs:comment "How a typeahead calls its options and values."@en .
@@ -127,7 +125,7 @@ c:picksFirstMatch a owl:DatatypeProperty ; rdfs:domain c:Typeahead ; rdfs:range 
     rdfs:comment "true: Enter with typed text and nothing highlighted picks the first option shown (the best match), when no option is named exactly."@en .
 c:optionsInUse a owl:DatatypeProperty ; rdfs:domain c:Typeahead ; rdfs:range xsd:boolean ;
     rdfs:comment "Options include every value the controlled property already has, on any node (literals too)."@en .
-c:allowsCustom a owl:DatatypeProperty ; rdfs:domain c:Typeahead ; rdfs:range xsd:boolean ;
+c:allowsCustom a owl:DatatypeProperty ; rdfs:range xsd:boolean ;
     rdfs:label "Custom values"@en ;
     rdfs:comment "Text that matches no option can be committed as a new value (default false: only options can be picked)."@en .
 c:customAs a owl:ObjectProperty ; rdfs:domain c:Typeahead ; rdfs:range c:CustomValueKind ;
@@ -141,13 +139,11 @@ c:mintBase a owl:DatatypeProperty ; rdfs:domain c:Typeahead ;
     rdfs:comment "The IRI prefix new resources are minted under: the text, lower-cased with spaces as dashes, is appended."@en .
 
 # State (c:value, the typed text, is shared with the other inputs; c:expanded with disclosures).
-c:activeOption a rdf:Property ; rdfs:domain c:Typeahead ;
-    rdfs:comment "The highlighted option (an IRI or a literal: the value picking it commits; in a command palette, the c:TypeaheadOption itself). None: nothing is highlighted (a palette then highlights its first shown option)."@en .
 # c:caret (workbench.ttl) is where the caret is; on a typeahead its presence also means the field
 # keeps the focus after an event (picking, removing a pill), and leaving the field removes it.
 
 # Derived.
-c:foldedQuery a owl:DatatypeProperty ; rdfs:domain c:Typeahead ;
+c:foldedQuery a owl:DatatypeProperty ;
     rdfs:comment "Derived: the typed text, trimmed, lower-cased and without diacritics, which the options are matched against."@en .
 c:searchKey a owl:DatatypeProperty ;
     rdfs:comment "Derived: a label folded like c:foldedQuery, one character for each of the label's, so that a match's position in it is its position in the label. A command palette appends its item's folded c:keywords after a line break."@en .
@@ -161,8 +157,6 @@ c:textFor a rdf:Property ;
     rdfs:comment "Derived: the option or value (an IRI or a literal) a text node describes (its l10n:label and c:searchKey)."@en .
 c:offered a owl:DatatypeProperty ; rdfs:range xsd:boolean ; rdfs:comment "Derived, on a text node: the term is one of the options."@en .
 c:chosen a owl:DatatypeProperty ; rdfs:range xsd:boolean ; rdfs:comment "Derived, on a text node: the term is a current value of the controlled property."@en .
-c:rank a owl:DatatypeProperty ;
-    rdfs:comment "Derived: where an option sorts (its list position or sem:order, zero-padded, then its search key; under c:optionLimit, how well it matches first), or a pill (its search key). Also its sem:orderKey. A text node of an option has its unlimited rank."@en .
 c:option a rdf:Property ; rdfs:domain c:TypeaheadOption ; rdfs:comment "The option (an IRI or a literal) a c:TypeaheadOption shows."@en .
 
 # On rendered rows of the list, for the reactions: which typeahead a row belongs to, what picking it

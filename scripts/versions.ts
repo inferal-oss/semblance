@@ -11,6 +11,7 @@ import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { frameworkChanges, type LoadedChange } from '../src/migrate/index.ts'
 import { ONTOLOGY_FILES } from '../src/ontology.ts'
+import { domainsOf, writeDomains } from '../src/vocab/domains.ts'
 import { bump, CHANGE_BASE, changeTemplate, check, definitions, type Base, type Problem, readChanges, readTerms, readVersions, shortName, type State, writeRetired, writeTerms, writeVersions } from '../src/migrate/versions.ts'
 
 const root = resolve(import.meta.dirname, '..')
@@ -19,6 +20,8 @@ const VERSIONS = join(ontology, 'versions.ttl')
 const TERMS = join(ontology, 'terms.ttl')
 const CHANGES = join(ontology, 'changes')
 const RETIRED = join(ontology, 'layers/retired.ttl')
+const DOMAINS = join(ontology, 'domains.ttl')
+const GENERATED = new Set(['domains.ttl'])
 const read = (f: string) => readFileSync(f, 'utf8')
 
 const { values, positionals } = parseArgs({
@@ -34,6 +37,7 @@ const { values, positionals } = parseArgs({
 })
 
 function loadState(): State {
+  const texts = ONTOLOGY_FILES.filter((f) => !GENERATED.has(f)).map((f) => read(join(ontology, f)))
   const changeFiles = existsSync(CHANGES) ? readdirSync(CHANGES).filter((f) => f.endsWith('.ttl')).sort() : []
   return {
     definitions: definitions(ONTOLOGY_FILES.map((f) => read(join(ontology, f)))),
@@ -41,6 +45,7 @@ function loadState(): State {
     terms: existsSync(TERMS) ? readTerms(read(TERMS)) : { current: new Set(), retired: new Set() },
     changes: readChanges(changeFiles.map((f) => read(join(CHANGES, f))), read(join(ontology, 'layers/change.ttl'))),
     retiredFile: read(RETIRED),
+    domainsFile: { is: existsSync(DOMAINS) ? read(DOMAINS) : '', should: writeDomains(domainsOf(texts)) },
   }
 }
 
@@ -68,7 +73,7 @@ function report(problems: Problem[]) {
   list('Step not accounted for (a sem:changedBy whose change does not affect it, or neither it nor sem:internal):', names('unaccounted'))
   list('New term, not listed yet:', names('term-new'))
   list('Term gone, retired by a change, not yet marked:', names('term-gone'))
-  list('Generated, out of date:', problems.filter((p) => p.kind === 'retired-stale').map((p) => p.iri))
+  list('Generated, out of date (npm run versions -- --bump writes them):', problems.filter((p) => p.kind === 'retired-stale').map((p) => p.iri))
   list('Term gone and NO change retires it:', names('term-unexplained'))
   list('Retired term defined again (a name is never reused):', names('term-reused'))
   list('Dropped from the term list:', names('term-dropped'))
@@ -86,7 +91,8 @@ function report(problems: Problem[]) {
   Nothing a consumer would notice (a refactor, a comment, a label):
     npm run versions -- --bump --internal "why"
 
-  A removed or renamed term always needs a change. Commit ontology/versions.ttl, ontology/terms.ttl and the change file.`)
+  A removed or renamed term always needs a change. Commit ontology/versions.ttl, ontology/terms.ttl,
+  ontology/layers/retired.ttl, ontology/domains.ttl and the change file.`)
 }
 
 /** Unreleased changes as changelog lines: breaking first, as the changelog's entries are. */
@@ -132,6 +138,7 @@ if (positionals[0] === 'changelog') {
   writeFileSync(VERSIONS, writeVersions(out.versions))
   writeFileSync(TERMS, writeTerms(out.terms))
   writeFileSync(RETIRED, writeRetired(out.terms, state.changes))
+  writeFileSync(DOMAINS, state.domainsFile!.should)
   console.log(`Stepped ${out.stepped.length} component(s).`)
 } else {
   const state = loadState()
