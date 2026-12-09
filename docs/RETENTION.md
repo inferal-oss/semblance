@@ -440,6 +440,37 @@ The phases below are in order of risk, and the first does not wait on the design
    - Add `ret:Pressure`, `onRetention` and a prompt component.
    - Handle owned-data pressure end to end.
 
+### 6.5 Graphs a page needs
+
+A page rendered beforehand names the graphs its first render read (`src/server/page-graphs.ts`
+`neededGraphs`, checked against the page rendered with every graph), and its client loads those
+and, after the first page, no more until something shown needs them (`src/web/page-graphs.ts`,
+`PageGraphs`, #553). On the site a page names about 48 to 53 thousand of the 109 thousand triples
+its files hold: the component styles (26 thousand) are read only by the stylesheet's compiler,
+which the build runs, and most pages show a few of the gallery's and examples' files. Before every
+patch, what the page shown needs and has not got is taken in, so it is never shown with less than a
+client with every graph shows:
+
+- **Another page:** the graphs the build's index (`semblance-graphs.json`) names for its address,
+  or every graph for an address it does not name (a term of the Reference in a language the build
+  did not render, a page whose check failed).
+- **A node placed** that the loaded graphs do not describe (a page's content, a translation), or an
+  instance of a class they do not state (a dialog opened, a tab chosen, the tools window): what the
+  index says it needs (`placedGraphs`: a class's own graphs, its superclasses' and the framework's
+  graphs that name it; a node's own graphs).
+- **What reads more than it shows** declares it: `ret:needs` on a node, or on a class for each of its
+  instances, while it is shown. `ret:needs ret:AllGraphs` reads across the whole app: the command
+  palette (`c:CommandPalette`) lists every command, shortcut and place; on the site, the Reference
+  reads every term and the Data page counts across every class.
+- **What declares stored state** (a `per:Policy`, a `nav:Dimension` carried by a `per:` scope, a
+  kept file) comes after the first page in any case, in idle time a slice at a time, so what it
+  declares is restored and nothing is swept that it declares (§8.11). The index lists those graphs.
+
+The texts of every graph are fetched in idle time after the first page, so taking a graph in costs
+a parse and the change, not a fetch. What is loaded stays loaded: unloading was tried as cold graphs
+(#545) and gave about 1 MiB back. Anticipation (`sem:anticipatesNear`) prepares what is near with
+the graphs loaded; a page's own graphs come with the move to it.
+
 ## 7. Plan, and what is built
 
 Tracked in #530, linked from the Plan (#8).
@@ -466,6 +497,7 @@ Tracked in #530, linked from the Plan (#8).
 | `ret:Budget`, `ret:members`, `ret:Compact`, `ret:Ask` | §5.1 | decided: not added, each expressed by what is built |
 | Remote writes the store has not answered survive a reload: stored before they are sent, sent first by the next page, applied once (the store recognises a write's id); memory holds the latest `src:PendingWrites` keeps, storage the rest; a refused storage counted (`src:unsaved`) | `src/remote.ts`, `src/node/source-server.ts`, `test/remote.test.ts`; [REMOTE.md](REMOTE.md#writes-that-wait) | built |
 | Cold graphs offloaded or unloaded under pressure | #545 (closed, its notes kept) | decided: not built; about 1 MiB on the site, against a hook on every change |
+| Graphs loaded when a page needs them: the build's index by page and by node placed, `ret:needs` for what reads the whole app, the graphs that declare stored state after the first page (§6.5) | `src/web/page-graphs.ts`, `src/server/page-graphs.ts`, `ret:needs`; `test/page-graphs.test.ts` | built |
 | Remembered state that could not be saved announced and waiting | | not yet |
 
 ## 8. Using retention
@@ -882,8 +914,8 @@ and is gone, a kept file whose node nobody remembered, the history of a page tha
 keys would stay in the browser for good. They are swept, by the effect that wrote them, under three
 rules.
 
-**Not before every declared graph has loaded.** A graph loaded later (the rest of a server-rendered
-site, a page's own graph when it is visited) may declare what is stored. The runtime knows when they
+**Not before every declared graph has loaded.** A graph loaded later (the graphs of a server-rendered
+site that declare what is stored, which come after its first page, §6.5) may declare what is stored. The runtime knows when they
 are all in: `runtime.graphsLoaded` resolves once no hold is open, no sooner than a task after it was
 first asked for. A host that loads graphs after start holds it (`runtime.holdGraphs()`) in the task
 that made the runtime, and releases it once they are in and their remembered state is restored

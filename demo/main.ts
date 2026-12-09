@@ -18,7 +18,8 @@ import { NetworkCapture } from '../src/network.ts'
 import { Sandboxes } from '../src/sandbox.ts'
 import { compactIri, declaredPrefixes } from '../src/prefixes.ts'
 import { graphLanguages } from '../src/server/render.ts'
-import { indexedPageGraphs, PAGE_GRAPHS_INDEX, type PageGraphsIndex, pageGraphs, serverRendered, serverStyled, takeOver } from '../src/web/takeover.ts'
+import { indexedDeclaringGraphs, PAGE_GRAPHS_INDEX, type PageGraphsIndex, pageGraphs, serverRendered, serverStyled, takeOver } from '../src/web/takeover.ts'
+import { PageGraphs } from '../src/web/page-graphs.ts'
 import { CHANGES_GRAPH, carryInFragment, type CompileMode, prepareSite, recordSiteSources, ROOT, siteLayers, siteNamedGraphs, siteSources } from './site.ts'
 import { L10N, MOD, NS, SEM, STY } from '../src/ns.ts'
 import type { Delta } from '../src/rdf.ts'
@@ -66,11 +67,9 @@ const defaultCompile = (store: string): CompileMode => (store === 'rust' ? 'idle
 const compileParam = ['off', 'run', 'idle'].includes(params.get('compile') ?? '') ? (params.get('compile') as CompileMode) : undefined
 const compile = compileParam ?? defaultCompile(kind)
 
-// The graphs a page rendered beforehand needs first (it names them; the build checked that they
-// render it): the rest load in idle time, once the page is interactive. Any other page loads all.
+// The graphs a page rendered beforehand needs (it names them; the build checked that they render it):
+// the rest load when something shown needs them (src/web/page-graphs.ts, #553). Any other page loads all.
 const firstGraphs = serverRendered(document.getElementById('app')!) ? pageGraphs(document) : undefined
-// The page they render: another page reached before the rest have arrived needs them at once (#378).
-const loadedAt = location.pathname
 const wanted = (name: string) => !firstGraphs || firstGraphs.includes(name)
 // The Components page: one graph per component group (demo/gallery/*.ttl), each a chunk of its own.
 const galleryLoaders = Object.fromEntries(Object.entries(import.meta.glob('./gallery/*.ttl', { query: '?raw', import: 'default' }) as Record<string, () => Promise<string>>).map(([p, load]) => ['demo/' + p.slice(2), load]))
@@ -121,9 +120,9 @@ const appValues = (p: string) => store.match(app, nn(p), null, dg).map((q) => q.
 prepareSite(store, { kind, prefer, compile })
 
 const runtime = new Runtime(store)
-// The graphs the page did not need first come later (loadRest): until they are in and their
-// remembered state is back, nothing sweeps storage of what no graph declares (kept files, remembered
-// state, offloaded history; docs/RETENTION.md §8.11).
+// The graphs that declare what the app stores come after the first page (loadDeclaring): until they
+// are in and their remembered state is back, nothing sweeps storage of what no graph declares (kept
+// files, remembered state, offloaded history; docs/RETENTION.md §8.11).
 const graphsIn = firstGraphs ? runtime.holdGraphs() : undefined
 // History the graph's retention policies let go (the change log past its bounds) goes to IndexedDB, and
 // comes back on Show older or an undo past it (docs/RETENTION.md).
@@ -188,10 +187,47 @@ function deferUntilSeen(slot: Element, build: () => void) {
 }
 
 // The whole ontology's text, once the rest of it (beyond what the page needed first) is fetched:
-// what a live example's sandbox loads into a store of its own.
+// what a live example's sandbox loads into a store of its own. And the site's stylesheet, which a
+// sandbox's styles leave out: the server's, as the page links it (the store has only what pages
+// shown needed, not every style).
 let ontologyFetched: () => void
 const wholeOntology = new Promise<void>((resolve) => (ontologyFetched = resolve))
 if (!firstGraphs) ontologyFetched!()
+let serverCss: string | undefined
+
+// Every graph of the site, by name, in load order, and the triples of one whose text is at hand.
+const graphNames = [...ONTOLOGY_NAMES, ...Object.keys(siteNamedGraphs(appGraph, Object.fromEntries(Object.keys(galleryLoaders).map((n) => [n, '']))))]
+const graphText = (n: string) => ontologyText(n) ?? galleryFiles[n]
+const readGraph = (n: string): Quad[] | undefined => {
+  const text = graphText(n)
+  if (text === undefined) return undefined
+  const source = galleryFiles[n] !== undefined ? sourceQuads(store.factory, siteSources({ [n]: galleryFiles[n]! })) : []
+  return [...parseTurtle(text, store.factory), ...source]
+}
+const fetchGraphs = (names: readonly string[]) => Promise.all([loadOntology(names.filter((n) => n.startsWith('ontology/'))), loadGallery(names.filter((n) => n in galleryLoaders))])
+// What the page shown needs and has not got is taken in before the page is patched (patch below):
+// another page's graphs, what the command palette or the Reference reads (ret:needs), what a node
+// placed needs (the build's index).
+const pageGraphs_ = firstGraphs
+  ? new PageGraphs({
+      names: graphNames,
+      loaded: firstGraphs,
+      read: readGraph,
+      fetch: fetchGraphs,
+      path: () => navigation.href()?.split(/[?#]/)[0],
+      shown: (n) => screen.index.isShown(screen.index.rootOf(n) ?? n, new Set([ROOT])),
+      arrived: (_names, later) => {
+        // Their remembered state is restored, and idle time warms what they brought.
+        void persistence.restoreAdded().then(
+          () => flush(),
+          (e) => console.warn('[semblance] could not restore remembered state', e),
+        )
+        if (later) flush()
+        scheduleWarmup()
+      },
+    })
+  : undefined
+pageGraphs_?.attach(runtime)
 
 // Live examples (c:LiveExample) run in sandboxes of their own, mounted in their slots once shown.
 let sandboxes: Sandboxes | undefined
@@ -199,6 +235,7 @@ let sandboxes: Sandboxes | undefined
 let stalls: StallMonitor | undefined
 const flush = () => (stalls ? stalls.rendering(patch) : patch())
 const patch = () => {
+  pageGraphs_?.settle()
   shell.flush()
   sandboxes?.sync()
   hostSlotDemo(shell.slot('gallery-host'))
@@ -213,7 +250,7 @@ sandboxes = new Sandboxes(runtime, screen, {
   load: (...turtle) => loadStoreWith(kind, storeOptions, ...turtle),
   prefer,
   languages: () => [...screen.engine.languages],
-  siteCss,
+  siteCss: () => serverCss ?? siteCss(),
   // Each example loads the ontology into a store of its own: built once its slot is near the view,
   // after the page has painted (an example below the fold waits until it is scrolled to), and once
   // the whole ontology's text is here (its pre-rendered HTML shows until then). It does not wait for
@@ -548,22 +585,23 @@ const scheduleWarmup = () => {
 if (takeover) takeover.replay()
 performance.mark('sem:ready')
 scheduleWarmup()
-// Once the page has its graphs: what the sections would show is prepared, in idle time (sem:anticipates).
-if (firstGraphs) idle(() => void loadRest().then(() => anticipate(runtime, { flush })))
+// What the sections near the one shown would show is prepared, in idle time (sem:anticipates). A
+// page rendered beforehand fetches the build's index and the texts of the other graphs, then takes in
+// those that declare what the app stores (loadDeclaring).
+if (firstGraphs) idle(() => void loadDeclaring().then(() => anticipate(runtime, { flush })))
 else anticipate(runtime, { flush })
 
 /**
- * The graphs the page did not need first, in idle time: fetched, read a file per slice, then loaded
- * as several changes through the runtime (their rules join the engine, their reactions the bus,
- * their remembered state is restored), with the sources of the examples among them. Once the
- * visitor moves to another page (a link, the menu, Back), what that page names (the build's index
- * of them) is read and taken in first, at once: it may need some of it (#378); the rest follows as
- * before (all of it at once was a task of a second, #420). A page the index does not name gets
- * the rest without waiting for idle periods, a few slices per task.
+ * After the first page, in idle time: the build's index of what each page needs (src/web/page-graphs.ts
+ * uses it from then on) and the texts of every graph (a graph taken in later costs a parse, not a
+ * fetch). Then the graphs that declare what the app stores (remembered state, kept files), read a file
+ * per slice and loaded as several changes through the runtime, so what they declare is restored and
+ * nothing is swept that one of them declares (docs/RETENTION.md §8.11). What the page shown needs of
+ * them meanwhile (a move to another page) is taken in at once (src/slices.ts arrive).
  */
-async function loadRest() {
+async function loadDeclaring() {
   performance.mark('sem:graphs-fetch')
-  const moved = () => location.pathname !== loadedAt
+  const graphs = pageGraphs_!
   const nextIdle = () => new Promise<{ timeRemaining(): number }>((resolve) => idle(resolve))
   // A task after the browser's turn (a timer), with 40 ms to spend in it.
   const nextTask = () =>
@@ -573,64 +611,50 @@ async function loadRest() {
         resolve({ timeRemaining: () => end - performance.now() })
       }),
     )
-  const ontology = ONTOLOGY_NAMES.filter((n) => !wanted(n))
-  const gallery = Object.keys(galleryLoaders).filter((n) => !wanted(n))
+  const stylesheet = document.querySelector<HTMLLinkElement>('link[rel=stylesheet][href$="semblance.css"]')?.href
   const [index] = await Promise.all([
     fetch(import.meta.env.BASE_URL + PAGE_GRAPHS_INDEX)
-      .then((r) => (r.ok ? (r.json() as Promise<PageGraphsIndex>) : undefined))
-      .catch(() => undefined),
-    loadOntology(ontology).then(() => ontologyFetched()),
-    loadGallery(gallery),
+      .then((r) => (r.ok ? (r.json() as Promise<PageGraphsIndex>) : null))
+      .catch(() => null),
+    fetchGraphs(graphNames.filter((n) => !graphs.graphs.has(n))),
+    stylesheet
+      ? fetch(stylesheet)
+          .then((r) => (r.ok ? r.text() : undefined))
+          .then((t) => void (serverCss = t))
+          .catch(() => {})
+      : undefined,
   ])
-  // What the page shown names, of what is left (undefined: it names none, or it is the page loaded).
-  const named = new Map<string, string[] | undefined>()
-  const needs = () => {
-    if (!moved()) return undefined
-    const path = location.pathname
-    if (!named.has(path)) named.set(path, index && indexedPageGraphs(index, path))
-    return named.get(path)
-  }
-  // Each file read on its own, with its example's source: what a page needs is by file.
+  ontologyFetched()
+  graphs.useIndex(index)
+  // Without an index, every graph declares (a page may need any of them).
+  const declaring = (index ? indexedDeclaringGraphs(index) : graphNames).filter((n) => !graphs.graphs.has(n))
   const read = new Map<string, Quad[]>()
-  const parse = (n: string) => {
-    if (read.has(n)) return
-    const gallerySource = galleryFiles[n] !== undefined ? sourceQuads(store.factory, siteSources({ [n]: galleryFiles[n]! })) : []
-    read.set(n, [...parseTurtle(ontologyText(n) ?? galleryFiles[n]!, store.factory), ...gallerySource])
+  // Each file read in an idle period of its own.
+  for (const n of declaring) {
+    await nextIdle()
+    read.set(n, readGraph(n)!)
   }
-  let left = [...ontology, ...gallery]
-  // As many files per idle period as fit in it (at least one): an idle callback comes once per idle
-  // period (up to 50 ms apart on a quiet page), so a file per callback took seconds. Once the visitor
-  // has moved, what their page names first, then a task at a time.
-  while (left.length) {
-    const first = new Set(needs())
-    if (first.size) left.filter((n) => first.has(n)).forEach(parse), (left = left.filter((n) => !read.has(n)))
-    if (!left.length) break
-    const deadline = await (moved() ? nextTask() : nextIdle())
-    do parse(left.shift()!)
-    while (left.length && deadline.timeRemaining() > 4)
-  }
+  graphs.arriving(declaring)
   const add = [...read.values()].flat()
   performance.mark('sem:graphs-parsed', { detail: { quads: add.length } })
   // Taken in as several changes, none a long task: what defines rules first (the rules are read
   // again once), then the rest a slice per idle period, whole descriptions at a time; what the page
-  // shown names, once the visitor has moved, at once. Each in a task of its own.
-  const next = () => (moved() ? nextTask() : nextIdle())
-  await next()
+  // shown needs of them, at once, each in a task of its own.
+  await nextIdle()
   const slices = sliceAddition(add, 150)
-  await next()
   const tests = new Map<string, (q: Quad) => boolean>()
   const urgent = () => {
-    if (!moved()) return false
-    const names = needs()
-    if (!names) return true
-    const path = location.pathname
-    if (!tests.has(path)) {
+    const names: string[] = graphs.wantedOf(declaring)
+    if (!names.length) return false
+    const key = names.join(' ')
+    if (!tests.has(key)) {
       const quads = new Set(names.flatMap((n) => read.get(n) ?? []))
-      tests.set(path, (q) => quads.has(q))
+      tests.set(key, (q) => quads.has(q))
     }
-    return tests.get(path)!
+    return tests.get(key)!
   }
   await arrive(slices, { runtime, idle: nextIdle, task: nextTask, urgent, flush })
+  graphs.arrived(declaring)
   await persistence.restoreAdded().catch((e) => console.warn('[semblance] could not restore remembered state', e))
   graphsIn?.()
   flush()

@@ -52,18 +52,39 @@ export function pageGraphs(doc: Document): string[] | undefined {
  */
 export const PAGE_GRAPHS_INDEX = 'semblance-graphs.json'
 
-/** PAGE_GRAPHS_INDEX: the graphs, each distinct set of them (a hex digit per four, the first in its lowest bit), and each page's set by its address. */
+/**
+ * PAGE_GRAPHS_INDEX: the graphs, each distinct set of them (a hex digit per four, the first in its
+ * lowest bit), each page's set by its address, and the set a node placed on a page needs, by node
+ * (src/server/page-graphs.ts placedGraphs).
+ */
 export interface PageGraphsIndex {
   graphs: string[]
   sets: string[]
   pages: Record<string, number>
+  nodes?: Record<string, number>
+  /** The graphs that declare what the app stores in the browser (remembered state, kept files): loaded after the first page. */
+  declaring?: number
+}
+
+const setOf = (index: PageGraphsIndex, i: number | undefined) => {
+  const set = index.sets[i ?? -1]
+  if (set === undefined) return undefined
+  return index.graphs.filter((_, i) => (parseInt(set[i >> 2] ?? '0', 16) >> (i & 3)) & 1)
 }
 
 /** The graphs the page at `path` names, by the index, or undefined: it names none (it needs all). */
 export function indexedPageGraphs(index: PageGraphsIndex, path: string): string[] | undefined {
-  const set = index.sets[index.pages[path] ?? -1]
-  if (set === undefined) return undefined
-  return index.graphs.filter((_, i) => (parseInt(set[i >> 2] ?? '0', 16) >> (i & 3)) & 1)
+  return setOf(index, index.pages[path])
+}
+
+/** The graphs that declare what the app stores in the browser, by the index (src/server/page-graphs.ts graphIndex). */
+export function indexedDeclaringGraphs(index: PageGraphsIndex): string[] {
+  return setOf(index, index.declaring) ?? []
+}
+
+/** The graphs a node placed on a page needs, by the index (a class, or a node described elsewhere), or undefined. */
+export function indexedNodeGraphs(index: PageGraphsIndex, node: string): string[] | undefined {
+  return setOf(index, index.nodes?.[node])
 }
 
 /** Whether the document has the server's stylesheet. */

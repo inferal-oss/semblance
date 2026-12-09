@@ -16,7 +16,7 @@ import { configureFetching, type GraphStore } from '../store/types.ts'
 import { appOntology, loadStore, loadStoreOf, loadStoreWithOntology, ontologyFiles } from './load.ts'
 import type { Subset } from '../subset.ts'
 import { PAGE_GRAPHS_INDEX } from '../web/takeover.ts'
-import { encodePageGraphs, graphIndex, neededGraphs, pageGraphsMeta, type GraphIndex } from '../server/page-graphs.ts'
+import { encodePageGraphs, graphIndex, neededGraphs, pageGraphsMeta, placedGraphs, type GraphIndex } from '../server/page-graphs.ts'
 
 export interface RenderSiteOptions {
   /** One self-contained file (where we are goes in the fragment; Site.setup decides how). */
@@ -253,7 +253,14 @@ export async function buildSite(opts: BuildOptions): Promise<{ pages: number; ms
   if (css !== undefined && !opts.single) writeFileSync(join(opts.outDir, 'semblance.css'), css)
   // What each page names, in one file: a client that moves to another page before it has every
   // graph takes in what that page needs first (demo/main.ts, src/slices.ts arrive).
-  if (site.pageGraphs && !opts.single) writeFileSync(join(opts.outDir, PAGE_GRAPHS_INDEX), JSON.stringify(encodePageGraphs(Object.assign({}, ...results.map((r) => r.graphs)))))
+  // And what a node placed later needs (an overlay opened, a tab chosen): the client takes that in
+  // before it shows it.
+  if (site.pageGraphs && !opts.single) {
+    const index = await siteGraphIndex(site)
+    const placed = placedGraphs(index, (n) => n.startsWith('ontology/'))
+    const declaring = index.names.filter((n) => index.declaring.has(n))
+    writeFileSync(join(opts.outDir, PAGE_GRAPHS_INDEX), JSON.stringify(encodePageGraphs(Object.assign({}, ...results.map((r) => r.graphs)), placed, declaring)))
+  }
   const ms = performance.now() - t0
   log(`semblance: ${routes.length} page${routes.length === 1 ? "" : "s"}, ${(bytes / 1024).toFixed(0)} KiB of HTML, in ${(ms / 1000).toFixed(1)} s`)
   return { pages: routes.length, ms, bytes }

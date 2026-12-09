@@ -117,7 +117,7 @@ c:Column sem:version 1 ; sem:closure "464f99def558b8e2" ; sem:internal "new" .
 c:ColumnChart sem:version 1 ; sem:closure "6fa522ecb469ab0f" ; sem:internal "new" .
 c:ColumnPoint sem:version 2 ; sem:closure "86192ced63bae2fe" ; sem:changedBy change:overloaded-names-split .
 c:Combobox sem:version 2 ; sem:closure "eca082e92484c431" ; sem:changedBy change:framework-phrases .
-c:CommandPalette sem:version 4 ; sem:closure "0347094bbcef2a3b" ; sem:changedBy change:component-shapes .
+c:CommandPalette sem:version 5 ; sem:closure "808b8f4e0dc18227" ; sem:internal "c:CommandPalette declares ret:needs ret:AllGraphs (a client that loads graphs as pages need them takes every graph in before it opens); its rendering is unchanged (#553)" .
 c:ComponentHistory sem:version 2 ; sem:closure "0f268afde7952f84" ; sem:changedBy change:component-shapes .
 c:Connector sem:version 2 ; sem:closure "7e41322a4ebdb483" ; sem:changedBy change:component-shapes .
 c:CountBadge sem:version 2 ; sem:closure "4502ae749095dcfb" ; sem:changedBy change:framework-phrases .
