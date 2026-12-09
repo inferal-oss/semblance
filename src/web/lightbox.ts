@@ -15,6 +15,7 @@
 // ones, --sem-duration-slow for a slide): reduced motion turns the long movements into a short fade,
 // none turns them off. It never writes the graph.
 import { elementById } from './builtins.ts'
+import { found } from './found.ts'
 
 export interface LightboxHost {
   dispose(): void
@@ -43,6 +44,8 @@ export function attachLightboxes(host: HTMLElement): LightboxHost {
   /** Where a double-click asked to zoom: a point of the image, as fractions of its size, and on the screen. */
   let aim: { img: HTMLImageElement; fx: number; fy: number; x: number; y: number } | undefined
   let frame = 0
+  /** The images of lightbox frames, found as they are added (#608): the shown one's frame is current. */
+  const images = found<HTMLImageElement>(host, 'img[data-sem-origin]')
 
   const timing = (el: Element) => {
     const css = win.getComputedStyle(el)
@@ -134,7 +137,8 @@ export function attachLightboxes(host: HTMLElement): LightboxHost {
   function update() {
     frame = 0
     const open = new Set<Element>()
-    for (const img of host.querySelectorAll<HTMLImageElement>('[data-sem-current] > img[data-sem-origin]')) {
+    for (const img of images.live()) {
+      if (!img.parentElement?.hasAttribute('data-sem-current')) continue
       const stage = img.closest('.sem-stage') ?? img.parentElement!
       if (img.closest('[hidden]')) continue
       open.add(stage)
@@ -246,8 +250,11 @@ export function attachLightboxes(host: HTMLElement): LightboxHost {
     if (touches.size < 2) spread = undefined
   }
 
-  const observer = new win.MutationObserver(schedule)
-  observer.observe(host, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-sem-current', 'data-zoomed', 'hidden'] })
+  const observer = new win.MutationObserver((records) => {
+    images.take(records)
+    schedule()
+  })
+  observer.observe(host, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-sem-current', 'data-zoomed', 'hidden', 'data-sem-origin'] })
   host.addEventListener('sem-snap', onSnap, true)
   host.addEventListener('dblclick', onDoubleClick, true)
   host.addEventListener('pointerdown', onDown, true)
