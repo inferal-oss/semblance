@@ -1,9 +1,9 @@
 # Bounded memory and retention
 
-**How an app uses it: §8.** What is built and what is not: §7. The rest is the survey and the design
-behind it: everything in Semblance that grows with time, use or history (measured on `main` at
-4727466), sorted into what may be dropped and what may not, and the decisions on how it is bounded
-(§6, agreed on 2026-11-16).
+**How an app uses it: §8.** What is built and what is not: §7. Owned data out of memory, designed and
+being built: §9. The rest is the survey and the design behind it: everything in Semblance that grows
+with time, use or history (measured on `main` at 4727466), sorted into what may be dropped and what
+may not, and the decisions on how it is bounded (§6, agreed on 2026-11-16).
 
 The goal, in one line: **memory is bounded and retention is not forever, but a person never finds
 their data silently gone.**
@@ -498,6 +498,7 @@ Tracked in #530, linked from the Plan (#8).
 | Remote writes the store has not answered survive a reload: stored before they are sent, sent first by the next page, applied once (the store recognises a write's id); memory holds the latest `src:PendingWrites` keeps, storage the rest; a refused storage counted (`src:unsaved`) | `src/remote.ts`, `src/node/source-server.ts`, `test/remote.test.ts`; [REMOTE.md](REMOTE.md#writes-that-wait) | built |
 | Cold graphs offloaded or unloaded under pressure | #545 (closed, its notes kept) | decided: not built; about 1 MiB on the site, against a hook on every change |
 | Graphs loaded when a page needs them: the build's index by page and by node placed, `ret:needs` for what reads the whole app, the graphs that declare stored state after the first page (§6.5) | `src/web/page-graphs.ts`, `src/server/page-graphs.ts`, `ret:needs`; `test/page-graphs.test.ts` | built |
+| Owned data out of memory: a collection's fragments leave and come back by need, readers never see part as all | §9, #668 | designed, approved on #668; being built |
 | Remembered state that could not be saved announced and waiting | | not yet |
 
 ## 8. Using retention
@@ -985,6 +986,299 @@ declares is restored; one within its grace, one the record did not know and anot
 stay; nothing goes while another page is open, or when the late graph never loads. Files and
 offloaded history are held for an open page and freed for a closed one (`test/retention.test.ts`,
 `test/reload-owned.test.ts`).
+
+## 9. Owned data out of memory (#668)
+
+**Designed and approved on #668, being built.** The vocabulary below is a sketch until it is in
+`ontology/layers/retention.ttl`.
+
+Retention never drops owned data (§1, §5.2), and persistence writes it to storage, but the store
+still holds every triple of it: a large chat, sheet or document grows the page's memory without a
+ceiling, and the memory budget can only evict derived state around it (§6.3). History already leaves
+memory and comes back (§6.2). This section does the same for owned data, under one constraint that
+history does not have: **a rule, view or reaction never answers from part of the data as if it were
+all of it.**
+
+| question | decided |
+|---|---|
+| The unit | A **fragment** of a collection: a run of its members, each with its closure, in the collection's order, of about 2,000 triples (§9.1). |
+| What says it may leave | The collection, in the graph: `ret:Fragmented`, with its fragments' order and size. Nothing else leaves (§9.2). |
+| Where it goes | The collection's own fragments in IndexedDB, which are its persistence too: a fragment is written before it leaves. Only to persistent storage, unless the collection says otherwise (§9.3). |
+| What a reader sees | Every rule, view and reaction is classified once, by its SPARQL, as a **windowed**, **summary**, **partial** or **whole** reader of each fragmented collection. None of them can see part of what it reads as all of it (§9.4). |
+| How it comes back | By a reader's need: a window's fragments, or all of them for a whole reader while it is shown. A write to a member not in memory waits for its fragment (§9.5). |
+| What leaves, and when | Fragments no reader needs, least recently needed first: beyond `ret:keepOwned` at every level, and in pressure step 3 (§9.6). |
+| A refused or full storage | Nothing leaves that is not stored; what cannot be stored stays, marked unsaved; a fragment that cannot be read back is said, never shown as empty (§9.7). |
+| The hook on change | Keyed by graph: a change elsewhere pays one lookup (10–40 ns, against a 25–70 µs tick). Measured in §9.8. |
+
+### 9.1 The unit: a fragment of a collection
+
+Owned data that grows without a ceiling is a collection: a chat's messages, a sheet's rows, a
+document's blocks, a list of documents. A fragment is a run of a collection's members in its order, each
+with its closure (the member, the IRIs minted under it, `<member>/~…`, and the blank nodes they reach,
+as a stream member's closure is, §8.1), sized by triples, never splitting a member. Fragments are split
+when they grow past twice their size and merged when they fall under half of it, as a B-tree's leaves
+are. A collection of documents whose own content is large is two collections: the documents, fragmented by
+document, and each document's blocks or rows, fragmented by position.
+
+Each fragment has a node that stays in memory whatever its fragment does: its range in the collection's order,
+its member count, whether it is in memory, and its summary (§9.4). Some ten triples a fragment, so the
+nodes are about 0.5% of the data at 2,000 triples a fragment: owned data can be some 200 times what memory
+holds before the nodes alone fill it.
+
+Rejected:
+
+- **A named graph per document.** One graph can be larger than the budget (one chat, one sheet), and
+  while it is out nothing says what it holds. #545 also found that moving data into graphs changes what
+  every rule reads.
+- **A `per:` scope or policy.** A scope is where data is stored, not what is read together, and a
+  policy's copy is one value restored whole when the page loads.
+- **A subject's description.** Knowing where each member is would keep an entry per member in
+  memory, which grows with the data this is meant to bound.
+- **Transparent paging**, a buffer pool under the engine that fetches whatever a match reaches.
+  IndexedDB is asynchronous and a tick is synchronous, so a fetch would stop a turn, and any rule that
+  scans a collection would fetch all of it.
+
+### 9.2 What says it may leave
+
+```turtle
+# Sketch (not in ontology/): a collection whose members may leave memory, a fragment at a time.
+ex:Chat a tree:Collection , ret:Fragmented ;
+    ret:graph <urn:example:chat> ;      # its members' triples, in a graph of their own (default: the collection's IRI)
+    ret:fragmentBy ex:sentAt ;          # the fragments' order (default: ldes:sequencePath, then the member's IRI)
+    ret:fragmentTriples 2000 ;          # about this many triples a fragment (default)
+    ret:follows ex:replyTo ;            # a member's link whose target is needed with it (§9.5)
+    ret:summary ex:ChatFigures .        # what each fragment's node says of its members (§9.4)
+
+# Maintained by the effect, in urn:semblance:retention; one node per fragment:
+<urn:example:chat/~fragment-12> a ret:Fragment ; ret:of ex:Chat ;
+    ret:first "2026-03-01T09:12:00Z"^^xsd:dateTime ; ret:last "2026-03-02T17:40:00Z"^^xsd:dateTime ;
+    ret:count 128 ; ret:loaded false ;
+    ex:unread 3 .                      # its summary's figures
+<urn:example:chat/~fragment-14> ret:holds <urn:example:chat/~m-…> .   # members of a fragment in memory, one triple each
+```
+
+- **The collection says it, once.** Nothing leaves memory that its collection does not declare
+  `ret:Fragmented`, which settles ground rule 1 (never a host constant) and gives the readers' check of §9.4
+  a boundary to check against. A collection that is not fragmented stays as it is today.
+- **Its members are in a graph of their own.** The rules' default graph is the union of the runtime's
+  input graphs (IVM.md §6.10), and an app's own named graph is not among them: a rule reads it only
+  through `GRAPH`, so which rules read a fragmented collection is in their text.
+- **One order.** A window in another order (sort by another column) reads the whole collection
+  (§9.4); an app that needs two orders keeps a second collection that refers to the first, as a
+  database keeps a secondary index.
+- **Fragments are TREE nodes.** `ret:Fragment` is a `tree:Node` and `ret:first`/`ret:last` are what a
+  `tree:Relation` would say of its range, so a fragment node reads as TREE describes a fragment, with no
+  new kind of thing for a reader to learn.
+
+Rejected: a `mount` option (ground rule 1); paging whatever grows past a size (a collection's readers
+would change kind without its author knowing); #545's `ret:keepsGraph`, which marks what stays and
+takes everything else, the reverse of what owned data needs.
+
+### 9.3 Where it goes: the collection's own fragments
+
+A fragmented collection is persisted by its fragments, in IndexedDB (a `per:Database` scope): each fragment's
+triples as one Jelly stream (as offloaded history is, §6.2), its node, and an index of members to
+fragments, all of it in storage. Leaving memory is then only dropping the copy in memory of a fragment whose
+stored copy is current, as a buffer pool drops a clean page.
+
+- **Written before it leaves.** A fragment changed since its last write is written first, in idle time,
+  and leaves only once the write succeeded. A change is written as a chunk on the stored fragment (as
+  remembered state is, PERSISTENCE.md), and the fragment is written whole once its chunks outgrow it, so a
+  write costs the change. A fragment's record, its node and its members' entries change in one IndexedDB
+  transaction: they are never seen half written.
+- **A page load restores only the nodes.** A reload reads the fragment nodes (O(fragments)), not the
+  data, and windows load what they show. Today a remembered collection is restored whole first.
+- **Only to persistent storage.** The first time a collection would move a fragment out, the effect asks for
+  persistent storage (`navigator.storage.persist()`). Where it is not granted, fragments do not leave, the
+  collection stays in memory, and pressure goes on to its later steps, said in the Memory tool
+  ("Kept in memory: this browser has not granted persistent storage"). `ret:bestEffort true` on the
+  collection lets fragments leave to best-effort storage, a risk its app states in the graph.
+- **Two tabs.** A chunk is a delta applied to the stored fragment in a transaction, never a fragment written
+  from a copy read earlier, so two tabs editing one collection do not overwrite each other's triples.
+  A tab that wrote a fragment tells the others (`BroadcastChannel`), and one that holds that fragment in
+  memory reads it again.
+- **Migrations.** A fragment records the versions it was written under, and loading it applies the
+  renames since, as restoring remembered state does (`migrateQuads`).
+- **Swept** as remembered state is (§8.11): fragments of a collection no page of the app has declared for
+  the grace period, while no other page of the app is open.
+
+Rejected:
+
+- **History's offload storage.** It is per run and swept when the page closes (§8.11); owned data is
+  not history.
+- **A copy in persistence beside fragments in an offload store.** Two copies of the same data, written
+  twice, that can disagree. A `per:Policy` whose `per:construct` reads a fragmented graph is refused by
+  its shape: the fragments are that collection's persistence.
+- **Best-effort storage by default.** Under storage pressure the browser may clear it, and while a
+  fragment is out, storage holds the only copy (§5.2: nothing is removed on a person's behalf).
+- **The origin private file system.** IndexedDB already gives transactions over several keys; OPFS's
+  synchronous handles exist only in workers.
+
+### 9.4 What a reader sees: never part of it as all of it
+
+Leaving memory is a removal as the engine and the views see it: what they hold over a fragment goes with
+it, so they hold nothing over what is out. Every rule, view and reaction that reads a fragmented graph is
+classified once, when it is loaded, from its SPARQL (the function twin agrees by parity, ground rule
+3; a rule with only a function is a whole reader):
+
+| reader | what its text does | what it sees | example |
+|---|---|---|---|
+| **Windowed** | every pattern in the fragmented graph has as subject `$this`, a member a `ret:Window` shows (`ret:shows`), or a `ret:follows` target of one | the members it is shown, always in memory: a window moves only once its fragments are in | a chat's message list, a grid's rows, a message's rendering, a quoted reply |
+| **Summary** | reads fragment nodes, not the fragmented graph | every fragment's figures, in memory or not | "3 unread", a column's total, a scrollbar's length |
+| **Partial** | declares `ret:partial true` | what memory holds, and the fragment nodes, which say what it does not | search in the loaded messages, with "Search older messages" |
+| **Whole** | anything else | all of the collection: while it is evaluated (its focus shown), every fragment is needed, and its focus is parked, as hidden work is, until they are in | a statistics page over every message |
+
+```turtle
+# Sketch: a window (the effect writes ret:shows once its fragments are in), and a summary.
+<urn:example:list/~window> a ret:Window ; ret:over ex:Chat ; ret:size 50 ;
+    ret:endsAt ret:Newest .   # or a member: where the window ends (a person scrolled back)
+ex:ChatFigures a ret:Summary ; ret:construct """
+  CONSTRUCT { ?fragment ex:unread ?n } WHERE {
+    { SELECT ?fragment (SUM(IF(?read, 0, 1)) AS ?n)
+      WHERE { ?fragment ret:holds ?m . GRAPH <urn:example:chat> { ?m ex:read ?read } } GROUP BY ?fragment } }""" .
+# A total is a view over the fragments' figures: one fragment's change is a row's change.
+#   SELECT (SUM(?n) AS ?unread) WHERE { ?p ret:of ex:Chat ; ex:unread ?n }
+```
+
+- **Summaries combine.** A summary is `COUNT`, `SUM`, `MIN` or `MAX` grouped by fragment, so a total over
+  fragments is the same aggregate over its figures (an average is a sum over a count). While a fragment is in
+  memory its figures are a maintained view of it, the one reader of the graph the framework hosts per
+  fragment (through `ret:holds`); the effect copies them onto the node, and when the fragment leaves
+  they stay there and in its stored record as they last were. That is right, because a fragment out
+  of memory does not change (§9.5).
+- **Order is the fragment order.** A window follows `ret:fragmentBy`; a filter in the window loads fragments in
+  order until the window is full, and those that gave it nothing leave first.
+- **A whole reader is allowed, and costs what it reads.** It is correct, and it keeps the collection
+  in memory while it is shown. The Memory tool names it as what holds the collection in.
+- **Persistence and reactions are readers too.** A reaction's `WHERE` is classified as a rule is; a
+  whole one waits for its fragments, as a held write does (§9.5).
+
+Rejected:
+
+- **Loading what a rule could read before it runs.** Not decidable cheaply from a query, and a rule
+  that scans reaches every fragment.
+- **Leaving memory unseen by rules and views** (no −1s when a fragment goes). The views' state would keep
+  the rows (a join's arrangement is the data again), and any evaluation after it would see less and
+  answer wrongly.
+- **Persisting each view's state.** A join's or a `DISTINCT`'s state is the size of its input; only
+  aggregates that combine stay small, and those are what summaries are, without storing a view's
+  internals.
+- **Answering from memory and saying so after.** A wrong answer shown for a moment is still shown.
+
+### 9.5 How it comes back
+
+A fragment comes back when a reader needs it:
+
+- **a window** needs the fragments its range covers, and the targets of their members' `ret:follows`
+  links (one hop: a reply's quote, not the thread behind it);
+- **a whole reader** needs every fragment, while it is evaluated;
+- **a location** that names a member (a link to one message) is a window of one;
+- **`ret:needs`** (§6.5) naming a fragmented collection, on a node or a class while it is shown, is a
+  whole need, which suits a small collection; a large one is reached through windows.
+
+The effect reads the fragment and its chunks, decodes them, and applies them as one change to the
+collection's graph, off the interaction. Until then a window keeps showing what it showed, with
+`ret:loading true` on it, which its component shows; a parked reader shows its component's loading
+state. Nothing evaluates over a fragment it needs while the fragment is still out.
+
+**Writes to what is out.** A write into a fragmented graph goes to the fragment of the member it is about (its
+subject, or the member its subject was minted under). That fragment is either in memory, or the write is
+**held**: the member's fragment is found in the stored index and loaded, then the write is applied, and
+later writes to that collection wait behind it, in order. Rules and windowed reactions only touch
+members in memory; the writes that can be held are a remote source's, the host's, and an Undo whose
+recorded change is on a member whose fragment has left. A new member is one whose write adds its
+`tree:member`; it goes to the fragment its order puts it in.
+
+Rejected: bringing a fragment back in the same change (#545's `Runtime.onBeforeApply`). That needs the
+data in memory already, as the app's own Turtle was; here the copy is in storage, which answers later.
+
+### 9.6 What leaves, and when
+
+Fragments that no reader needs leave memory, least recently needed first, and of those the ones already
+stored first (leaving costs them nothing):
+
+- **At every level**, beyond `ret:keepOwned` on the budget: the triples of fragments no reader needs that
+  memory keeps anyway, so a long session stays flat without reaching Elevated (as `ret:keepDerived`
+  does for renderings, §8.5).
+- **In pressure step 3** (§6.3), beside offloading history: at Elevated, down to half of
+  `ret:keepOwned`; at Critical, every fragment no reader needs.
+
+A fragment a reader needs never leaves. Its figures are on the collection's horizon (`ret:inMemory`,
+`ret:offloaded`, and `ret:pending` for changes not yet written), so `c:HorizonList` and the Memory
+tool list fragmented collections beside streams.
+
+### 9.7 A refused or full storage
+
+The rule of §5.2 holds as it is: nothing is removed on a person's behalf.
+
+- **A write refused** (quota, a storage error): the fragment stays in memory, unsaved (`per:unsaved` on
+  the collection, counted on its horizon), and a `ret:Pressure` is raised on the collection; its
+  reaction announces it once ("Not saved on this device"), with a way out: export the collection
+  (Jelly or Turtle), delete from it, or grant persistent storage. The next write tries again.
+- **Storage full** means fragments cannot leave: memory stays above the budget, pressure goes on to steps
+  4 and 5, and `onRetention({ reason: 'memory' })` is asked as today.
+- **A fragment that cannot be read back** (storage cleared by the person or the browser, a disk error):
+  its node stays, with its count and its last figures, marked `ret:lost`. A window over it shows the
+  loss ("128 messages could not be read from this browser's storage"); a whole reader's focus shows it
+  too, rather than an answer without them; the loss is announced. A summary still counts them, since
+  their figures are what was last known.
+
+### 9.8 What the hook on change costs
+
+Measured on the WAT store in Node, with 10,000 todos (50k triples) in the default graph, a chat of
+20,000 messages (300k triples) in its own graph, a count view over the todos and a window view of 50
+messages (a prototype, not in the repository):
+
+| what | cost |
+|---|---|
+| A tick of a change elsewhere (a todo toggled) | 25–31 µs; the hook (is a fragmented graph in this tick?) 10–40 ns |
+| A tick of an edit of a message in memory | 71–72 µs; the hook (its fragment, marked changed) 100–160 ns for two triples |
+| A fragment of 128 messages (1,920 triples) as Jelly | 33,751 bytes (17.6 a triple); encoded in 4.5–5.7 ms, decoded in 1.0–1.2 ms |
+| That fragment out of the store, and back | 3.1–3.8 ms out, 1.5–1.8 ms back, as one change each |
+| The window moved by 50 messages | 0.6–0.7 ms |
+| What leaving frees | 299,520 triples out: the engine's live estimate from 78.5 to 19.8 MiB, about 206 bytes a triple, besides the JS heap's share (about 250 bytes a loaded triple, §8.5) |
+
+The hook is keyed by graph: the runtime already hands its listeners each tick's change by graph
+(`Runtime.onInput`), so a change to any other graph pays one lookup, and a change to a fragmented graph pays
+one lookup per triple. Encoding, writing, reading and decoding are off the interaction, in idle time;
+IndexedDB's own time is not measured here. The readers' classification runs once per rule text, when
+it is loaded, and a parked reader costs one check when its focus is evaluated. #545's hook, by
+contrast, looked at every change's added objects and the rendered tree's new children, on every
+interaction.
+
+### 9.9 Prior art
+
+- **Database buffer pools** page fixed-size units in and out, least recently used first, and write a
+  dirty page before evicting it: the unit and the order of §9.1 and §9.6.
+- **B-trees with summaries**: a counted B-tree, and Zed's `SumTree` (a B+ tree whose nodes carry a
+  combinable summary of what is below them), answer totals and seeks without reading the leaves: the
+  fragment nodes and summaries of §9.4.
+- **TREE** fragments a collection into nodes whose relations say what each holds, so a client knows
+  which to fetch: the fragment nodes are TREE nodes (§9.2).
+- **Sync engines.** Replicache held a client's whole view in memory and documented a size ceiling
+  for it; its successor, Zero, holds what the app's queries reach and says whether a result is
+  complete or not yet: the partial reader of §9.4, declared. Notion loads a page's blocks a chunk at
+  a time as it is read.
+- **Virtualized lists** render a window and size the scrollbar from a count: a window and a summary.
+- **Operating systems' virtual memory** pages transparently, faulting on access, which needs a
+  synchronous fetch; rejected in §9.1.
+- **Browsers' storage** clears best-effort origins under pressure and exempts persistent ones
+  (`navigator.storage.persist()`): §9.3.
+
+### 9.10 How it would be checked
+
+- **Conservation.** For each fragmented collection: members = in memory + stored + pending, and after a
+  reload every member is in storage, under critical pressure and a refusing storage
+  (`test/reload-owned.test.ts` grows a case).
+- **A soak with owned data larger than the budget**: a chat several times the budget, read through a
+  window and edited throughout; memory stays within the budget, and every window shown again matches a
+  store that holds every message.
+- **Never part as all.** For each reader kind, a fragment out of memory: a windowed reader shows loading
+  then the fragment, a summary is unchanged, a partial reader sees less and says so, a whole reader is
+  parked; never an answer that differs from a store that holds everything.
+- **Cost.** An edit costs the same with 1 and 1,000 fragments out (`test/cost.test.ts`); a change to
+  another graph does no per-triple work for the fragmented one.
+- **Faults.** A refused write, a storage cleared under a fragment, a decode that fails (`test/faults.test.ts`).
 
 ## Appendix: the questions as they were asked
 
