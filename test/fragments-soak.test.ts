@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { NS, XSD_INTEGER } from '../src/ns.ts'
 import { memoryBackend } from '../src/persistence.ts'
 import { MemoryPressure } from '../src/retention/pressure.ts'
+import { countStore } from './cost-harness.ts'
 import { C, EX, id, inGraph, make, MEMBER, RET, shows, sorted } from './fragments-fixture.ts'
 
 const KEEP = 1000
@@ -60,4 +61,34 @@ describe('a fragmented collection larger than the memory budget', () => {
     await again.runtime.fragments.recall(C, Infinity)
     expect(sorted(inGraph(again.store))).toEqual(sorted(written))
   }, 120_000)
+})
+
+describe('the cost of an edit (ground rule 6)', () => {
+  // An edit of a member the window shows, with the rest of the collection in memory or out of it: the
+  // store is asked the same, whether 2 or 40 fragments are out.
+  const edit = async (members: number) => {
+    const backend = memoryBackend()
+    const h = make({ members, backend })
+    await h.runtime.fragments.use(backend)
+    await h.runtime.fragments.settled()
+    await h.runtime.fragments.relieve('critical')
+    await h.runtime.fragments.settled()
+    const f = h.store.factory
+    const m = f.namedNode(id(members - 1))
+    // Once to warm what a first edit prepares, then counted.
+    h.runtime.apply({ add: [f.quad(m, f.namedNode(EX + 'flag'), f.literal('a'))], remove: [] })
+    await h.runtime.fragments.settled()
+    const counters = countStore(h.store)
+    h.runtime.apply({ add: [f.quad(m, f.namedNode(EX + 'flag'), f.literal('b'))], remove: h.store.match(m, f.namedNode(EX + 'flag'), null) })
+    await h.runtime.fragments.settled()
+    const asked = { ...counters }
+    const out = h.store.match(null, f.namedNode(RET + 'loaded'), f.literal('false', f.namedNode(NS.xsd + 'boolean'))).length
+    return { counters: asked, out }
+  }
+  it('is the same with few and many fragments out of memory', async () => {
+    const small = await edit(100)
+    const large = await edit(2000)
+    expect(large.out).toBeGreaterThan(small.out * 10)
+    expect(large.counters).toEqual(small.counters)
+  }, 60_000)
 })

@@ -1317,7 +1317,8 @@ interaction.
   of one.
 - **Checked by** `test/fragments.test.ts` (fragments, windows, held writes, routing, split, summaries,
   whole readers and reactions, the classification), `test/fragments-soak.test.ts` (twenty times
-  `ret:keepOwned`: memory stays at it, a batch costs what the first did, a reload has every member) and
+  `ret:keepOwned`: memory stays at it, a batch costs what the first did, a reload has every member; an
+edit asks the store the same with 4 and 80 fragments out of memory) and
   the two cases in `test/faults.test.ts` (a refused write, an unreadable fragment).
 
 ## Appendix: the questions as they were asked
