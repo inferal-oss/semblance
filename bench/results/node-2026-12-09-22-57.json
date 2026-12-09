@@ -1,0 +1,1766 @@
+{
+  "micro": [
+    {
+      "op": "oxigraph: CONSTRUCT, 2-pattern join, focus bound",
+      "us": 26.401858199999968
+    },
+    {
+      "op": "oxigraph: CONSTRUCT, same, all 2k foci (per focus)",
+      "us": 3005.5521
+    },
+    {
+      "op": "oxigraph: match(s, p, ?)",
+      "us": 1.9831700000000003
+    },
+    {
+      "op": "oxigraph: add + delete quad",
+      "us": 12.114659999999999
+    },
+    {
+      "op": "oxigraph: read term .value (s, p, o)",
+      "us": 3.1897699999999984
+    },
+    {
+      "op": "n3: getQuads(s, p, ?)",
+      "us": 0.5985147899999993
+    },
+    {
+      "op": "n3: add + remove quad",
+      "us": 2.0892666650000002
+    },
+    {
+      "op": "comunica over n3: CONSTRUCT, focus bound",
+      "us": 644.96396
+    }
+  ],
+  "rows": [
+    {
+      "env": "node",
+      "config": "wat · sparql · bulk",
+      "size": 100,
+      "scenario": "initial render",
+      "engineMs": 384.22808299999997,
+      "ruleRuns": 1686,
+      "derived": 5808
+    },
+    {
+      "env": "node",
+      "config": "wat · sparql · bulk",
+      "size": 100,
+      "scenario": "toggle item",
+      "engineMs": 0.29991386666666436,
+      "ruleRuns": 1,
+      "derived": 5810
+    },
+    {
+      "env": "node",
+      "config": "wat · sparql · bulk",
+      "size": 100,
+      "scenario": "rename item",
+      "engineMs": 0.14278626666667454,
+      "ruleRuns": 2,
+      "derived": 5810
+    },
+    {
+      "env": "node",
+      "config": "wat · sparql · bulk",
+      "size": 100,
+      "scenario": "reorder item",
+      "engineMs": 0.12385006666667474,
+      "ruleRuns": 1,
+      "derived": 5810
+    },
+    {
+      "env": "node",
+      "config": "wat · sparql · bulk",
+      "size": 100,
+      "scenario": "add item",
+      "engineMs": 0.31664433333334424,
+      "ruleRuns": 3,
+      "derived": 6170
+    },
+    {
+      "env": "node",
+      "config": "wat · sparql · bulk",
+      "size": 100,
+      "scenario": "type in field",
+      "engineMs": 0.12505826666665598,
+      "ruleRuns": 1,
+      "derived": 6171
+    },
+    {
+      "env": "node",
+      "config": "wat · sparql · per-focus",
+      "size": 100,
+      "scenario": "initial render",
+      "engineMs": 368.42991600000005,
+      "ruleRuns": 1686,
+      "derived": 5808
+    },
+    {
+      "env": "node",
+      "config": "wat · sparql · per-focus",
+      "size": 100,
+      "scenario": "toggle item",
+      "engineMs": 0.32532493333331636,
+      "ruleRuns": 1,
+      "derived": 5810
+    },
+    {
+      "env": "node",
+      "config": "wat · sparql · per-focus",
+      "size": 100,
+      "scenario": "rename item",
+      "engineMs": 0.15795259999996838,
+      "ruleRuns": 2,
+      "derived": 5810
+    },
+    {
+      "env": "node",
+      "config": "wat · sparql · per-focus",
+      "size": 100,
+      "scenario": "reorder item",
+      "engineMs": 0.11477493333334982,
+      "ruleRuns": 1,
+      "derived": 5810
+    },
+    {
+      "env": "node",
+      "config": "wat · sparql · per-focus",
+      "size": 100,
+      "scenario": "add item",
+      "engineMs": 0.3353025999999924,
+      "ruleRuns": 3,
+      "derived": 6170
+    },
+    {
+      "env": "node",
+      "config": "wat · sparql · per-focus",
+      "size": 100,
+      "scenario": "type in field",
+      "engineMs": 0.12728066666668383,
+      "ruleRuns": 1,
+      "derived": 6171
+    },
+    {
+      "env": "node",
+      "config": "wat · sparql · compiled",
+      "size": 100,
+      "scenario": "initial render",
+      "engineMs": 364.11004199999996,
+      "ruleRuns": 1686,
+      "derived": 5808
+    },
+    {
+      "env": "node",
+      "config": "wat · sparql · compiled",
+      "size": 100,
+      "scenario": "toggle item",
+      "engineMs": 0.3356888666666464,
+      "ruleRuns": 1,
+      "derived": 5810
+    },
+    {
+      "env": "node",
+      "config": "wat · sparql · compiled",
+      "size": 100,
+      "scenario": "rename item",
+      "engineMs": 0.16880820000001223,
+      "ruleRuns": 2,
+      "derived": 5810
+    },
+    {
+      "env": "node",
+      "config": "wat · sparql · compiled",
+      "size": 100,
+      "scenario": "reorder item",
+      "engineMs": 0.12011106666664849,
+      "ruleRuns": 1,
+      "derived": 5810
+    },
+    {
+      "env": "node",
+      "config": "wat · sparql · compiled",
+      "size": 100,
+      "scenario": "add item",
+      "engineMs": 0.32136373333333573,
+      "ruleRuns": 3,
+      "derived": 6170
+    },
+    {
+      "env": "node",
+      "config": "wat · sparql · compiled",
+      "size": 100,
+      "scenario": "type in field",
+      "engineMs": 0.15968333333331278,
+      "ruleRuns": 1,
+      "derived": 6171
+    },
+    {
+      "env": "node",
+      "config": "wat · sparql · per-focus · compiled",
+      "size": 100,
+      "scenario": "initial render",
+      "engineMs": 360.429459,
+      "ruleRuns": 1686,
+      "derived": 5808
+    },
+    {
+      "env": "node",
+      "config": "wat · sparql · per-focus · compiled",
+      "size": 100,
+      "scenario": "toggle item",
+      "engineMs": 0.32537513333334117,
+      "ruleRuns": 1,
+      "derived": 5810
+    },
+    {
+      "env": "node",
+      "config": "wat · sparql · per-focus · compiled",
+      "size": 100,
+      "scenario": "rename item",
+      "engineMs": 0.1667942000000115,
+      "ruleRuns": 2,
+      "derived": 5810
+    },
+    {
+      "env": "node",
+      "config": "wat · sparql · per-focus · compiled",
+      "size": 100,
+      "scenario": "reorder item",
+      "engineMs": 0.114105533333327,
+      "ruleRuns": 1,
+      "derived": 5810
+    },
+    {
+      "env": "node",
+      "config": "wat · sparql · per-focus · compiled",
+      "size": 100,
+      "scenario": "add item",
+      "engineMs": 0.3292637333333308,
+      "ruleRuns": 3,
+      "derived": 6170
+    },
+    {
+      "env": "node",
+      "config": "wat · sparql · per-focus · compiled",
+      "size": 100,
+      "scenario": "type in field",
+      "engineMs": 0.16343313333332693,
+      "ruleRuns": 1,
+      "derived": 6171
+    },
+    {
+      "env": "node",
+      "config": "wat · function",
+      "size": 100,
+      "scenario": "initial render",
+      "engineMs": 428.30391699999996,
+      "ruleRuns": 1686,
+      "derived": 5808
+    },
+    {
+      "env": "node",
+      "config": "wat · function",
+      "size": 100,
+      "scenario": "toggle item",
+      "engineMs": 0.40643599999999275,
+      "ruleRuns": 1,
+      "derived": 5810
+    },
+    {
+      "env": "node",
+      "config": "wat · function",
+      "size": 100,
+      "scenario": "rename item",
+      "engineMs": 0.18301400000001802,
+      "ruleRuns": 1,
+      "derived": 5810
+    },
+    {
+      "env": "node",
+      "config": "wat · function",
+      "size": 100,
+      "scenario": "reorder item",
+      "engineMs": 0.1343193999999888,
+      "ruleRuns": 1,
+      "derived": 5810
+    },
+    {
+      "env": "node",
+      "config": "wat · function",
+      "size": 100,
+      "scenario": "add item",
+      "engineMs": 0.3608500000000049,
+      "ruleRuns": 4,
+      "derived": 6170
+    },
+    {
+      "env": "node",
+      "config": "wat · function",
+      "size": 100,
+      "scenario": "type in field",
+      "engineMs": 0.13706939999998818,
+      "ruleRuns": 2,
+      "derived": 6171
+    },
+    {
+      "env": "node",
+      "config": "rust · sparql · bulk",
+      "size": 100,
+      "scenario": "initial render",
+      "engineMs": 495.53416599999997,
+      "ruleRuns": 1686,
+      "derived": 5808
+    },
+    {
+      "env": "node",
+      "config": "rust · sparql · bulk",
+      "size": 100,
+      "scenario": "toggle item",
+      "engineMs": 0.32144186666666125,
+      "ruleRuns": 1,
+      "derived": 5810
+    },
+    {
+      "env": "node",
+      "config": "rust · sparql · bulk",
+      "size": 100,
+      "scenario": "rename item",
+      "engineMs": 0.17926939999998315,
+      "ruleRuns": 2,
+      "derived": 5810
+    },
+    {
+      "env": "node",
+      "config": "rust · sparql · bulk",
+      "size": 100,
+      "scenario": "reorder item",
+      "engineMs": 0.15438333333335474,
+      "ruleRuns": 1,
+      "derived": 5810
+    },
+    {
+      "env": "node",
+      "config": "rust · sparql · bulk",
+      "size": 100,
+      "scenario": "add item",
+      "engineMs": 0.3733194666666577,
+      "ruleRuns": 3,
+      "derived": 6170
+    },
+    {
+      "env": "node",
+      "config": "rust · sparql · bulk",
+      "size": 100,
+      "scenario": "type in field",
+      "engineMs": 0.1314000666666743,
+      "ruleRuns": 1,
+      "derived": 6171
+    },
+    {
+      "env": "node",
+      "config": "rust · sparql · per-focus",
+      "size": 100,
+      "scenario": "initial render",
+      "engineMs": 476.88333400000005,
+      "ruleRuns": 1686,
+      "derived": 5808
+    },
+    {
+      "env": "node",
+      "config": "rust · sparql · per-focus",
+      "size": 100,
+      "scenario": "toggle item",
+      "engineMs": 0.3218973999999965,
+      "ruleRuns": 1,
+      "derived": 5810
+    },
+    {
+      "env": "node",
+      "config": "rust · sparql · per-focus",
+      "size": 100,
+      "scenario": "rename item",
+      "engineMs": 0.16487226666667235,
+      "ruleRuns": 2,
+      "derived": 5810
+    },
+    {
+      "env": "node",
+      "config": "rust · sparql · per-focus",
+      "size": 100,
+      "scenario": "reorder item",
+      "engineMs": 0.12946680000000016,
+      "ruleRuns": 1,
+      "derived": 5810
+    },
+    {
+      "env": "node",
+      "config": "rust · sparql · per-focus",
+      "size": 100,
+      "scenario": "add item",
+      "engineMs": 0.3058222666666552,
+      "ruleRuns": 3,
+      "derived": 6170
+    },
+    {
+      "env": "node",
+      "config": "rust · sparql · per-focus",
+      "size": 100,
+      "scenario": "type in field",
+      "engineMs": 0.13085840000001855,
+      "ruleRuns": 1,
+      "derived": 6171
+    },
+    {
+      "env": "node",
+      "config": "rust · sparql · compiled",
+      "size": 100,
+      "scenario": "initial render",
+      "engineMs": 391.4987090000001,
+      "ruleRuns": 1686,
+      "derived": 5808
+    },
+    {
+      "env": "node",
+      "config": "rust · sparql · compiled",
+      "size": 100,
+      "scenario": "toggle item",
+      "engineMs": 0.3488916666666531,
+      "ruleRuns": 1,
+      "derived": 5810
+    },
+    {
+      "env": "node",
+      "config": "rust · sparql · compiled",
+      "size": 100,
+      "scenario": "rename item",
+      "engineMs": 0.16798333333333632,
+      "ruleRuns": 2,
+      "derived": 5810
+    },
+    {
+      "env": "node",
+      "config": "rust · sparql · compiled",
+      "size": 100,
+      "scenario": "reorder item",
+      "engineMs": 0.14189713333333506,
+      "ruleRuns": 1,
+      "derived": 5810
+    },
+    {
+      "env": "node",
+      "config": "rust · sparql · compiled",
+      "size": 100,
+      "scenario": "add item",
+      "engineMs": 0.3526528000000174,
+      "ruleRuns": 3,
+      "derived": 6170
+    },
+    {
+      "env": "node",
+      "config": "rust · sparql · compiled",
+      "size": 100,
+      "scenario": "type in field",
+      "engineMs": 0.18620839999999436,
+      "ruleRuns": 1,
+      "derived": 6171
+    },
+    {
+      "env": "node",
+      "config": "rust · sparql · per-focus · compiled",
+      "size": 100,
+      "scenario": "initial render",
+      "engineMs": 408.70587499999993,
+      "ruleRuns": 1686,
+      "derived": 5808
+    },
+    {
+      "env": "node",
+      "config": "rust · sparql · per-focus · compiled",
+      "size": 100,
+      "scenario": "toggle item",
+      "engineMs": 0.2998083333333322,
+      "ruleRuns": 1,
+      "derived": 5810
+    },
+    {
+      "env": "node",
+      "config": "rust · sparql · per-focus · compiled",
+      "size": 100,
+      "scenario": "rename item",
+      "engineMs": 0.14998613333331529,
+      "ruleRuns": 2,
+      "derived": 5810
+    },
+    {
+      "env": "node",
+      "config": "rust · sparql · per-focus · compiled",
+      "size": 100,
+      "scenario": "reorder item",
+      "engineMs": 0.1124750666666614,
+      "ruleRuns": 1,
+      "derived": 5810
+    },
+    {
+      "env": "node",
+      "config": "rust · sparql · per-focus · compiled",
+      "size": 100,
+      "scenario": "add item",
+      "engineMs": 0.29589706666666493,
+      "ruleRuns": 3,
+      "derived": 6170
+    },
+    {
+      "env": "node",
+      "config": "rust · sparql · per-focus · compiled",
+      "size": 100,
+      "scenario": "type in field",
+      "engineMs": 0.173413933333336,
+      "ruleRuns": 1,
+      "derived": 6171
+    },
+    {
+      "env": "node",
+      "config": "rust · function",
+      "size": 100,
+      "scenario": "initial render",
+      "engineMs": 437.659666,
+      "ruleRuns": 1686,
+      "derived": 5808
+    },
+    {
+      "env": "node",
+      "config": "rust · function",
+      "size": 100,
+      "scenario": "toggle item",
+      "engineMs": 0.3140696000000086,
+      "ruleRuns": 1,
+      "derived": 5810
+    },
+    {
+      "env": "node",
+      "config": "rust · function",
+      "size": 100,
+      "scenario": "rename item",
+      "engineMs": 0.15860546666666173,
+      "ruleRuns": 1,
+      "derived": 5810
+    },
+    {
+      "env": "node",
+      "config": "rust · function",
+      "size": 100,
+      "scenario": "reorder item",
+      "engineMs": 0.11701939999998862,
+      "ruleRuns": 1,
+      "derived": 5810
+    },
+    {
+      "env": "node",
+      "config": "rust · function",
+      "size": 100,
+      "scenario": "add item",
+      "engineMs": 0.35807499999997766,
+      "ruleRuns": 4,
+      "derived": 6170
+    },
+    {
+      "env": "node",
+      "config": "rust · function",
+      "size": 100,
+      "scenario": "type in field",
+      "engineMs": 0.1842943333333172,
+      "ruleRuns": 2,
+      "derived": 6171
+    },
+    {
+      "env": "node",
+      "config": "oxigraph · sparql · bulk",
+      "size": 100,
+      "scenario": "initial render",
+      "engineMs": 1802.456833,
+      "ruleRuns": 1686,
+      "derived": 5808
+    },
+    {
+      "env": "node",
+      "config": "oxigraph · sparql · bulk",
+      "size": 100,
+      "scenario": "toggle item",
+      "engineMs": 0.9358445333333596,
+      "ruleRuns": 1,
+      "derived": 5810
+    },
+    {
+      "env": "node",
+      "config": "oxigraph · sparql · bulk",
+      "size": 100,
+      "scenario": "rename item",
+      "engineMs": 0.8413804666666692,
+      "ruleRuns": 2,
+      "derived": 5810
+    },
+    {
+      "env": "node",
+      "config": "oxigraph · sparql · bulk",
+      "size": 100,
+      "scenario": "reorder item",
+      "engineMs": 0.7642193999999108,
+      "ruleRuns": 1,
+      "derived": 5810
+    },
+    {
+      "env": "node",
+      "config": "oxigraph · sparql · bulk",
+      "size": 100,
+      "scenario": "add item",
+      "engineMs": 1.1503751999999925,
+      "ruleRuns": 3,
+      "derived": 6170
+    },
+    {
+      "env": "node",
+      "config": "oxigraph · sparql · bulk",
+      "size": 100,
+      "scenario": "type in field",
+      "engineMs": 0.6571498666666836,
+      "ruleRuns": 1,
+      "derived": 6171
+    },
+    {
+      "env": "node",
+      "config": "oxigraph · sparql · per-focus",
+      "size": 100,
+      "scenario": "initial render",
+      "engineMs": 1800.4604169999998,
+      "ruleRuns": 1686,
+      "derived": 5808
+    },
+    {
+      "env": "node",
+      "config": "oxigraph · sparql · per-focus",
+      "size": 100,
+      "scenario": "toggle item",
+      "engineMs": 1.0109888000000258,
+      "ruleRuns": 1,
+      "derived": 5810
+    },
+    {
+      "env": "node",
+      "config": "oxigraph · sparql · per-focus",
+      "size": 100,
+      "scenario": "rename item",
+      "engineMs": 1.069319466666669,
+      "ruleRuns": 2,
+      "derived": 5810
+    },
+    {
+      "env": "node",
+      "config": "oxigraph · sparql · per-focus",
+      "size": 100,
+      "scenario": "reorder item",
+      "engineMs": 0.8432916666666642,
+      "ruleRuns": 1,
+      "derived": 5810
+    },
+    {
+      "env": "node",
+      "config": "oxigraph · sparql · per-focus",
+      "size": 100,
+      "scenario": "add item",
+      "engineMs": 1.1107054666666045,
+      "ruleRuns": 3,
+      "derived": 6170
+    },
+    {
+      "env": "node",
+      "config": "oxigraph · sparql · per-focus",
+      "size": 100,
+      "scenario": "type in field",
+      "engineMs": 0.6152389333333607,
+      "ruleRuns": 1,
+      "derived": 6171
+    },
+    {
+      "env": "node",
+      "config": "oxigraph · function",
+      "size": 100,
+      "scenario": "initial render",
+      "engineMs": 1461.242542,
+      "ruleRuns": 1686,
+      "derived": 5808
+    },
+    {
+      "env": "node",
+      "config": "oxigraph · function",
+      "size": 100,
+      "scenario": "toggle item",
+      "engineMs": 0.48104726666665554,
+      "ruleRuns": 1,
+      "derived": 5810
+    },
+    {
+      "env": "node",
+      "config": "oxigraph · function",
+      "size": 100,
+      "scenario": "rename item",
+      "engineMs": 0.2608083999999659,
+      "ruleRuns": 1,
+      "derived": 5810
+    },
+    {
+      "env": "node",
+      "config": "oxigraph · function",
+      "size": 100,
+      "scenario": "reorder item",
+      "engineMs": 0.3015083333333071,
+      "ruleRuns": 1,
+      "derived": 5810
+    },
+    {
+      "env": "node",
+      "config": "oxigraph · function",
+      "size": 100,
+      "scenario": "add item",
+      "engineMs": 0.9552944666666463,
+      "ruleRuns": 4,
+      "derived": 6170
+    },
+    {
+      "env": "node",
+      "config": "oxigraph · function",
+      "size": 100,
+      "scenario": "type in field",
+      "engineMs": 0.39715546666664825,
+      "ruleRuns": 2,
+      "derived": 6171
+    },
+    {
+      "env": "node",
+      "config": "hybrid · sparql · bulk",
+      "size": 100,
+      "scenario": "initial render",
+      "engineMs": 1724.5545829999996,
+      "ruleRuns": 1686,
+      "derived": 5808
+    },
+    {
+      "env": "node",
+      "config": "hybrid · sparql · bulk",
+      "size": 100,
+      "scenario": "toggle item",
+      "engineMs": 0.8760943999999654,
+      "ruleRuns": 1,
+      "derived": 5810
+    },
+    {
+      "env": "node",
+      "config": "hybrid · sparql · bulk",
+      "size": 100,
+      "scenario": "rename item",
+      "engineMs": 0.9535277333333094,
+      "ruleRuns": 2,
+      "derived": 5810
+    },
+    {
+      "env": "node",
+      "config": "hybrid · sparql · bulk",
+      "size": 100,
+      "scenario": "reorder item",
+      "engineMs": 0.5814362666666056,
+      "ruleRuns": 1,
+      "derived": 5810
+    },
+    {
+      "env": "node",
+      "config": "hybrid · sparql · bulk",
+      "size": 100,
+      "scenario": "add item",
+      "engineMs": 1.9661471999999474,
+      "ruleRuns": 3,
+      "derived": 6170
+    },
+    {
+      "env": "node",
+      "config": "hybrid · sparql · bulk",
+      "size": 100,
+      "scenario": "type in field",
+      "engineMs": 0.8139971333333051,
+      "ruleRuns": 1,
+      "derived": 6171
+    },
+    {
+      "env": "node",
+      "config": "hybrid · function",
+      "size": 100,
+      "scenario": "initial render",
+      "engineMs": 1091.942917,
+      "ruleRuns": 1686,
+      "derived": 5808
+    },
+    {
+      "env": "node",
+      "config": "hybrid · function",
+      "size": 100,
+      "scenario": "toggle item",
+      "engineMs": 0.39192780000001526,
+      "ruleRuns": 1,
+      "derived": 5810
+    },
+    {
+      "env": "node",
+      "config": "hybrid · function",
+      "size": 100,
+      "scenario": "rename item",
+      "engineMs": 0.3494251333333068,
+      "ruleRuns": 1,
+      "derived": 5810
+    },
+    {
+      "env": "node",
+      "config": "hybrid · function",
+      "size": 100,
+      "scenario": "reorder item",
+      "engineMs": 0.18769166666662992,
+      "ruleRuns": 1,
+      "derived": 5810
+    },
+    {
+      "env": "node",
+      "config": "hybrid · function",
+      "size": 100,
+      "scenario": "add item",
+      "engineMs": 0.9020110666666521,
+      "ruleRuns": 4,
+      "derived": 6170
+    },
+    {
+      "env": "node",
+      "config": "hybrid · function",
+      "size": 100,
+      "scenario": "type in field",
+      "engineMs": 0.27449993333333017,
+      "ruleRuns": 2,
+      "derived": 6171
+    },
+    {
+      "env": "node",
+      "config": "n3 · function",
+      "size": 100,
+      "scenario": "initial render",
+      "engineMs": 438.22129200000006,
+      "ruleRuns": 1686,
+      "derived": 5808
+    },
+    {
+      "env": "node",
+      "config": "n3 · function",
+      "size": 100,
+      "scenario": "toggle item",
+      "engineMs": 0.33643600000000334,
+      "ruleRuns": 1,
+      "derived": 5810
+    },
+    {
+      "env": "node",
+      "config": "n3 · function",
+      "size": 100,
+      "scenario": "rename item",
+      "engineMs": 0.33536640000000567,
+      "ruleRuns": 1,
+      "derived": 5810
+    },
+    {
+      "env": "node",
+      "config": "n3 · function",
+      "size": 100,
+      "scenario": "reorder item",
+      "engineMs": 0.20150546666666286,
+      "ruleRuns": 1,
+      "derived": 5810
+    },
+    {
+      "env": "node",
+      "config": "n3 · function",
+      "size": 100,
+      "scenario": "add item",
+      "engineMs": 0.8807334000000159,
+      "ruleRuns": 4,
+      "derived": 6170
+    },
+    {
+      "env": "node",
+      "config": "n3 · function",
+      "size": 100,
+      "scenario": "type in field",
+      "engineMs": 0.23236660000000786,
+      "ruleRuns": 2,
+      "derived": 6171
+    },
+    {
+      "env": "node",
+      "config": "wat · sparql · bulk",
+      "size": 1000,
+      "scenario": "initial render",
+      "engineMs": 497.514708,
+      "ruleRuns": 4386,
+      "derived": 27708
+    },
+    {
+      "env": "node",
+      "config": "wat · sparql · bulk",
+      "size": 1000,
+      "scenario": "toggle item",
+      "engineMs": 0.29425566666666325,
+      "ruleRuns": 1,
+      "derived": 27711
+    },
+    {
+      "env": "node",
+      "config": "wat · sparql · bulk",
+      "size": 1000,
+      "scenario": "rename item",
+      "engineMs": 0.15333613333334598,
+      "ruleRuns": 2,
+      "derived": 27711
+    },
+    {
+      "env": "node",
+      "config": "wat · sparql · bulk",
+      "size": 1000,
+      "scenario": "reorder item",
+      "engineMs": 0.11349993333334017,
+      "ruleRuns": 1,
+      "derived": 27711
+    },
+    {
+      "env": "node",
+      "config": "wat · sparql · bulk",
+      "size": 1000,
+      "scenario": "add item",
+      "engineMs": 0.32625813333336284,
+      "ruleRuns": 3,
+      "derived": 28071
+    },
+    {
+      "env": "node",
+      "config": "wat · sparql · bulk",
+      "size": 1000,
+      "scenario": "type in field",
+      "engineMs": 0.14860560000001138,
+      "ruleRuns": 1,
+      "derived": 28072
+    },
+    {
+      "env": "node",
+      "config": "wat · sparql · per-focus",
+      "size": 1000,
+      "scenario": "initial render",
+      "engineMs": 477.258125,
+      "ruleRuns": 4386,
+      "derived": 27708
+    },
+    {
+      "env": "node",
+      "config": "wat · sparql · per-focus",
+      "size": 1000,
+      "scenario": "toggle item",
+      "engineMs": 0.3086026666666915,
+      "ruleRuns": 1,
+      "derived": 27711
+    },
+    {
+      "env": "node",
+      "config": "wat · sparql · per-focus",
+      "size": 1000,
+      "scenario": "rename item",
+      "engineMs": 0.15646959999999885,
+      "ruleRuns": 2,
+      "derived": 27711
+    },
+    {
+      "env": "node",
+      "config": "wat · sparql · per-focus",
+      "size": 1000,
+      "scenario": "reorder item",
+      "engineMs": 0.1100694666666565,
+      "ruleRuns": 1,
+      "derived": 27711
+    },
+    {
+      "env": "node",
+      "config": "wat · sparql · per-focus",
+      "size": 1000,
+      "scenario": "add item",
+      "engineMs": 0.2929529333333524,
+      "ruleRuns": 3,
+      "derived": 28071
+    },
+    {
+      "env": "node",
+      "config": "wat · sparql · per-focus",
+      "size": 1000,
+      "scenario": "type in field",
+      "engineMs": 0.10896113333334749,
+      "ruleRuns": 1,
+      "derived": 28072
+    },
+    {
+      "env": "node",
+      "config": "wat · sparql · compiled",
+      "size": 1000,
+      "scenario": "initial render",
+      "engineMs": 460.416042,
+      "ruleRuns": 4386,
+      "derived": 27708
+    },
+    {
+      "env": "node",
+      "config": "wat · sparql · compiled",
+      "size": 1000,
+      "scenario": "toggle item",
+      "engineMs": 0.31700280000001535,
+      "ruleRuns": 1,
+      "derived": 27711
+    },
+    {
+      "env": "node",
+      "config": "wat · sparql · compiled",
+      "size": 1000,
+      "scenario": "rename item",
+      "engineMs": 0.144808333333314,
+      "ruleRuns": 2,
+      "derived": 27711
+    },
+    {
+      "env": "node",
+      "config": "wat · sparql · compiled",
+      "size": 1000,
+      "scenario": "reorder item",
+      "engineMs": 0.15175266666668297,
+      "ruleRuns": 1,
+      "derived": 27711
+    },
+    {
+      "env": "node",
+      "config": "wat · sparql · compiled",
+      "size": 1000,
+      "scenario": "add item",
+      "engineMs": 0.35511673333332966,
+      "ruleRuns": 3,
+      "derived": 28071
+    },
+    {
+      "env": "node",
+      "config": "wat · sparql · compiled",
+      "size": 1000,
+      "scenario": "type in field",
+      "engineMs": 0.15301400000001497,
+      "ruleRuns": 1,
+      "derived": 28072
+    },
+    {
+      "env": "node",
+      "config": "wat · sparql · per-focus · compiled",
+      "size": 1000,
+      "scenario": "initial render",
+      "engineMs": 449.604042,
+      "ruleRuns": 4386,
+      "derived": 27708
+    },
+    {
+      "env": "node",
+      "config": "wat · sparql · per-focus · compiled",
+      "size": 1000,
+      "scenario": "toggle item",
+      "engineMs": 0.2965278666666791,
+      "ruleRuns": 1,
+      "derived": 27711
+    },
+    {
+      "env": "node",
+      "config": "wat · sparql · per-focus · compiled",
+      "size": 1000,
+      "scenario": "rename item",
+      "engineMs": 0.16283893333332647,
+      "ruleRuns": 2,
+      "derived": 27711
+    },
+    {
+      "env": "node",
+      "config": "wat · sparql · per-focus · compiled",
+      "size": 1000,
+      "scenario": "reorder item",
+      "engineMs": 0.12121659999999489,
+      "ruleRuns": 1,
+      "derived": 27711
+    },
+    {
+      "env": "node",
+      "config": "wat · sparql · per-focus · compiled",
+      "size": 1000,
+      "scenario": "add item",
+      "engineMs": 0.2878304666666736,
+      "ruleRuns": 3,
+      "derived": 28071
+    },
+    {
+      "env": "node",
+      "config": "wat · sparql · per-focus · compiled",
+      "size": 1000,
+      "scenario": "type in field",
+      "engineMs": 0.14011106666667578,
+      "ruleRuns": 1,
+      "derived": 28072
+    },
+    {
+      "env": "node",
+      "config": "wat · function",
+      "size": 1000,
+      "scenario": "initial render",
+      "engineMs": 480.951417,
+      "ruleRuns": 4386,
+      "derived": 27708
+    },
+    {
+      "env": "node",
+      "config": "wat · function",
+      "size": 1000,
+      "scenario": "toggle item",
+      "engineMs": 0.23956113333332116,
+      "ruleRuns": 1,
+      "derived": 27711
+    },
+    {
+      "env": "node",
+      "config": "wat · function",
+      "size": 1000,
+      "scenario": "rename item",
+      "engineMs": 0.12670833333333273,
+      "ruleRuns": 1,
+      "derived": 27711
+    },
+    {
+      "env": "node",
+      "config": "wat · function",
+      "size": 1000,
+      "scenario": "reorder item",
+      "engineMs": 0.09389453333334738,
+      "ruleRuns": 1,
+      "derived": 27711
+    },
+    {
+      "env": "node",
+      "config": "wat · function",
+      "size": 1000,
+      "scenario": "add item",
+      "engineMs": 0.2807332000000088,
+      "ruleRuns": 4,
+      "derived": 28071
+    },
+    {
+      "env": "node",
+      "config": "wat · function",
+      "size": 1000,
+      "scenario": "type in field",
+      "engineMs": 0.11878886666668223,
+      "ruleRuns": 2,
+      "derived": 28072
+    },
+    {
+      "env": "node",
+      "config": "rust · sparql · bulk",
+      "size": 1000,
+      "scenario": "initial render",
+      "engineMs": 565.341416,
+      "ruleRuns": 4386,
+      "derived": 27708
+    },
+    {
+      "env": "node",
+      "config": "rust · sparql · bulk",
+      "size": 1000,
+      "scenario": "toggle item",
+      "engineMs": 0.30480819999999464,
+      "ruleRuns": 1,
+      "derived": 27711
+    },
+    {
+      "env": "node",
+      "config": "rust · sparql · bulk",
+      "size": 1000,
+      "scenario": "rename item",
+      "engineMs": 0.17256099999999605,
+      "ruleRuns": 2,
+      "derived": 27711
+    },
+    {
+      "env": "node",
+      "config": "rust · sparql · bulk",
+      "size": 1000,
+      "scenario": "reorder item",
+      "engineMs": 0.11590566666667049,
+      "ruleRuns": 1,
+      "derived": 27711
+    },
+    {
+      "env": "node",
+      "config": "rust · sparql · bulk",
+      "size": 1000,
+      "scenario": "add item",
+      "engineMs": 0.2995112000000063,
+      "ruleRuns": 3,
+      "derived": 28071
+    },
+    {
+      "env": "node",
+      "config": "rust · sparql · bulk",
+      "size": 1000,
+      "scenario": "type in field",
+      "engineMs": 0.11644726666666733,
+      "ruleRuns": 1,
+      "derived": 28072
+    },
+    {
+      "env": "node",
+      "config": "rust · sparql · per-focus",
+      "size": 1000,
+      "scenario": "initial render",
+      "engineMs": 559.262458,
+      "ruleRuns": 4386,
+      "derived": 27708
+    },
+    {
+      "env": "node",
+      "config": "rust · sparql · per-focus",
+      "size": 1000,
+      "scenario": "toggle item",
+      "engineMs": 0.2837027999999994,
+      "ruleRuns": 1,
+      "derived": 27711
+    },
+    {
+      "env": "node",
+      "config": "rust · sparql · per-focus",
+      "size": 1000,
+      "scenario": "rename item",
+      "engineMs": 0.1533860000000004,
+      "ruleRuns": 2,
+      "derived": 27711
+    },
+    {
+      "env": "node",
+      "config": "rust · sparql · per-focus",
+      "size": 1000,
+      "scenario": "reorder item",
+      "engineMs": 0.12150546666666742,
+      "ruleRuns": 1,
+      "derived": 27711
+    },
+    {
+      "env": "node",
+      "config": "rust · sparql · per-focus",
+      "size": 1000,
+      "scenario": "add item",
+      "engineMs": 0.3678248666666453,
+      "ruleRuns": 3,
+      "derived": 28071
+    },
+    {
+      "env": "node",
+      "config": "rust · sparql · per-focus",
+      "size": 1000,
+      "scenario": "type in field",
+      "engineMs": 0.12588606666665025,
+      "ruleRuns": 1,
+      "derived": 28072
+    },
+    {
+      "env": "node",
+      "config": "rust · sparql · compiled",
+      "size": 1000,
+      "scenario": "initial render",
+      "engineMs": 474.772,
+      "ruleRuns": 4386,
+      "derived": 27708
+    },
+    {
+      "env": "node",
+      "config": "rust · sparql · compiled",
+      "size": 1000,
+      "scenario": "toggle item",
+      "engineMs": 0.3147776666666459,
+      "ruleRuns": 1,
+      "derived": 27711
+    },
+    {
+      "env": "node",
+      "config": "rust · sparql · compiled",
+      "size": 1000,
+      "scenario": "rename item",
+      "engineMs": 0.1543833333333396,
+      "ruleRuns": 2,
+      "derived": 27711
+    },
+    {
+      "env": "node",
+      "config": "rust · sparql · compiled",
+      "size": 1000,
+      "scenario": "reorder item",
+      "engineMs": 0.11749446666666093,
+      "ruleRuns": 1,
+      "derived": 27711
+    },
+    {
+      "env": "node",
+      "config": "rust · sparql · compiled",
+      "size": 1000,
+      "scenario": "add item",
+      "engineMs": 0.3306919333333326,
+      "ruleRuns": 3,
+      "derived": 28071
+    },
+    {
+      "env": "node",
+      "config": "rust · sparql · compiled",
+      "size": 1000,
+      "scenario": "type in field",
+      "engineMs": 0.1512305999999853,
+      "ruleRuns": 1,
+      "derived": 28072
+    },
+    {
+      "env": "node",
+      "config": "rust · sparql · per-focus · compiled",
+      "size": 1000,
+      "scenario": "initial render",
+      "engineMs": 478.38629199999997,
+      "ruleRuns": 4386,
+      "derived": 27708
+    },
+    {
+      "env": "node",
+      "config": "rust · sparql · per-focus · compiled",
+      "size": 1000,
+      "scenario": "toggle item",
+      "engineMs": 0.3203611333333356,
+      "ruleRuns": 1,
+      "derived": 27711
+    },
+    {
+      "env": "node",
+      "config": "rust · sparql · per-focus · compiled",
+      "size": 1000,
+      "scenario": "rename item",
+      "engineMs": 0.1808916000000181,
+      "ruleRuns": 2,
+      "derived": 27711
+    },
+    {
+      "env": "node",
+      "config": "rust · sparql · per-focus · compiled",
+      "size": 1000,
+      "scenario": "reorder item",
+      "engineMs": 0.11563886666667714,
+      "ruleRuns": 1,
+      "derived": 27711
+    },
+    {
+      "env": "node",
+      "config": "rust · sparql · per-focus · compiled",
+      "size": 1000,
+      "scenario": "add item",
+      "engineMs": 0.29598880000001676,
+      "ruleRuns": 3,
+      "derived": 28071
+    },
+    {
+      "env": "node",
+      "config": "rust · sparql · per-focus · compiled",
+      "size": 1000,
+      "scenario": "type in field",
+      "engineMs": 0.14322213333333214,
+      "ruleRuns": 1,
+      "derived": 28072
+    },
+    {
+      "env": "node",
+      "config": "rust · function",
+      "size": 1000,
+      "scenario": "initial render",
+      "engineMs": 491.177041,
+      "ruleRuns": 4386,
+      "derived": 27708
+    },
+    {
+      "env": "node",
+      "config": "rust · function",
+      "size": 1000,
+      "scenario": "toggle item",
+      "engineMs": 0.24503033333332194,
+      "ruleRuns": 1,
+      "derived": 27711
+    },
+    {
+      "env": "node",
+      "config": "rust · function",
+      "size": 1000,
+      "scenario": "rename item",
+      "engineMs": 0.12362773333331915,
+      "ruleRuns": 1,
+      "derived": 27711
+    },
+    {
+      "env": "node",
+      "config": "rust · function",
+      "size": 1000,
+      "scenario": "reorder item",
+      "engineMs": 0.09703613333334336,
+      "ruleRuns": 1,
+      "derived": 27711
+    },
+    {
+      "env": "node",
+      "config": "rust · function",
+      "size": 1000,
+      "scenario": "add item",
+      "engineMs": 0.2998527999999927,
+      "ruleRuns": 4,
+      "derived": 28071
+    },
+    {
+      "env": "node",
+      "config": "rust · function",
+      "size": 1000,
+      "scenario": "type in field",
+      "engineMs": 0.12191100000000764,
+      "ruleRuns": 2,
+      "derived": 28072
+    },
+    {
+      "env": "node",
+      "config": "oxigraph · sparql · bulk",
+      "size": 1000,
+      "scenario": "initial render",
+      "engineMs": 2276.245625,
+      "ruleRuns": 4386,
+      "derived": 27708
+    },
+    {
+      "env": "node",
+      "config": "oxigraph · sparql · bulk",
+      "size": 1000,
+      "scenario": "toggle item",
+      "engineMs": 1.039886066666683,
+      "ruleRuns": 1,
+      "derived": 27711
+    },
+    {
+      "env": "node",
+      "config": "oxigraph · sparql · bulk",
+      "size": 1000,
+      "scenario": "rename item",
+      "engineMs": 0.8272720666666828,
+      "ruleRuns": 2,
+      "derived": 27711
+    },
+    {
+      "env": "node",
+      "config": "oxigraph · sparql · bulk",
+      "size": 1000,
+      "scenario": "reorder item",
+      "engineMs": 0.7879972666667224,
+      "ruleRuns": 1,
+      "derived": 27711
+    },
+    {
+      "env": "node",
+      "config": "oxigraph · sparql · bulk",
+      "size": 1000,
+      "scenario": "add item",
+      "engineMs": 1.0642111333332953,
+      "ruleRuns": 3,
+      "derived": 28071
+    },
+    {
+      "env": "node",
+      "config": "oxigraph · sparql · bulk",
+      "size": 1000,
+      "scenario": "type in field",
+      "engineMs": 0.6125968666666267,
+      "ruleRuns": 1,
+      "derived": 28072
+    },
+    {
+      "env": "node",
+      "config": "oxigraph · sparql · per-focus",
+      "size": 1000,
+      "scenario": "initial render",
+      "engineMs": 2497.041667,
+      "ruleRuns": 4386,
+      "derived": 27708
+    },
+    {
+      "env": "node",
+      "config": "oxigraph · sparql · per-focus",
+      "size": 1000,
+      "scenario": "toggle item",
+      "engineMs": 1.0256696000000374,
+      "ruleRuns": 1,
+      "derived": 27711
+    },
+    {
+      "env": "node",
+      "config": "oxigraph · sparql · per-focus",
+      "size": 1000,
+      "scenario": "rename item",
+      "engineMs": 0.8779751333333479,
+      "ruleRuns": 2,
+      "derived": 27711
+    },
+    {
+      "env": "node",
+      "config": "oxigraph · sparql · per-focus",
+      "size": 1000,
+      "scenario": "reorder item",
+      "engineMs": 0.8151889333333505,
+      "ruleRuns": 1,
+      "derived": 27711
+    },
+    {
+      "env": "node",
+      "config": "oxigraph · sparql · per-focus",
+      "size": 1000,
+      "scenario": "add item",
+      "engineMs": 1.0801887333333677,
+      "ruleRuns": 3,
+      "derived": 28071
+    },
+    {
+      "env": "node",
+      "config": "oxigraph · sparql · per-focus",
+      "size": 1000,
+      "scenario": "type in field",
+      "engineMs": 0.5857610666665702,
+      "ruleRuns": 1,
+      "derived": 28072
+    },
+    {
+      "env": "node",
+      "config": "oxigraph · function",
+      "size": 1000,
+      "scenario": "initial render",
+      "engineMs": 1825.8147910000002,
+      "ruleRuns": 4386,
+      "derived": 27708
+    },
+    {
+      "env": "node",
+      "config": "oxigraph · function",
+      "size": 1000,
+      "scenario": "toggle item",
+      "engineMs": 0.46905833333336583,
+      "ruleRuns": 1,
+      "derived": 27711
+    },
+    {
+      "env": "node",
+      "config": "oxigraph · function",
+      "size": 1000,
+      "scenario": "rename item",
+      "engineMs": 0.2498139333333408,
+      "ruleRuns": 1,
+      "derived": 27711
+    },
+    {
+      "env": "node",
+      "config": "oxigraph · function",
+      "size": 1000,
+      "scenario": "reorder item",
+      "engineMs": 0.20466113333341127,
+      "ruleRuns": 1,
+      "derived": 27711
+    },
+    {
+      "env": "node",
+      "config": "oxigraph · function",
+      "size": 1000,
+      "scenario": "add item",
+      "engineMs": 0.9298667333333772,
+      "ruleRuns": 4,
+      "derived": 28071
+    },
+    {
+      "env": "node",
+      "config": "oxigraph · function",
+      "size": 1000,
+      "scenario": "type in field",
+      "engineMs": 0.2950501333334614,
+      "ruleRuns": 2,
+      "derived": 28072
+    },
+    {
+      "env": "node",
+      "config": "hybrid · sparql · bulk",
+      "size": 1000,
+      "scenario": "initial render",
+      "engineMs": 2306.1847500000003,
+      "ruleRuns": 4386,
+      "derived": 27708
+    },
+    {
+      "env": "node",
+      "config": "hybrid · sparql · bulk",
+      "size": 1000,
+      "scenario": "toggle item",
+      "engineMs": 0.7896749333332082,
+      "ruleRuns": 1,
+      "derived": 27711
+    },
+    {
+      "env": "node",
+      "config": "hybrid · sparql · bulk",
+      "size": 1000,
+      "scenario": "rename item",
+      "engineMs": 0.739455666666648,
+      "ruleRuns": 2,
+      "derived": 27711
+    },
+    {
+      "env": "node",
+      "config": "hybrid · sparql · bulk",
+      "size": 1000,
+      "scenario": "reorder item",
+      "engineMs": 0.3996473333332991,
+      "ruleRuns": 1,
+      "derived": 27711
+    },
+    {
+      "env": "node",
+      "config": "hybrid · sparql · bulk",
+      "size": 1000,
+      "scenario": "add item",
+      "engineMs": 1.189827733333368,
+      "ruleRuns": 3,
+      "derived": 28071
+    },
+    {
+      "env": "node",
+      "config": "hybrid · sparql · bulk",
+      "size": 1000,
+      "scenario": "type in field",
+      "engineMs": 0.552016733333312,
+      "ruleRuns": 1,
+      "derived": 28072
+    },
+    {
+      "env": "node",
+      "config": "hybrid · function",
+      "size": 1000,
+      "scenario": "initial render",
+      "engineMs": 1438.5063329999998,
+      "ruleRuns": 4386,
+      "derived": 27708
+    },
+    {
+      "env": "node",
+      "config": "hybrid · function",
+      "size": 1000,
+      "scenario": "toggle item",
+      "engineMs": 0.49332779999998216,
+      "ruleRuns": 1,
+      "derived": 27711
+    },
+    {
+      "env": "node",
+      "config": "hybrid · function",
+      "size": 1000,
+      "scenario": "rename item",
+      "engineMs": 0.38132220000006783,
+      "ruleRuns": 1,
+      "derived": 27711
+    },
+    {
+      "env": "node",
+      "config": "hybrid · function",
+      "size": 1000,
+      "scenario": "reorder item",
+      "engineMs": 0.22935553333333397,
+      "ruleRuns": 1,
+      "derived": 27711
+    },
+    {
+      "env": "node",
+      "config": "hybrid · function",
+      "size": 1000,
+      "scenario": "add item",
+      "engineMs": 0.9179973333332783,
+      "ruleRuns": 4,
+      "derived": 28071
+    },
+    {
+      "env": "node",
+      "config": "hybrid · function",
+      "size": 1000,
+      "scenario": "type in field",
+      "engineMs": 0.34800840000001093,
+      "ruleRuns": 2,
+      "derived": 28072
+    },
+    {
+      "env": "node",
+      "config": "n3 · function",
+      "size": 1000,
+      "scenario": "initial render",
+      "engineMs": 739.4623339999999,
+      "ruleRuns": 4386,
+      "derived": 27708
+    },
+    {
+      "env": "node",
+      "config": "n3 · function",
+      "size": 1000,
+      "scenario": "toggle item",
+      "engineMs": 0.3150222000000061,
+      "ruleRuns": 1,
+      "derived": 27711
+    },
+    {
+      "env": "node",
+      "config": "n3 · function",
+      "size": 1000,
+      "scenario": "rename item",
+      "engineMs": 0.17315573333335124,
+      "ruleRuns": 1,
+      "derived": 27711
+    },
+    {
+      "env": "node",
+      "config": "n3 · function",
+      "size": 1000,
+      "scenario": "reorder item",
+      "engineMs": 0.15533340000001772,
+      "ruleRuns": 1,
+      "derived": 27711
+    },
+    {
+      "env": "node",
+      "config": "n3 · function",
+      "size": 1000,
+      "scenario": "add item",
+      "engineMs": 0.7146388666666553,
+      "ruleRuns": 4,
+      "derived": 28071
+    },
+    {
+      "env": "node",
+      "config": "n3 · function",
+      "size": 1000,
+      "scenario": "type in field",
+      "engineMs": 0.19859173333334185,
+      "ruleRuns": 2,
+      "derived": 28072
+    }
+  ]
+}

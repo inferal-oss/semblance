@@ -149,8 +149,13 @@ On `main`, with every merge of the release in it:
 3. `npm run test:full` (the full suite, AGENTS.md), green, or each failure re-run alone.
 4. `npm run engine:check` and the Engines workflow green (parity, conformance, sizes, speed).
 5. `npm run pack:check` and the Package workflow green.
-6. The changelog's entry written, with the engine ABI and its changes (`npm run change -- changelog`).
-7. `npm run versions -- --check` passes. `npm run change -- release <version>`, and commit it: each
+6. The bench recorded: `scripts/test-queue.sh npm run bench -- 100,1000` while no tests are queued
+   and the machine is otherwise quiet (times taken under load mislead), its results in
+   `bench/results/` committed. Every configuration has a row (WAT, Rust, Oxigraph, hybrid, N3).
+   Compare them with the previous release's: an operation whose time grows from 100 to 1,000 items
+   where it did not before is a cost regression, and it is filed before the publish.
+7. The changelog's entry written, with the engine ABI and its changes (`npm run change -- changelog`).
+8. `npm run versions -- --check` passes. `npm run change -- release <version>`, and commit it: each
    change now says which release it shipped in, and `semblance migrate --from` depends on that.
 
 ## Set up on npmjs.com (by hand, once)
