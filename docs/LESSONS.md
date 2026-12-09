@@ -106,6 +106,16 @@ Read this file before starting work (AGENTS.md, "Self-improvement").
     `*-budget`, `*-cost`).
   - Learned on #630.
 
+- **A variable the engine binds shared its name with the rules' own.** #610 bound a member-wise rule's
+  `$member` as `?member`, which SPARQL reads as the same variable; on WAT and Rust the prepared
+  binding reached a sub-select's own unprojected `?member`, and the shape layer's `sh:or` count
+  reported every tab (#637). Parity did not catch it: Oxigraph wrote a lone member into the text and
+  scoped `VALUES` correctly, and no other rule used the name.
+  - Do: what the engine binds goes under a reserved name a rule may not write (`?__member`,
+    `MEMBER_VARIABLE`), refused at load; a new binding path gets a test of a rule using the plain
+    name in a sub-select, on every engine.
+  - Learned on #642.
+
 ## Ontology and vocabulary
 
 - **The translation check read only Turtle labels.** 45 English literals in SPARQL rules and their
