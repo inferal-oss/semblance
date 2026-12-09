@@ -149,6 +149,45 @@ export interface Selection {
  */
 const READS_LANGUAGE = /\bl10n:[a-z]\w*|<https:\/\/semblance\.dev\/ns\/l10n#[a-z]\w*>/
 
+/**
+ * What defines a rule in a store, digested: the statements of the default graph about it and about
+ * the rendering it implements (blank nodes, such as a list of paths, written out in place), sorted.
+ * Two stores define a rule the same when their digests are equal: an authored store that has a
+ * trusted store's rule as that one has it runs the framework's rule (SafetyPolicy.trustedRules).
+ * The digest is not a cryptographic one: an authored rule made to match a trusted one would be
+ * left to the time and output budgets, which bound every rule.
+ */
+export function ruleDefinition(store: GraphStore, iri: string): string {
+  const f = store.factory
+  const g = f.defaultGraph()
+  const key = (t: Term, seen: Set<string>): string =>
+    t.termType === 'NamedNode' ? `<${t.value}>` : t.termType === 'Literal' ? `${JSON.stringify(t.value)}@${t.language}^^${t.datatype.value}` : t.termType === 'BlankNode' && !seen.has(t.value) ? `[${about(t, new Set(seen).add(t.value)).join(' ; ')}]` : '[]'
+  const about = (s: Term, seen: Set<string>) => store.match(s, null, null, g).map((q) => `${key(q.predicate, seen)} ${key(q.object, seen)}`).sort()
+  const rule = f.namedNode(iri)
+  const slots = store.match(rule, f.namedNode(SEM.implements), null, g).map((q) => q.object)
+  return digest([rule, ...slots].map((s) => `${key(s, new Set())} ${about(s, new Set()).join(' ; ')}`).join('\n'))
+}
+
+/** The rules a store defines, by IRI, each with its ruleDefinition. */
+export function ruleDefinitions(store: GraphStore): Map<string, string> {
+  const f = store.factory
+  return new Map(store.match(null, f.namedNode(RDF_TYPE), f.namedNode(SEM.Rule), f.defaultGraph()).map((q) => [q.subject.value, ruleDefinition(store, q.subject.value)]))
+}
+
+/** 53 bits of a string (cyrb53) and its length, in base 36. */
+function digest(s: string): string {
+  let h1 = 0xdeadbeef
+  let h2 = 0x41c6ce57
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i)
+    h1 = Math.imul(h1 ^ c, 2654435761)
+    h2 = Math.imul(h2 ^ c, 1597334677)
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909)
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909)
+  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36) + '.' + s.length.toString(36)
+}
+
 /** Read every sem:Rule from the ontology graph(s) loaded in the store. */
 /** localeCompare's order, without setting up a comparison per call. */
 const collator = new Intl.Collator()

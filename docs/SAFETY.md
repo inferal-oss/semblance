@@ -328,12 +328,17 @@ that mints two nodes for every node it renders never ends. The policy bounds it
 | | default | what it bounds |
 |---|---|---|
 | `safe:budget` | `PT1.5S` | how long a turn may run (the watchdog's budget, `src/engine/watchdog.ts`) |
-| `safe:maxEvaluations` | 200 000 | rule evaluations (a rule for a focus) in a turn: deterministic, so a server renders the same at any load |
+| `safe:maxEvaluations` | 200 000 | evaluations of the authored graph's own rules (a rule for a focus) in a turn: deterministic, so a server renders the same at any load |
 | `safe:maxDerived` | 1 000 000 | derived triples a projection holds: its output |
 | `safe:maxLength` | 262 144 | the longest string the policy checks (an attribute value, an input, a piece of CSS); a longer one is refused unread |
 
 A runtime that projects authored content takes the budgets of its policy (`Runtime.project({ policy
-})`; the tightest, if several projections have one). The watchdog counts evaluations per turn as
+})`; the tightest, if several projections have one). The evaluation budget counts the authored
+graph's own rules: those it brings, and any rule it defines otherwise than the trusted store the
+policy was read from has it (`SafetyPolicy.trustedRules`, each rule's statements and its
+rendering's). The framework's rules and the app's own do the same work for any authored graph (the
+viewer's texts in its languages, where we are): they are bounded by the time and output budgets, so
+what an authored graph may spend does not shrink as the ontology grows. The watchdog counts evaluations per turn as
 well as time, and the engine its derived triples; a turn over any of them is suspended at the
 watchdog's next check, at a consistent point (strata below are complete, every derived triple comes
 from a complete evaluation). Then:
