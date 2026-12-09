@@ -513,7 +513,11 @@ export class RetainedStream {
     for (const c of picked) {
       const raw = await loadChunk(b, c.key).catch(() => undefined)
       if (this.owner.stopped) return back
-      this.chunks.splice(this.chunks.indexOf(c), 1)
+      // An offload meanwhile may have trimmed it (past ret:storageAmount): removed and counted as
+      // dropped there, it is not this recall's any more.
+      const at = this.chunks.indexOf(c)
+      if (at < 0) continue
+      this.chunks.splice(at, 1)
       this.offloaded -= c.count
       let stored: { members: Member[]; quads: Quad[] } | undefined
       try {

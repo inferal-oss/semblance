@@ -53,6 +53,14 @@ Each entry states the engines' ABI version (`rdf-engine/ABI.md`).
   0.1 + 0.2 was `0.30000000000000004` and 10^16 + 1 − 10^16 was 0; integers and decimals now add as
   a scaled BigInt, AVG divides to 18 fraction digits as evaluation does, and the strict comparison
   with a from-scratch run reads them exactly (floats and doubles still to 12 digits).
+- A reaction that throws no longer leaves its event's triples in the events graph, and an event's
+  change and its change-log member are applied together or not at all: a recording that throws
+  takes back the change. A `beh:Due` reaction that throws is reported (`SchedulerOptions.onError`,
+  by default `console.error`) and its due time spent; the other due nodes still fire and the timer
+  is armed again. Two reactions to one event that set one single-valued property of one node
+  (`owl:FunctionalProperty`, or both replacing its value) are reported with a warning (#598).
+- An offload's trim no longer races a recall: a chunk trimmed while it was being read is left to the
+  trim, instead of the newest chunk falling out of the index (#604).
 - Engine ABI 4: `match_batch` asks the engine several patterns in one call (`Engine.matchBatch`,
   the stores' optional `matchBatch`). Maintained views ask it for the partitions a change may
   start, once per step: the sales dashboard's batch of orders crosses into the engine 2,616
