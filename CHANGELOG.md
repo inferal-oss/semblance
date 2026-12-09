@@ -7,6 +7,10 @@ Each entry states the engines' ABI version (`rdf-engine/ABI.md`).
 
 ## Unreleased
 
+- Constant cost is checked on every store: the cost harness (`test/cost-harness.ts`) runs the
+  interaction cost test on WAT, Rust and Oxigraph, and counts the engines' batched reads
+  (`matchBatch`) and prepared rule evaluation (`constructFor`) with `match`, `select` and
+  `construct`, calls as well as rows (#617).
 - Hosting: the request handler answers a malformed address 400 and a failed render 500 with no
   stack (`listen` too; `onError` hears why), a page that did not render cleanly (`Rendered.errors`,
   new: ordering and attribute errors, once only on the console) is a 500 and fails a static build,
