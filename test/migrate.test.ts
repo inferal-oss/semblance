@@ -303,7 +303,7 @@ change:r1 a mig:Migration ; mig:of c:Thing ; mig:from 1 ; mig:to 2 ; mig:renames
     expect(readFileSync(join(dir, 'app.ttl'), 'utf8')).toContain('c:currentValue 1')
     expect(existsSync(join(dir, 'semblance.lock.ttl'))).toBe(true)
     const lock = readFileSync(join(dir, 'semblance.lock.ttl'), 'utf8')
-    expect(lock).toContain('chg:applied change:r')
+    expect(lock).toMatch(/chg:applied [^.]*change:r\b(?!-)/)
     expect(() => new Parser().parse(lock)).not.toThrow()
     expect(cli('migrate', '--check').status).toBe(0)
     const verified = cli('migrate', '--verify')
