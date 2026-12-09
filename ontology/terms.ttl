@@ -2576,6 +2576,7 @@ sty:name a sem:Term .
 sty:override a sem:Term .
 sty:overrides a sem:Term .
 sty:part a sem:Term .
+sty:physical a sem:Term .
 sty:property a sem:Term .
 sty:raw a sem:Term .
 sty:scale a sem:Term .
