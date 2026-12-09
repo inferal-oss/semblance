@@ -264,7 +264,7 @@ export function loadRules(store: GraphStore): Rule[] {
       kind: query ? 'sparql' : 'function',
       // Only the prefixes it uses: a query's text is what a prepared-query cache is keyed by and what
       // each evaluation parses (sixty declarations are some 3 KB).
-      queryParts: query ? (prefixHeader(declarations, query) + '\n' + query).split('$this') : undefined,
+      queryParts: query ? queryParts(declarations, query) : undefined,
       fn,
       follows: follows.filter((p): p is string => typeof p === 'string'),
       followPaths: follows.filter((p): p is string[] => typeof p !== 'string'),
@@ -310,7 +310,23 @@ function prefixLines(header: string): Map<string, string> {
 
 /** The declarations of the prefixes a query uses (prefixesUsed), one per line. */
 function prefixHeader(declarations: Map<string, string>, query: string): string {
-  return prefixesUsed(query).flatMap((name) => declarations.get(name) ?? []).join('\n')
+  const header = prefixesUsed(query).flatMap((name) => declarations.get(name) ?? []).join('\n')
+  let shared = headers.get(header)
+  if (shared === undefined) headers.set(header, (shared = header))
+  return shared
+}
+/** Prefix headers, one string each: most rules use one of a few sets of prefixes. */
+const headers = new Map<string, string>()
+
+/**
+ * A query split at $this, the declarations of the prefixes it uses before it. The parts after the
+ * first are slices of the query as authored, which the graph holds anyway, not of a copy of it with
+ * the header (a few KB a rule, #671).
+ */
+function queryParts(declarations: Map<string, string>, query: string): string[] {
+  const parts = query.split('$this')
+  parts[0] = prefixHeader(declarations, query) + '\n' + parts[0]
+  return parts
 }
 
 /** The prefixes a query may use: every name followed by a colon in it (by query: the same queries are read by every engine). */
@@ -330,16 +346,19 @@ const usedCache = new Map<string, string[]>()
  */
 function watchedPredicates(declarations: Map<string, string>, query: string, also: string[]): Pick<Rule, 'watches' | 'watchesVia' | 'watchesMarked'> {
   const header = prefixHeader(declarations, query)
-  const key = header + '\n' + query + '\n\0' + also.join(' ')
-  let read = watchedCache.get(key)
-  if (!read) {
+  // By the query as authored, then its header and the rest: a key of the whole text would be a copy of it.
+  let byQuery = watchedCache.get(query)
+  if (!byQuery) {
     // Queries typed into live examples come and go: the caches are let go when they grow past them.
-    if (watchedCache.size >= 4096) watchedCache.clear(), usedCache.clear()
-    watchedCache.set(key, (read = namedPredicates(header + '\n' + query, also)))
+    if (watchedCache.size >= 4096) watchedCache.clear(), usedCache.clear(), headers.clear()
+    watchedCache.set(query, (byQuery = new Map()))
   }
+  const key = header + '\n\0' + also.join(' ')
+  let read = byQuery.get(key)
+  if (!read) byQuery.set(key, (read = namedPredicates(header + '\n' + query, also)))
   return read
 }
-const watchedCache = new Map<string, Pick<Rule, 'watches' | 'watchesVia' | 'watchesMarked'>>()
+const watchedCache = new Map<string, Map<string, Pick<Rule, 'watches' | 'watchesVia' | 'watchesMarked'>>>()
 
 /** attributable(), once per query (as watchedPredicates). */
 function attributableOnce(query: string): boolean {
