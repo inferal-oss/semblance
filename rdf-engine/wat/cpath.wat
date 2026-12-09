@@ -3,8 +3,8 @@
 ;; the stack: each step scans from one node, then compacts the scan in place
 ;; to the nodes not seen yet (a node is one word, a match three, so the writes
 ;; never overtake the reads). This is $reach: the start node is a solution
-;; of p* when the query names it or it is a node of the graph (when it came
-;; from a variable), and of p+ when a cycle reaches it again.
+;; of p* when an end is a constant or it is a node of the graph (when both
+;; ends are variables), and of p+ when a cycle reaches it again.
 
 ;; The step of a closure path node x (the IRI p, inverse flag in bit 31), or 0.
 (func $cp_step (param $x i32) (result i32)
@@ -48,10 +48,10 @@
   (local.set $out (i32.xor (local.get $out) (i32.shr_u (local.get $step) (i32.const 31))))
   (local.set $col (select (i32.const 8) (i32.const 0) (local.get $out)))
   (local.set $star (i32.eq (i32.load (i32.load offset=8 (local.get $el))) (i32.const X_STAR)))
-  ;; $eval_path's zero check: an end that is a bound variable
+  ;; $eval_path's zero check ($zero_needs_node): both ends variables (the walk
+  ;; starts at a bound one); a constant end matches itself, in the graph or not
   (local.set $node_check (i32.and (local.get $star)
-    (i32.or (i32.and (i32.lt_s (local.get $sref) (i32.const 0)) (i32.ge_u (local.get $ks) (i32.const CERTAIN)))
-            (i32.and (i32.lt_s (local.get $oref) (i32.const 0)) (i32.ge_u (local.get $ko) (i32.const CERTAIN))))))
+    (i32.and (i32.lt_s (local.get $sref) (i32.const 0)) (i32.lt_s (local.get $oref) (i32.const 0)))))
   (local.set $at (i32.load (local.get $st)))
   (local.set $n (call $local (local.get $f))) (local.set $len (call $local (local.get $f))) (local.set $len0 (call $local (local.get $f)))
   (local.set $j (call $local (local.get $f))) (local.set $cur (call $local (local.get $f))) (local.set $cnt (call $local (local.get $f)))

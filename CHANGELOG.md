@@ -9,6 +9,10 @@ and from `semblance changes`.
 
 ## Unreleased
 
+- WAT: a zero-length path (`*`, `?`) with a constant end matches that constant when the other end
+  is a variable already bound to it (by `VALUES`, `BIND` or a join), in the graph or not, as on
+  Rust; only with both ends variables must the match be a node of the graph. Maintained views of
+  `sparql11/property-path#pp02` and `#pp28a` no longer lose the zero-length row (#619).
 - Cost cases for the site's interactions, on every store (`test/cost-site.ts`): removing,
   moving, dragging, undoing and redoing a card, sorting a table, filtering and paging a data grid,
   arrow keys in a tree and a combobox, expanding a tree, a dialog, typeahead, a sheet's formulas,
