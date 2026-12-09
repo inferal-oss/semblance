@@ -342,7 +342,7 @@ export class DomRenderer {
         if ((el as Text).data !== data) ((el as Text).data = data), this.ops++
         // A text area's content is only its default value: once typed in, what it shows is its
         // live value, which follows the graph like an input's (a reaction emptying a composer).
-        for (const p of this.index.nodes.get(k)?.parents ?? []) {
+        for (const p of this.index.parentsOf(k)) {
           const area = this.els.get(p) as HTMLTextAreaElement | undefined
           if (area?.localName === 'textarea' && area.value !== data) area.value = data
         }
@@ -437,7 +437,7 @@ export class DomRenderer {
   /** A custom element's props (ext:input on a node that is not an island's slot), set as properties or attributes (as the index's policy allows them). */
   private syncProps(k: string) {
     const n = this.index.nodes.get(k)
-    if (!n?.inputs?.size || n.tag === undefined || this.index.tagName(k) !== n.tag || this.hosted.has(k)) return
+    if (n?.inputs === undefined || n.tag === undefined || this.index.tagName(k) !== n.tag || this.hosted.has(k)) return
     const el = this.els.get(k) as Element
     if (el?.nodeType !== 1) return
     applyInputs(el, [...this.index.islandInputs(k).values()].map((i) => ({ name: i.name, value: inputValue(i.value), as: i.as })))

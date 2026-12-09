@@ -6,29 +6,26 @@ import { linearize, OrderingError } from './ordering.ts'
 import { compareParsed, parseKey, type ParsedKey } from './order-key.ts'
 import { SVG_TAG_NAMES } from '../vocab/svg.ts'
 import { allowsCustomElement, allowsElement, allowsHostComponent, ATTRIBUTE_NAME, attributeProblem, idReferences, inputProblem, Refused, type SafetyPolicy } from '../safety.ts'
+import * as small from '../small.ts'
+import type { SmallMap, SmallSet } from '../small.ts'
 
 /** The tag a refused element renders as (empty, with data-sem-refused naming what it was). */
 export const REFUSED_TAG = 'sem-refused'
 export const REFUSED_ATTRIBUTE = 'data-sem-refused'
 
-/** The empty collections every node starts with; never added to (see HtmlIndex.node). */
-const NONE: Set<string> = new Set()
-const NO_PROPS: Map<string, Set<string>> = new Map()
-/** A node's own set, made on its first addition. */
-function own(n: HNode, k: 'attrNodes' | 'children' | 'parents'): Set<string> {
-  if (n[k] === NONE) n[k] = new Set()
-  return n[k]
-}
-
+/**
+ * A node of the index. Its collections are compact (src/small.ts, #554): the index of a visited site
+ * holds some 124k nodes, most with one parent, few children and no attribute nodes.
+ */
 export interface HNode {
   /** RDF/HTML class local name ("Button", "Text"...). */
   cls?: string
   data?: string
   /** content attribute name -> asserted values (more than one is a conflict) */
-  props: Map<string, Set<string>>
-  attrNodes: Set<string>
-  children: Set<string>
-  parents: Set<string>
+  props: SmallMap<SmallSet>
+  attrNodes: SmallSet
+  children: SmallSet
+  parents: SmallSet
   /** Host-owned slot name: renderers never manage this element's children. */
   slot?: string
   /** sem:orderKey: position among siblings that have no ord: precedence. */
@@ -44,8 +41,28 @@ export interface HNode {
   /** ext:component: the host component that draws this node and everything under it (src/render/hosts.ts). */
   component?: string
   /** ext:input: the input nodes stating the island's current inputs. */
-  inputs?: Set<string>
+  inputs?: SmallSet
 }
+
+/** Every field stated from the start, so every node has one shape, its fields held in the object. */
+class IndexNode implements HNode {
+  cls?: string = undefined
+  data?: string = undefined
+  props: SmallMap<SmallSet> = undefined
+  attrNodes: SmallSet = undefined
+  children: SmallSet = undefined
+  parents: SmallSet = undefined
+  slot?: string = undefined
+  orderKey?: string = undefined
+  parsedKey?: ParsedKey = undefined
+  others?: Record<string, string[]> = undefined
+  island?: string = undefined
+  tag?: string = undefined
+  component?: string = undefined
+  inputs?: SmallSet = undefined
+}
+/** An IndexNode's own bytes (src/small.ts): its 14 fields. */
+const NODE_BYTES = small.objectBytes(14)
 
 /** The current value of one input of an island (ext:input on its slot). */
 export interface IslandInput {
@@ -59,7 +76,7 @@ interface InputNode {
   name?: string
   value?: Term
   as?: string
-  owners: Set<string>
+  owners: SmallSet
 }
 
 interface AttrNode {
@@ -67,7 +84,7 @@ interface AttrNode {
   value?: string
   /** Further values of name and value, while it has several (single). */
   others?: Record<string, string[]>
-  owners: Set<string>
+  owners: SmallSet
 }
 
 export interface Dirty {
@@ -180,14 +197,31 @@ export class HtmlIndex {
    * component: not where it is placed, but where what it inherits (warmth) and what a choice that
    * would show it prepares (shownUnder) reach it from.
    */
-  private asideIn = new Map<string, Set<string>>()
+  private asideIn = new Map<string, SmallSet>()
   /** Bumped whenever something that decides visibility changes (placement, roots, hidden). */
   visibility = 0
   /** One dirty set per consumer (each renderer patches independently). */
   private consumers = new Set<Dirty>()
-  /** Sizes of the index, for leak checks. */
+  /**
+   * Sizes of the index, for leak checks: the entries of each structure, and for the larger ones
+   * (`…Bytes`) an estimate of the bytes its containers take (src/small.ts). It walks the index.
+   */
   footprint(): Record<string, number> {
-    return { nodes: this.nodes.size, attrs: this.attrs.size, immediate: this.immediate.size, strict: this.strict.size, roots: this.rootByFocus.size, chainParents: this.chainParent.size, ordered: this.ordered.size, aside: this.asideIn.size, consumers: this.consumers.size }
+    let nodesBytes = small.mapBytes(this.nodes.size)
+    for (const n of this.nodes.values()) {
+      nodesBytes += NODE_BYTES + small.setOfBytes(n.attrNodes) + small.setOfBytes(n.children) + small.setOfBytes(n.parents) + small.setOfBytes(n.inputs) + small.mapOfBytes(n.props)
+      for (const [, values] of small.entries(n.props)) nodesBytes += small.setOfBytes(values)
+    }
+    let attrsBytes = small.mapBytes(this.attrs.size)
+    for (const a of this.attrs.values()) attrsBytes += small.objectBytes(4) + small.setOfBytes(a.owners)
+    let orderedBytes = small.mapBytes(this.ordered.size)
+    for (const o of this.ordered.values()) orderedBytes += small.objectBytes(2) + small.arrayBytes(o.list.length) + (o.out ? small.setBytes(o.out.size) : 0)
+    const edgesBytes = (edges: Map<string, Set<string>>) => {
+      let n = small.mapBytes(edges.size)
+      for (const to of edges.values()) n += small.setBytes(to.size)
+      return n
+    }
+    return { nodes: this.nodes.size, attrs: this.attrs.size, immediate: this.immediate.size, strict: this.strict.size, roots: this.rootByFocus.size, chainParents: this.chainParent.size, ordered: this.ordered.size, aside: this.asideIn.size, consumers: this.consumers.size, nodesBytes, attrsBytes, orderedBytes, immediateBytes: edgesBytes(this.immediate), strictBytes: edgesBytes(this.strict) }
   }
   /**
    * @param urlBase Where relative URLs in what is rendered resolve (nav:base: the site's root, an
@@ -224,9 +258,9 @@ export class HtmlIndex {
   private mintedId(key: string): string | undefined {
     const n = this.nodes.get(key)
     if (!n?.cls || n.cls === 'Text' || this.isRefused(key)) return undefined
-    const own = n.props.get('id')
-    if (own?.size) return [...own].sort()[0]
-    for (const a of n.attrNodes) {
+    const own = small.get(n.props, 'id')
+    if (small.size(own)) return small.toArray(own).sort()[0]
+    for (const a of small.members(n.attrNodes)) {
       const rec = this.attrs.get(a)
       if (rec?.name === 'id' && rec.value !== undefined) return rec.value
     }
@@ -324,15 +358,15 @@ export class HtmlIndex {
     const n = this.nodes.get(key)
     if (n && this.refusals.size && !n.cls) this.refusals.delete(key)
     if (n && !n.cls && this.referenced.has(key)) this.trackReferences(key, [])
-    if (n && !n.cls && n.data === undefined && !n.props.size && !n.attrNodes.size && !n.children.size && !n.parents.size && n.slot === undefined && n.orderKey === undefined && n.island === undefined && n.tag === undefined && n.component === undefined && !n.inputs?.size) {
+    if (n && !n.cls && n.data === undefined && n.props === undefined && !small.size(n.attrNodes) && !small.size(n.children) && !small.size(n.parents) && n.slot === undefined && n.orderKey === undefined && n.island === undefined && n.tag === undefined && n.component === undefined && !small.size(n.inputs)) {
       this.nodes.delete(key)
       this.chainParent.delete(key)
       this.ordered.delete(key)
     }
     const a = this.attrs.get(key)
-    if (a && !a.owners.size && a.name === undefined && a.value === undefined) this.attrs.delete(key)
+    if (a && !small.size(a.owners) && a.name === undefined && a.value === undefined) this.attrs.delete(key)
     const i = this.inputNodes.get(key)
-    if (i && !i.owners.size && i.name === undefined && i.value === undefined && i.as === undefined) this.inputNodes.delete(key)
+    if (i && !small.size(i.owners) && i.name === undefined && i.value === undefined && i.as === undefined) this.inputNodes.delete(key)
   }
 
   /**
@@ -385,12 +419,10 @@ export class HtmlIndex {
       if (answer !== undefined) return answer
       const placedAs = this.focusByRoot.get(key)
       if (placedAs !== undefined) todo.push(placedAs)
-      const n = this.nodes.get(key)
-      if (n) todo.push(...n.parents)
+      for (const p of small.members(this.nodes.get(key)?.parents)) todo.push(p)
       const chained = this.chainParent.get(key)
       if (chained !== undefined) todo.push(chained)
-      const aside = this.asideIn.get(key)
-      if (aside) todo.push(...aside)
+      for (const p of small.members(this.asideIn.get(key))) todo.push(p)
     }
     return undefined
   }
@@ -427,10 +459,10 @@ export class HtmlIndex {
     const placedAs = this.focusByRoot.get(key)
     if (placedAs !== undefined && contents.has(placedAs)) return true
     const n = this.nodes.get(key)
-    if (n?.props.has('hidden')) return false
+    if (n?.props && small.get(n.props, 'hidden') !== undefined) return false
     if (placedAs !== undefined && this.underFrom(placedAs, contents)) return true
-    if (n) for (const p of n.parents) if (this.underFrom(p, contents)) return true
-    for (const p of this.asideIn.get(key) ?? []) if (this.underFrom(p, contents)) return true
+    if (n) for (const p of small.members(n.parents)) if (this.underFrom(p, contents)) return true
+    for (const p of small.members(this.asideIn.get(key))) if (this.underFrom(p, contents)) return true
     const chained = this.chainParent.get(key)
     return chained !== undefined && this.underFrom(chained, contents)
   }
@@ -440,10 +472,10 @@ export class HtmlIndex {
     if (this.seen.has(key)) return false
     this.seen.add(key)
     const n = this.nodes.get(key)
-    if (!hidden && n?.props.has('hidden')) return false
+    if (!hidden && n?.props && small.get(n.props, 'hidden') !== undefined) return false
     const placedAs = this.focusByRoot.get(key)
     if (placedAs !== undefined && this.shownFrom(placedAs, roots, hidden)) return true
-    if (n) for (const p of n.parents) if (this.shownFrom(p, roots, hidden)) return true
+    if (n) for (const p of small.members(n.parents)) if (this.shownFrom(p, roots, hidden)) return true
     const chained = this.chainParent.get(key)
     return chained !== undefined && this.shownFrom(chained, roots, hidden)
   }
@@ -456,10 +488,20 @@ export class HtmlIndex {
   placedUnder(key: string): string[] {
     const out: string[] = []
     for (let k: string | undefined = key, hops = 0; k !== undefined && hops < 64; hops++, k = this.focusByRoot.get(k)) {
-      const n = this.nodes.get(k)
-      if (n) out.push(...n.parents)
+      for (const p of small.members(this.nodes.get(k)?.parents)) out.push(p)
     }
     return out
+  }
+
+  /** The nodes that list this one as a child (its own parents only; see placedUnder). */
+  parentsOf(key: string): Iterable<string> {
+    return small.members(this.nodes.get(key)?.parents)
+  }
+
+  /** Whether a node states a content attribute itself (h:hidden, …), whatever its value. */
+  hasProperty(key: string, name: string): boolean {
+    const props = this.nodes.get(key)?.props
+    return props !== undefined && small.get(props, name) !== undefined
   }
 
   resolve(key: string): string | undefined {
@@ -542,10 +584,10 @@ export class HtmlIndex {
   private keptInOrder(parent: string, n: HNode): string[] | undefined {
     let o = this.ordered.get(parent)
     if (!o) {
-      if (n.children.size < HtmlIndex.keepOrderFrom) return undefined
+      if (small.size(n.children) < HtmlIndex.keepOrderFrom) return undefined
       const list: string[] = []
       let out: Set<string> | undefined
-      for (const c of n.children) {
+      for (const c of small.members(n.children)) {
         if (this.byOrderKey(c)) list.push(c)
         else (out ??= new Set()).add(c)
       }
@@ -588,7 +630,7 @@ export class HtmlIndex {
   /** Where a child is among its parent's children kept in order (orderedChildren), or -1. */
   positionOf(parent: string, child: string): number {
     const list = this.ordered.get(parent)?.list
-    if (!list || !this.nodes.get(parent)?.children.has(child) || !this.byOrderKey(child)) return -1
+    if (!list || !small.has(this.nodes.get(parent)?.children, child) || !this.byOrderKey(child)) return -1
     const i = this.place(list, child)
     return list[i] === child ? i : -1
   }
@@ -596,12 +638,12 @@ export class HtmlIndex {
   /** Ordered child slots (unresolved), including chain-derived children. */
   childrenOf(parent: string): string[] {
     const n = this.nodes.get(parent)
-    if (!n || !n.children.size) return []
+    if (!n || !small.size(n.children)) return []
     // A refused element is rendered empty: what it holds is not shown.
     if (this.policy && this.isRefused(parent)) return []
     const kept = this.keptInOrder(parent, n)
     if (kept) return kept.slice()
-    const all = new Set(n.children)
+    const all = new Set(small.members(n.children))
     const todo = [...all]
     while (todo.length) {
       const a = todo.pop()!
@@ -640,8 +682,8 @@ export class HtmlIndex {
       if (had !== undefined && had !== value) this.onError(new Error(`<${key}>: conflicting values for ${name}: "${had}" vs "${value}"`))
       else out.set(name, value)
     }
-    for (const [name, values] of n.props) for (const v of [...values].sort()) set(name, v)
-    for (const a of n.attrNodes) {
+    for (const [name, values] of small.entries(n.props)) for (const v of small.toArray(values).sort()) set(name, v)
+    for (const a of small.members(n.attrNodes)) {
       const rec = this.attrs.get(a)
       if (rec?.name === undefined || rec.value === undefined) continue
       // A name that is no attribute name (only an attribute node can have one) would break the markup
@@ -691,7 +733,7 @@ export class HtmlIndex {
    */
   islandInputs(key: string): Map<string, IslandInput> {
     const out = new Map<string, IslandInput>()
-    for (const i of this.nodes.get(key)?.inputs ?? []) {
+    for (const i of small.members(this.nodes.get(key)?.inputs)) {
       const rec = this.inputNodes.get(i)
       if (rec?.name === undefined || rec.value === undefined) continue
       const had = out.get(rec.name)
@@ -712,7 +754,7 @@ export class HtmlIndex {
 
   private inputNode(key: string): InputNode {
     let i = this.inputNodes.get(key)
-    if (!i) this.inputNodes.set(key, (i = { owners: new Set() }))
+    if (!i) this.inputNodes.set(key, (i = { name: undefined, value: undefined, as: undefined, owners: undefined }))
     return i
   }
 
@@ -739,22 +781,18 @@ export class HtmlIndex {
 
   private node(key: string): HNode {
     let n = this.nodes.get(key)
-    // A node's collections start as the shared empty ones, made its own on the first addition: most
-    // nodes have no attribute nodes, a leaf no children (#554: the index of a visited site holds 124k
-    // nodes, four collections each).
-    if (!n) this.nodes.set(key, (n = { props: NO_PROPS, attrNodes: NONE, children: NONE, parents: NONE }))
+    if (!n) this.nodes.set(key, (n = new IndexNode()))
     return n
   }
 
   private attr(key: string): AttrNode {
     let a = this.attrs.get(key)
-    if (!a) this.attrs.set(key, (a = { owners: new Set() }))
+    if (!a) this.attrs.set(key, (a = { name: undefined, value: undefined, others: undefined, owners: undefined }))
     return a
   }
 
   private structureChanged(key: string) {
-    const n = this.nodes.get(key)
-    if (n) for (const p of n.parents) this.markMoved(p, key)
+    for (const p of small.members(this.nodes.get(key)?.parents)) this.markMoved(p, key)
     const cp = this.chainParent.get(key)
     if (cp) this.mark('children', cp)
   }
@@ -779,9 +817,9 @@ export class HtmlIndex {
       }
       case SEM.orderKey: {
         const n = this.node(s)
-        for (const p of n.parents) this.unplace(p, s)
+        for (const p of small.members(n.parents)) this.unplace(p, s)
         single(n, 'orderKey', o, sign)
-        for (const p of n.parents) this.replace(p, s)
+        for (const p of small.members(n.parents)) this.replace(p, s)
         this.structureChanged(s)
         return
       }
@@ -795,8 +833,8 @@ export class HtmlIndex {
         const pn = this.node(parent)
         const cn = this.node(child)
         if (sign > 0) {
-          if (!pn.children.has(child)) own(pn, 'children').add(child), own(cn, 'parents').add(parent), this.replace(parent, child)
-        } else if (pn.children.has(child)) this.unplace(parent, child), pn.children.delete(child), cn.parents.delete(parent)
+          if (!small.has(pn.children, child)) (pn.children = small.add(pn.children, child)), (cn.parents = small.add(cn.parents, parent)), this.replace(parent, child)
+        } else if (small.has(pn.children, child)) this.unplace(parent, child), (pn.children = small.remove(pn.children, child)), (cn.parents = small.remove(cn.parents, parent))
         this.markMoved(parent, child)
         this.visibility++
         return
@@ -806,7 +844,7 @@ export class HtmlIndex {
       case ORD.precedes:
       case ORD.follows: {
         const [a, b] = p === ORD.immediatelyPrecedes || p === ORD.precedes ? [s, o] : [o, s]
-        const parents = this.nodes.get(a)?.parents ?? NONE
+        const parents = small.toArray(this.nodes.get(a)?.parents)
         for (const q of parents) this.unplace(q, a)
         inc(p === ORD.immediatelyPrecedes || p === ORD.immediatelyFollows ? this.immediate : this.strict, a, b, sign)
         for (const q of parents) this.replace(q, a)
@@ -816,8 +854,9 @@ export class HtmlIndex {
       }
       case H.attribute: {
         const a = this.attr(o)
-        if (sign > 0) a.owners.add(s), own(this.node(s), 'attrNodes').add(o)
-        else a.owners.delete(s), this.node(s).attrNodes.delete(o)
+        const n = this.node(s)
+        if (sign > 0) (a.owners = small.add(a.owners, s)), (n.attrNodes = small.add(n.attrNodes, o))
+        else (a.owners = small.remove(a.owners, s)), (n.attrNodes = small.remove(n.attrNodes, o))
         this.mark('attrs', s)
         return
       }
@@ -825,7 +864,7 @@ export class HtmlIndex {
       case H.attributeValue: {
         const a = this.attr(s)
         single(a, p === H.attributeName ? 'name' : 'value', o, sign)
-        for (const owner of a.owners) this.mark('attrs', owner)
+        for (const owner of small.members(a.owners)) this.mark('attrs', owner)
         return
       }
       case SEM.slot: {
@@ -867,8 +906,8 @@ export class HtmlIndex {
       case EXT.input: {
         const n = this.node(s)
         const i = this.inputNode(o)
-        if (sign > 0) (n.inputs ??= new Set()).add(o), i.owners.add(s)
-        else n.inputs?.delete(o), i.owners.delete(s)
+        if (sign > 0) (n.inputs = small.add(n.inputs, o)), (i.owners = small.add(i.owners, s))
+        else (n.inputs = small.remove(n.inputs, o)), (i.owners = small.remove(i.owners, s))
         this.mark('islands', s)
         return
       }
@@ -879,18 +918,13 @@ export class HtmlIndex {
         if (p === EXT.value) i.value = sign > 0 ? q.object : i.value?.equals(q.object) ? undefined : i.value
         else if (p === EXT.name) i.name = sign > 0 ? o : i.name === o ? undefined : i.name
         else i.as = sign > 0 ? o : i.as === o ? undefined : i.as
-        for (const owner of i.owners) this.mark('islands', owner)
+        for (const owner of small.members(i.owners)) this.mark('islands', owner)
         return
       }
       case SEM.setsAside: {
-        let holders = this.asideIn.get(o)
-        if (sign > 0) {
-          if (!holders) this.asideIn.set(o, (holders = new Set()))
-          holders.add(s)
-        } else if (holders) {
-          holders.delete(s)
-          if (!holders.size) this.asideIn.delete(o)
-        }
+        const holders = sign > 0 ? small.add(this.asideIn.get(o), s) : small.remove(this.asideIn.get(o), s)
+        if (holders === undefined) this.asideIn.delete(o)
+        else this.asideIn.set(o, holders)
         this.visibility++
         return
       }
@@ -906,8 +940,8 @@ export class HtmlIndex {
         if (!name) return
         if (name === 'hidden') this.visibility++
         const n = this.node(s)
-        if (sign > 0 && n.props === NO_PROPS) n.props = new Map()
-        inc(n.props, name, o, sign)
+        const had = small.get(n.props, name)
+        n.props = small.put(n.props, name, sign > 0 ? small.add(had, o) : small.remove(had, o))
         this.mark('attrs', s)
       }
     }

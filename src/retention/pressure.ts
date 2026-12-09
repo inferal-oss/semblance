@@ -350,7 +350,13 @@ export class MemoryPressure {
       const c = r.get('c')
       if (c?.termType === 'NamedNode') node('class', c.value, [RET + 'class', c], [RET + 'instances', Number(r.get('n')?.value ?? 0)], [f.quad(c, nn(RET + 'name'), f.literal(compactIri(c.value, prefixes)))])
     }
-    for (const [name, entries] of Object.entries(this.structures())) node('structure', name, [RET + 'structure', f.literal(name)], [RET + 'entries', entries])
+    // A footprint's `<name>Bytes` is the estimated bytes of its structure `<name>` (src/small.ts).
+    const structures = this.structures()
+    for (const [name, entries] of Object.entries(structures)) {
+      if (name.endsWith('Bytes') && name.slice(0, -5) in structures) continue
+      const bytes = structures[name + 'Bytes']
+      node('structure', name, [RET + 'structure', f.literal(name)], [RET + 'entries', entries], bytes === undefined ? [] : [f.quad(b, nn(RET + 'bytes'), int(bytes))])
+    }
     const remove = [...this.usage].filter((u) => !fresh.has(u)).flatMap((u) => store.match(nn(u), null, null, g))
     for (const u of fresh) remove.push(...store.match(nn(u), null, null, g))
     const at = nn(RET + 'measuredAt')

@@ -2367,6 +2367,7 @@ ret:Usage a sem:Term .
 ret:Within a sem:Term .
 ret:acknowledged a sem:Term .
 ret:announce a sem:Term .
+ret:bytes a sem:Term .
 ret:class a sem:Term .
 ret:compactedMiB a sem:Term .
 ret:crossed a sem:Term .
