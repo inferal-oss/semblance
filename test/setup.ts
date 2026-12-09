@@ -4,6 +4,7 @@ import type { GraphStore } from '../src/store/types.ts'
 import { type Persistence, watchPersistence } from '../src/persistence.ts'
 import { type Sandboxes, watchSandboxes } from '../src/sandbox.ts'
 import { type Retention, watchRetention } from '../src/retention/offload.ts'
+import { type Fragments, watchFragments } from '../src/retention/fragments.ts'
 
 // Stores are released when they are done with (GraphStore.dispose): Oxigraph's share one capped
 // WebAssembly memory that garbage collection does not see, so a file that mounts the whole site a
@@ -41,9 +42,13 @@ const halt = (all: WeakRef<Persistence>[]) => {
 const retentionOfTest: WeakRef<Retention>[] = []
 const retentionOfFile: WeakRef<Retention>[] = []
 watchRetention((r) => (inTest ? retentionOfTest : retentionOfFile).push(new WeakRef(r)))
-const quiet = (all: WeakRef<Retention>[]) => {
+const quiet = (all: WeakRef<Retention | Fragments>[]) => {
   for (const r of all.splice(0)) r.deref()?.stop()
 }
+// And fragmented collections: a fragment's write, load or flush finishing after its test.
+const fragmentsOfTest: WeakRef<Fragments>[] = []
+const fragmentsOfFile: WeakRef<Fragments>[] = []
+watchFragments((f) => (inTest ? fragmentsOfTest : fragmentsOfFile).push(new WeakRef(f)))
 
 beforeEach(() => {
   inTest = true
@@ -57,6 +62,7 @@ afterEach(() => {
   stop(sandboxesOfTest)
   halt(persistenceOfTest)
   quiet(retentionOfTest)
+  quiet(fragmentsOfTest)
   dispose(ofTest)
   return new Promise<void>((resolve) => setImmediate(resolve))
 })
@@ -64,5 +70,6 @@ afterAll(() => {
   stop(sandboxesOfFile)
   halt(persistenceOfFile)
   quiet(retentionOfFile)
+  quiet(fragmentsOfFile)
   dispose(ofFile)
 })

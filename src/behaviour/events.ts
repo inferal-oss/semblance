@@ -1,5 +1,5 @@
 import type { NamedNode, Quad, Quad_Graph, Term } from '@rdfjs/types'
-import { BEH, EVENTS_GRAPH, KEY, LDES, MOD, NS, RDF_TYPE, RDFS_SUBCLASS, SEM, XSD_BOOLEAN, XSD_INTEGER } from '../ns.ts'
+import { BEH, EVENTS_GRAPH, KEY, LDES, MOD, NS, RDF_TYPE, RDFS_SUBCLASS, RETENTION_GRAPH, SEM, XSD_BOOLEAN, XSD_INTEGER } from '../ns.ts'
 import { type Delta, MINT_SEPARATOR, owningFocus, parseDuration, quadKey, termKey } from '../rdf.ts'
 import { prefixesFor } from '../prefixes.ts'
 import { type DomRenderer, type ElementPlace, takeFocus } from '../render/dom.ts'
@@ -112,7 +112,9 @@ export class EventBus {
     this.clock = opts.clock ?? systemClock()
     const f = runtime.store.factory
     this.graph = f.namedNode(EVENTS_GRAPH)
-    this.graphs = [f.defaultGraph(), this.graph, projection.engine.graph]
+    // What reactions read: the input, the change log, what the projection derives, and retention's graph
+    // (a window's members, a fragmented collection's nodes, docs/RETENTION.md §9).
+    this.graphs = [f.defaultGraph(), this.graph, projection.engine.graph, f.namedNode(RETENTION_GRAPH)]
     // Reactions and the class hierarchy are read once and kept until the input changes
     // them (a reaction's triples, a type, a subclass link).
     runtime.onInput((graph, delta) => {

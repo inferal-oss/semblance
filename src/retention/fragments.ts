@@ -149,6 +149,15 @@ function compare(a: Key, b: Key): number {
 /** A term as stored in a node record. */
 type StoredTerm = { t: 'n' | 'b'; v: string } | { t: 'l'; v: string; d?: string; l?: string }
 
+let created: ((f: Fragments) => void) | undefined
+/**
+ * Hear about every Fragments made (one listener; undefined stops): test/setup.ts stops each test's
+ * before releasing its stores, so no write to storage or to the retention graph outlives them.
+ */
+export function watchFragments(listener: ((f: Fragments) => void) | undefined): void {
+  created = listener
+}
+
 export class Fragments {
   readonly collections = new Map<string, Collection>()
   private readonly byGraph = new Map<string, Collection>()
@@ -170,7 +179,9 @@ export class Fragments {
   constructor(
     readonly runtime: Runtime,
     readonly opts: FragmentsOptions = {},
-  ) {}
+  ) {
+    created?.(this)
+  }
 
   private get f() {
     return this.runtime.store.factory
@@ -303,6 +314,11 @@ export class Fragments {
     this.stopped = true
   }
 
+  /** Stopped, or its runtime ended: what is still in flight writes nothing more to it. */
+  private get gone(): boolean {
+    return this.stopped || this.runtime.ended
+  }
+
   private track<T>(p: Promise<T>): Promise<T> {
     this.pending.add(p)
     void p.finally(() => this.pending.delete(p)).catch(() => {})
@@ -326,7 +342,7 @@ export class Fragments {
     c.restoring = this.track(
       (async () => {
         const list = await b.get(this.k(c, 'list')).catch(() => undefined)
-        if (this.stopped || !this.collections.has(c.iri)) return
+        if (this.gone || !this.collections.has(c.iri)) return
         if (!list) {
           // Nothing stored yet: what memory holds is written.
           for (const fr of c.fragments) fr.rewrite = true
@@ -336,7 +352,7 @@ export class Fragments {
         }
         const { ids, next } = JSON.parse(list) as { ids: number[]; next: number; layout: number }
         const records = await Promise.all(ids.map((id) => b.get(this.k(c, 'n', id)).catch(() => undefined)))
-        if (this.stopped) return
+        if (this.gone) return
         // Storage holds the collection: what memory held of it (an app's seed) gives way.
         this.runtime.transaction(() => {
           const out = this.runtime.store.match(null, null, null, c.g)
@@ -407,13 +423,16 @@ export class Fragments {
       await this.flushing
       return this.flush()
     }
-    if (!this.backend || this.stopped) return
+    if (!this.backend || this.gone) return
     this.flushing = (async () => {
       for (const c of this.collections.values()) {
         if (c.restoring) await c.restoring
+        if (this.gone) return
         this.figures(c)
         for (const fr of [...c.fragments]) if (fr.loaded && this.dirty(fr)) await this.write(c, fr)
         if (c.listDirty || c.dropped.length) await this.writeList(c)
+        // The runtime may have ended while storage answered: nothing more is written to it.
+        if (this.gone) return
         this.horizon(c)
       }
     })()
@@ -438,6 +457,7 @@ export class Fragments {
       await this.backend!.batch!(ops)
       return true
     } catch (e) {
+      if (this.gone) return false
       c.dropped.push(...dropped)
       c.listDirty = true
       this.refused(c, e)
@@ -485,6 +505,7 @@ export class Fragments {
     try {
       await this.backend!.batch!(ops)
       fr.stored = true
+      if (this.gone) return true
       if (fr.unsaved) {
         fr.unsaved = false
         this.horizon(c)
@@ -500,6 +521,7 @@ export class Fragments {
       Object.assign(fr, before)
       c.listDirty = true
       fr.unsaved = true
+      if (this.gone) return false
       this.horizon(c)
       this.refused(c, e)
       return false
@@ -552,14 +574,22 @@ export class Fragments {
     return i < 0 ? s : `${c.iri}/~${rest.slice(0, i)}`
   }
 
-  /** A member's place in the collection's order. */
+  /** A member's place in the collection's order (from a change's added triples, else the store). */
   private keyFor(c: Collection, m: string, add: readonly Quad[]): { key: Key; term: Term } {
     if (c.by) {
-      const q = add.find((x) => x.subject.value === m && x.predicate.value === c.by) ?? this.runtime.store.match(this.f.namedNode(m), this.f.namedNode(c.by), null, c.g)[0]
-      if (q) return { key: orderKey(q.object), term: q.object }
+      let byMember = this.byIndex.get(add)
+      if (!byMember) {
+        byMember = new Map()
+        for (const x of add) if (x.predicate.value === c.by) byMember.set(x.subject.value, x.object)
+        this.byIndex.set(add, byMember)
+      }
+      const o = byMember.get(m) ?? this.runtime.store.match(this.f.namedNode(m), this.f.namedNode(c.by), null, c.g)[0]?.object
+      if (o) return { key: orderKey(o), term: o }
     }
     return { key: m, term: this.f.namedNode(m) }
   }
+  /** Each change's order values by member, while it is taken in (keyFor). */
+  private readonly byIndex = new WeakMap<readonly Quad[], Map<string, Term>>()
 
   /** The fragment a key belongs in: the last whose first member is not after it, else the first. */
   private locate(c: Collection, k: Key): Fragment | undefined {
@@ -882,6 +912,8 @@ export class Fragments {
   private waits(c: Collection, d: Delta, found?: Map<string, Fragment | null>): Fragment[] | 'lookup' | undefined {
     if (c.fragments.every((fr) => fr.loaded || fr.lost)) return undefined
     const need = new Set<Fragment>()
+    const adding = new Set<string>()
+    for (const x of d.add) if (x.predicate.value === MEMBER && x.subject.value === c.iri) adding.add(x.object.value)
     const placed = (m: string) => {
       const fr = this.locate(c, this.keyFor(c, m, d.add).key)
       if (fr && !fr.loaded && !fr.lost) need.add(fr)
@@ -893,7 +925,7 @@ export class Fragments {
       const known = found?.get(m)
       if (known) {
         if (!known.loaded && !known.lost) need.add(known)
-      } else if (known === null || d.add.some((x) => x.predicate.value === MEMBER && x.object.value === m && x.subject.value === c.iri)) placed(m)
+      } else if (known === null || adding.has(m)) placed(m)
       else lookup = true
     }
     if (lookup) return 'lookup'
@@ -907,7 +939,7 @@ export class Fragments {
       (async () => {
         if (c.restoring) await c.restoring
         let tries = 0
-        while (c.queue.length && !this.stopped) {
+        while (c.queue.length && !this.gone) {
           const d = c.queue[0]!
           let found: Map<string, Fragment | null> | undefined
           let need = this.waits(c, d)
@@ -1076,7 +1108,7 @@ export class Fragments {
           this.lookup(c, { add: [this.f.quad(this.f.namedNode(w.endsAt), this.f.namedNode(RDF_TYPE), this.f.namedNode(RDF_TYPE))], remove: [] }).then(async (found) => {
             const at = found.get(w.endsAt!)
             if (at) await this.load(c, at)
-            if (this.windows.get(w.iri) === w) this.runtime.transaction(() => this.refresh(w))
+            if (this.windows.get(w.iri) === w && !this.gone) this.runtime.transaction(() => this.refresh(w))
           }),
         )
         return
@@ -1308,11 +1340,12 @@ export class Fragments {
     let freed = 0
     for (const c of this.collections.values()) {
       if (c.restoring) await c.restoring
-      if (!(await this.mayLeave(c))) continue
+      if (!(await this.mayLeave(c)) || this.gone) continue
       let owned = 0
       for (const fr of c.fragments) if (fr.loaded && !this.needed(c, fr)) owned += fr.triples
       if (owned <= budget) continue
       if (c.fragments.some((fr) => fr.loaded && this.dirty(fr))) await this.flush()
+      if (this.gone) return freed
       const order = c.fragments.filter((fr) => this.free(c, fr)).sort((a, b) => a.lastNeeded - b.lastNeeded)
       for (const fr of order) {
         if (owned <= budget) break

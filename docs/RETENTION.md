@@ -498,7 +498,7 @@ Tracked in #530, linked from the Plan (#8).
 | Remote writes the store has not answered survive a reload: stored before they are sent, sent first by the next page, applied once (the store recognises a write's id); memory holds the latest `src:PendingWrites` keeps, storage the rest; a refused storage counted (`src:unsaved`) | `src/remote.ts`, `src/node/source-server.ts`, `test/remote.test.ts`; [REMOTE.md](REMOTE.md#writes-that-wait) | built |
 | Cold graphs offloaded or unloaded under pressure | #545 (closed, its notes kept) | decided: not built; about 1 MiB on the site, against a hook on every change |
 | Graphs loaded when a page needs them: the build's index by page and by node placed, `ret:needs` for what reads the whole app, the graphs that declare stored state after the first page (§6.5) | `src/web/page-graphs.ts`, `src/server/page-graphs.ts`, `ret:needs`; `test/page-graphs.test.ts` | built |
-| Owned data out of memory: a collection's fragments leave and come back by need, readers never see part as all | §9, #668 | designed, approved on #668; being built |
+| Owned data out of memory: a collection's fragments leave and come back by need, readers never see part as all | §9, `src/retention/fragments.ts`, `src/retention/readers.ts`; `test/fragments*.test.ts`, the Archive example | built; two tabs, migrations of stored fragments, their sweep, `ret:needs` and a location naming a member are #685 |
 | Remembered state that could not be saved announced and waiting | | not yet |
 
 ## 8. Using retention
@@ -989,8 +989,9 @@ offloaded history are held for an open page and freed for a closed one (`test/re
 
 ## 9. Owned data out of memory (#668)
 
-**Designed and approved on #668, being built.** The vocabulary below is a sketch until it is in
-`ontology/layers/retention.ttl`.
+**Built (#668).** The vocabulary is in `ontology/layers/retention.ttl`; what changed from the design
+while it was built, and what is not built yet, is §9.11. The site's Archive example
+(`demo/gallery/_ex-archive.ttl`) is a fragmented collection read through a window.
 
 Retention never drops owned data (§1, §5.2), and persistence writes it to storage, but the store
 still holds every triple of it: a large chat, sheet or document grows the page's memory without a
@@ -1279,6 +1280,45 @@ interaction.
 - **Cost.** An edit costs the same with 1 and 1,000 fragments out (`test/cost.test.ts`); a change to
   another graph does no per-triple work for the fragmented one.
 - **Faults.** A refused write, a storage cleared under a fragment, a decode that fails (`test/faults.test.ts`).
+
+### 9.11 As built: what changed, and what is not built yet
+
+- **Members are minted under their collection** (`<collection>/~…`), and that is how a write finds its
+  collection. A write in the input graph whose subject is minted under a fragmented collection, or that
+  adds `<collection> tree:member ?m`, is moved to the collection's graph (`Runtime.router`), so a
+  reaction adds a member as it adds anything else (the Archive's Add). The router costs a change in the
+  input graph one prefix check per triple while a fragmented collection is declared, and nothing
+  otherwise.
+- **A `per:Policy` that stores a fragmented graph is turned off** (`per:enabled false`) and said once,
+  rather than refused by a shape: the shape could only reject the whole graph.
+- **Unsaved is a figure of the horizon** (`ret:unsaved` on `<collection>/~horizon`, beside
+  `ret:inMemory`, `ret:offloaded`, `ret:pending`), not `per:unsaved` on the collection, so
+  `c:HorizonList` shows it with the rest. The announcement says "not saved"; exporting or deleting from
+  the collection is the app's.
+- **Fragments that may not leave say so**: where persistent storage is not granted and the collection is
+  not `ret:bestEffort`, `ret:KeptInMemory` is raised on the collection once and announced.
+- **Readers.** A rule's kind is decided per rendering slot from the SPARQL texts of its rules (a rendering
+  with only a function rule has none, and reads nothing through `GRAPH`, so it is no reader). A
+  **variable graph** (`GRAPH ?g`) is no read of a collection: it ranges over the named graphs in memory,
+  as `ret:partial` does; a walkthrough's check that a triple is in no named graph would otherwise keep
+  every collection in memory on every page that shows one. A reader that means a collection names its
+  graph. A `GRAPH` block inside a subquery is a whole read. Reactions now read
+  `urn:semblance:retention` too (a window's `ret:shows`, the fragments' nodes), as rules do.
+- **A whole reader waits by its focus.** The engine asks before evaluating each rule and focus
+  (`Engine.waits`); one that waits keeps what it derived and is evaluated once the last fragment is in.
+  A whole reaction's event waits on the bus, with later events behind it, in order.
+- **Storage** is `semblance-fragments` in IndexedDB: per fragment a Jelly base and change chunks (a delta,
+  applied in the transaction that writes the node and the members' entries), rewritten whole past 64
+  chunks or when the chunks outgrow it. `browserFragments` (`src/web/fragments.ts`) wires it for a host
+  that does not use `mount`.
+- **Not built yet** (#685): two tabs (a `BroadcastChannel` note when a tab writes a fragment), the
+  versions a fragment was written under and its migration on load, the sweep of collections no page
+  declares, `ret:needs` naming a fragmented collection, and a location that names a member as a window
+  of one.
+- **Checked by** `test/fragments.test.ts` (fragments, windows, held writes, routing, split, summaries,
+  whole readers and reactions, the classification), `test/fragments-soak.test.ts` (twenty times
+  `ret:keepOwned`: memory stays at it, a batch costs what the first did, a reload has every member) and
+  the two cases in `test/faults.test.ts` (a refused write, an unreadable fragment).
 
 ## Appendix: the questions as they were asked
 

@@ -11,7 +11,11 @@
 //   - the target of a ret:follows link of one of those (one hop),
 //   - an IRI that is not a member (minted under the collection) nor the collection itself.
 // Anything else (a variable the patterns bind otherwise, a blank node, a path of more than one step, a
-// member named in the text, a variable graph) can reach members out of memory: a whole reader.
+// member named in the text) can reach members out of memory: a whole reader.
+//
+// A variable graph (GRAPH ?g) is no read of a collection: it ranges over whatever named graphs are in
+// memory (an inspector, a walkthrough's check that a triple is in no named graph), as ret:partial does.
+// A reader that means a collection names its graph.
 import { type Group, type Item, type Node, parseQuery, type Path, type Triple } from '../view/sparql.ts'
 
 const RET = 'https://semblance.dev/ns/retention#'
@@ -32,7 +36,7 @@ export type ReaderKind = 'windowed' | 'whole'
 /**
  * How a query reads each fragmented collection it reads at all (collections it does not read are not
  * in the result). A query that does not parse is a whole reader of every collection whose graph its
- * text names, or of every collection when it has a variable graph.
+ * text names.
  */
 export function classify(text: string, collections: readonly Readable[], prefixes: Map<string, string> = new Map()): Map<string, ReaderKind> {
   const out = new Map<string, ReaderKind>()
@@ -41,7 +45,7 @@ export function classify(text: string, collections: readonly Readable[], prefixe
   try {
     where = parseQuery(text.replace(/\$this\b/g, '?this').replace(/\$member\b/g, '?member'), prefixes).select.where
   } catch {
-    for (const c of collections) if (text.includes(`<${c.graph}>`) || /\bGRAPH\s+[?$]/i.test(text)) out.set(c.iri, 'whole')
+    for (const c of collections) if (text.includes(`<${c.graph}>`)) out.set(c.iri, 'whole')
     return out
   }
   const shown = new Set<string>(['this', 'member'])
@@ -77,13 +81,13 @@ function collectShown(g: Group, into: Set<string>) {
 }
 
 /**
- * The groups inside GRAPH <graph> (or a variable graph), anywhere in the query. One inside a subquery
+ * The groups inside GRAPH <graph>, anywhere in the query. One inside a subquery
  * counts as a whole read (its variables are its own, not what the window shows outside it): a group
  * with no items stands for it.
  */
 function graphBlocks(g: Group, graph: string, into: Group[], nested = false) {
   for (const it of g.items) {
-    if (it.k === 'graph' && (it.name.k === 'var' || (it.name.k === 'iri' && it.name.v === graph))) {
+    if (it.k === 'graph' && it.name.k === 'iri' && it.name.v === graph) {
       into.push(nested ? WHOLE : it.g)
       continue
     }

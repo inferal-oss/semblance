@@ -169,16 +169,17 @@ describe('readers of a fragmented collection, by their SPARQL', () => {
     expect(kind(`CONSTRUCT { $this ex:t ?t } WHERE { GRAPH <${C}> { $this ex:text ?t } }`)).toBe('windowed')
     expect(kind(`CONSTRUCT { $this ex:q ?t } WHERE { GRAPH <${C}> { $member ex:replyTo ?r . ?r ex:text ?t } }`)).toBe('windowed')
   })
-  it('whole: a scan, an aggregate, the membership, two hops, a variable graph, a member named in the text', () => {
+  it('whole: a scan, an aggregate, the membership, two hops, a member named in the text', () => {
     expect(kind(`CONSTRUCT { $this ex:n ?m } WHERE { GRAPH <${C}> { ?m ex:text ?t } }`)).toBe('whole')
     expect(kind(`CONSTRUCT { $this ex:n ?n } WHERE { { SELECT (COUNT(?m) AS ?n) WHERE { GRAPH <${C}> { ?m ex:text ?t } } } }`)).toBe('whole')
     expect(kind(`CONSTRUCT { $this ex:n ?m } WHERE { GRAPH <${C}> { $this tree:member ?m } }`)).toBe('whole')
     expect(kind(`CONSTRUCT { $this ex:q ?t } WHERE { GRAPH <${C}> { $this ex:replyTo ?r . ?r ex:replyTo ?r2 . ?r2 ex:text ?t } }`)).toBe('whole')
-    expect(kind(`CONSTRUCT { $this ex:n ?m } WHERE { GRAPH ?g { ?m ex:text ?t } }`)).toBe('whole')
     expect(kind(`CONSTRUCT { $this ex:n ?t } WHERE { GRAPH <${C}> { <${C}/~m-1> ex:text ?t } }`)).toBe('whole')
     expect(kind(`CONSTRUCT { $this ex:n 1 } WHERE { FILTER NOT EXISTS { GRAPH <${C}> { ?m ex:read false } } }`)).toBe('whole')
   })
-  it('none: what does not read its graph (a summary reads fragment nodes)', () => {
+  it('none: what does not read its graph (a summary reads fragment nodes; a variable graph reads what is in memory)', () => {
+    expect(kind(`CONSTRUCT { $this ex:n ?m } WHERE { GRAPH ?g { ?m ex:text ?t } }`)).toBeUndefined()
+    expect(kind(`CONSTRUCT { $this ex:n 1 } WHERE { $this ex:a ?a . FILTER NOT EXISTS { GRAPH ?any { ?a ex:b ?b } } }`)).toBeUndefined()
     expect(kind(`CONSTRUCT { $this ex:n ?n } WHERE { ?f ret:of <${C}> ; ex:unread ?n }`)).toBeUndefined()
     expect(kind(`CONSTRUCT { $this ex:n ?m } WHERE { $this ex:text ?m }`)).toBeUndefined()
   })
