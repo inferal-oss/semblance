@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { parseHTML } from 'linkedom'
-import { EventBus } from '../src/behaviour/events.ts'
+import { vi } from 'vitest'
+import { EventBus, type ReactionFn } from '../src/behaviour/events.ts'
 import type { Clock } from '../src/behaviour/clock.ts'
 import { Scheduler } from '../src/behaviour/schedule.ts'
 import { Clipboard, type ClipboardLike } from '../src/clipboard.ts'
@@ -29,6 +30,29 @@ const gallery = Object.values(galleryFiles)
 const sources = (store: GraphStore) => {
   recordSources(store, { 'src/examples/todo.ts': todoApp(5), ...Object.fromEntries(Object.entries(galleryFiles).filter(([p]) => isExampleSource(p))) })
   return store
+}
+
+/**
+ * A page for `mount()` (src/web/mount.ts) in linkedom, as a browser gives it: constructable
+ * stylesheets, frames that never come, and the wat engine's build fetched from rdf-engine/build/.
+ * `html` is the document, a server-rendered one included; the mount element is `#app`. The globals it
+ * stubs are the test's to restore (`vi.unstubAllGlobals()`).
+ */
+export function pageHost(html = '<!doctype html><html><body><main id="app"></main></body></html>') {
+  const { document, window } = parseHTML(html)
+  document.adoptedStyleSheets = []
+  class Sheet {
+    text = ''
+    replaceSync(text: string) {
+      this.text = text
+    }
+  }
+  Object.defineProperty(window, 'CSSStyleSheet', { value: Sheet, configurable: true })
+  Object.defineProperty(window, 'requestAnimationFrame', { value: () => 1, configurable: true })
+  Object.defineProperty(window, 'cancelAnimationFrame', { value: () => {}, configurable: true })
+  vi.stubGlobal('requestIdleCallback', () => 0)
+  vi.stubGlobal('fetch', async () => new Response(readFileSync(new URL('../rdf-engine/build/wat.wasm', import.meta.url)), { headers: { 'Content-Type': 'application/wasm' } }))
+  return { document, window, element: document.getElementById('app')! }
 }
 
 /** The demo's whole interface (demo/app.ttl), projected into a DOM and driven only through events. */
@@ -92,13 +116,13 @@ export async function mountRemembering(backends: Record<string, Backend>, clock?
  * The site with the navigation effect over an injected location and history (and, given
  * backends, persistence), as the host runs it: storage, then the URL, before the first projection.
  */
-export async function mountNavigating(opts: NavigationOptions, backends?: Record<string, Backend>, prefer: 'sparql' | 'function' = 'sparql', kind: StoreKind = 'oxigraph') {
+export async function mountNavigating(opts: NavigationOptions, backends?: Record<string, Backend>, prefer: 'sparql' | 'function' = 'sparql', kind: StoreKind = 'oxigraph', clock?: Clock) {
   const store = sources(loadStore(kind, todoApp(5), appGraph, ...gallery))
   const persistence = backends && new Persistence(store, backends, { delayMs: 60_000 })
   await persistence?.restore()
   const navigation = new Navigation(store, { root: UI + 'shell', ...opts, persistence })
   await navigation.restore()
-  const shell = mount(store, prefer)
+  const shell = mount(store, prefer, clock)
   persistence?.attach(shell.runtime, { bus: shell.bus })
   // Clicks on links are taken over where the host takes them over: the document.
   navigation.attach(shell.runtime, { bus: shell.bus, onNavigate: () => shell.shell.flush(), links: opts.links ?? shell.document })
@@ -149,7 +173,7 @@ function mount(store: GraphStore, prefer: 'sparql' | 'function', clock?: Clock, 
   shell.flush()
   // Views that follow their queries refresh at the next frame (a microtask here).
   runtime.onRefresh(() => shell.flush())
-  const bus = new EventBus(runtime, screen, { functions: todoReactions, prefer, clock })
+  const bus = new EventBus(runtime, screen, { functions: { ...todoReactions, ...FAULT_FUNCTIONS }, prefer, clock })
   bus.attach(shell, () => shell.flush())
   // Things due later (beh:dueAt) become beh:Due events; one waiting to be shown waits.
   const scheduler = new Scheduler(bus, { shown: (c) => screen.index.isShown(c, new Set([UI + 'shell'])), onHandled: () => shell.flush() })
@@ -255,3 +279,73 @@ function mount(store: GraphStore, prefer: 'sparql' | 'function', clock?: Clock, 
   return { document, window, store, runtime, screen, shell, bus, scheduler, clipboard, copies, files, picker, uploads, fullscreen, screens, kept, urls, layout, rendered, fire, value, showPage }
 }
 
+
+// --- Faults ----------------------------------------------------------------------------------------
+// What a test injects to make one part fail on purpose (#624): a rule, a reaction, a due reaction.
+// Each fails only where the graph flags it (`fault:faults` on the focus or the event's target), so a
+// run with the flag and one without load the same graphs, and what the fault left behind shows as a
+// difference between them (test/faults.test.ts).
+
+export const FAULT = 'urn:fault:'
+
+/** A reaction function that throws when its target is flagged `fault:faults`, and changes nothing otherwise. */
+export const FAULT_FUNCTIONS: Record<string, ReactionFn> = {
+  'fault:throw': (ctx) => {
+    if (ctx.match(ctx.target, FAULT + 'faults', null).length) throw new Error(`injected fault at <${ctx.target.value}>`)
+    return { remove: [], add: [] }
+  },
+}
+
+/**
+ * A rule over every button that notes its label under a node it mints, and mints a blank node
+ * instead for a button flagged `fault:faults`: the engine refuses it and the rule throws on that
+ * focus alone.
+ */
+export const FAULTY_RULE = `
+  @prefix sem: <${NS.sem}> . @prefix c: <${NS.c}> .
+  <${FAULT}Notes> a sem:Rule ; sem:targets c:Button ; sem:stratum 1 ;
+    sem:construct """CONSTRUCT { $this <${FAULT}note> ?n . ?n <${FAULT}label> ?l }
+      WHERE { $this a c:Button ; c:label ?l . OPTIONAL { $this <${FAULT}faults> ?b }
+              BIND(IF(BOUND(?b), BNODE(), IRI(CONCAT(STR($this), "/~note"))) AS ?n) }""" .`
+
+/** A reaction to `when` (a beh: event class) on `source` that throws when `source` is flagged. */
+export const faultyReaction = (name: string, when: string, source: string) => `
+  @prefix sem: <${NS.sem}> . @prefix beh: <${NS.beh}> .
+  <${FAULT}${name}> a beh:Reaction ; beh:when <${when}> ; beh:source <${source}> ; sem:function "fault:throw" .`
+
+/** A browser tab's address and history, as the navigation effect sees them; `url` is where it is. */
+export function browserTab(start: string) {
+  const entries = [new URL(start, 'https://semblance.test/')]
+  let at = 0
+  const location = {
+    get pathname() {
+      return entries[at]!.pathname
+    },
+    get search() {
+      return entries[at]!.search
+    },
+    get hash() {
+      return entries[at]!.hash
+    },
+  }
+  const history = {
+    state: null as unknown,
+    pushState(d: unknown, _u: string, url: string) {
+      entries.splice(at + 1, Infinity, new URL(url, entries[at]))
+      at++
+      history.state = d
+    },
+    replaceState(d: unknown, _u: string, url: string) {
+      entries[at] = new URL(url, entries[at])
+      history.state = d
+    },
+  }
+  return {
+    location,
+    history,
+    events: new EventTarget(),
+    get url() {
+      return location.pathname + location.search + location.hash
+    },
+  }
+}
