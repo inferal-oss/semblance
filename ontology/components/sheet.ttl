@@ -80,12 +80,31 @@ CONSTRUCT {
   ?scroll a rdfhtml:Div ; rdfhtml:class "sem-sheet-scroll" ; rdfhtml:hasChild ?grid ; ord:immediatelyPrecedes ?status .
   ?status a rdfhtml:P ; rdfhtml:class "sem-sheet-status" ; rdfhtml:attribute ?live .
   ?live a rdfhtml:Attribute ; rdfhtml:attributeName "aria-live" ; rdfhtml:attributeValue "polite" .
-  ?grid a rdfhtml:Div ; rdfhtml:class "sem-sheet-grid" ; rdfhtml:style ?gridStyle ; rdfhtml:attribute ?gridLabel ;
-        rdfhtml:hasChild ?corner , ?header , ?cell , ?links .
+  ?grid a rdfhtml:Div ; rdfhtml:class "sem-sheet-grid" ; rdfhtml:style ?gridStyle ; rdfhtml:attribute ?gridLabel , ?gridRole ;
+        rdfhtml:hasChild ?headRow , ?row , ?links .
   ?gridLabel a rdfhtml:Attribute ; rdfhtml:attributeName "aria-label" ; rdfhtml:attributeValue ?label .
-  ?corner a rdfhtml:Div ; rdfhtml:class "sem-sheet-corner" ; sem:orderKey "000.000" .
-  ?header a rdfhtml:Div ; rdfhtml:class "sem-sheet-head" ; rdfhtml:style ?headerStyle ; sem:orderKey ?headerKey ; rdfhtml:hasChild ?headerText .
+  ?gridRole a rdfhtml:Attribute ; rdfhtml:attributeName "role" ; rdfhtml:attributeValue "grid" .
+  ?headRow a rdfhtml:Div ; rdfhtml:class "sem-sheet-row" ; sem:orderKey "000" ; rdfhtml:attribute ?headRowRole , ?headRowIndex ;
+        rdfhtml:hasChild ?corner , ?header .
+  ?headRowRole a rdfhtml:Attribute ; rdfhtml:attributeName "role" ; rdfhtml:attributeValue "row" .
+  ?headRowIndex a rdfhtml:Attribute ; rdfhtml:attributeName "aria-rowindex" ; rdfhtml:attributeValue "1" .
+  ?corner a rdfhtml:Div ; rdfhtml:class "sem-sheet-corner" ; sem:orderKey "000.000" ; rdfhtml:attribute ?cornerRole , ?cornerIndex .
+  ?cornerRole a rdfhtml:Attribute ; rdfhtml:attributeName "role" ; rdfhtml:attributeValue "columnheader" .
+  ?cornerIndex a rdfhtml:Attribute ; rdfhtml:attributeName "aria-colindex" ; rdfhtml:attributeValue "1" .
+  ?header a rdfhtml:Div ; rdfhtml:class "sem-sheet-head" ; rdfhtml:style ?headerStyle ; sem:orderKey ?headerKey ; rdfhtml:hasChild ?headerText ;
+        rdfhtml:attribute ?headerRole , ?headerIndex .
+  ?headerRole a rdfhtml:Attribute ; rdfhtml:attributeName "role" ; rdfhtml:attributeValue "columnheader" .
+  ?headerIndex a rdfhtml:Attribute ; rdfhtml:attributeName "aria-colindex" ; rdfhtml:attributeValue ?headerColumn .
   ?headerText a rdfhtml:Text ; rdfhtml:data ?headerData .
+  ?row a rdfhtml:Div ; rdfhtml:class "sem-sheet-row" ; sem:orderKey ?rowKey ; rdfhtml:attribute ?rowRole , ?rowIndex ;
+       rdfhtml:hasChild ?rowHeader , ?cell .
+  ?rowRole a rdfhtml:Attribute ; rdfhtml:attributeName "role" ; rdfhtml:attributeValue "row" .
+  ?rowIndex a rdfhtml:Attribute ; rdfhtml:attributeName "aria-rowindex" ; rdfhtml:attributeValue ?rowNumber .
+  ?rowHeader a rdfhtml:Div ; rdfhtml:class "sem-sheet-head" ; rdfhtml:style ?rowHeaderStyle ; sem:orderKey ?rowHeaderKey ; rdfhtml:hasChild ?rowHeaderText ;
+        rdfhtml:attribute ?rowHeaderRole , ?rowHeaderIndex .
+  ?rowHeaderRole a rdfhtml:Attribute ; rdfhtml:attributeName "role" ; rdfhtml:attributeValue "rowheader" .
+  ?rowHeaderIndex a rdfhtml:Attribute ; rdfhtml:attributeName "aria-colindex" ; rdfhtml:attributeValue "1" .
+  ?rowHeaderText a rdfhtml:Text ; rdfhtml:data ?rowHeaderData .
   ?cell sem:orderKey ?cellKey .
   ?links a rdfhtml:Div ; rdfhtml:class "sem-sheet-links" ; sem:orderKey "999.999" .
 }
@@ -107,7 +126,15 @@ WHERE {
   BIND(IRI(CONCAT(STR($this), "/~status-aria-live")) AS ?live)
   BIND(IRI(CONCAT(STR($this), "/~grid")) AS ?grid)
   BIND(IRI(CONCAT(STR($this), "/~grid-aria-label")) AS ?gridLabel)
+  BIND(IRI(CONCAT(STR($this), "/~grid-role")) AS ?gridRole)
+  # A WAI-ARIA grid: a row of column headers (the corner, the letters), then a row per row that has cells
+  # (its number, its cells). The rows are display: contents, so the cells stay on the grid's tracks.
+  BIND(IRI(CONCAT(STR($this), "/~head-row")) AS ?headRow)
+  BIND(IRI(CONCAT(STR($this), "/~head-row-role")) AS ?headRowRole)
+  BIND(IRI(CONCAT(STR($this), "/~head-row-aria-rowindex")) AS ?headRowIndex)
   BIND(IRI(CONCAT(STR($this), "/~corner")) AS ?corner)
+  BIND(IRI(CONCAT(STR($this), "/~corner-role")) AS ?cornerRole)
+  BIND(IRI(CONCAT(STR($this), "/~corner-aria-colindex")) AS ?cornerIndex)
   BIND(IRI(CONCAT(STR($this), "/~links")) AS ?links)
   BIND(CONCAT("grid-template-columns: 44px repeat(", STR(?columns), ", 104px)") AS ?gridStyle)
   OPTIONAL { { $this l10n:label ?label0 } UNION { ?l10nAt_label0 l10n:of $this ; l10n:label ?label0 } } OPTIONAL { $this c:label ?label0 FILTER(isLiteral(?label0)) FILTER(NOT EXISTS { $this l10n:label ?l10nPick } && NOT EXISTS { ?l10nAt l10n:of $this ; l10n:label ?l10nPick }) }
@@ -122,19 +149,30 @@ WHERE {
     BIND(IRI(CONCAT(STR($this), "/~col-", ?headerData, "-text")) AS ?headerText)
     BIND(CONCAT("grid-row: 1; grid-column: ", STR(?c + 1)) AS ?headerStyle)
     BIND(CONCAT("000.", SUBSTR(CONCAT("000", STR(?c)), STRLEN(STR(?c)) + 1)) AS ?headerKey)
+    BIND(STR(?c + 1) AS ?headerColumn)
+    BIND(IRI(CONCAT(STR($this), "/~col-", ?headerData, "-role")) AS ?headerRole)
+    BIND(IRI(CONCAT(STR($this), "/~col-", ?headerData, "-aria-colindex")) AS ?headerIndex)
   } UNION {
-    # Row numbers, for the rows that have cells.
-    SELECT DISTINCT ?header ?headerText ?headerData ?headerStyle ?headerKey WHERE {
+    # A row for each row that has cells, headed by its number.
+    SELECT DISTINCT ?row ?rowKey ?rowRole ?rowIndex ?rowNumber ?rowHeader ?rowHeaderText ?rowHeaderData ?rowHeaderStyle ?rowHeaderKey ?rowHeaderRole ?rowHeaderIndex WHERE {
       $this c:cell/c:row ?r .
-      BIND(STR(?r) AS ?headerData)
-      BIND(IRI(CONCAT(STR($this), "/~row-", ?headerData)) AS ?header)
-      BIND(IRI(CONCAT(STR($this), "/~row-", ?headerData, "-text")) AS ?headerText)
-      BIND(CONCAT("grid-row: ", STR(?r + 1), "; grid-column: 1") AS ?headerStyle)
-      BIND(CONCAT(SUBSTR(CONCAT("000", ?headerData), STRLEN(?headerData) + 1), ".000") AS ?headerKey)
+      BIND(STR(?r) AS ?rowHeaderData)
+      BIND(SUBSTR(CONCAT("000", ?rowHeaderData), STRLEN(?rowHeaderData) + 1) AS ?rowKey)
+      BIND(IRI(CONCAT(STR($this), "/~r-", ?rowHeaderData)) AS ?row)
+      BIND(IRI(CONCAT(STR($this), "/~r-", ?rowHeaderData, "-role")) AS ?rowRole)
+      BIND(IRI(CONCAT(STR($this), "/~r-", ?rowHeaderData, "-aria-rowindex")) AS ?rowIndex)
+      BIND(STR(?r + 1) AS ?rowNumber)
+      BIND(IRI(CONCAT(STR($this), "/~row-", ?rowHeaderData)) AS ?rowHeader)
+      BIND(IRI(CONCAT(STR($this), "/~row-", ?rowHeaderData, "-text")) AS ?rowHeaderText)
+      BIND(IRI(CONCAT(STR($this), "/~row-", ?rowHeaderData, "-role")) AS ?rowHeaderRole)
+      BIND(IRI(CONCAT(STR($this), "/~row-", ?rowHeaderData, "-aria-colindex")) AS ?rowHeaderIndex)
+      BIND(CONCAT("grid-row: ", STR(?r + 1), "; grid-column: 1") AS ?rowHeaderStyle)
+      BIND(CONCAT(?rowKey, ".000") AS ?rowHeaderKey)
     }
   } UNION {
-    # The cells, in reading order.
+    # The cells, in reading order, each in its row.
     $this c:cell ?cell . ?cell c:row ?r ; c:column ?c .
+    BIND(IRI(CONCAT(STR($this), "/~r-", STR(?r))) AS ?row)
     BIND(CONCAT(SUBSTR(CONCAT("000", STR(?r)), STRLEN(STR(?r)) + 1), ".", SUBSTR(CONCAT("000", STR(?c)), STRLEN(STR(?c)) + 1)) AS ?cellKey)
   } }
 }""" .
@@ -209,8 +247,10 @@ c:SheetCellRendering-sparql a sem:Rule ;
     sem:construct """
 CONSTRUCT {
   ?root a rdfhtml:Div ; sem:renders $this ; rdfhtml:class "sem-cell" ; rdfhtml:style ?style ; rdfhtml:hasChild ?content ;
-        rdfhtml:attribute ?kindAttr , ?numericAttr .
+        rdfhtml:attribute ?kindAttr , ?numericAttr , ?roleAttr , ?columnAttr .
   ?kindAttr a rdfhtml:Attribute ; rdfhtml:attributeName "data-sem-kind" ; rdfhtml:attributeValue ?kind .
+  ?roleAttr a rdfhtml:Attribute ; rdfhtml:attributeName "role" ; rdfhtml:attributeValue "gridcell" .
+  ?columnAttr a rdfhtml:Attribute ; rdfhtml:attributeName "aria-colindex" ; rdfhtml:attributeValue ?columnIndex .
   ?numericAttr a rdfhtml:Attribute ; rdfhtml:attributeName "data-sem-numeric" ; rdfhtml:attributeValue "true" .
   ?content a ?element ; rdfhtml:type ?type ; rdfhtml:value ?inputValue ; rdfhtml:hasChild ?outText ; rdfhtml:attribute ?nameAttr , ?selectAttr .
   ?nameAttr a rdfhtml:Attribute ; rdfhtml:attributeName "aria-label" ; rdfhtml:attributeValue ?name .
@@ -228,6 +268,10 @@ WHERE {
   BIND(IRI(CONCAT(STR($this), "/~root")) AS ?root)
   BIND(IRI(CONCAT(STR($this), "/~content")) AS ?content)
   BIND(IRI(CONCAT(STR($this), "/~root-data-sem-kind")) AS ?kindAttr)
+  # A cell of the sheet's grid (its row is the sheet's): the row header is column 1.
+  BIND(IRI(CONCAT(STR($this), "/~root-role")) AS ?roleAttr)
+  BIND(IRI(CONCAT(STR($this), "/~root-aria-colindex")) AS ?columnAttr)
+  BIND(STR(?c + 1) AS ?columnIndex)
   BIND(IF(COALESCE(REGEX(?v, "^-?[0-9]+([.][0-9]+)?$"), false), IRI(CONCAT(STR($this), "/~root-data-sem-numeric")), ?none) AS ?numericAttr)
   BIND(IRI(CONCAT(STR($this), "/~content-aria-label")) AS ?nameAttr)
   # However a value cell takes the focus, its text is selected, so that typing replaces it.
@@ -383,6 +427,7 @@ CONSTRUCT {
   ?selRoot rdfhtml:attribute ?selAttr . ?selAttr a rdfhtml:Attribute ; rdfhtml:attributeName "data-sem-selected" ; rdfhtml:attributeValue "true" .
   ?recRoot rdfhtml:attribute ?recAttr . ?recAttr a rdfhtml:Attribute ; rdfhtml:attributeName "data-sem-recalculated" ; rdfhtml:attributeValue ?parity .
   ?inRoot rdfhtml:attribute ?inAttr . ?inAttr a rdfhtml:Attribute ; rdfhtml:attributeName "data-sem-range" ; rdfhtml:attributeValue ?edges .
+  ?ariaRoot rdfhtml:attribute ?ariaAttr . ?ariaAttr a rdfhtml:Attribute ; rdfhtml:attributeName "aria-selected" ; rdfhtml:attributeValue "true" .
 }
 WHERE {
   $this a/rdfs:subClassOf* c:Sheet .
@@ -439,6 +484,11 @@ WHERE {
     BIND(IF(?sides = "", "inside", SUBSTR(?sides, 2)) AS ?edges)
     BIND(IRI(CONCAT(STR(?in), "/~root")) AS ?inRoot)
     BIND(IRI(CONCAT(STR($this), "/~range-", REPLACE(STR(?in), "^.*[#/]", ""))) AS ?inAttr)
+  } UNION {
+    # The grid's selected cells (aria-selected): the range, or the selected cell alone.
+    $this c:selects ?as .
+    BIND(IRI(CONCAT(STR(?as), "/~root")) AS ?ariaRoot)
+    BIND(IRI(CONCAT(STR($this), "/~aria-sel-", REPLACE(STR(?as), "^.*[#/]", ""))) AS ?ariaAttr)
   } UNION {
     FILTER(?selected)
     BIND(IRI(CONCAT(STR(?sel), "/~root")) AS ?selRoot)

@@ -19,6 +19,7 @@ and from `semblance changes`.
   (`matchBatch`) and prepared rule evaluation (`constructFor`) with `match`, `select` and
   `construct`, calls as well as rows (#617).
 - The framework's own words are `c:Phrase`s in English, Ukrainian, German and Arabic, read alike by each SPARQL rule and its function twin (`util.say`): about 110 names, buttons, placeholders and statuses that stayed English in every language. The framework shapes' `sh:message`s are translated too (their property shapes are named), and `test/phrases.test.ts` finds words a rule or twin writes as a literal (#612).
+- The sheet is a WAI-ARIA grid (rows, column and row headers, `aria-rowindex`/`aria-colindex`, `aria-selected` on the selected range); toolbars take the arrow keys, Home and End with one tab stop for their buttons (`key:ToolbarNavigation`, used by `c:Toolbar`, `c:Taskbar`, the block editor's and the workbench's toolbars); a data grid column's separator says its maximum width (#613).
 
 ## 0.1.0 (unreleased)
 

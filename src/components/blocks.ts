@@ -5,6 +5,7 @@ import type { NamedNode, Term } from '@rdfjs/types'
 import type { FnRule, RuleContext } from '../engine/context.ts'
 import { BLK, C, CO, DND, H, L10N, MOD, NS, OA, ORD, PO, RDF_TYPE, RDFS_SUBCLASS, SEM } from '../ns.ts'
 import { encodeForUri, isA, isTrue, named, picked as pickedText, str, text } from './util.ts'
+import { navigationAttributes } from '../layers/keyboard.ts'
 
 const RDF_VALUE = NS.rdf + 'value'
 const C_EXPANDED = NS.c + 'expanded'
@@ -848,7 +849,7 @@ const toolbar: FnRule = (ctx, focus) => {
     parts.push(o.el('link-row', 'Div', { class: 'sem-link' }, [url, remove]))
   }
   const anchor = (linkBlock ?? ab)!.value + '/~root'
-  const bar = o.el('toolbar', 'Div', { class: 'sem-text-toolbar', role: 'toolbar', 'aria-label': phrase('TextToolbarPhrase'), 'data-sem-anchor': anchor }, parts)
+  const bar = o.el('toolbar', 'Div', { class: 'sem-text-toolbar', role: 'toolbar', 'aria-label': phrase('TextToolbarPhrase'), 'data-sem-anchor': anchor, ...navigationAttributes(ctx, ctx.nn(NS.key + 'ToolbarNavigation')) }, parts)
   o.t(o.node('root'), H.hasChild, bar).t(o.node('body'), ORD.precedes, bar)
   return o.quads
 }
@@ -902,6 +903,7 @@ const tableTools: FnRule = (ctx, focus) => {
     'aria-label': text(ctx, ctx.nn(NS.c + 'TableToolsPhrase'), NS.rdfs + 'label'),
     'data-sem-anchor': table.value + '/~root',
     'data-sem-keep-focus': '',
+    ...navigationAttributes(ctx, ctx.nn(NS.key + 'ToolbarNavigation')),
   })
   TABLE_ACTIONS.forEach(([action, local], i) => {
     const btn = o.el(`tt-${local}`, 'Button', { type: 'button' }, [o.text(`tt-${local}-text`, text(ctx, ctx.nn(NS.blk + action), NS.rdfs + 'label') ?? '')])
@@ -934,6 +936,7 @@ const columnsTools: FnRule = (ctx, focus) => {
     'aria-label': text(ctx, ctx.nn(NS.c + 'ColumnsToolsPhrase'), NS.rdfs + 'label'),
     'data-sem-anchor': columns.value + '/~root',
     'data-sem-keep-focus': '',
+    ...navigationAttributes(ctx, ctx.nn(NS.key + 'ToolbarNavigation')),
   })
   COLUMNS_ACTIONS.forEach(([action, local], i) => {
     const btn = o.el(`ct-${local}`, 'Button', { type: 'button' }, [o.text(`ct-${local}-text`, text(ctx, ctx.nn(NS.blk + action), NS.rdfs + 'label') ?? '')])

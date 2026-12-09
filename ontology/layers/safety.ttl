@@ -188,7 +188,7 @@ safe:Authored a safe:Policy ;
         "data-sem-link" , "data-sem-lit" , "data-sem-mark" , "data-sem-max" , "data-sem-measure" ,
         "data-sem-mentions" , "data-sem-min" , "data-sem-mixin" , "data-sem-motion" ,
         "data-sem-move-size" , "data-sem-nav-activate" , "data-sem-nav-items" ,
-        "data-sem-nav-node" , "data-sem-nav-orientation" , "data-sem-nav-toggle" ,
+        "data-sem-nav-node" , "data-sem-nav-orientation" , "data-sem-nav-skip" , "data-sem-nav-toggle" ,
         "data-sem-nav-wrap" , "data-sem-numeric" , "data-sem-origin" , "data-sem-outline" ,
         "data-sem-outlines" , "data-sem-part" , "data-sem-part-at" , "data-sem-placed" ,
         "data-sem-placeholder" , "data-sem-privacy" , "data-sem-range" , "data-sem-recalculated" ,

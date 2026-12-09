@@ -40,6 +40,9 @@
                  [ sty:property "width" ; sty:raw "max-content" ] ,
                  [ sty:property "background" ; sty:token tok:surface ] ,
                  [ sty:property "border" ; sty:raw "1px solid var(--sem-border)" ] .
+# The grid's rows (role=row) hold no box of their own: their headers and cells sit on the grid's tracks.
+[] a sty:StyleRule ; sty:appliesTo c:Sheet ; sty:part ".sem-sheet-row" ;
+    sty:declares [ sty:property "display" ; sty:raw "contents" ] .
 [] a sty:StyleRule ; sty:appliesTo c:Sheet ; sty:part ":is(.sem-sheet-head, .sem-sheet-corner)" ;
     sty:declares [ sty:property "display" ; sty:raw "grid" ] ,
                  [ sty:property "place-items" ; sty:raw "center" ] ,
