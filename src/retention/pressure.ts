@@ -131,6 +131,8 @@ export class MemoryPressure {
   /** The JS heap figures of the last RETAINED_MS, for what is retained of it. */
   private heapSeen: { at: number; js: number }[] = []
   private timer?: ReturnType<typeof setInterval>
+  /** Whether idle time is carrying the store's upkeep on (upkeep). */
+  private upkeeping = false
   level: Level = 'normal'
 
   constructor(
@@ -173,15 +175,35 @@ export class MemoryPressure {
       const asks = (q: Quad) => [RET + 'request', RET + 'simulate', RET + 'maxMiB', RET + 'maxBytes'].includes(q.predicate.value) || (q.predicate.value === NS.c + 'value' && this.controls(q.subject))
       if (delta.add.some(asks)) queueMicrotask(() => void this.step())
     })
-    const g = globalThis as { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => void }
-    const idle = (run: () => void) => (g.requestIdleCallback ? g.requestIdleCallback(run, { timeout: 1000 }) : setTimeout(run, 0))
-    this.timer = setInterval(() => idle(() => void this.step()), this.opts.every ?? 2000)
+    this.timer = setInterval(() => this.idle(() => void this.step()), this.opts.every ?? 2000)
     const stopEnd = this.runtime.onEnd(() => this.stop())
     return () => {
       stopInput()
       stopEnd()
       this.stop()
     }
+  }
+
+  private idle(run: (deadline?: IdleDeadline) => void) {
+    const g = globalThis as { requestIdleCallback?: (f: (deadline: IdleDeadline) => void, o?: { timeout: number }) => void }
+    if (g.requestIdleCallback) g.requestIdleCallback(run, { timeout: 1000 })
+    else setTimeout(run, 0)
+  }
+
+  /**
+   * Carry the store's upkeep on in idle time while it says more is left (a compaction in flight, the
+   * sweep after one), as the page's idle warming does. A measurement gives it one slice; once warming
+   * has stopped, a copy at a slice per measurement would hold both instances for minutes (#555).
+   */
+  private upkeep() {
+    if (this.upkeeping || !this.timer) return
+    this.upkeeping = true
+    const run = (deadline?: IdleDeadline) => {
+      const more = !this.runtime.ended && !!this.timer && !!this.runtime.store.maintain?.(deadline ? Math.max(2, deadline.timeRemaining() - 1) : SLICE_MS)
+      if (more) this.idle(run)
+      else this.upkeeping = false
+    }
+    this.idle(run)
   }
 
   /** Whether a node is the control a budget follows (ret:maxFrom). */
@@ -242,7 +264,7 @@ export class MemoryPressure {
       if (excess) this.evict(excess)
       // The store's own upkeep a slice at a time (compaction, collection), also once idle warming
       // has stopped: a compaction it put off (the store's interval after a swap) comes on a quiet page.
-      store.maintain?.(SLICE_MS)
+      if (store.maintain?.(SLICE_MS)) this.upkeep()
     } else {
       // 1, 2, 3: evict, compact, offload.
       this.evict(level === 'critical' ? Infinity : Math.max(Math.ceil(derived * 0.25), excess))
@@ -251,7 +273,7 @@ export class MemoryPressure {
       // At Elevated it starts (or continues) one a slice at a time, which idle time carries on;
       // at Critical it finishes now.
       if (level === 'critical') this.compact({ below: 0.9 })
-      else this.compactSlice({ below: 0.75 })
+      else if (this.compactSlice({ below: 0.75 })) this.upkeep()
       this.offload(level)
       if (level === 'critical') this.escalation++
       // 4: the app's reactions, once a crossing.
@@ -299,11 +321,14 @@ export class MemoryPressure {
     this.count(this.runtime.store.compact?.(opts))
   }
 
-  /** One slice of a compaction (a store that compacts in slices), else the whole of one. */
-  private compactSlice(opts: { below?: number }) {
+  /** One slice of a compaction (a store that compacts in slices), else the whole of one; whether one may still be in flight. */
+  private compactSlice(opts: { below?: number }): boolean {
     const store = this.runtime.store
-    if (store.compactStep) this.count(store.compactStep(SLICE_MS, opts))
-    else this.compact(opts)
+    if (!store.compactStep) return this.compact(opts), false
+    const done = store.compactStep(SLICE_MS, opts)
+    this.count(done)
+    // Not swapped in this slice: one may be in flight, which the store's upkeep carries on.
+    return !done
   }
 
   private count(done: { before: number; after: number } | undefined) {

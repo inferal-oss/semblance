@@ -320,6 +320,11 @@ export class Engine {
     if (v !== ABI_VERSION) throw new Error(`engine ABI ${v}, host expects ${ABI_VERSION}`)
   }
 
+  /** The instance's linear memory (a compaction watches the one it dropped until it is collected). */
+  get memory(): WebAssembly.Memory {
+    return this.x.memory
+  }
+
   /** Drop the instance, so its memory can be collected while this object is still referenced; the engine must not be used afterwards. */
   dispose(): void {
     this.assertNotInClock()

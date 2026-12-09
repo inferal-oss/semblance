@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { EventBus } from '../src/behaviour/events.ts'
 import { todoReactions } from '../src/examples/todo.ts'
 import { BEH, EVENTS_GRAPH, LDES, NS, RETENTION_GRAPH } from '../src/ns.ts'
@@ -162,6 +162,30 @@ describe('the memory budget (ret:MemoryBudget)', () => {
     h.set('request', f.namedNode(RET + 'CompactNow'))
     await h.pressure.step()
     expect(Number(h.figure('compactedMiB'))).toBeGreaterThan(0)
+  })
+
+  it('carries a compaction the store started on in idle time, not a slice a measurement (#555)', async () => {
+    const h = mounted()
+    const f = h.f
+    const store = h.store as typeof h.store & { memoryBytes(): number; compacting(): unknown; setCompaction(p: object): void }
+    // A lasting part a copy takes many slices over, and as much again that went.
+    const p = f.namedNode('https://example.org/kept#p')
+    for (let i = 0; i < 60_000; i++) store.add(f.quad(f.namedNode(`https://example.org/kept#${i}`), p, f.literal('a value long enough to take room ' + i)))
+    const junk = Array.from({ length: 120_000 }, (_, i) => f.quad(f.namedNode(`https://example.org/junk#${i}`), f.namedNode('https://example.org/junk#p'), f.literal('a value long enough to take room ' + i)))
+    for (const q of junk) store.add(q)
+    for (const q of junk) store.delete(q)
+    store.setCompaction({ below: 0.8, floor: 0, quiet: 0, interval: 0 })
+    const memory = store.memoryBytes()
+    // A measurement a second: at a slice each, the copy would take many seconds.
+    const pressure = new MemoryPressure(h.runtime, { sample: () => ({ wasmBytes: 10 * MIB, heapBytes: 0 }), every: 1000 })
+    const stop = pressure.attach()
+    try {
+      await vi.waitFor(() => expect(store.memoryBytes()).toBeLessThan(memory * 0.75), { timeout: 2500, interval: 20 })
+      expect(store.compacting()).toBeUndefined()
+      expect(store.size!()).toBeGreaterThanOrEqual(60_000)
+    } finally {
+      stop()
+    }
   })
 
   it('compacts a slice at a time at Elevated and all at once at Critical', async () => {
