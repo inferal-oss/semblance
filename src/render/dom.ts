@@ -47,11 +47,20 @@ export class DomRenderer {
   private readonly takeDirty: ReturnType<HtmlIndex['consumer']>
   /** DOM operations performed, for benchmarks. */
   ops = 0
+  /** Children looked at to place them, for cost tests (#606). */
+  visits = 0
   private readonly patched = new Set<() => void>()
   /** New, still detached containers that live nodes move into: reconciled once connected. */
   private deferred: Node[] = []
   /** Parents reconciled in this patch, with the children they keep: the rest leave at its end. */
   private pendingPrune = new Map<Node, Set<Node>>()
+  /** Parents patched only where children moved, with the nodes that left them: they leave at its end. */
+  private pendingRemove = new Map<Node, Set<Node>>()
+  /**
+   * The node each child slot of a parent that keeps its children in order (HtmlIndex.orderedChildren)
+   * is drawn as, by parent, while its element holds exactly those: a change places only what moved.
+   */
+  private placed = new Map<string, Map<string, Node>>()
   /**
    * The element the last flush gave the focus to because the focused one was removed (refocus):
    * a guess, not a choice, so a modal overlay that closed may still give the focus back.
@@ -194,6 +203,7 @@ export class DomRenderer {
     const top = this.keys.get(el)
     if (top === undefined) return
     this.pendingPrune.clear()
+    this.pendingRemove.clear()
     const walk = (k: string) => {
       const dom = this.els.get(k)
       const n = this.index.nodes.get(k)
@@ -204,7 +214,7 @@ export class DomRenderer {
         return
       }
       if (dom.nodeType !== 1 || this.index.isVoid(k) || n.slot !== undefined || this.hosted.has(k)) return
-      this.reconcile(dom, this.desired(k), true)
+      this.reconcileKey(k, dom, true)
       for (const slot of this.index.childrenOf(k)) {
         const r = this.index.resolve(slot)
         if (r) walk(r)
@@ -311,6 +321,7 @@ export class DomRenderer {
     const d = this.takeDirty()
     this.deferred = []
     this.pendingPrune.clear()
+    this.pendingRemove.clear()
     const retired: Node[] = []
     for (const k of d.recreate) {
       const el = this.els.get(k)
@@ -319,6 +330,7 @@ export class DomRenderer {
       // connected until that slot has moved to its new parent.
       retired.push(el)
       this.els.delete(k)
+      this.placed.delete(k)
       this.setApplied(k, undefined)
       this.hosted.get(k)?.destroy()
       this.hosted.delete(k)
@@ -338,13 +350,13 @@ export class DomRenderer {
     }
     for (const k of d.attrs) if (this.els.has(k)) this.syncAttrs(k)
     for (const k of d.islands) if (this.els.has(k)) this.syncProps(k)
-    for (const k of d.children) if (this.els.has(k)) this.syncChildren(k)
+    for (const k of d.children) if (this.els.has(k)) this.syncChildren(k, d.moved.get(k))
     const root = this.index.resolve(this.rootFocus)
     this.reconcile(this.host, root ? [this.element(root)] : [])
     // New subtrees are built detached and attached whole; a live node (an iframe in a host slot)
     // moving into one waits until it is connected, since a detour through a detached parent resets
     // its document. Children were deferred before their parents: the parents go first.
-    for (let i = this.deferred.length - 1; i >= 0; i--) this.reconcile(this.deferred[i]!, this.desired(this.keys.get(this.deferred[i]!)!), true)
+    for (let i = this.deferred.length - 1; i >= 0; i--) this.reconcileKey(this.keys.get(this.deferred[i]!)!, this.deferred[i]!, true)
     // A retained child can move out of a parent reconciled before its new one: what a parent no
     // longer has leaves only once every move is done.
     const removed: Node[] = []
@@ -352,6 +364,7 @@ export class DomRenderer {
     for (const old of retired) if (old.parentNode) old.parentNode.removeChild(old), removed.push(old)
     this.reattach(removed)
     this.pendingPrune.clear()
+    this.pendingRemove.clear()
     this.deferred = []
     // What a host library draws follows the same change: it draws again exactly what changed.
     this.hosts?.patch()
@@ -359,6 +372,12 @@ export class DomRenderer {
 
   /** What a reconciled parent no longer has leaves it (collected in `removed`). */
   private prune(removed: Node[]) {
+    // A parent reconciled whole after it was patched where children moved keeps what it wants (below).
+    for (const [parent, gone] of this.pendingRemove) {
+      if (this.pendingPrune.has(parent)) continue
+      for (const child of gone) if (child.parentNode === parent) parent.removeChild(child), removed.push(child), this.ops++
+    }
+    this.pendingRemove.clear()
     for (const [parent, wanted] of this.pendingPrune) {
       for (const child of Array.from(parent.childNodes)) if (!wanted.has(child)) parent.removeChild(child), removed.push(child), this.ops++
     }
@@ -384,7 +403,7 @@ export class DomRenderer {
         }
       }
       removed = []
-      for (const p of parents) this.reconcile(this.els.get(p)!, this.desired(p), true)
+      for (const p of parents) this.reconcileKey(p, this.els.get(p)!, true)
       this.prune(removed)
     }
   }
@@ -468,30 +487,87 @@ export class DomRenderer {
     }
   }
 
-  private syncChildren(k: string) {
+  /** Draw an element's children again: only those that moved (`moved`), where that is known and enough. */
+  private syncChildren(k: string, moved?: Set<string> | null) {
     const el = this.els.get(k)!
     if (el.nodeType !== 1 || this.index.isVoid(k) || this.index.nodes.get(k)?.slot !== undefined || this.hosted.has(k)) return
-    this.reconcile(el, this.desired(k))
+    if (moved && this.placeMoved(k, el, moved)) return
+    this.reconcileKey(k, el)
   }
 
-  /** The DOM nodes of an element's children, in order (created as needed). */
-  private desired(k: string): Node[] {
+  /** Reconcile all of an element's children; remember how they were placed when it keeps them in order. */
+  private reconcileKey(k: string, el: Node, connected = false) {
+    const slots: string[] = []
     const desired: Node[] = []
     for (const slot of this.index.childrenOf(k)) {
       const r = this.index.resolve(slot)
-      if (r) desired.push(this.element(r))
+      if (r) slots.push(slot), desired.push(this.element(r))
     }
-    return desired
+    const placed = this.reconcile(el, desired, connected) && this.index.orderedChildren(k)
+    if (placed) this.placed.set(k, new Map(slots.map((slot, i) => [slot, desired[i]!])))
+    else this.placed.delete(k)
+  }
+
+  /**
+   * Of a parent that keeps its children in order and was drawn whole before, place only the children
+   * that came, went or moved (#606): each where the index now has it, before the next one drawn. A
+   * change costs what moved, not the number of siblings. False: it cannot (nothing was done), so the
+   * parent is reconciled whole.
+   */
+  private placeMoved(k: string, el: Node, moved: Set<string>): boolean {
+    const placed = this.placed.get(k)
+    const list = placed && moved.size <= 16 ? this.index.orderedChildren(k) : undefined
+    if (!placed || !list) return false
+    const now: { slot: string; at: number; node?: Node }[] = []
+    for (const slot of moved) {
+      const at = this.index.positionOf(k, slot)
+      const r = at < 0 ? undefined : this.index.resolve(slot)
+      const node = r === undefined ? undefined : this.element(r)
+      // Into a detached parent (deferred), or into itself (reported): reconciled whole.
+      if (node && ((!el.isConnected && node.isConnected) || node === el || node.contains(el))) return false
+      now.push({ slot, at, node })
+    }
+    this.visits += now.length
+    const fresh = new Set(now.map((m) => m.node))
+    for (const { slot, node } of now) {
+      const old = placed.get(slot)
+      if (old && old !== node && !fresh.has(old)) {
+        let gone = this.pendingRemove.get(el)
+        if (!gone) this.pendingRemove.set(el, (gone = new Set()))
+        gone.add(old)
+      }
+      if (node) placed.set(slot, node)
+      else placed.delete(slot)
+    }
+    // From the last place to the first, so each goes before a sibling already where it belongs.
+    now.sort((a, b) => b.at - a.at)
+    for (const { at, node } of now) {
+      if (!node) continue
+      let anchor: Node | null = null
+      for (let j = at + 1; j < list.length; j++) {
+        this.visits++
+        const next = placed.get(list[j]!)
+        if (next?.parentNode === el) {
+          anchor = next
+          break
+        }
+      }
+      if (node.parentNode === el && node.nextSibling === anchor) continue
+      move(el, node, anchor), this.ops++
+    }
+    return true
   }
 
   /**
    * Keyed reconciliation: nodes on a longest increasing subsequence stay put. A detached parent
    * that a connected node moves into is deferred (see patch), unless `connected` says it is its turn.
    */
-  private reconcile(parent: Node, desired: Node[], connected = false) {
+  private reconcile(parent: Node, desired: Node[], connected = false): boolean {
     const current = parent.childNodes
-    if (current.length === desired.length && desired.every((n, i) => current[i] === n)) return
-    if (!connected && !parent.isConnected && desired.some((n) => n.isConnected)) return void this.deferred.push(parent)
+    this.visits += desired.length
+    if (current.length === desired.length && desired.every((n, i) => current[i] === n)) return true
+    if (!connected && !parent.isConnected && desired.some((n) => n.isConnected)) return void this.deferred.push(parent), false
+    let whole = true
     const wanted = new Set(desired)
     this.pendingPrune.set(parent, wanted)
     const index = new Map(desired.map((n, i) => [n, i]))
@@ -504,12 +580,14 @@ export class DomRenderer {
         // is reported, the rest of the patch still happens.
         if (n === parent || n.contains(parent)) {
           this.index.onError(new Error(`<${this.keys.get(n)}> cannot be placed inside itself, under <${this.keys.get(parent)}>`))
+          whole = false
           continue
         }
         move(parent, n, anchor), this.ops++
       }
       anchor = n
     }
+    return whole
   }
 }
 

@@ -3,7 +3,7 @@ import { EXT, H, NS, ORD, RDF_TYPE, SEM } from '../ns.ts'
 import type { Delta } from '../rdf.ts'
 import { ATTRIBUTE_NAMES, TAG_NAMES, VOID_ELEMENTS } from '../vocab/rdfhtml.generated.ts'
 import { linearize, OrderingError } from './ordering.ts'
-import { compareKeys } from './order-key.ts'
+import { compareParsed, parseKey, type ParsedKey } from './order-key.ts'
 import { SVG_TAG_NAMES } from '../vocab/svg.ts'
 import { allowsCustomElement, allowsElement, allowsHostComponent, ATTRIBUTE_NAME, attributeProblem, idReferences, inputProblem, Refused, type SafetyPolicy } from '../safety.ts'
 
@@ -33,6 +33,8 @@ export interface HNode {
   slot?: string
   /** sem:orderKey: position among siblings that have no ord: precedence. */
   orderKey?: string
+  /** orderKey, parsed (once per value). */
+  parsedKey?: ParsedKey
   /** Further values of data and orderKey, while it has several (single). */
   others?: Record<string, string[]>
   /** ext:island: the foreign component mounted in this (slot) element. */
@@ -76,6 +78,11 @@ export interface Dirty {
   roots: Set<string>
   /** Slots whose island, tag or inputs changed (for the islands effect). */
   islands: Set<string>
+  /**
+   * Of the parents in `children`, which children came, went or changed place (were moved by their
+   * order key, or now resolve to another node); null: anything under it may have changed.
+   */
+  moved: Map<string, Set<string> | null>
 }
 
 /** A valid custom element name (with a hyphen, not one HTML reserves), so a graph cannot name `script` as a tag. */
@@ -97,7 +104,7 @@ export function resolveUrl(value: string, base: string): string {
   return v === '' || ANCHORED.test(v) ? value : base + v.replace(/^(?:\.\/)+/, '')
 }
 
-const newDirty = (): Dirty => ({ attrs: new Set(), data: new Set(), children: new Set(), recreate: new Set(), roots: new Set(), islands: new Set() })
+const newDirty = (): Dirty => ({ attrs: new Set(), data: new Set(), children: new Set(), recreate: new Set(), roots: new Set(), islands: new Set(), moved: new Map() })
 
 const inc = <K, V>(m: Map<K, Set<V>>, k: K, v: V, sign: number) => {
   let s = m.get(k)
@@ -136,8 +143,26 @@ function single<F extends string>(n: { [K in F]?: string } & { others?: Record<s
   }
 }
 
+/**
+ * A parent's children kept in order by their keys (#606): `list`, those placed by order key, sorted;
+ * `out`, those that are not (no key yet, or ordered by ord: precedence), while any is.
+ */
+interface Ordered {
+  list: string[]
+  out?: Set<string>
+}
+
 export class HtmlIndex {
+  /**
+   * A parent with this many children or more keeps them in order as they come, go and change their
+   * keys, instead of sorting them when asked: a change costs a binary search, not a sort (#606).
+   */
+  static keepOrderFrom = 32
+  /** Order keys compared, for cost tests. */
+  comparisons = 0
   readonly nodes = new Map<string, HNode>()
+  /** Children kept in order, by parent (see keepOrderFrom). */
+  private ordered = new Map<string, Ordered>()
   private attrs = new Map<string, AttrNode>()
   private inputNodes = new Map<string, InputNode>()
   /** Slots that have an island mounted in them. */
@@ -162,7 +187,7 @@ export class HtmlIndex {
   private consumers = new Set<Dirty>()
   /** Sizes of the index, for leak checks. */
   footprint(): Record<string, number> {
-    return { nodes: this.nodes.size, attrs: this.attrs.size, immediate: this.immediate.size, strict: this.strict.size, roots: this.rootByFocus.size, chainParents: this.chainParent.size, aside: this.asideIn.size, consumers: this.consumers.size }
+    return { nodes: this.nodes.size, attrs: this.attrs.size, immediate: this.immediate.size, strict: this.strict.size, roots: this.rootByFocus.size, chainParents: this.chainParent.size, ordered: this.ordered.size, aside: this.asideIn.size, consumers: this.consumers.size }
   }
   /**
    * @param urlBase Where relative URLs in what is rendered resolve (nav:base: the site's root, an
@@ -302,6 +327,7 @@ export class HtmlIndex {
     if (n && !n.cls && n.data === undefined && !n.props.size && !n.attrNodes.size && !n.children.size && !n.parents.size && n.slot === undefined && n.orderKey === undefined && n.island === undefined && n.tag === undefined && n.component === undefined && !n.inputs?.size) {
       this.nodes.delete(key)
       this.chainParent.delete(key)
+      this.ordered.delete(key)
     }
     const a = this.attrs.get(key)
     if (a && !a.owners.size && a.name === undefined && a.value === undefined) this.attrs.delete(key)
@@ -479,12 +505,102 @@ export class HtmlIndex {
     return cls !== undefined && VOID_ELEMENTS.has(cls) && !(this.policy && this.isRefused(key))
   }
 
+  /** A node's parsed order key (it has one). */
+  private keyOf(k: string): ParsedKey {
+    const n = this.nodes.get(k)!
+    if (n.parsedKey?.text !== n.orderKey) n.parsedKey = parseKey(n.orderKey!)
+    return n.parsedKey!
+  }
+
+  /** Siblings by order key, then by IRI. */
+  private byKey = (a: string, b: string): number => {
+    this.comparisons++
+    return compareParsed(this.keyOf(a), this.keyOf(b)) || (a < b ? -1 : a > b ? 1 : 0)
+  }
+
+  /** Where `child` is, or goes, in a sorted list (the first place not before it). */
+  private place(list: readonly string[], child: string): number {
+    let lo = 0
+    let hi = list.length
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1
+      if (this.byKey(list[mid]!, child) < 0) lo = mid + 1
+      else hi = mid
+    }
+    return lo
+  }
+
+  /** Whether a child is placed by its order key alone (no ord: precedence leads from it). */
+  private byOrderKey(child: string): boolean {
+    return this.nodes.get(child)?.orderKey !== undefined && !this.immediate.has(child) && !this.strict.has(child)
+  }
+
+  /**
+   * A large parent's children, in order, while all of them are placed by order key: kept as they
+   * change, sorted only the first time (see keepOrderFrom). Undefined: sorted or linearized when asked.
+   */
+  private keptInOrder(parent: string, n: HNode): string[] | undefined {
+    let o = this.ordered.get(parent)
+    if (!o) {
+      if (n.children.size < HtmlIndex.keepOrderFrom) return undefined
+      const list: string[] = []
+      let out: Set<string> | undefined
+      for (const c of n.children) {
+        if (this.byOrderKey(c)) list.push(c)
+        else (out ??= new Set()).add(c)
+      }
+      this.ordered.set(parent, (o = { list: list.sort(this.byKey), out }))
+    }
+    return o.out?.size ? undefined : o.list
+  }
+
+  /** A child leaves its parent's kept order (before its key or precedence changes, or it goes). */
+  private unplace(parent: string, child: string) {
+    const o = this.ordered.get(parent)
+    if (!o) return
+    if (o.out?.delete(child)) return
+    if (!this.byOrderKey(child)) return
+    const i = this.place(o.list, child)
+    if (o.list[i] === child) o.list.splice(i, 1)
+    // Not where its key says (it cannot happen): sorted again when next asked.
+    else this.ordered.delete(parent)
+  }
+
+  /** A child takes its place in its parent's kept order (after it came, or its key or precedence changed). */
+  private replace(parent: string, child: string) {
+    const o = this.ordered.get(parent)
+    if (!o) return
+    if (!this.byOrderKey(child)) return void (o.out ??= new Set()).add(child)
+    const i = this.place(o.list, child)
+    if (o.list[i] !== child) o.list.splice(i, 0, child)
+  }
+
+  /**
+   * A parent's children in order, if it keeps them (see keepOrderFrom), for a renderer to place only
+   * what moved: the index's own list, not to be changed.
+   */
+  orderedChildren(parent: string): readonly string[] | undefined {
+    const n = this.nodes.get(parent)
+    if (!n || (this.policy && this.isRefused(parent))) return undefined
+    return this.keptInOrder(parent, n)
+  }
+
+  /** Where a child is among its parent's children kept in order (orderedChildren), or -1. */
+  positionOf(parent: string, child: string): number {
+    const list = this.ordered.get(parent)?.list
+    if (!list || !this.nodes.get(parent)?.children.has(child) || !this.byOrderKey(child)) return -1
+    const i = this.place(list, child)
+    return list[i] === child ? i : -1
+  }
+
   /** Ordered child slots (unresolved), including chain-derived children. */
   childrenOf(parent: string): string[] {
     const n = this.nodes.get(parent)
     if (!n || !n.children.size) return []
     // A refused element is rendered empty: what it holds is not shown.
     if (this.policy && this.isRefused(parent)) return []
+    const kept = this.keptInOrder(parent, n)
+    if (kept) return kept.slice()
     const all = new Set(n.children)
     const todo = [...all]
     while (todo.length) {
@@ -504,9 +620,7 @@ export class HtmlIndex {
       }
     }
     // Siblings placed by order key (member-wise rules) are sorted, not linearized.
-    if ([...all].every((c) => this.nodes.get(c)?.orderKey !== undefined)) {
-      return [...all].sort((a, b) => compareKeys(this.nodes.get(a)!.orderKey!, this.nodes.get(b)!.orderKey!) || (a < b ? -1 : a > b ? 1 : 0))
-    }
+    if ([...all].every((c) => this.nodes.get(c)?.orderKey !== undefined)) return [...all].sort(this.byKey)
     try {
       return linearize(parent, all, this.immediate, this.strict)
     } catch (e) {
@@ -605,9 +719,20 @@ export class HtmlIndex {
   /** Elements whose class or attributes changed in this delta, to check against the policy. */
   private checking = new Set<string>()
 
-  private mark(field: keyof Dirty, key: string) {
+  private mark(field: Exclude<keyof Dirty, 'moved'>, key: string) {
     if (this.policy && (field === 'attrs' || field === 'recreate')) this.checking.add(key)
     for (const c of this.consumers) c[field].add(key)
+    if (field === 'children') for (const c of this.consumers) c.moved.set(key, null)
+  }
+
+  /** One child of `parent` came, went or changed place. */
+  private markMoved(parent: string, child: string) {
+    for (const c of this.consumers) {
+      c.children.add(parent)
+      const moved = c.moved.get(parent)
+      if (moved) moved.add(child)
+      else if (moved === undefined) c.moved.set(parent, new Set([child]))
+    }
   }
 
   // --- delta ingestion ----------------------------------------------------------
@@ -629,7 +754,7 @@ export class HtmlIndex {
 
   private structureChanged(key: string) {
     const n = this.nodes.get(key)
-    if (n) for (const p of n.parents) this.mark('children', p)
+    if (n) for (const p of n.parents) this.markMoved(p, key)
     const cp = this.chainParent.get(key)
     if (cp) this.mark('children', cp)
   }
@@ -652,10 +777,14 @@ export class HtmlIndex {
         if (focus) this.rootChanged(focus)
         return
       }
-      case SEM.orderKey:
-        single(this.node(s), 'orderKey', o, sign)
+      case SEM.orderKey: {
+        const n = this.node(s)
+        for (const p of n.parents) this.unplace(p, s)
+        single(n, 'orderKey', o, sign)
+        for (const p of n.parents) this.replace(p, s)
         this.structureChanged(s)
         return
+      }
       case H.data:
         single(this.node(s), 'data', o, sign)
         this.mark('data', s)
@@ -665,9 +794,10 @@ export class HtmlIndex {
         const [parent, child] = p === H.hasChild ? [s, o] : [o, s]
         const pn = this.node(parent)
         const cn = this.node(child)
-        if (sign > 0) own(pn, 'children').add(child), own(cn, 'parents').add(parent)
-        else pn.children.delete(child), cn.parents.delete(parent)
-        this.mark('children', parent)
+        if (sign > 0) {
+          if (!pn.children.has(child)) own(pn, 'children').add(child), own(cn, 'parents').add(parent), this.replace(parent, child)
+        } else if (pn.children.has(child)) this.unplace(parent, child), pn.children.delete(child), cn.parents.delete(parent)
+        this.markMoved(parent, child)
         this.visibility++
         return
       }
@@ -676,7 +806,10 @@ export class HtmlIndex {
       case ORD.precedes:
       case ORD.follows: {
         const [a, b] = p === ORD.immediatelyPrecedes || p === ORD.precedes ? [s, o] : [o, s]
+        const parents = this.nodes.get(a)?.parents ?? NONE
+        for (const q of parents) this.unplace(q, a)
         inc(p === ORD.immediatelyPrecedes || p === ORD.immediatelyFollows ? this.immediate : this.strict, a, b, sign)
+        for (const q of parents) this.replace(q, a)
         this.structureChanged(a)
         this.structureChanged(b)
         return
