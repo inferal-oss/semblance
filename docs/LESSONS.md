@@ -217,6 +217,14 @@ Read this file before starting work (AGENTS.md, "Self-improvement").
     with nothing done as one of the arms, before shipping a workaround.
   - Check: `test/engine-compaction.test.ts` ("only once the store has been quiet"). Learned on #555.
 
+- **A bound on the wall clock failed the full suite on a slice that did 8 ms of work.** The
+  site-compaction test bounds each slice of a compaction at 14 ms; in a full run one measured
+  116.8 ms, because the loaded machine left its process waiting, while alone it never passed 9 ms.
+  - Do: bound the work a step does by its thread's CPU time (`process.threadCpuUsage()`, Node 23.9
+    and later), and report the wall clock beside it. Reproduce a load failure by pausing the test's
+    worker (`kill -STOP`/`-CONT` on a timer) rather than waiting for a full run.
+  - Check: `test/site-compaction.test.ts`. Learned on #670.
+
 ## Ontology and vocabulary
 
 - **The translation check read only Turtle labels.** 45 English literals in SPARQL rules and their

@@ -14,10 +14,20 @@ const MiB = (n: number) => (n / 2 ** 20).toFixed(0) + ' MiB'
  * started (1024 quads) with any garbage collection it met (measured 0.1-3.3 ms) and, in a slice
  * where the new instance's memory grows (WAT grows by half of it, 150 to 337 MiB in one step near
  * the end of the copy), that growth (measured up to 13 ms). The bounds leave room for a busy machine.
+ * A slice is timed by its thread's CPU time where Node reports it (process.threadCpuUsage): the work
+ * it does, not the time a loaded machine left the test waiting (one slice of 117 ms on the wall
+ * clock in a full suite, 8.3 ms alone; #670).
  */
 const BUDGET = 8
 const CHUNK_OVERRUN = 6
 const GROWTH_OVERRUN = 20
+/** The main thread's CPU time in ms (Node 23.9 and later), else the wall clock. */
+const threadMs: () => number = typeof (process as { threadCpuUsage?: unknown }).threadCpuUsage === 'function'
+  ? () => {
+      const u = (process as unknown as { threadCpuUsage(): { user: number; system: number } }).threadCpuUsage()
+      return (u.user + u.system) / 1000
+    }
+  : () => performance.now()
 
 /**
  * A visit of every page of the site grows the engine's WebAssembly memory to its high-water mark,
@@ -54,7 +64,7 @@ describe('the site after a visit of every page, compacted', () => {
 
     // A slice at a time, as idle time compacts, with pages shown between the slices of the first
     // half of the copy: what they change goes into the journal, and from there into the copy.
-    const slices: { ms: number; grew: boolean }[] = []
+    const slices: { ms: number; wall: number; grew: boolean }[] = []
     let c: StoreCompaction | undefined
     let shown = 0
     let held: string[] | undefined
@@ -62,8 +72,9 @@ describe('the site after a visit of every page, compacted', () => {
     for (let k = 0; !c; k++) {
       const memory = store.memoryBytes()
       const t = performance.now()
+      const cpu = threadMs()
       c = store.compactStep(BUDGET)
-      slices.push({ ms: performance.now() - t, grew: !c && store.memoryBytes() > memory })
+      slices.push({ ms: threadMs() - cpu, wall: performance.now() - t, grew: !c && store.memoryBytes() > memory })
       const now = store.compacting()
       if (!now) continue
       if (now.copied < now.quads / 2) {
@@ -99,7 +110,7 @@ describe('the site after a visit of every page, compacted', () => {
     console.log(
       `the site (WAT): ${MiB(fresh)} loaded, ${MiB(visited)} after ${pages.length} pages (live estimate ${MiB(live)});`,
       `compacted to ${MiB(c.after)} (${c.quads} quads, ${c.terms} terms) in ${c.slices} slices of ${BUDGET} ms:`,
-      `the longest ${longest(false).toFixed(1)} ms (${longest(true).toFixed(1)} ms where the new memory grew, in ${slices.filter((x) => x.grew).length} slices), the swap ${c.swapMs!.toFixed(1)} ms,`,
+      `the longest ${longest(false).toFixed(1)} ms of its thread's time (${longest(true).toFixed(1)} ms where the new memory grew, in ${slices.filter((x) => x.grew).length} slices; ${Math.max(...slices.map((x) => x.wall)).toFixed(1)} ms on the wall clock), the swap ${c.swapMs!.toFixed(1)} ms,`,
       `${c.ms.toFixed(0)} ms of work over ${c.elapsedMs!.toFixed(0)} ms; ${shown} pages shown meanwhile, ${c.journal} changes journaled, replayed in ${c.journalMs!.toFixed(1)} ms;`,
       `${MiB(now)} after visiting every page again; in one step then: ${one.ms.toFixed(0)} ms (${one.quads} quads, to ${MiB(one.after)})`,
     )
