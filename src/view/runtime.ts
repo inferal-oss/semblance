@@ -450,8 +450,14 @@ export class ViewRuntime {
       r = null
       const node = this.store.factory.namedNode(tpl)
       const text = this.text(node, SEM.select) ?? this.text(node, SEM.construct)
+      // A parameter (iv:parameter) is a constant in each instance but a free variable in the
+      // template's text: routed through it, a change walks every triple its term takes part in
+      // (`$collection $via ?m` from ?m reads all that points at ?m, the change log's statements
+      // about it included, so a toggle would cost what its item's history holds, #670). Such a
+      // template's instances probe on their own, their parameters put in.
+      const parameters = v.params.map((p) => p.name).filter((n) => n !== 'this')
       try {
-        const q = text && /[$?]this\b/.test(text) ? parseQuery(text, prefixMap(this.prefixes())) : undefined
+        const q = text && /[$?]this\b/.test(text) && !parameters.some((n) => new RegExp(`[$?]${n}\\b`).test(text)) ? parseQuery(text, prefixMap(this.prefixes())) : undefined
         const deps = q ? new Dependencies(this.store.factory, q.select.where, ['this']) : undefined
         if (deps && !deps.problem) r = deps
       } catch {

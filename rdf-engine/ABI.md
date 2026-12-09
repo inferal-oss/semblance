@@ -376,8 +376,12 @@ value. Validity and arithmetic storage are separate: `isNUMERIC` and floating
 casts accept a valid wide integer or decimal even when exact native arithmetic
 cannot represent it. WAT exact arithmetic uses an i64 mantissa with at most 18
 decimal places; Rust uses i128 integers and i128 decimals scaled by 10^18.
-Parsing does not add arbitrary-precision arithmetic or change existing arithmetic
-overflow behavior. Exact operations outside those native bounds remain unsupported.
+On WAT a decimal whose 18 or fewer fraction digits do not fit the i64 mantissa
+(`18.143333333333333333`) keeps the fraction digits that fit, cut toward zero
+(`18.14333333333333333`), as WAT's own decimal results are; a decimal sum, difference,
+product or quotient is computed in 128 bits and cut the same way. Parsing does not add
+arbitrary-precision arithmetic. Exact operations outside those native bounds (an integer
+past 64 bits, a decimal whose whole part is) remain unsupported.
 
 Float input rounds directly to binary32; double input rounds directly to
 binary64, with nearest/ties-even rounding, signed floating zero, subnormals and

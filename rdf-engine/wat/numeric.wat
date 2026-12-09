@@ -330,10 +330,15 @@
 
 (func $nu_text_ptr (param $p i32) (param $n i32) (result i32) (local.get $p))
 
-;; Convert validated lexical metadata into a native exact mantissa/scale. Wide
-;; valid values return 0 here without losing their validity for floating casts.
+;; Convert validated lexical metadata into a native exact mantissa/scale. A decimal whose
+;; mantissa does not fit 64 bits keeps the fraction digits that fit, cut toward zero, as
+;; the engine's own decimal results are (an AVG of 18.14, 18.15, 18.14 is 18.14333333333333333):
+;; values at Oxigraph's precision, 18 fraction digits, take part in arithmetic and comparison.
+;; Other wide valid values (an integer past 64 bits, a decimal whose integer part is) return 0
+;; here without losing their validity for floating casts.
 (func $nu_native (param $decimal i32) (result i32)
   (local $p i32) (local $end i32) (local $c i32) (local $m i64) (local $limit i64) (local $digit i64) (local $scale i64)
+  (local $fraction i32) (local $taken i64)
   (local.set $end (global.get $nu_end))
   (if (local.get $decimal) (then
     (local.set $end (i32.sub (local.get $end) (i32.wrap_i64 (global.get $nu_trail))))
@@ -341,15 +346,20 @@
     (if (i64.gt_u (local.get $scale) (i64.const 18)) (then (return (i32.const 0))))))
   (local.set $limit (i64.add (i64.const 9223372036854775807) (i64.extend_i32_u (global.get $nu_neg))))
   (local.set $p (global.get $nu_first))
-  (loop $digits
+  (block $cut (loop $digits
     (if (i32.lt_u (local.get $p) (local.get $end)) (then
       (local.set $c (i32.load8_u (local.get $p)))
-      (if (i32.ne (local.get $c) (i32.const '.')) (then
+      (if (i32.eq (local.get $c) (i32.const '.')) (then (local.set $fraction (i32.const 1)))
+      (else
         (local.set $digit (i64.extend_i32_u (i32.sub (local.get $c) (i32.const '0'))))
-        (if (i64.gt_u (local.get $m) (i64.div_u (i64.sub (local.get $limit) (local.get $digit)) (i64.const 10))) (then (return (i32.const 0))))
-        (local.set $m (i64.add (i64.mul (local.get $m) (i64.const 10)) (local.get $digit)))))
+        (if (i64.gt_u (local.get $m) (i64.div_u (i64.sub (local.get $limit) (local.get $digit)) (i64.const 10))) (then
+          ;; past 64 bits in the fraction: the digits so far, cut toward zero
+          (if (local.get $fraction) (then (local.set $scale (local.get $taken)) (br $cut)))
+          (return (i32.const 0))))
+        (local.set $m (i64.add (i64.mul (local.get $m) (i64.const 10)) (local.get $digit)))
+        (if (local.get $fraction) (then (local.set $taken (i64.add (local.get $taken) (i64.const 1)))))))
       (local.set $p (i32.add (local.get $p) (i32.const 1)))
-      (if (call $nu_tick) (then (return (i32.const 0)))) (br $digits))))
+      (if (call $nu_tick) (then (return (i32.const 0)))) (br $digits)))))
   (if (call $nu_poll) (then (return (i32.const 0))))
   (global.set $nu_integer (select (i64.sub (i64.const 0) (local.get $m)) (local.get $m) (global.get $nu_neg)))
   (global.set $nu_scale (i32.wrap_i64 (local.get $scale)))

@@ -16,11 +16,23 @@ import { narrowPolicy, withFetching, type FetchPolicy } from './fetching.ts'
 
 const XSD_STRING = 'http://www.w3.org/2001/XMLSchema#string'
 
-/** Engine ids are tagged on term objects under a key of each store's own. */
-type Tagged = { [key: symbol]: number | undefined }
+// Engine ids are held on term objects under a tag of each store's own (a symbol, replaced by each
+// compaction), in two slots every IRI, blank node and literal has from construction: a store uses at
+// most two tags at once (its own and the next instance's while a compaction copies, or the old one
+// while the caches are swept after the swap). A term's properties so never grow after it is made: ids
+// added as properties of their own, and deleted again, left term objects with dictionary properties of
+// ~220 bytes (#671). Quads have no slots: a quad is a term only in the rare triple term, which gets
+// them when it is first stored.
+const TAG_A: unique symbol = Symbol('engine tag')
+const ID_A: unique symbol = Symbol('engine id')
+const TAG_B: unique symbol = Symbol('engine tag')
+const ID_B: unique symbol = Symbol('engine id')
 
 abstract class Base {
-  [key: symbol]: number | undefined
+  declare [TAG_A]: symbol | undefined
+  declare [ID_A]: number | undefined
+  declare [TAG_B]: symbol | undefined
+  declare [ID_B]: number | undefined
   abstract readonly termType: string
   abstract readonly value: string
   equals(other: Term | null | undefined): boolean {
@@ -32,21 +44,29 @@ abstract class Base {
   }
 }
 
-class Iri extends Base implements NamedNode {
+/** A term the store keeps by value (IRIs, blank nodes, literals): its id slots are there from the start. */
+abstract class Slotted extends Base {
+  override [TAG_A]: symbol | undefined = undefined;
+  override [ID_A]: number | undefined = undefined;
+  override [TAG_B]: symbol | undefined = undefined;
+  override [ID_B]: number | undefined = undefined
+}
+
+class Iri extends Slotted implements NamedNode {
   readonly termType = 'NamedNode' as const
   constructor(readonly value: string) {
     super()
   }
 }
 
-class Blank extends Base {
+class Blank extends Slotted {
   readonly termType = 'BlankNode' as const
   constructor(readonly value: string) {
     super()
   }
 }
 
-class Lit extends Base implements Literal {
+class Lit extends Slotted implements Literal {
   readonly termType = 'Literal' as const
   constructor(
     readonly value: string,
@@ -58,14 +78,73 @@ class Lit extends Base implements Literal {
   }
 }
 
-class Default extends Base implements DefaultGraph {
+class Default extends Slotted implements DefaultGraph {
   readonly termType = 'DefaultGraph' as const
   readonly value = '' as const
 }
 
+/** The id a term holds under a store's tag (none for a term that is not one of these objects). */
+function idIn(t: object, tag: symbol): number | undefined {
+  const b = t as Partial<Base>
+  return b[TAG_A] === tag ? b[ID_A] : b[TAG_B] === tag ? b[ID_B] : undefined
+}
+
+/**
+ * Hold `id` under `tag`: in the slot that has the tag, else a free one, else the one whose tag is not
+ * `other` (the store's other tag in use, if any). Another store's tag gives way: that store finds the
+ * term again by its value.
+ */
+function holdId(t: Base, tag: symbol, id: number, other: symbol | undefined) {
+  if (t[TAG_A] === tag) t[ID_A] = id
+  else if (t[TAG_B] === tag) t[ID_B] = id
+  else if (t[TAG_A] === undefined || (t[TAG_B] !== undefined && t[TAG_A] !== other)) (t[TAG_A] = tag), (t[ID_A] = id)
+  else (t[TAG_B] = tag), (t[ID_B] = id)
+}
+
+/** Forget the id a term holds under `tag`. */
+function dropId(t: Base, tag: symbol) {
+  if (t[TAG_A] === tag) (t[TAG_A] = undefined), (t[ID_A] = undefined)
+  else if (t[TAG_B] === tag) (t[TAG_B] = undefined), (t[ID_B] = undefined)
+}
+
+/**
+ * Literal term objects by their kind (datatype, or language and direction), then by value: the keys
+ * are strings the terms hold already. A key of value and kind together is a string of its own per
+ * literal, as long as the value (#671).
+ */
+class Literals {
+  private readonly byKind = new Map<string, Map<string, Lit>>()
+  get(kind: string, value: string): Lit | undefined {
+    return this.byKind.get(kind)?.get(value)
+  }
+  set(kind: string, t: Lit) {
+    let m = this.byKind.get(kind)
+    if (!m) this.byKind.set(kind, (m = new Map()))
+    m.set(t.value, t)
+  }
+  delete(t: Lit) {
+    const kind = kindOf(t.language, t.direction, t.datatype.value)
+    const m = this.byKind.get(kind)
+    if (m?.get(t.value) === t) {
+      m.delete(t.value)
+      if (!m.size) this.byKind.delete(kind)
+    }
+  }
+  *values(): IterableIterator<Lit> {
+    for (const m of this.byKind.values()) yield* m.values()
+  }
+  clear() {
+    this.byKind.clear()
+  }
+}
+
+/** A literal's kind: its language (and direction), else its datatype. A language tag has no colon, an IRI has one. */
+const kindOf = (language: string, direction: string, datatype: string) => (language ? (direction ? language + '\u0000' + direction : language) : datatype)
+
+/** A quad, and a triple term. Its term type and (empty) value are its class's: four fields, not six, on every quad a match returns. */
 class TripleTerm extends Base {
-  readonly termType = 'Quad' as const
-  readonly value = ''
+  declare readonly termType: 'Quad'
+  declare readonly value: ''
   constructor(
     readonly subject: Term,
     readonly predicate: Term,
@@ -80,7 +159,10 @@ class TripleTerm extends Base {
   }
 }
 
+Object.defineProperties(TripleTerm.prototype, { termType: { value: 'Quad', enumerable: true }, value: { value: '', enumerable: true } })
+
 /** Ids of one engine instance to another's (0: none), in a typed array that grows as it is used. */
+
 class IdMap {
   private a: Uint32Array
   constructor(size: number) {
@@ -232,13 +314,18 @@ export function engineStore(module: WebAssembly.Module, kind: string, options: E
   // This store's tag: term objects of another store (another engine) carry ids that mean nothing
   // here. A compaction replaces it, so that no object keeps an id of the instance it dropped.
   let ID = Symbol('engine id')
+  /**
+   * Hold a term's id under this store's tag, keeping the store's other tag in use: the next
+   * instance's while a compaction copies, the old one while the caches are swept (never both).
+   */
+  const hold = (t: Base, id: number) => holdId(t, ID, id, pending?.tag ?? sweep?.tag)
   const defaultGraph = new Default()
-  defaultGraph[ID] = DEFAULT_GRAPH
+  holdId(defaultGraph, ID, DEFAULT_GRAPH, undefined)
   /** Term objects by id, filled as ids come back from the engine. */
   let byId: (Term | undefined)[] = [undefined, defaultGraph]
   /** Shared term objects by value, so the factory and results agree: those the engine took (tagged with an id). */
   const iris = new Map<string, Iri>()
-  const literals = new Map<string, Lit>()
+  const literals = new Literals()
   /**
    * Shared term objects the engine has not taken (made by the factory, or looked up and unknown),
    * at most FRESH of each, the oldest forgotten first: collect() forgets only terms whose id it
@@ -259,7 +346,7 @@ export function engineStore(module: WebAssembly.Module, kind: string, options: E
       if (freshIris.get(t.value) === t) freshIris.delete(t.value), iris.set(t.value, t)
     } else if (t instanceof Lit) {
       const k = literalKey(t.value, t.language, t.direction, t.datatype.value)
-      if (freshLiterals.get(k) === t) freshLiterals.delete(k), literals.set(k, t)
+      if (freshLiterals.get(k) === t) freshLiterals.delete(k), literals.set(kindOf(t.language, t.direction, t.datatype.value), t)
     }
   }
   const literalKey = (value: string, language: string, direction: string, datatype: string) => value + '\u0000' + (language ? language + '\u0000' + direction : datatype)
@@ -270,8 +357,10 @@ export function engineStore(module: WebAssembly.Module, kind: string, options: E
   }
 
   function sharedLiteral(value: string, language: string, direction: '' | 'ltr' | 'rtl', datatype: string): Lit {
+    let t = literals.get(kindOf(language, direction, datatype), value)
+    if (t) return t
     const k = literalKey(value, language, direction, datatype)
-    let t = literals.get(k) ?? freshLiterals.get(k)
+    t = freshLiterals.get(k)
     if (!t) {
       const dt = language ? (direction ? RDF_DIR_LANG : RDF_LANG) : datatype
       t = fresh(freshLiterals, k, new Lit(value, language, direction, namedNode(dt)))
@@ -296,18 +385,17 @@ export function engineStore(module: WebAssembly.Module, kind: string, options: E
 
   /** The engine id of a term: interned when `intern`, else 0 if the engine has never seen it. */
   function idOf(t: Term, intern: boolean): number {
-    const tagged = t as Term & Tagged
-    const has = tagged[ID]
+    const has = idIn(t, ID)
     if (has !== undefined) return has
     let id: number
     switch (t.termType) {
       case 'NamedNode': {
         const shared = namedNode(t.value)
-        const sharedId = shared[ID]
+        const sharedId = idIn(shared, ID)
         if (sharedId !== undefined) return sharedId
         id = intern ? e.iri(t.value) : e.lookupIri(t.value)
         if (id) {
-          shared[ID] = id
+          hold(shared, id)
           byId[id] ??= shared
           took(shared)
         }
@@ -317,9 +405,9 @@ export function engineStore(module: WebAssembly.Module, kind: string, options: E
         return DEFAULT_GRAPH
       case 'BlankNode': {
         const shared = blankNode(t.value)
-        let sharedId = shared[ID]
+        let sharedId = idIn(shared, ID)
         if (sharedId === undefined) {
-          shared[ID] = sharedId = e.bnode(t.value)
+          hold(shared, (sharedId = e.bnode(t.value)))
           byId[sharedId] ??= shared
         }
         return sharedId
@@ -329,10 +417,10 @@ export function engineStore(module: WebAssembly.Module, kind: string, options: E
         const lang = l.language.toLowerCase()
         const direction = (l.direction ?? '') as '' | 'ltr' | 'rtl'
         const shared = sharedLiteral(l.value, lang, direction, l.datatype.value)
-        let sharedId = shared[ID]
+        let sharedId = idIn(shared, ID)
         if (sharedId === undefined) {
           const dir = direction === 'ltr' ? 1 : direction === 'rtl' ? 2 : 0
-          shared[ID] = sharedId = lang ? e.langLiteral(l.value, lang, dir) : e.literal(l.value, l.datatype.value === XSD_STRING ? 0 : idOf(l.datatype, true))
+          hold(shared, (sharedId = lang ? e.langLiteral(l.value, lang, dir) : e.literal(l.value, l.datatype.value === XSD_STRING ? 0 : idOf(l.datatype, true))))
           byId[sharedId] ??= shared
           took(shared)
         }
@@ -349,7 +437,7 @@ export function engineStore(module: WebAssembly.Module, kind: string, options: E
         throw new Error(`cannot store a ${t.termType}`)
     }
     if (id && t instanceof Base) {
-      tagged[ID] = id
+      hold(t, id)
       byId[id] ??= t
     }
     return id
@@ -379,7 +467,7 @@ export function engineStore(module: WebAssembly.Module, kind: string, options: E
       default:
         throw new Error(`engine returned unknown term id ${id}`)
     }
-    t[ID] = id
+    hold(t, id)
     byId[id] = t as Term
     took(t)
     return t as Term
@@ -411,9 +499,9 @@ export function engineStore(module: WebAssembly.Module, kind: string, options: E
   const unknown = new Set<string>()
   /** The engine id of a term to find quads by, or 0 if no quad can contain it. */
   function known(t: Term): number {
-    if (t.termType !== 'NamedNode' || (t as Term & Tagged)[ID] !== undefined) return idOf(t, false)
+    if (t.termType !== 'NamedNode' || idIn(t, ID) !== undefined) return idOf(t, false)
     const shared = namedNode(t.value)
-    const sharedId = shared[ID]
+    const sharedId = idIn(shared, ID)
     if (sharedId !== undefined) return sharedId
     if (unknown.has(t.value)) return 0
     const id = idOf(t, false)
@@ -456,12 +544,16 @@ export function engineStore(module: WebAssembly.Module, kind: string, options: E
       const t = byId[id] as (Base & Term) | undefined
       if (!t) continue
       byId[id] = undefined
-      delete t[ID]
-      if (t instanceof Iri) iris.delete(t.value)
-      else if (t instanceof Blank) bnodes.delete(t.value)
-      else if (t instanceof Lit) literals.delete(literalKey(t.value, t.language, t.direction, t.datatype.value))
+      dropId(t, ID)
+      forget(t)
     }
     liveAfterCollect = e.termCount()
+  }
+  /** A term object the engine freed leaves the caches of its terms. */
+  function forget(t: Base & Term) {
+    if (t instanceof Iri) iris.delete(t.value)
+    else if (t instanceof Blank) bnodes.delete(t.value)
+    else if (t instanceof Lit) literals.delete(t)
   }
 
   // --- compaction ----------------------------------------------------------------------
@@ -527,7 +619,7 @@ export function engineStore(module: WebAssembly.Module, kind: string, options: E
    * one (the copy tagged most already), or leaves the cache when no quad uses its term any more, as
    * collect would have it leave. Until then an untagged object is interned again as it is used.
    */
-  let sweep: { tag: symbol; map: IdMap; caches: [Map<string, Base & Term>, Iterator<[string, Base & Term]>][] } | undefined
+  let sweep: { tag: symbol; map: IdMap; caches: Iterator<Base & Term>[] } | undefined
   /** Idle time starts no compaction before this (performance.now()) after one was abandoned. */
   let retryAt = 0
   /** When the last compaction swapped (performance.now()): idle time starts none within compaction.interval of it. */
@@ -611,8 +703,8 @@ export function engineStore(module: WebAssembly.Module, kind: string, options: E
           throw new Error(`compaction met unknown term id ${id}`)
       }
       map.set(id, n)
-      if (t) {
-        ;(t as Term & Tagged)[tag] = n
+      if (t instanceof Base) {
+        holdId(t, tag, n, ID)
         ids[n] ??= t
       }
       return n
@@ -705,8 +797,8 @@ export function engineStore(module: WebAssembly.Module, kind: string, options: E
     pending = undefined
     drop(p.old)
     e = next
-    ;(defaultGraph as unknown as Tagged)[p.tag] = DEFAULT_GRAPH
-    sweep = { tag: ID, map: p.map, caches: ([iris, literals, bnodes] as Map<string, Base & Term>[]).map((m) => [m, m.entries()]) }
+    holdId(defaultGraph, p.tag, DEFAULT_GRAPH, ID)
+    sweep = { tag: ID, map: p.map, caches: [iris.values(), literals.values(), bnodes.values()] }
     ID = p.tag
     byId = p.ids
     // Prepared queries (and compiled ones) were the old instance's: they are prepared again as they run.
@@ -750,25 +842,25 @@ export function engineStore(module: WebAssembly.Module, kind: string, options: E
     const now = ID
     let n = 0
     while (w.caches.length) {
-      const [cache, it] = w.caches[0]!
+      const it = w.caches[0]!
       for (;;) {
         if (++n % 1024 === 0 && performance.now() >= until) return false
         const r = it.next()
         if (r.done) break
-        const [key, t] = r.value
-        const was = t[w.tag]
+        const t = r.value
+        const was = idIn(t, w.tag)
         if (was === undefined) continue
-        delete t[w.tag]
-        if (t[now] !== undefined) continue
+        dropId(t, w.tag)
+        if (idIn(t, now) !== undefined) continue
         const id = w.map.get(was)
         if (id) {
-          t[now] = id
+          holdId(t, now, id, w.tag)
           byId[id] ??= t
-        } else cache.delete(key)
+        } else forget(t)
       }
       w.caches.shift()
     }
-    delete (defaultGraph as unknown as Tagged)[w.tag]
+    dropId(defaultGraph, w.tag)
     sweep = undefined
     return true
   }

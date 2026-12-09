@@ -169,6 +169,45 @@ Read this file before starting work (AGENTS.md, "Self-improvement").
     installed Chrome; its heap snapshots work on Chrome 159.
   - Learned on #554.
 
+- **An exact cost count moved, and the merge that moved it is one of thirty.** The shell's toggle read
+  8 more triples after growth. Bisecting the merges would have taken a build and a queued slow test
+  for each one. The cause was #607's template router, walking a parameter left free
+  (`?collection ?via <item>`) through the item's change-log history.
+  - Do: wrap `store.match` in a scratch test and key each read by its pattern and a few stack frames.
+    Diff the measured step before and after growth. One run names the caller, and the history
+    names the merge. A query parsed from a template's text has its `iv:parameter`s free: route or
+    analyse it per instance, with them put in, or it reaches more than any instance does.
+  - Learned on #670.
+
+- **A test that mounted many sites kept every one of them, disposed or not.** `test/deferred-graphs.test.ts`
+  ran out of a 4 GB heap: each client it disposed stayed (+180 MiB a cycle). `test/setup.ts` holds
+  each store by a WeakRef, and V8 keeps a WeakRef's target alive until the microtask queue drains;
+  awaiting promises never drains it, so nothing a test let go was collected before the test ended.
+  The same steps in plain Node, without the setup file, freed everything, which hid the cause.
+  - Do: in a test that mounts site after site, `await released()` (`test/harness.ts`) after each
+    dispose. To measure the heap of a step, take it after a macrotask, and in the runner that runs it.
+  - Learned on #548.
+
+- **A view's mismatch with a from-scratch run was put down to rounding; it was an engine error.**
+  The maintained `perf:StoreEffect` lacked its `sem:text`: its AVG, kept exactly, has 18 fraction
+  digits, which WAT's 64-bit decimals refused to read, and WAT's division and addition overflowed
+  on such operands (a wrong digit, a wrong sign). Evaluation alone never fed the engine such a value.
+  - Do: read what the strict check says is missing or extra, and replay the steps in a script
+    (seconds, not a queued run). A maintained aggregate hands the engine values evaluation never
+    makes: test an engine's arithmetic at its precision's edge (`test/rdf-engine-numbers.test.ts`).
+  - Learned on #548.
+
+- **A field given to every term grew the most numerous object, which is not a term.** Two id slots
+  on the term base class kept term objects out of dictionary mode (16 MiB). The quad class extends
+  that base too, so each of 280k quads grew from 36 to 52 bytes. Only a diff of whole snapshots by
+  constructor showed it; the structure being changed looked right.
+  - Do: before adding a field to a base class, list its subclasses and how many of each a walk
+    holds (`scripts/heap-summary.ts a b`, the counts column). Put the fields on the classes that
+    need them. Properties added or deleted after construction put an object in dictionary mode:
+    give it every field in its constructor. Check with `node --allow-natives-syntax`
+    (`%HasFastProperties`) on main and on the branch.
+  - Learned on #671.
+
 - **"Quiet" meant no change at all, and one run of each nudge looked like a fix.** Idle compaction
   waiting for a store without changes never ran on the site: the pressure effect writes its own
   figures every 2 s. Buffers made to bring V8's collection of a dropped engine instance on freed it

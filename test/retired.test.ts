@@ -73,12 +73,18 @@ ${extra}`
   it('cost the same as rules that do not: the list is read once, then a lookup per triple', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     const count = (r: ReturnType<typeof run>) => r.reads.mock.calls.filter((c) => c[2]?.value === NS.sem + 'RetiredTerm').length
+    const renames = (r: ReturnType<typeof run>) => r.reads.mock.calls.filter((c) => c[1]?.value === NS.mig + 'renamedTo').length
     const [without, withRetired] = [run(''), run(R)]
     expect(count(withRetired)).toBe(1)
     expect(count(without)).toBe(1)
     expect(withRetired.screen.engine.stats.ruleRuns).toBe(without.screen.engine.stats.ruleRuns)
-    // Reading the renames is the one read more.
-    expect(withRetired.reads.mock.calls.length).toBe(without.reads.mock.calls.length + 1)
+    // The renames are read once when anything has retired (the framework's own list may already
+    // hold a term, c:linkRank since #615, so the app without retired terms of its own reads them
+    // too), and nothing else is read more.
+    const others = [without, withRetired].map((r) => r.reads.mock.calls.length - renames(r))
+    expect(renames(withRetired)).toBe(1)
+    expect(renames(without)).toBe(readRetired(without.store).terms.size ? 1 : 0)
+    expect(others[1]).toBe(others[0])
     warn.mockRestore()
   })
 })

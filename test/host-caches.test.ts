@@ -51,6 +51,35 @@ describe('host caches', () => {
     expect(store.match(null, null, f.literal('x'))).toHaveLength(1)
   })
 
+  it("the engine store's literals are shared by value and kind, and its terms keep one shape (#671)", () => {
+    type Compacting = GraphStore & { compact(): unknown }
+    const store = createStore('wat') as Compacting
+    const f = store.factory
+    const int = f.namedNode('http://www.w3.org/2001/XMLSchema#integer')
+    const object = (i: number) => (i % 4 === 0 ? f.literal(`v${i}`, 'en') : i % 4 === 1 ? f.literal(`v${i}`, { language: 'ar', direction: 'rtl' } as never) : i % 4 === 2 ? f.literal(String(i), int) : f.literal(`v${i}`))
+    for (let i = 0; i < 2000; i++) store.add(f.quad(f.namedNode(`urn:s${i}`), f.namedNode('urn:p'), object(i)))
+    const found = (i: number) => store.match(f.namedNode(`urn:s${i}`), null, null)[0]!.object
+    for (let i = 0; i < 8; i++) expect(found(i)).toBe(object(i))
+    // One value in several kinds is several terms.
+    const kinds = [f.literal('v0', 'en'), f.literal('v0', 'de'), f.literal('v0'), f.literal('v0', { language: 'en', direction: 'ltr' } as never), f.literal('v0', int)]
+    expect(new Set(kinds).size).toBe(kinds.length)
+    // Its id slots are there from the start: holding an id adds no property, and losing one deletes none
+    // (a property added or deleted later puts each term object in dictionary mode, some 200 bytes).
+    const kept = found(2)
+    const keys = Reflect.ownKeys(kept)
+    const other = createStore('wat') as Compacting
+    other.add(f.quad(f.namedNode('urn:s2'), f.namedNode('urn:p'), kept))
+    for (let i = 1000; i < 2000; i++) store.delete(store.match(f.namedNode(`urn:s${i}`), null, null)[0]!)
+    for (let k = 0; k < 3; k++) store.compact(), store.match(null, null, null), other.compact()
+    expect(found(2)).toBe(kept)
+    expect(object(2)).toBe(kept)
+    expect(Reflect.ownKeys(kept)).toEqual(keys)
+    expect(other.match(null, null, kept)).toHaveLength(1)
+    expect(store.match(null, null, f.literal('v1500'))).toHaveLength(0)
+    store.add(f.quad(f.namedNode('urn:x'), f.namedNode('urn:p'), f.literal('v1500', 'en')))
+    expect(store.match(f.namedNode('urn:x'), null, null)[0]!.object).toBe(f.literal('v1500', 'en'))
+  })
+
   it('a renderer or islands let go no longer hear of the index', () => {
     const h = mountShell(1)
     const consumers = () => h.screen.index.footprint().consumers!
