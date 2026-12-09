@@ -114,7 +114,10 @@ export function shellSoak(kind: StoreKind, prefer: 'sparql' | 'function', { warm
   settle()
   const after = footprint()
   const late = median(times.slice(-300))
+  // Engine instances a compaction dropped (store.dropped, store.droppedBytes) are the collector's
+  // to free when it next runs (#555): what they come to says when it ran, not what the host keeps.
   const grew = Object.entries(after)
+    .filter(([k]) => !k.startsWith('store.dropped'))
     .filter(([k, v]) => v > (warm[k] ?? 0) * 1.02 + 4)
     .map(([k, v]) => `${k}: ${warm[k]} -> ${v}`)
   // SOAK_LOG=<file> writes the figures.

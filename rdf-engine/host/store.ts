@@ -186,7 +186,7 @@ const quad = (s: Term, p: Term, o: Term, g: Term) => new TripleTerm(s, p, o, g) 
 
 /** When idle time (`maintain`) compacts the store: see EngineStore.compact. */
 export interface CompactionPolicy {
-  /** Compact when the estimate of live bytes is below this fraction of the memory (default 0.5; 0: never in idle time). */
+  /** Compact when the estimate of live bytes is below this fraction of the memory (default 0.7; 0: never in idle time). */
   below?: number
   /** Not while the memory is smaller than this many bytes: small stores are not churned (default 64 MiB). */
   floor?: number
@@ -198,13 +198,28 @@ export interface CompactionPolicy {
    */
   interval?: number
   /**
+   * Idle time starts a compaction only once the store has been quiet this many ms (default 3 s):
+   * fewer than QUIET_CHANGES changes in that time (a page's own figures and clocks write a few). A
+   * copy started while a page renders is outrun by its journal and abandoned, and the copies it
+   * drops pile up until the collector frees them (#555).
+   */
+  quiet?: number
+  /**
    * Abandon a compaction in flight when more changes wait in its journal than this many times the
    * quads it copies (default 1): catching up would then cost more than starting again.
    */
   journal?: number
 }
 
-export const COMPACTION_DEFAULTS: Required<CompactionPolicy> = { below: 0.5, floor: 64 << 20, interval: 30_000, journal: 1 }
+/** Changes a quiet store may see over CompactionPolicy.quiet: a chunk of a copy. */
+const QUIET_CHANGES = 1024
+
+export const COMPACTION_DEFAULTS: Required<CompactionPolicy> = { below: 0.7, floor: 64 << 20, interval: 30_000, quiet: 3000, journal: 1 }
+
+/** An instance a compaction dropped (the old one after a swap, a copy it abandoned), until the host's collector frees it. */
+interface Dropped {
+  bytes: number
+}
 
 /** What one compaction did. */
 export type Compaction = StoreCompaction
@@ -612,6 +627,31 @@ export function engineStore(module: WebAssembly.Module, kind: string, options: E
   let abandons = 0
   /** Why the last compaction was abandoned. */
   let abandoned: string | undefined
+  /**
+   * Changes to the store (what changed it: adds, removes, updates, loads), and since when idle time
+   * has seen fewer than QUIET_CHANGES of them (from `quietChanges`).
+   */
+  let changes = 0
+  let quietChanges = -Infinity
+  let quietSince = 0
+  /**
+   * Instances dropped and not yet collected, as a FinalizationRegistry tells. Nothing retains them,
+   * but WebAssembly memory does not count toward when V8 collects (Chromium 151 and later): on a
+   * quiet page its memory reducer frees one some seconds after the swap (7–8 s in most runs on the
+   * site, up to 40 s), on a busy one the next major collection does. Nothing a page can do brings
+   * that on reliably (#555); footprint() reports them.
+   */
+  const dropped = new Set<Dropped>()
+  const collected = typeof FinalizationRegistry === 'function' ? new FinalizationRegistry<Dropped>((d) => dropped.delete(d)) : undefined
+  /** Drop an instance: dispose of it, and watch its memory go. */
+  function drop(x: Engine) {
+    if (collected) {
+      const d: Dropped = { bytes: x.memoryBytes() }
+      dropped.add(d)
+      collected.register(x.memory, d)
+    }
+    x.dispose()
+  }
 
   function start(opts: { below?: number }): boolean {
     if (fetchingOps || streams) return false
@@ -698,7 +738,7 @@ export function engineStore(module: WebAssembly.Module, kind: string, options: E
     const p = pending
     if (!p) return
     pending = undefined
-    p.next.dispose()
+    drop(p.next)
     abandoned = why
     // Idle time tries again later, the later the more often it gave up (2 s, doubling, up to a minute).
     abandons++
@@ -755,7 +795,7 @@ export function engineStore(module: WebAssembly.Module, kind: string, options: E
     // tag (the copy tagged those it met, the sweep does the rest). Triple terms re-intern as used.
     const t1 = performance.now()
     pending = undefined
-    p.old.dispose()
+    drop(p.old)
     e = next
     holdId(defaultGraph, p.tag, DEFAULT_GRAPH, ID)
     sweep = { tag: ID, map: p.map, caches: [iris.values(), literals.values(), bnodes.values()] }
@@ -947,14 +987,20 @@ export function engineStore(module: WebAssembly.Module, kind: string, options: E
       const o = idOf(q.object, true)
       const g = idOf(q.graph, true)
       // While a compaction is in flight, what changed goes into its journal (what did not, need not).
-      if (e.add(s, p, o, g) && pending) journal(pending, 1, s, p, o, g)
+      if (e.add(s, p, o, g)) {
+        changes++
+        if (pending) journal(pending, 1, s, p, o, g)
+      }
     },
     delete(q) {
       const s = known(q.subject)
       const p = known(q.predicate)
       const o = known(q.object)
       const g = known(q.graph)
-      if (s && p && o && g && e.remove(s, p, o, g) && pending) journal(pending, 0, s, p, o, g)
+      if (s && p && o && g && e.remove(s, p, o, g)) {
+        changes++
+        if (pending) journal(pending, 0, s, p, o, g)
+      }
     },
     has(q) {
       const s = known(q.subject)
@@ -1028,6 +1074,7 @@ export function engineStore(module: WebAssembly.Module, kind: string, options: E
       return fetchingOp(opts.policy, () => {
         // What an update changes is the engine's own to know: a compaction in flight cannot journal it.
         abandon('an update changed the store')
+        changes++
         e.update(text)
         // IRIs it added may be ones looked up as unknown before.
         unknown.clear()
@@ -1039,11 +1086,13 @@ export function engineStore(module: WebAssembly.Module, kind: string, options: E
     loadTurtle(text) {
       unknown.clear()
       abandon('Turtle was loaded')
+      changes++
       e.load(Format.Turtle, text)
     },
     loadJelly(bytes, graph) {
       unknown.clear()
       abandon('Jelly was loaded')
+      changes++
       return e.loadBytes(Format.Jelly, bytes, graph ? idOf(graph, true) : DEFAULT_GRAPH)
     },
     jellyReader(graph) {
@@ -1054,6 +1103,7 @@ export function engineStore(module: WebAssembly.Module, kind: string, options: E
       return {
         frame(bytes) {
           unknown.clear()
+          changes++
           return r.add(bytes)
         },
         end: () => {
@@ -1100,7 +1150,7 @@ export function engineStore(module: WebAssembly.Module, kind: string, options: E
     },
     termCount: () => e.termCount(),
     // The engine's own terms (iris, literals, blank nodes tagged) follow what is stored, and collect() frees them.
-    footprint: () => ({ freshIris: freshIris.size, freshLiterals: freshLiterals.size, prepared: prepared.size, idleCompiled: e.idleCompiledProfiles.length }),
+    footprint: () => ({ freshIris: freshIris.size, freshLiterals: freshLiterals.size, prepared: prepared.size, idleCompiled: e.idleCompiledProfiles.length, dropped: dropped.size, droppedBytes: [...dropped].reduce((n, d) => n + d.bytes, 0) }),
     size: () => e.quadCount(),
     dispose() {
       // Each store has its own instance and memory; drop them and the term caches,
@@ -1149,13 +1199,15 @@ export function engineStore(module: WebAssembly.Module, kind: string, options: E
         if (sweep) sweepStep(until)
         if (pending) step(until)
       }
+      if (changes - quietChanges >= QUIET_CHANGES) (quietChanges = changes), (quietSince = t0)
       // Collect once the dictionary has grown by half since the last collection. Not while a fetch
       // is in flight (its answers' terms are in the engine's request table), nor while a compaction
       // is (the copy and its journal hold ids of the old instance, the sweep ids of both).
       if (!fetchingOps && !pending && !sweep && e.termCount() > liveAfterCollect * 1.5 + 1000) collect()
       // Start a compaction when live state has fallen well below the memory (not for small stores,
-      // nor soon after one was abandoned), and spend what is left of the budget on it.
-      if (!pending && !sweep && compaction.below > 0 && !fetchingOps && !streams && t0 >= retryAt && t0 >= swappedAt + compaction.interval && e.memoryBytes() >= compaction.floor) {
+      // nor soon after one was abandoned or swapped, nor before the store has been quiet a while),
+      // and spend what is left of the budget on it.
+      if (!pending && !sweep && compaction.below > 0 && !fetchingOps && !streams && t0 >= retryAt && t0 >= swappedAt + compaction.interval && t0 >= quietSince + compaction.quiet && e.memoryBytes() >= compaction.floor) {
         const s0 = performance.now()
         if (start({ below: compaction.below })) step(until, s0)
       }

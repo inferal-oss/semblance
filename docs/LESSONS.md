@@ -208,6 +208,15 @@ Read this file before starting work (AGENTS.md, "Self-improvement").
     (`%HasFastProperties`) on main and on the branch.
   - Learned on #671.
 
+- **"Quiet" meant no change at all, and one run of each nudge looked like a fix.** Idle compaction
+  waiting for a store without changes never ran on the site: the pressure effect writes its own
+  figures every 2 s. Buffers made to bring V8's collection of a dropped engine instance on freed it
+  in 0.1 s in one run and not within 30 s in the next; a single run of each looked conclusive.
+  - Do: define quiet by a rate (fewer than a chunk of changes in the window), since a page's own
+    monitors write; measure timing that depends on the collector over several runs on a walked page,
+    with nothing done as one of the arms, before shipping a workaround.
+  - Check: `test/engine-compaction.test.ts` ("only once the store has been quiet"). Learned on #555.
+
 ## Ontology and vocabulary
 
 - **The translation check read only Turtle labels.** 45 English literals in SPARQL rules and their
