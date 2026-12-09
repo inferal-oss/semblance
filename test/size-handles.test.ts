@@ -210,7 +210,8 @@ for (const prefer of ['sparql', 'function'] as const) {
       const stopData = attachSizeHandles(data.shell)
       await data.settle()
       expect(free.getAttribute('aria-valuenow')).toBe('605')
-      expect(free.hasAttribute('aria-valuemax')).toBe(false)
+      // A column is at most 1200px wide (#613): the separator says so, the row giving no less room.
+      expect(free.getAttribute('aria-valuemax')).toBe('1200')
       stopData()
     })
 

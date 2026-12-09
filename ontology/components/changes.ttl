@@ -154,7 +154,7 @@ WHERE {
     OPTIONAL { ?changeLabelAt l10n:of ?change ; l10n:name ?changeLabel0 }
     OPTIONAL { SELECT ?change (MIN(STR(?anyLabel)) AS ?changeLabel1) WHERE { ?change a chg:Change ; rdfs:label ?anyLabel } GROUP BY ?change }
     BIND(EXISTS { ?change chg:migrations ?migrations FILTER(?migrations != rdf:nil) } AS ?migrates)
-    BIND(EXISTS { ?change chg:migrations/rdf:rest*/rdf:first/mig:loses ?lost } AS ?lossy)
+    BIND(EXISTS { ?change (chg:migrations/rdf:first|chg:migrations/rdf:rest+/rdf:first)/mig:loses ?lost } AS ?lossy)
     OPTIONAL { ?migratesAt l10n:of c:MigratesKindPhrase ; l10n:name ?migrates0 } OPTIONAL { c:MigratesKindPhrase rdfs:label ?migrates1 FILTER(langMatches(lang(?migrates1), "en")) }
     OPTIONAL { ?meaningAt l10n:of c:MeaningKindPhrase ; l10n:name ?meaning0 } OPTIONAL { c:MeaningKindPhrase rdfs:label ?meaning1 FILTER(langMatches(lang(?meaning1), "en")) }
     OPTIONAL { ?lossyAt l10n:of c:LossyKindPhrase ; l10n:name ?lossy0 } OPTIONAL { c:LossyKindPhrase rdfs:label ?lossy1 FILTER(langMatches(lang(?lossy1), "en")) }
@@ -262,7 +262,7 @@ WHERE {
     BIND(COALESCE(STR(?version), STR(COALESCE(?unreleased0, ?unreleased1))) AS ?releaseName)
     BIND(IF(BOUND(?version), sty:Success, sty:Neutral) AS ?releaseTone)
     BIND(EXISTS { ?change chg:migrations ?migrations FILTER(?migrations != rdf:nil) } AS ?migrates)
-    BIND(EXISTS { ?change chg:migrations/rdf:rest*/rdf:first/mig:loses ?lost } AS ?lossy)
+    BIND(EXISTS { ?change (chg:migrations/rdf:first|chg:migrations/rdf:rest+/rdf:first)/mig:loses ?lost } AS ?lossy)
     OPTIONAL { ?migratesAt l10n:of c:MigratesKindPhrase ; l10n:name ?migrates0 } OPTIONAL { c:MigratesKindPhrase rdfs:label ?migrates1 FILTER(langMatches(lang(?migrates1), "en")) }
     OPTIONAL { ?meaningAt l10n:of c:MeaningKindPhrase ; l10n:name ?meaning0 } OPTIONAL { c:MeaningKindPhrase rdfs:label ?meaning1 FILTER(langMatches(lang(?meaning1), "en")) }
     OPTIONAL { ?lossyAt l10n:of c:LossyKindPhrase ; l10n:name ?lossy0 } OPTIONAL { c:LossyKindPhrase rdfs:label ?lossy1 FILTER(langMatches(lang(?lossy1), "en")) }
@@ -351,7 +351,7 @@ WHERE {
     $this a c:ChangeEntry ; c:of ?change . ?change a chg:Change .
     VALUES (?part ?blockOrder) { ("forward-command" "11") ("back-command" "14") }
     BIND(EXISTS { ?change chg:migrations ?migrations5 FILTER(?migrations5 != rdf:nil) } AS ?migrates)
-    BIND(EXISTS { ?change chg:migrations/rdf:rest*/rdf:first/mig:loses ?lost5 } AS ?lossy)
+    BIND(EXISTS { ?change (chg:migrations/rdf:first|chg:migrations/rdf:rest+/rdf:first)/mig:loses ?lost5 } AS ?lossy)
     OPTIONAL { ?change chg:releasedIn/chg:previous/chg:version ?previous }
     BIND(IF(BOUND(?previous), CONCAT(" --from ", STR(?previous)), "") AS ?from)
     BIND(IF(?part = "forward-command", CONCAT("semblance migrate --check", IF(?migrates, CONCAT("\\nsemblance migrate", ?from), ?from)),

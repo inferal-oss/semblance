@@ -71,7 +71,7 @@ describe('the change log, from the records', () => {
     expect(records).toMatch(/<https:\/\/semblance\.dev\/change\/example-window-size> [^\n]*chg:releasedIn <https:\/\/semblance\.dev\/changes\/unreleased>/)
     // A version step from the history of ontology/versions.ttl, and one an unmerged change's migration states.
     expect(records).toMatch(/a chg:Step ; chg:of <https:\/\/semblance\.dev\/ns\/component#Field> ; sem:version 1 ; chg:releasedIn <https:\/\/semblance\.dev\/release\/0\.1\.0> ; sem:internal "new"/)
-    expect(records).toMatch(/a chg:Step ; chg:of <https:\/\/semblance\.dev\/ns\/component#Window> ; sem:version 2 ; chg:releasedIn <https:\/\/semblance\.dev\/changes\/unreleased> ; sem:changedBy <https:\/\/semblance\.dev\/change\/example-window-size>/)
+    expect(records).toMatch(/a chg:Step ; chg:of <https:\/\/semblance\.dev\/ns\/component#Window> ; sem:version 901 ; chg:releasedIn <https:\/\/semblance\.dev\/changes\/unreleased> ; sem:changedBy <https:\/\/semblance\.dev\/change\/example-window-size>/)
   })
 
   it('diffs an example line by line, removals before additions', () => {
@@ -126,7 +126,7 @@ describe('changes as a page: what it shows', () => {
     expect(rename!.querySelector('h1')!.textContent).toBe('c:hideLabel is now c:labelHidden')
     expect([...rename!.querySelector('[data-sem-c=migration-view]')!.querySelectorAll('.sem-renames tbody tr')].map((r) => r.textContent)).toEqual(['"hide-label""label-hidden"', 'c:hideLabelc:labelHidden'])
     expect(rename!.textContent).toContain('semblance migrate --from 0.3.0')
-    expect(rename!.textContent).toContain('c:Field 2 → 3')
+    expect(rename!.textContent).toContain('c:Field 900 → 901')
     expect(shape!.querySelectorAll('[data-sem-c=diff-line]').length).toBeGreaterThan(4)
     expect(shape!.textContent).toContain('DELETE { ?f c:width ?w ; c:height ?h }')
     expect(converge!.textContent).toContain('Going back loses this')
@@ -148,7 +148,7 @@ describe('changes as a page: what it shows', () => {
     }
     expect(rename).toContain('| Old | New |\n| --- | --- |\n| `"hide-label"` | `"label-hidden"` |\n| `c:hideLabel` | `c:labelHidden` |')
     expect(rename).toContain('```shell\nsemblance migrate --check\nsemblance migrate --from 0.3.0\n```')
-    expect(rename).toContain('[c:Field 2 → 3](')
+    expect(rename).toContain('[c:Field 900 → 901](')
     expect(shape).toContain('- Removed: `c:width 760 ;`\n- Removed: `c:height 400 ;`\n- Added: `c:size <https://example.org/x#tools/~size> ;`')
     expect(shape).toContain('```sparql\nDELETE { ?f c:width ?w ; c:height ?h }')
     expect(converge).toContain('> **Going back loses this**\n>\n> A radio group')
@@ -162,7 +162,7 @@ describe('changes as a page: what it shows', () => {
     const { document } = mount(kind, 'sparql')
     const [field, window, none] = [...document.querySelectorAll('[data-sem-c=component-history]')]
     const versions = [...field!.querySelectorAll('[data-sem-c=card] h2, [data-sem-c=card] h3')].map((h) => h.textContent)
-    expect(versions[0]).toBe('Version 3')
+    expect(versions[0]).toBe('Version 901')
     expect(versions.at(-1)).toBe('Version 1')
     expect(field!.textContent).toContain('New.')
     expect(window!.textContent).toContain('a window')

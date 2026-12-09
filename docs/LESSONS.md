@@ -127,6 +127,19 @@ Read this file before starting work (AGENTS.md, "Self-improvement").
     blocked one.
   - Check: `test/stall-idle.test.ts`. Learned on #664.
 
+- **Targeted runs left out the tests that read what a change touched from afar.** Five failures of
+  the full suite on main came from merges whose own runs were green: #564 wrote zero-length paths
+  inside `EXISTS` that the repository-wide scan (`test/exists-paths.test.ts`) would have named;
+  #612 and #614 stepped c:Field and c:Window to versions the change log's fixture had invented, so
+  the real steps hid the examples'; #612 named a shape that a class doc prints in four languages;
+  #613 gave a column's separator a maximum that `test/size-handles.test.ts` said it had not; #624's
+  new docs check named a build output `docs/RELEASING.md` had always mentioned.
+  - Do: an edit under `ontology/` also runs the scans that read every file (`exists-paths`, `facts`,
+    `versions`; seconds, no engine), and a change to an attribute greps the tests for its name. A
+    fixture that invents facts of the ontology (version steps, terms) takes values it never reaches
+    (`test/fixtures/changes.ttl` steps 900 to 901).
+  - Learned on #670.
+
 ## Ontology and vocabulary
 
 - **The translation check read only Turtle labels.** 45 English literals in SPARQL rules and their

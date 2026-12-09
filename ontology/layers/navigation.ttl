@@ -658,7 +658,7 @@ WHERE {
   BIND(!?shown && (EXISTS { ?anyOf a ?to } || EXISTS { ?anyS ?to ?anyO }
        || EXISTS { ?onto a owl:Ontology FILTER(STR(?onto) = ?ns || STR(?onto) = SUBSTR(?ns, 1, STRLEN(?ns) - 1)) }) AS ?term)
   # Or a value no component shows: an instance of the range of a dimension's property.
-  BIND(!?shown && !?term && EXISTS { ?loc nav:dimensions/rdf:rest*/rdf:first ?valueDim0 . ?valueDim0 nav:property/rdfs:range ?valueRange0 . ?to a ?valueRange0
+  BIND(!?shown && !?term && EXISTS { ?loc (nav:dimensions/rdf:first|nav:dimensions/rdf:rest+/rdf:first) ?valueDim0 . ?valueDim0 nav:property/rdfs:range ?valueRange0 . ?to a ?valueRange0
        FILTER NOT EXISTS { ?valueDim0 nav:showsTerms true } FILTER NOT EXISTS { ?valueDim0 a nav:TargetDimension } } AS ?value)
   FILTER(?shown || ?term || ?value)
   # Path segments end with '/'; fragment ones start with '#' (only the first stays: the rest become '/').
@@ -900,7 +900,7 @@ WHERE {
   BIND(!?shown && (EXISTS { ?anyOf a ?to } || EXISTS { ?anyS ?to ?anyO }
        || EXISTS { ?onto a owl:Ontology FILTER(STR(?onto) = ?ns || STR(?onto) = SUBSTR(?ns, 1, STRLEN(?ns) - 1)) }) AS ?term)
   # Or a value no component shows: an instance of the range of a dimension's property.
-  BIND(!?shown && !?term && EXISTS { ?loc nav:dimensions/rdf:rest*/rdf:first ?valueDim0 . ?valueDim0 nav:property/rdfs:range ?valueRange0 . ?to a ?valueRange0
+  BIND(!?shown && !?term && EXISTS { ?loc (nav:dimensions/rdf:first|nav:dimensions/rdf:rest+/rdf:first) ?valueDim0 . ?valueDim0 nav:property/rdfs:range ?valueRange0 . ?to a ?valueRange0
        FILTER NOT EXISTS { ?valueDim0 nav:showsTerms true } FILTER NOT EXISTS { ?valueDim0 a nav:TargetDimension } } AS ?value)
   FILTER(?shown || ?term || ?value)
   # Path segments end with '/'; fragment ones start with '#' (only the first stays: the rest become '/').

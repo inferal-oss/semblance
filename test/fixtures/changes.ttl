@@ -8,6 +8,8 @@
 
 # Example changes for test/changes.test.ts: a rename, a change of shape with its examples, and a
 # convergence with a lossy step. None of them happened; they exercise what the change log shows.
+# They step versions no component reaches (900 to 901): a step the history of ontology/versions.ttl
+# holds wins over a migration's, so a real c:Field 3 would hide an example's c:Field 2 → 3 (#670).
 
 change:example-label-hidden a chg:Change ;
     rdfs:label "c:hideLabel is now c:labelHidden"@en ;
@@ -24,10 +26,10 @@ reported as manual: rename it by hand.""" ;
     chg:migrations ( change:example-label-hidden-field change:example-label-hidden-toggle ) .
 
 change:example-label-hidden-field a mig:Migration ;
-    mig:of c:Field ; mig:from 2 ; mig:to 3 ;
+    mig:of c:Field ; mig:from 900 ; mig:to 901 ;
     mig:renames [ mig:old c:hideLabel ; mig:new c:labelHidden ] , [ mig:old "hide-label" ; mig:new "label-hidden" ] .
 change:example-label-hidden-toggle a mig:Migration ;
-    mig:of c:Toggle ; mig:from 1 ; mig:to 2 ;
+    mig:of c:Toggle ; mig:from 900 ; mig:to 901 ;
     mig:renames [ mig:old c:hideLabel ; mig:new c:labelHidden ] .
 
 change:example-window-size a chg:Change ;
@@ -46,7 +48,7 @@ c:width is reported for review, since its pattern reads half of what moved.""" ;
     chg:migrations ( change:example-window-size-shape ) .
 
 change:example-window-size-shape a mig:Migration ;
-    mig:of c:Window ; mig:from 1 ; mig:to 2 ;
+    mig:of c:Window ; mig:from 900 ; mig:to 901 ;
     mig:forward """DELETE { ?f c:width ?w ; c:height ?h }
 INSERT { ?f c:size ?sz . ?sz c:w ?w ; c:h ?h }
 WHERE  { ?f a c:Window ; c:width ?w ; c:height ?h
@@ -85,7 +87,7 @@ does not come back: set it again by hand where it mattered.""" ;
     chg:migrations ( change:example-radio-to-choice change:example-radio-columns ) .
 
 change:example-radio-to-choice a mig:Migration ;
-    mig:of c:RadioGroup ; mig:from 1 ; mig:to 2 ;
+    mig:of c:RadioGroup ; mig:from 900 ; mig:to 901 ;
     mig:forward """DELETE { ?x a c:RadioGroup }
 INSERT { ?x a c:Choice ; c:variant "radio" }
 WHERE  { ?x a c:RadioGroup }""" ;
@@ -103,7 +105,7 @@ WHERE  { ?x a c:Choice ; c:variant "radio" }""" ;
     c:property ex:size .""" ] .
 
 change:example-radio-columns a mig:Migration ;
-    mig:of c:Choice ; mig:from 1 ; mig:to 2 ;
+    mig:of c:Choice ; mig:from 900 ; mig:to 901 ;
     mig:forward """DELETE { ?x c:columns ?n }
 WHERE  { ?x a c:Choice ; c:variant "radio" ; c:columns ?n }""" ;
     mig:loses """A radio group's number of columns (c:columns): a c:Choice lays its options out by the theme, and
