@@ -228,9 +228,9 @@ describe('a spreadsheet of resources and queries', () => {
     expect(s.cell('C3').parentElement!.getAttribute('aria-rowindex')).toBe('4')
     // Every cell of the grid is in a row; nothing but rows and the connector layer is the grid's own.
     expect([...grid.children].filter((c) => c.getAttribute('role') !== 'row').map((c) => c.className)).toEqual(['sem-sheet-links'])
-    // The selected cell, then a range, is aria-selected.
+    // The selected cell (the example starts on F4), then a range, is aria-selected.
     const selected = () => [...grid.querySelectorAll('[aria-selected=true]')].map((c) => c.querySelector('input, output')!.getAttribute('aria-label')).sort()
-    expect(selected()).toEqual([])
+    expect(selected()).toEqual(['F4'])
     s.click('B2')
     expect(selected()).toEqual(['B2'])
     s.click('C3', true)
