@@ -8,6 +8,8 @@
   "test/compact.test.ts": 9.2,
   "test/connectors.test.ts": 13.9,
   "test/cost.test.ts": 205.7,
+  "test/cost-interactions.test.ts": 174.5,
+  "test/cost-interactions-oxigraph.test.ts": 418.2,
   "test/data.test.ts": 28.7,
   "test/dates.test.ts": 20.6,
   "test/deferred-graphs.test.ts": 450,

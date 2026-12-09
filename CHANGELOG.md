@@ -9,6 +9,11 @@ and from `semblance changes`.
 
 ## Unreleased
 
+- Cost cases for the site's interactions, on every store (`test/cost-site.ts`): removing,
+  moving, dragging, undoing and redoing a card, sorting a table, filtering and paging a data grid,
+  arrow keys in a tree and a combobox, expanding a tree, a dialog, typeahead, a sheet's formulas,
+  following links, and typing in a block editor, each the same after the app, its history and the
+  collections around it grew. A card's move costs the board's size (#651) (#617).
 - Constant cost is checked on every store: the cost harness (`test/cost-harness.ts`) runs the
   interaction cost test on WAT, Rust and Oxigraph, and counts the engines' batched reads
   (`matchBatch`) and prepared rule evaluation (`constructFor`) with `match`, `select` and
