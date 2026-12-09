@@ -357,6 +357,62 @@ describe.skipIf(!built)('SELECT * on both builds (#449)', () => {
   })
 })
 
+describe.skipIf(!built)('Zero-length paths on both builds (#619)', () => {
+  // A zero-length match (x*, x?) at a constant end is that constant, in the graph or not, whether the
+  // other end is free or already bound to it (by VALUES, BIND or a join that binds it first). Only
+  // when both ends are variables must the match be a node of the graph. The unordered rows, by local
+  // name; '()' is a row of no columns.
+  const cases: [string, string, string[]][] = [
+    ['', ':a (:p1/:p2/:p3)* ?x', [':a']],
+    ['', 'VALUES ?x { :a } :a (:p1/:p2/:p3)* ?x', [':a']],
+    ['', ':a (:p1/:p2/:p3)* ?x VALUES ?x { :a }', [':a']],
+    ['', ':a (:p1/:p2/:p3)* :a', ['()']],
+    ['', 'VALUES ?t { :a :z } :a (:p/:p)? ?t', [':a']],
+    ['', 'VALUES ?x { :a :z } :a :p* ?x', [':a']],
+    ['', 'VALUES ?x { :a :z } :a :p? ?x', [':a']],
+    ['', 'VALUES ?x { :a :z } :a :p+ ?x', []],
+    ['', 'VALUES ?x { :a :z } ?x :p* :a', [':a']],
+    ['', 'VALUES ?x { :a :z } ?x ^:p* :a', [':a']],
+    ['', 'VALUES ?x { :a :z } ?x :p? :a', [':a']],
+    ['', 'BIND(:a AS ?x) :a :p* ?x', [':a']],
+    ['', 'VALUES ?x { :a } ?x :p* ?y', []],
+    ['', 'VALUES (?x ?y) { (:a :a) } ?x :p* ?y', []],
+    ['', 'VALUES ?y { :a } ?x :p? ?y', []],
+    // :a only a predicate: not a node of the graph
+    [':s :a :o .', ':s ?x :o . :a :p* ?x', [':a']],
+    [':s :a :o .', ':a :p* ?x . :s ?x :o', [':a']],
+    [':s :a :o .', ':s ?x :o . ?x :p* ?y', []],
+    [':s :a :o .', ':s ?x :o . ?y :p? ?x', []],
+    [':a :p :b .', 'VALUES ?x { :a :b :z } :a :p* ?x', [':a', ':b']],
+    [':a :p :b .', 'VALUES (?x ?y) { (:a :a) (:b :b) (:z :z) } ?x :p* ?y', [':a :a', ':b :b']],
+    [':a :p :b .', 'VALUES ?x { :a :b :z } ?x :p* :b', [':a', ':b']],
+    [':a :p :b .', 'VALUES ?x { :a :b :z } ?x :p* :z', [':z']],
+  ]
+  const modules = KINDS.map((k) => [k, new WebAssembly.Module(readFileSync(wasm(k)))] as const)
+
+  it.each(cases)('%s { %s }', (data, pattern, expected) => {
+    for (const [k, m] of modules)
+      for (const compiled of [false, true]) {
+        const e = new Engine(m)
+        if (data) e.load(Format.Turtle, `@prefix : <http://example.org/> . ${data}`)
+        const q = e.prepare(`PREFIX : <http://example.org/> SELECT * { ${pattern} }`)
+        try {
+          if (compiled) expect(q.compile(), `${k} compiles`).toBeNull()
+          const r = q.run([])
+          if (r.form !== Form.Select) throw new Error('not a SELECT')
+          const width = r.vars.length
+          const rows: string[] = []
+          if (!width) for (let i = 0; i < r.count; i++) rows.push('()')
+          for (let i = 0; width && i < r.rows.length; i += width)
+            rows.push(Array.from(r.rows.subarray(i, i + width), (id) => e.value(id).replace('http://example.org/', ':')).join(' '))
+          expect(rows.sort(), `${k} ${compiled ? 'compiled' : 'interpreted'}`).toEqual(expected)
+        } finally {
+          q.release()
+        }
+      }
+  })
+})
+
 describe.skipIf(!built)('Jelly on both builds (#433)', () => {
   // The same statements, in the same order, into each build: N3.js parses, each engine interns.
   const texts = ['ontology/core.ttl', 'ontology/layers/style.ttl', 'demo/app.ttl'].map((f) => readFileSync(new URL('../' + f, import.meta.url), 'utf8'))

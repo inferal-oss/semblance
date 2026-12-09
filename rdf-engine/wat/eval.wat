@@ -432,8 +432,7 @@
     (local.set $p (i32.const 1))
     ;; a path: its pairs from the bound ends (see $eval_path)
     (local.set $l (call $v_new))
-    (global.set $zero_check (i32.or (i32.and (i32.lt_s (i32.load offset=4 (local.get $pt)) (i32.const 0)) (i32.ne (local.get $s) (i32.const 0)))
-                                    (i32.and (i32.lt_s (i32.load offset=12 (local.get $pt)) (i32.const 0)) (i32.ne (local.get $o) (i32.const 0)))))
+    (global.set $zero_check (call $zero_needs_node (i32.load offset=4 (local.get $pt)) (i32.load offset=12 (local.get $pt)) (local.get $s) (local.get $o)))
     (call $pp (i32.load offset=8 (local.get $pt)) (local.get $s) (local.get $o) (local.get $l))
     (global.set $zero_check (i32.const 0))
     (local.set $snap (call $undo_plan (local.get $pt) (local.get $row) (local.get $s) (local.get $p) (local.get $o) (local.get $snap)))
@@ -1165,10 +1164,7 @@
       (local.set $o (call $resolve_ref (i32.load offset=12 (local.get $el)) (local.get $mu)))
       (if (i32.and (i32.ge_s (local.get $s) (i32.const 0)) (i32.ge_s (local.get $o) (i32.const 0))) (then
         (local.set $pairs (call $v_new))
-        ;; a zero-length path starts only at nodes of the graph, unless the
-        ;; query names the node itself
-        (global.set $zero_check (i32.or (i32.and (i32.lt_s (i32.load offset=4 (local.get $el)) (i32.const 0)) (i32.ne (local.get $s) (i32.const 0)))
-                                        (i32.and (i32.lt_s (i32.load offset=12 (local.get $el)) (i32.const 0)) (i32.ne (local.get $o) (i32.const 0)))))
+        (global.set $zero_check (call $zero_needs_node (i32.load offset=4 (local.get $el)) (i32.load offset=12 (local.get $el)) (local.get $s) (local.get $o)))
         (call $pp (i32.load offset=8 (local.get $el)) (local.get $s) (local.get $o) (local.get $pairs))
         (global.set $zero_check (i32.const 0))
         (local.set $j (i32.const 0))
@@ -1302,8 +1298,17 @@
       (br $links))))
   (i32.const 0))
 
-;; Set when a path's bound end came from a variable (see $eval_path).
+;; Set when a zero-length match must be a node of the graph (see $zero_needs_node).
 (global $zero_check (mut i32) (i32.const 0))
+
+;; Whether a zero-length match of a path from sref to oref (s and o their
+;; values, 0 when unbound) must be a node of the graph. Only when both ends are
+;; variables: a constant end matches itself, in the graph or not, whether the
+;; other end is free or already bound to it (by VALUES or a join), as on Rust
+;; (#619). With both ends free the walk starts at the graph's nodes anyway.
+(func $zero_needs_node (param $sref i32) (param $oref i32) (param $s i32) (param $o i32) (result i32)
+  (i32.and (i32.and (i32.lt_s (local.get $sref) (i32.const 0)) (i32.lt_s (local.get $oref) (i32.const 0)))
+           (i32.or (i32.ne (local.get $s) (i32.const 0)) (i32.ne (local.get $o) (i32.const 0)))))
 
 ;; Whether n is a subject or object in the graphs read.
 (func $has_node (param $n i32) (result i32)
