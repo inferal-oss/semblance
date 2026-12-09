@@ -4,10 +4,10 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { NS } from '../ns.ts'
 import { type LoadedChange, loadChanges } from './changes.ts'
-import { type SourceFile } from './migrate.ts'
+import { includes, type SourceFile } from './migrate.ts'
 
 export { loadChanges, type LoadedChange, type MigrationStep, type Rename } from './changes.ts'
-export { exampleProblems, type Finding, type FindingKind, migrate, type MigrateOptions, type MigrateResult, roundTrip, type SourceFile, updateScript, verify } from './migrate.ts'
+export { exampleProblems, type Finding, type FindingKind, includes, migrate, type MigrateOptions, type MigrateResult, roundTrip, type SourceFile, updateScript, verify } from './migrate.ts'
 
 /** What a project says it was written against. */
 export const LOCK_FILE = 'semblance.lock.ttl'
@@ -45,7 +45,20 @@ export function readSources(paths: string[]): SourceFile[] {
 
 export interface Lock {
   writtenAgainst?: string
+  /** The changes the project is written against that its release does not include. */
   applied: string[]
+}
+
+/**
+ * What the lock says after a run (docs/MIGRATIONS.md, "Which changes apply"). Forward, the project is
+ * written against the framework as installed: its version, and every change that version does not
+ * include, applied or not applicable alike, so the next run finds nothing to do before and after the
+ * changes are stamped with their release. Back, it is written against `to` and nothing undone.
+ */
+export function lockAfter(lock: Lock, changes: LoadedChange[], run: { version: string } | { to: string; undone: string[] }): Lock {
+  if ('version' in run) return { writtenAgainst: run.version, applied: changes.filter((c) => !includes(run.version, c)).map((c) => c.iri) }
+  const known = new Map(changes.map((c) => [c.iri, c]))
+  return { writtenAgainst: run.to, applied: lock.applied.filter((a) => !run.undone.includes(a) && known.has(a) && !includes(run.to, known.get(a)!)) }
 }
 
 export function readLock(path: string): Lock {
@@ -58,7 +71,7 @@ export function readLock(path: string): Lock {
 }
 
 export function writeLock(path: string, lock: Lock) {
-  const applied = lock.applied.length ? ` ;\n    chg:applied ${lock.applied.map((a) => 'change:' + a.slice(CHANGE_NS.length)).join(' , ')}` : ''
+  const applied = lock.applied.length ? ` ;\n    chg:applied ${lock.applied.map((a) => 'change:' + a.slice(CHANGE_NS.length)).join(' ,\n        ')}` : ''
   writeFileSync(path, `# Written by \`semblance migrate\`: what this project's Turtle is written against.
 @prefix sem: <${NS.sem}> .
 @prefix chg: <${NS.chg}> .

@@ -3,8 +3,8 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
-import { frameworkChanges, LOCK_FILE, readLock, readSources, retiredTerms, writeLock } from './index.ts'
-import { compareVersions, type Finding, migrate, type MigrateResult, updateScript, verify } from './migrate.ts'
+import { frameworkChanges, LOCK_FILE, lockAfter, readLock, readSources, retiredTerms, writeLock } from './index.ts'
+import { type Finding, includes, migrate, type MigrateResult, updateScript, verify } from './migrate.ts'
 
 /** The framework's own version: its package.json is two levels up in the repository, three in the package (lib/src/migrate/). */
 function frameworkVersion(): string {
@@ -61,7 +61,7 @@ export async function run(command: string, args: string[]): Promise<number> {
   const changes = frameworkChanges(values.changes && resolve(values.changes))
   if (command === 'changes') {
     const since = values.since
-    const listed = changes.filter((c) => since === undefined || c.release === undefined || compareVersions(c.release, since) > 0)
+    const listed = changes.filter((c) => !includes(since, c))
     if (values.json) console.log(JSON.stringify(listed, null, 2))
     else for (const c of listed) console.log(`${c.iri.replace('https://semblance.dev/change/', 'change:')}${c.release ? ` (${c.release})` : ' (unreleased)'}\n  ${c.label}\n\n  Why: ${c.motivation}\n\n  What: ${c.substance}\n\n  Forward: ${c.forwardGuide}\n\n  Back: ${c.backwardGuide}\n`)
     return 0
@@ -74,7 +74,7 @@ export async function run(command: string, args: string[]): Promise<number> {
   }
   const files = readSources(positionals.length ? positionals.map((p) => resolve(p)) : [resolve('.')])
   if (values.verify) {
-    const findings = await verify({ files, changes, retired: [...retiredTerms(), ...changes.flatMap((c) => c.retires)], applied: changes.filter((c) => lock.applied.includes(c.iri) || c.release !== undefined).map((c) => c.iri) })
+    const findings = await verify({ files, changes, retired: [...retiredTerms(), ...changes.flatMap((c) => c.retires)], applied: changes.filter((c) => lock.applied.includes(c.iri) || (c.release !== undefined && (lock.writtenAgainst === undefined || includes(lock.writtenAgainst, c)))).map((c) => c.iri) })
     print(findings, values.json, { ok: findings.length === 0 })
     if (!values.json) console.log(findings.length ? `${findings.length} problem(s).` : 'Verified: no retired term left, every file and query parses, round trips hold.')
     return findings.length ? 1 : 0
@@ -97,9 +97,7 @@ export async function run(command: string, args: string[]): Promise<number> {
   }
   if (values.check) return moved.length || pending.length ? 1 : 0
   for (const f of moved) writeFileSync(f.path, f.text)
-  const unreleased = new Set(changes.filter((c) => c.release === undefined).map((c) => c.iri))
-  const applied = back ? lock.applied.filter((a) => !result.changes.includes(a)) : [...new Set([...lock.applied, ...result.changes])].filter((a) => unreleased.has(a))
-  writeLock(lockPath, { writtenAgainst: back ? values.to : frameworkVersion(), applied })
+  writeLock(lockPath, lockAfter(lock, changes, back ? { to: values.to!, undone: result.changes } : { version: frameworkVersion() }))
   if (!values.json) console.log(`${moved.length} file(s) written; ${result.changes.length} change(s). ${pending.length ? `${pending.length} left to settle.` : ''}`)
   return pending.length ? 1 : 0
 }
