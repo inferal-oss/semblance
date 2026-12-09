@@ -1,8 +1,10 @@
-// What a SPARQL rule hands the store (#610): a member-wise rule's members are bound to ?member, so the
+// What a SPARQL rule hands the store (#610): a member-wise rule's members are bound to ?__member, so the
 // text is one per (rule, focus) however many members change (WAT's prepared-query cache is keyed by
-// text); and a rule's text declares only the prefixes it uses.
+// text); and a rule's text declares only the prefixes it uses. The member is bound under a name the
+// engine reserves (#642), so a rule's own ?member stays its own.
 import { describe, expect, it } from 'vitest'
-import { loadRules } from '../src/engine/rules.ts'
+import type { FnRule } from '../src/engine/context.ts'
+import { loadRules, MEMBER_VARIABLE } from '../src/engine/rules.ts'
 import { loadStore, type StoreKind } from '../src/node/load.ts'
 import { MOD, NS } from '../src/ns.ts'
 import { quadKey } from '../src/rdf.ts'
@@ -72,5 +74,74 @@ describe('the texts of rule queries (#610)', () => {
       expect(header.split('\n').filter(Boolean).length).toBeLessThan(30)
     }
     expect(sparql).toBeGreaterThan(200)
+  })
+
+  // Each item says how many items its list has, counted over a variable of the rule's own named
+  // ?member in a LATERAL sub-select. Before #642 the binding of $member reached in on the engines
+  // that prepare queries (WAT, Rust), and every count was 1. Twins: the same rule with the variable
+  // named ?other, and a function rule. A second pair is member-wise over the nodes with two values
+  // (sem:watchesManyValued), whose members go to the store several at a time (bulk: VALUES, or a
+  // prepared query bound to all of them).
+  const counting = (name: string, variable: string) =>
+    `x:${name} a sem:Rule ; sem:targets x:List ; sem:forEach x:item ; sem:stratum 0 ;
+    sem:construct """CONSTRUCT { ?row x:${name} ?n } WHERE {
+      BIND(IRI(CONCAT(STR($this), "/~", ENCODE_FOR_URI(STR($member)))) AS ?row)
+      LATERAL { SELECT (COUNT(?${variable}) AS ?n) WHERE { $this x:item ?${variable} } }
+    }""" .`
+  const tagging = (name: string, variable: string) =>
+    `x:${name} a sem:Rule ; sem:targets x:Counter ; sem:watchesManyValued x:marked ; sem:stratum 0 ;
+    sem:construct """CONSTRUCT { ?row x:of $member ; x:${name} ?n } WHERE {
+      BIND(IRI(CONCAT(STR($this), "/~", ENCODE_FOR_URI(STR($member)))) AS ?row)
+      LATERAL { SELECT (COUNT(?${variable}) AS ?n) WHERE { ?${variable} x:tag ?t } }
+    }""" .`
+  const lists = (n: number) => `
+@prefix x: <${X}> .
+@prefix sem: <${NS.sem}> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+x:prefixes sh:declare [ sh:prefix "x" ; sh:namespace "${X}"^^xsd:anyURI ] .
+${counting('own', 'member')}
+${counting('other', 'other')}
+x:twin a sem:Rule ; sem:targets x:List ; sem:forEach x:item ; sem:stratum 0 ; sem:function "count-items" .
+x:one a x:List ; x:item x:solo .
+x:many a x:List .
+${Array.from({ length: n }, (_, i) => `x:many x:item x:m${i} .`).join('\n')}
+${tagging('tagsOwn', 'member')}
+${tagging('tagsOther', 'other')}
+x:tag x:marked true .
+x:counter a x:Counter .
+x:a x:tag "1", "2" . x:b x:tag "1", "2" . x:c x:tag "1", "2" .
+`
+  const twin: FnRule = (ctx, focus, member) => {
+    const f = ctx.f
+    const row = f.namedNode(focus.value + '/~' + encodeURIComponent(member!.value))
+    return [f.quad(row, f.namedNode(X + 'twin'), f.literal(String(ctx.objects(focus, f.namedNode(X + 'item')).length), f.namedNode('http://www.w3.org/2001/XMLSchema#integer')))]
+  }
+  const keyed = (prefix: string, members: string[], n: string) => Object.fromEntries(members.map((m) => [prefix + '/~' + encodeURIComponent(X + m), n]))
+
+  // N3 has no SPARQL: the hybrid store runs its queries without prepared ones, as Oxigraph does.
+  for (const kind of ['wat', 'rust', 'oxigraph', 'hybrid'] as StoreKind[]) {
+    it(`a rule's own ?member is not the member it is evaluated for (${kind}, #642)`, () => {
+      const store = loadStore(kind, lists(5))
+      const runtime = new Runtime(store)
+      const screen = runtime.project({ modality: MOD.Screen, functions: { 'count-items': twin } })
+      const f = store.factory
+      const counts = (p: string) => Object.fromEntries(store.match(null, f.namedNode(X + p), null, screen.engine.graph).map((q) => [q.subject.value.slice(X.length), q.object.value]))
+      const expected = { ...keyed('one', ['solo'], '1'), ...keyed('many', ['m0', 'm1', 'm2', 'm3', 'm4'], '5') }
+      for (const p of ['own', 'other', 'twin']) expect(counts(p), p).toEqual(expected)
+      // Six tags on three members, whichever way the members reach the store.
+      for (const p of ['tagsOwn', 'tagsOther']) expect(counts(p), p).toEqual(keyed('counter', ['a', 'b', 'c'], '6'))
+      expect(screen.engine.stats.bulkQueries).toBeGreaterThan(0)
+      // A member added and one taken away: the counts follow, the same on all three.
+      runtime.apply({ add: [f.quad(f.namedNode(X + 'many'), f.namedNode(X + 'item'), f.namedNode(X + 'm5'))], remove: store.match(f.namedNode(X + 'many'), f.namedNode(X + 'item'), f.namedNode(X + 'm0')) })
+      const after = { ...keyed('one', ['solo'], '1'), ...keyed('many', ['m1', 'm2', 'm3', 'm4', 'm5'], '5') }
+      for (const p of ['own', 'other', 'twin']) expect(counts(p), p).toEqual(after)
+    })
+  }
+
+  it(`a rule that writes the reserved ?${MEMBER_VARIABLE} is refused, by name`, () => {
+    const app = lists(1).replace('(COUNT(?member) AS ?n) WHERE { $this x:item ?member }', `(COUNT(?${MEMBER_VARIABLE}) AS ?n) WHERE { $this x:item ?${MEMBER_VARIABLE} }`)
+    expect(app).toContain(MEMBER_VARIABLE)
+    expect(() => new Runtime(loadStore('oxigraph', app)).project({ modality: MOD.Screen, functions: { 'count-items': twin } })).toThrow(new RegExp(`${X}own.*\\?${MEMBER_VARIABLE}`))
   })
 })

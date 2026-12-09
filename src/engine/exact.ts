@@ -1,6 +1,6 @@
 // Exact dependencies for SPARQL rules (docs/IVM.md §9.3, §10.1 step 2; phase 3). A SPARQL rule is a
 // view partitioned by its focus: its WHERE with $this read as ?this (and a member-wise rule's
-// $member as ?member) is a body whose partition key is [this] ([this, member]). The view
+// $member as ?__member) is a body whose partition key is [this] ([this, __member]). The view
 // compiler's Dependencies (src/view/deps.ts) say which partitions a changed triple can touch:
 // every triple pattern of the body is a dependency, routed by its constant positions, and a
 // changed triple bound to one is joined through the store's indexes toward the key, old and new
@@ -13,7 +13,7 @@ import type { Factory } from '../store/types.ts'
 import { prefixMap } from '../view/compile.ts'
 import { Dependencies, type Lookup } from '../view/deps.ts'
 import { parseQuery } from '../view/sparql.ts'
-import type { Rule } from './rules.ts'
+import { bindMember, MEMBER_VARIABLE, type Rule } from './rules.ts'
 
 /** A rule's dependencies, or why it has none (it keeps its declarations). */
 export type RuleDeps = { deps: Dependencies } | { problem: string }
@@ -34,7 +34,7 @@ export function ruleDepsCached(f: Factory): number {
 export function ruleDeps(f: Factory, rule: Rule): RuleDeps {
   let byText = cache.get(f)
   if (!byText) cache.set(f, (byText = new CappedMap(DEPS_CAP)))
-  const text = rule.queryParts!.join('?this').replaceAll('$member', '?member')
+  const text = bindMember(rule.queryParts!.join('?this'))
   const key = (rule.forEach ? 'm ' : '') + text
   const hit = byText.get(key)
   if (hit) return hit
@@ -43,7 +43,7 @@ export function ruleDeps(f: Factory, rule: Rule): RuleDeps {
     const prologue = text.slice(0, text.search(/\b(CONSTRUCT|SELECT)\b/i))
     const prefixes = prefixMap(prologue)
     const q = parseQuery(text, prefixes)
-    const deps = new Dependencies(f, q.select.where, rule.forEach ? ['this', 'member'] : ['this'], [], { prefixes })
+    const deps = new Dependencies(f, q.select.where, rule.forEach ? ['this', MEMBER_VARIABLE] : ['this'], [], { prefixes })
     out = deps.problem ? { problem: deps.problem } : { deps }
   } catch (e) {
     out = { problem: (e as Error).message }

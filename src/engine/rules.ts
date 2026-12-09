@@ -68,7 +68,8 @@ export interface Rule {
    * Member-wise rule: evaluated once per (focus, member) for each `focus <forEach> member`,
    * so adding, removing or changing one member re-runs only that member's evaluation.
    * A function rule gets the member as an argument; a SPARQL rule as `$member`, which is
-   * substituted like `$this`.
+   * substituted like `$this`: written as the member, or bound as ?__member (memberVariable), a
+   * name the engine reserves so that a variable of the rule's own named ?member is never the member.
    */
   forEach?: string
   /**
@@ -218,6 +219,7 @@ export function loadRules(store: GraphStore): Rule[] {
     const query = one(r, SEM.construct)?.value ?? (from ? one(from, SEM.construct)?.value : undefined)
     const fn = one(r, SEM.function)?.value
     if (!query === !fn) throw new Error(`Rule <${r.value}> needs exactly one of sem:construct / sem:function`)
+    if (query && RESERVED.test(query)) throw new Error(`Rule <${r.value}> uses ?${MEMBER_VARIABLE}, a variable the engine reserves for $member: rename it`)
     const watches = getAll(SEM.watches)
     // A followed predicate, or a path of them (an RDF list).
     const followTerms = store.match(r, namedNode(SEM.follows), null).map((q) => q.object)
@@ -414,6 +416,20 @@ export function superclasses(store: GraphStore): (cls: string) => Set<string> {
     cache.set(cls, out)
     return out
   }
+}
+
+/**
+ * The variable a member-wise SPARQL rule's `$member` is bound as (prepared queries bind it, other
+ * stores splice it in as VALUES). SPARQL reads `$member` and `?member` as one variable, so the
+ * member is renamed to a name no rule may write (a rule that does is refused at load): a rule's
+ * own ?member, in a sub-select or anywhere else, stays its own.
+ */
+export const MEMBER_VARIABLE = '__member'
+const RESERVED = new RegExp(`[?$]${MEMBER_VARIABLE}(?![\\w\\u00B7\\u0300-\\u036F\\u203F-\\u2040])`)
+
+/** `text` with `$member` written as the reserved ?__member (`$members` and the like left alone). */
+export function bindMember(text: string): string {
+  return text.replace(/\$member(?![\w\u00B7\u0300-\u036F\u203F-\u2040])/g, '?' + MEMBER_VARIABLE)
 }
 
 /**
