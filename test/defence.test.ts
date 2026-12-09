@@ -4,7 +4,6 @@ import { createHash } from 'node:crypto'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { parseHTML } from 'linkedom'
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest'
 import { loadStore } from '../src/node/load.ts'
 import { attributeProblem, cssProblem, declarationsProblem, readPolicy, Refused, type SafetyPolicy } from '../src/safety.ts'
@@ -14,6 +13,7 @@ import { renderDocument } from '../src/server/document.ts'
 import { CAPTURE_SCRIPT } from '../src/web/takeover.ts'
 import { contentSecurityPolicy, inlineScriptHashes, scriptHash } from '../src/server/csp.ts'
 import { mount, type MountedApp } from '../src/web/mount.ts'
+import { pageHost } from './harness.ts'
 
 const ontology = loadStore('wat')
 const policy = readPolicy(ontology)
@@ -96,17 +96,7 @@ describe('work budgets of an authored graph', () => {
   })
 })
 
-function host(html = '<!doctype html><html><body><main id="app"></main></body></html>') {
-  const { document, window } = parseHTML(html)
-  document.adoptedStyleSheets = []
-  class Sheet { text = ''; replaceSync(text: string) { this.text = text } }
-  Object.defineProperty(window, 'CSSStyleSheet', { value: Sheet, configurable: true })
-  Object.defineProperty(window, 'requestAnimationFrame', { value: () => 1, configurable: true })
-  Object.defineProperty(window, 'cancelAnimationFrame', { value: () => {}, configurable: true })
-  vi.stubGlobal('requestIdleCallback', () => 0)
-  vi.stubGlobal('fetch', async () => new Response(readFileSync(new URL('../rdf-engine/build/wat.wasm', import.meta.url)), { headers: { 'Content-Type': 'application/wasm' } }))
-  return { document, window, element: document.getElementById('app')! }
-}
+const host = pageHost
 
 const apps: MountedApp[] = []
 afterEach(() => {

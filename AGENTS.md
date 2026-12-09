@@ -202,6 +202,15 @@ npm run pack:check     # the npm packages as a consumer gets them (docs/RELEASIN
   engine gaps there rather than working around them silently.
 - Drive features through events in tests (linkedom; `test/harness.ts`), as a person would, and
   assert both the DOM and the graph.
+- **Error paths are tested.** Code that runs authored rules, reactions, timers or workers gets a
+  case in `test/faults.test.ts` (the faults are in `test/harness.ts`): after the fault and a later
+  change, the page is what it is without the fault (LESSONS).
+- **A combination the docs call supported has a test.** `mount()` options with and without server
+  rendering are the table in docs/SSR.md, "Supported combinations", which
+  `test/combinations.test.ts` runs row by row; a new claim is a new row.
+- **What a consumer installs runs.** `npm run pack:check` fails a packed module that imports
+  what its manifest does not provide, and declarations that promise what an export's JavaScript does
+  not export under some condition.
 - Check visual work in the browser (`npm run dev`), not only in tests.
 
 ## Working in the repository
@@ -265,7 +274,8 @@ npm run pack:check     # the npm packages as a consumer gets them (docs/RELEASIN
   unclear whether it should, ask on an issue instead of promoting it. The coordinator promotes,
   prunes and merges lessons after each batch's full-suite run (the plan-coordinator skill).
 - **State a changing fact once**, where the code defines it, and point to it (LESSONS: the ABI
-  drifted in four places).
+  drifted in four places). *Check:* `test/facts.test.ts` (the changelog's ABI, paths, links and
+  `npm run` scripts the Markdown names).
 
 ## Map
 

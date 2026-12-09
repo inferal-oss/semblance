@@ -9,7 +9,7 @@ import { quadKey } from '../src/rdf.ts'
 import { toHTML } from '../src/render/serialize.ts'
 import { Runtime } from '../src/runtime.ts'
 import type { GraphStore } from '../src/store/types.ts'
-import { mountNavigating } from './harness.ts'
+import { browserTab, mountNavigating } from './harness.ts'
 import { inputQuads, SCREEN_LAYERS } from './helpers.ts'
 
 // An error in one rule leaves nothing half-applied (#597): the rest of its batch, the other rules
@@ -40,43 +40,6 @@ const violating = `
   @prefix sem: <${NS.sem}> . @prefix c: <${NS.c}> .
   <${X}Spawns> a sem:Rule ; sem:targets c:Button ; sem:stratum 50 ;
     sem:construct """CONSTRUCT { ?x <${X}from> $this . ?x a c:Button } WHERE { $this a c:Button ; <${X}spawns> true . BIND(IRI(CONCAT(STR($this), "/~spawn")) AS ?x) }""" .`
-
-/** A browser tab's address and history, as the navigation effect sees them. */
-function tab(start: string) {
-  const entries = [new URL(start, 'https://semblance.test/')]
-  let at = 0
-  const location = {
-    get pathname() {
-      return entries[at]!.pathname
-    },
-    get search() {
-      return entries[at]!.search
-    },
-    get hash() {
-      return entries[at]!.hash
-    },
-  }
-  const history = {
-    state: null as unknown,
-    pushState(d: unknown, _u: string, url: string) {
-      entries.splice(at + 1, Infinity, new URL(url, entries[at]))
-      at++
-      history.state = d
-    },
-    replaceState(d: unknown, _u: string, url: string) {
-      entries[at] = new URL(url, entries[at])
-      history.state = d
-    },
-  }
-  return {
-    location,
-    history,
-    events: new EventTarget(),
-    get url() {
-      return location.pathname + location.search + location.hash
-    },
-  }
-}
 
 /** The host's next task: the address is written then. */
 const tick = () => new Promise((r) => setTimeout(r, 0))
@@ -182,7 +145,7 @@ describe('an error in one rule (#597)', () => {
     const UI = 'https://semblance.dev/demo#'
     const storage = (): Record<string, Backend> => ({ [NS.per + 'Session']: memoryBackend(), [NS.per + 'Device']: memoryBackend(), [NS.per + 'Database']: memoryBackend() })
     const open = async (start: string, backends: Record<string, Backend>) => {
-      const t = tab(start)
+      const t = browserTab(start)
       const h = await mountNavigating({ location: t.location, history: t.history, events: t.events }, backends)
       h.runtime.load(breaking)
       h.shell.flush()
