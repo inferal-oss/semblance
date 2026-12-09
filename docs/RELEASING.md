@@ -56,8 +56,8 @@ package before the ones that import it:
   and beside them the files the code reads at run time: `lib/ontology/` (less `ontology/vendor/`,
   which is read at build time only) and the layout solver's `.wasm` (`lib/layout-solver/build/`).
   The paths the sources use relative to their own module (`../../ontology/`) hold in the output.
-  `semblance-react` builds into a `lib/` of its own in `packages/react/`, its imports of the core left
-  as imports of the package (a peer dependency).
+  `semblance-react` builds into `packages/react/lib/`, its imports of the core left as imports of the
+  package (a peer dependency).
 - **The repository runs from source.** Vite and Vitest resolve the packages by name to their sources
   (`vite.config.ts`), tsx and TypeScript through `tsconfig.json`'s `paths`, and `bin/semblance.mjs`
   runs `bin/semblance.ts` where it is there (in the package it runs `lib/bin/semblance.js`). The two
