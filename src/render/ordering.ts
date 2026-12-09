@@ -1,3 +1,5 @@
+import { members, type SmallSet } from '../small.ts'
+
 export class OrderingError extends Error {
   constructor(
     readonly parent: string,
@@ -7,7 +9,8 @@ export class OrderingError extends Error {
   }
 }
 
-type Edges = ReadonlyMap<string, ReadonlySet<string>>
+/** Precedence edges: from a node to the nodes it precedes (a Set, or a compact set as the HTML index keeps them). */
+type Edges = ReadonlyMap<string, SmallSet>
 
 /**
  * The single linear order of `children` determined by immediate and strict
@@ -22,7 +25,7 @@ export function linearize(parent: string, children: ReadonlySet<string>, immedia
   const next = new Map<string, string>()
   const prev = new Map<string, string>()
   for (const a of children) {
-    for (const b of immediate.get(a) ?? []) {
+    for (const b of members(immediate.get(a))) {
       if (!children.has(b)) continue
       if ((next.has(a) && next.get(a) !== b) || (prev.has(b) && prev.get(b) !== a)) {
         throw new OrderingError(parent, `conflicting immediate successors around <${a}> / <${b}>`)
@@ -50,7 +53,7 @@ export function linearize(parent: string, children: ReadonlySet<string>, immedia
   const succ = chains.map(() => new Set<number>())
   const indegree = chains.map(() => 0)
   for (const a of children) {
-    for (const b of strict.get(a) ?? []) {
+    for (const b of members(strict.get(a))) {
       if (!children.has(b)) continue
       const ca = chainOf.get(a)!
       const cb = chainOf.get(b)!

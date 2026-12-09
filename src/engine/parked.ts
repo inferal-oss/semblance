@@ -1,3 +1,6 @@
+import * as small from '../small.ts'
+import type { SmallSet } from '../small.ts'
+
 /**
  * Parked (rule, focus key) pairs of a demand-driven engine (see Engine.demand), indexed both
  * by rule (in the order they were parked) and by the focus that owns the key, so a check of
@@ -6,8 +9,8 @@
 export class Parked<R> {
   /** rule -> key -> when it was parked; rules in the order they were first parked. */
   private readonly byRule = new Map<R, Map<string, number>>()
-  /** owning focus -> rule -> keys. */
-  private readonly byFocus = new Map<string, Map<R, Set<string>>>()
+  /** owning focus -> rule -> keys, compact (src/small.ts): a pair's key is mostly its focus, one per rule. */
+  private readonly byFocus = new Map<string, Map<R, SmallSet>>()
   private readonly rank = new Map<R, number>()
   private ranks = 0
   private seq = 0
@@ -28,9 +31,9 @@ export class Parked<R> {
     const owner = this.ownerOf(key)
     let rules = this.byFocus.get(owner)
     if (!rules) this.byFocus.set(owner, (rules = new Map()))
-    let own = rules.get(rule)
-    if (!own) rules.set(rule, (own = new Set()))
-    own.add(key)
+    const own = rules.get(rule)
+    const now = small.add(own, key)
+    if (now !== own) rules.set(rule, now)
   }
 
   delete(rule: R, key: string): boolean {
@@ -38,9 +41,9 @@ export class Parked<R> {
     this.count--
     const owner = this.ownerOf(key)
     const rules = this.byFocus.get(owner)!
-    const own = rules.get(rule)!
-    own.delete(key)
-    if (!own.size) rules.delete(rule)
+    const own = small.remove(rules.get(rule), key)
+    if (own === undefined) rules.delete(rule)
+    else rules.set(rule, own)
     if (!rules.size) this.byFocus.delete(owner)
     return true
   }
@@ -64,6 +67,17 @@ export class Parked<R> {
     return this.byFocus.has(owner)
   }
 
+  /** An estimate of the bytes its containers take (src/small.ts). */
+  bytes(): number {
+    let n = small.mapBytes(this.byRule.size) + small.mapBytes(this.byFocus.size) + small.mapBytes(this.rank.size)
+    for (const keys of this.byRule.values()) n += small.mapBytes(keys.size)
+    for (const rules of this.byFocus.values()) {
+      n += small.mapBytes(rules.size)
+      for (const keys of rules.values()) n += small.setOfBytes(keys)
+    }
+    return n
+  }
+
   /** Focuses with parked work. */
   foci(): IterableIterator<string> {
     return this.byFocus.keys()
@@ -85,7 +99,7 @@ export class Parked<R> {
     if (!rules) return out
     for (const [rule, keys] of rules) {
       const seqs = this.byRule.get(rule)!
-      for (const key of keys) if (!pick || pick(rule, key)) out.push([rule, key, this.rank.get(rule)!, seqs.get(key)!])
+      for (const key of small.members(keys)) if (!pick || pick(rule, key)) out.push([rule, key, this.rank.get(rule)!, seqs.get(key)!])
     }
     for (const [rule, key] of out) this.delete(rule, key)
     return out

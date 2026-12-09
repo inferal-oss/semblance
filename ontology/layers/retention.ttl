@@ -239,7 +239,7 @@ ret:measuredAt a owl:DatatypeProperty ; rdfs:domain ret:MemoryBudget ; rdfs:rang
 ret:Usage a owl:Class ; rdfs:comment "One measured part of what memory holds (ret:usageOf the budget)."@en .
 ret:GraphUsage a owl:Class ; rdfs:subClassOf ret:Usage ; rdfs:comment "The triples of one graph (ret:graph)."@en .
 ret:ClassUsage a owl:Class ; rdfs:subClassOf ret:Usage ; rdfs:comment "The instances of one class (ret:class), in every graph."@en .
-ret:StructureUsage a owl:Class ; rdfs:subClassOf ret:Usage ; rdfs:comment "The entries of one host structure (ret:structure, a name such as screen.engine.refs)."@en .
+ret:StructureUsage a owl:Class ; rdfs:subClassOf ret:Usage ; rdfs:comment "The entries of one host structure (ret:structure, a name such as screen.engine.refs), and the bytes they take where the structure estimates them (ret:bytes)."@en .
 ret:usageOf a owl:ObjectProperty ; rdfs:domain ret:Usage ; rdfs:range ret:MemoryBudget .
 ret:graph a owl:ObjectProperty ; rdfs:domain ret:GraphUsage ;
     rdfs:label "Graph"@en , "Граф"@uk , "Graph"@de , "الرسم البياني"@ar ;
@@ -259,6 +259,9 @@ ret:instances a owl:DatatypeProperty ; rdfs:domain ret:ClassUsage ;
     rdfs:comment "On a ret:ClassUsage: how many instances of its ret:class the store holds."@en .
 ret:entries a owl:DatatypeProperty ; rdfs:domain ret:StructureUsage ;
     rdfs:label "Entries"@en , "Записи"@uk , "Einträge"@de , "المدخلات"@ar .
+ret:bytes a owl:DatatypeProperty ; rdfs:domain ret:StructureUsage ; rdfs:range xsd:integer ;
+    rdfs:label "Bytes (estimated)"@en , "Байти (оцінка)"@uk , "Bytes (geschätzt)"@de , "البايتات (تقديرًا)"@ar ;
+    rdfs:comment "On a ret:StructureUsage: an estimate of the JS heap the structure's containers take (what its footprint reports as <name>Bytes), not counting the strings they point to."@en .
 ret:usageLimit a owl:DatatypeProperty ; rdfs:domain ret:MemoryBudget ; rdfs:range xsd:integer ;
     rdfs:comment "How many classes a measurement keeps, those with the most instances first (default 25)."@en .
 

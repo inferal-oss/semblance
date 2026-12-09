@@ -140,6 +140,16 @@ Read this file before starting work (AGENTS.md, "Self-improvement").
     (`test/fixtures/changes.ttl` steps 900 to 901).
   - Learned on #670.
 
+- **Two walks of one build differ by more than the change being measured.** Walks of the examples
+  ended at 264k to 293k derived triples on the same build, so the JS heap per derived triple moved by
+  tens of bytes between runs, and a 20 MiB saving was hard to see in it. Playwright's headless shell
+  was also missing here, and its cached Chromium would not start.
+  - Do: measure a structure by rebuilding it both ways in the same page after the walk (the
+    Maps-and-Sets form and the new one), keeping each and reading the heap after a full GC. Compare
+    whole snapshots by constructor only as a check. `scripts/memory-walk.ts --channel chrome` uses the
+    installed Chrome; its heap snapshots work on Chrome 159.
+  - Learned on #554.
+
 ## Ontology and vocabulary
 
 - **The translation check read only Turtle labels.** 45 English literals in SPARQL rules and their

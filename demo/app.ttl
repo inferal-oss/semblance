@@ -571,17 +571,20 @@ SELECT ?name ?instances WHERE {
 ORDER BY DESC(?instances)""" .
 ui:memoryStructures a c:Table ; c:query ui:memoryStructureRows ; c:dataset ui:memoryBudget ;
     c:label "Host structures" , "Структури хоста"@uk , "Strukturen des Hosts"@de , "بنى المضيف"@ar ;
-    c:tableColumns ( ui:memory-col-structure ui:memory-col-entries ) .
+    c:tableColumns ( ui:memory-col-structure ui:memory-col-entries ui:memory-col-bytes ) .
 ui:memory-col-structure a c:Column ; c:variable "structure" ; c:format "code" ;
     c:label "Structure" , "Структура"@uk , "Struktur"@de , "البنية"@ar .
 ui:memory-col-entries a c:Column ; c:variable "entries" ; c:align "end" ; c:format "number" ;
     c:label "Entries" , "Записи"@uk , "Einträge"@de , "المدخلات"@ar .
+ui:memory-col-bytes a c:Column ; c:variable "bytes" ; c:align "end" ; c:format "number" ;
+    c:label "Bytes (estimated)" , "Байти (оцінка)"@uk , "Bytes (geschätzt)"@de , "البايتات (تقديرًا)"@ar .
 ui:memoryStructureRows a sem:View ; rdfs:label "the sizes of the host's structures"@en , "розміри структур хоста"@uk , "die Größen der Strukturen des Hosts"@de , "أحجام بنى المضيف"@ar ;
     sem:select """
-SELECT ?structure ?entries WHERE {
+SELECT ?structure ?entries ?bytes WHERE {
   ?u a ret:StructureUsage ; ret:usageOf ui:memoryBudget ; ret:structure ?structure ; ret:entries ?entries .
+  OPTIONAL { ?u ret:bytes ?bytes }
 }
-ORDER BY DESC(?entries)""" .
+ORDER BY DESC(?bytes) DESC(?entries)""" .
 
 # Where the log's history is: in memory, offloaded to this browser's storage (Show older brings it back),
 # or no longer kept (docs/RETENTION.md).

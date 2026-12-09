@@ -33,7 +33,7 @@ function node(index: HtmlIndex, k: string, opts: SerializeOptions = {}, hidden =
   const open = `<${tag}${attrs.join('')}>`
   if (index.isVoid(k)) return open
   if (n.slot !== undefined) return `${open}${opts.slots?.(n.slot) ?? island(index, k)}</${tag}>`
-  const under = hidden || (!!opts.shownOnly && n.props.has('hidden'))
+  const under = hidden || (!!opts.shownOnly && index.hasProperty(k, 'hidden'))
   const inner = index
     .childrenOf(k)
     // A component (a slot that resolves to another node, its root) under a hidden element is left out with shownOnly.

@@ -11,6 +11,8 @@ import { Parked } from './parked.ts'
 import { ExactIndex, ruleDepsCached } from './exact.ts'
 import type { Lookup } from '../view/deps.ts'
 import { probeLookup } from '../view/lookup.ts'
+import * as small from '../small.ts'
+import type { SmallMap, SmallSet } from '../small.ts'
 
 export interface EngineOptions {
   modality: string
@@ -270,8 +272,11 @@ export class Engine {
   private types = new Map<string, Set<string>>()
   /** focus -> every superclass of its classes (what isInstance asks), until its types change. */
   private targets = new Map<string, Set<string>>()
-  /** object -> followed predicate -> subjects */
-  private links = new Map<string, Map<string, Set<string>>>()
+  /**
+   * object -> followed predicate -> subjects, compact (src/small.ts, #554): most objects are linked
+   * by one predicate from one subject, which costs a two-element array, not two hash tables.
+   */
+  private links = new Map<string, SmallMap<SmallSet>>()
   /**
    * Each pair's output: its derived triples, as the entries `refs` holds them in (a derived triple
    * costs one entry and one quad however many pairs derive it, and no key string).
@@ -502,8 +507,44 @@ export class Engine {
     return this.refCount
   }
 
-  /** Sizes of the engine's bookkeeping, for leak checks: all must stay bounded by what is derived. */
+  /**
+   * Sizes of the engine's bookkeeping, for leak checks: all must stay bounded by what is derived. For
+   * the larger structures (`…Bytes`), an estimate of the bytes their containers take (src/small.ts):
+   * it walks them.
+   */
   footprint(): Record<string, number> {
+    return { ...this.entries(), ...this.bytes() }
+  }
+
+  private bytes(): Record<string, number> {
+    // A derived triple: its entry in refs, its Ref and its Quad (the terms are the store's).
+    let refsBytes = small.mapBytes(this.refs.size) + this.refCount * (small.objectBytes(3) + small.objectBytes(4))
+    for (const e of this.refs.values()) if (Array.isArray(e)) refsBytes += small.arrayBytes(e.length)
+    let outputsBytes = small.mapBytes(this.outputs.size)
+    for (const byFocus of this.outputs.values()) {
+      outputsBytes += small.mapBytes(byFocus.size)
+      for (const refs of byFocus.values()) outputsBytes += small.arrayBytes(refs.length)
+    }
+    let linksBytes = small.mapBytes(this.links.size)
+    for (const byPred of this.links.values()) {
+      linksBytes += small.mapOfBytes(byPred)
+      for (let i = 1; i < (byPred?.length ?? 0); i += 2) linksBytes += small.setOfBytes(byPred![i] as SmallSet)
+    }
+    let readersBytes = small.mapBytes(this.readers.size)
+    for (const byRule of this.readers.values()) {
+      readersBytes += small.mapBytes(byRule.size)
+      for (const foci of byRule.values()) {
+        readersBytes += small.mapBytes(foci.size)
+        for (const preds of foci.values()) readersBytes += small.setBytes(preds.size)
+      }
+    }
+    let typesBytes = small.mapBytes(this.types.size) + small.mapBytes(this.targets.size)
+    for (const classes of this.types.values()) typesBytes += small.setBytes(classes.size)
+    for (const classes of this.targets.values()) typesBytes += small.setBytes(classes.size)
+    return { refsBytes, outputsBytes, linksBytes, readersBytes, typesBytes, deferredBytes: this.deferred.bytes() }
+  }
+
+  private entries(): Record<string, number> {
     let outputs = 0
     for (const byFocus of this.outputs.values()) outputs += byFocus.size
     let readers = 0
@@ -1429,15 +1470,14 @@ export class Engine {
     // (List cells are blank nodes: a path may go through them.)
     if (this.linkedPredicates.has(p) && (q.object.termType === 'NamedNode' || q.object.termType === 'BlankNode')) {
       const o = q.object.value
-      let byPred = this.links.get(o)
-      if (!byPred) this.links.set(o, (byPred = new Map()))
-      let subjects = byPred.get(p)
-      if (!subjects) byPred.set(p, (subjects = new Set()))
-      if (sign > 0) subjects.add(s)
-      else {
-        subjects.delete(s)
-        if (!subjects.size) byPred.delete(p)
-        if (!byPred.size) this.links.delete(o)
+      const byPred = this.links.get(o)
+      const had = small.get(byPred, p)
+      const now = sign > 0 ? small.add(had, s) : small.remove(had, s)
+      // (A Set is changed in place: the same holder back, nothing to store.)
+      if (now !== had) {
+        const next = small.put(byPred, p, now)
+        if (next === undefined) this.links.delete(o)
+        else if (next !== byPred) this.links.set(o, next)
       }
     }
   }
@@ -1493,22 +1533,24 @@ export class Engine {
       // a node many components follow (the app's state, which every page's controls name) costs the few
       // that name this predicate, not every one that follows it.
       let named: Map<string[][], Set<string>> | undefined
-      for (const [fp, subjects] of back) {
+      for (let i = 0; i < back.length; i += 2) {
+        const fp = back[i] as string
+        const subjects = back[i + 1] as SmallSet
         for (const r of this.followers.get(fp) ?? []) {
-          const byPath = subjects.size > 8 && r.watches && r.watchesVia && !r.watchesMarked && !r.watches.has(p)
+          const byPath = small.size(subjects) > 8 && r.watches && r.watchesVia && !r.watchesMarked && !r.watches.has(p)
           if (byPath) {
             named ??= new Map()
             let namers = named.get(r.watchesVia!)
             if (!namers) named.set(r.watchesVia!, (namers = this.namers(r.watchesVia!, p)))
-            for (const x of namers) if (subjects.has(x) && this.isInstance(x, r)) this.markFollower(r, x)
+            for (const x of namers) if (small.has(subjects, x) && this.isInstance(x, r)) this.markFollower(r, x)
             continue
           }
-          for (const x of subjects) if (this.isInstance(x, r) && this.watched(r, x, p)) this.markFollower(r, x)
+          for (const x of small.members(subjects)) if (this.isInstance(x, r) && this.watched(r, x, p)) this.markFollower(r, x)
         }
         // Along a path: back from the nodes linking here, one step at a time, to the foci.
         for (const { rule: r, path } of this.pathFollowers.get(fp) ?? []) {
           // The last step was taken (into this node); a repeated last step may also have been taken before.
-          const start = path[path.length - 1]!.startsWith('*') ? this.backClosure(subjects, fp) : new Set(subjects)
+          const start = path[path.length - 1]!.startsWith('*') ? this.backClosure(small.members(subjects), fp) : new Set(small.members(subjects))
           for (const x of this.walkBack(start, path.slice(0, -1))) if (this.isInstance(x, r) && this.watched(r, x, p)) this.markFollower(r, x)
         }
       }
@@ -2469,17 +2511,17 @@ export class Engine {
           // A link that is going away still led here: what it linked to read it.
           if (removed && removed.subject.value === n && removed.predicate.value === p.value && removed.object.termType === 'NamedNode') next.add(removed.object.value)
         }
-      } else for (const n of nodes) for (const x of this.links.get(n)?.get(step) ?? []) next.add(x)
+      } else for (const n of nodes) for (const x of small.members(small.get(this.links.get(n), step))) next.add(x)
       nodes = next
     }
     return nodes
   }
 
   /** The nodes, and every node linking to one of them by any number of `p` steps. */
-  private backClosure(nodes: ReadonlySet<string>, p: string): Set<string> {
+  private backClosure(nodes: Iterable<string>, p: string): Set<string> {
     const out = new Set(nodes)
-    const todo = [...nodes]
-    while (todo.length) for (const x of this.links.get(todo.pop()!)?.get(p) ?? []) if (!out.has(x)) out.add(x), todo.push(x)
+    const todo = [...out]
+    while (todo.length) for (const x of small.members(small.get(this.links.get(todo.pop()!), p))) if (!out.has(x)) out.add(x), todo.push(x)
     return out
   }
 
