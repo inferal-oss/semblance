@@ -83,8 +83,8 @@ c:BarChart sem:version 3 ; sem:closure "1db37605fc4d894d" ; sem:changedBy change
 c:BarPoint sem:version 2 ; sem:closure "1af5803af5c3458f" ; sem:changedBy change:overloaded-names-split .
 c:BlockEditor sem:version 4 ; sem:closure "94b5986052503730" ; sem:changedBy change:overloaded-names-split .
 c:Blockquote sem:version 3 ; sem:closure "f51ba035ab73f1b6" ; sem:changedBy change:component-shapes .
-c:Board sem:version 5 ; sem:closure "ac875c88b60a67a1" ; sem:changedBy change:items-named-item .
-c:BoardCard sem:version 3 ; sem:closure "9b8d1c37b4d03878" ; sem:changedBy change:items-named-item .
+c:Board sem:version 6 ; sem:closure "5062883eb0e3e27f" ; sem:changedBy change:label-property .
+c:BoardCard sem:version 4 ; sem:closure "a9424d86c444aa56" ; sem:changedBy change:label-property .
 c:BodyViewer sem:version 2 ; sem:closure "4e21cf3c706b4ea6" ; sem:changedBy change:framework-phrases .
 c:BoxPlot sem:version 2 ; sem:closure "3fdad0c72f88aa47" ; sem:changedBy change:overloaded-names-split .
 c:BoxPoint sem:version 2 ; sem:closure "ea328d4a7736c9ee" ; sem:changedBy change:overloaded-names-split .
@@ -93,8 +93,8 @@ c:Button sem:version 3 ; sem:closure "7c2287c8e96210c9" ; sem:changedBy change:f
 c:ButtonGroup sem:version 2 ; sem:closure "030f0b9b10a7e432" ; sem:changedBy change:component-shapes .
 c:ByteCell sem:version 2 ; sem:closure "804b00055a77302c" ; sem:changedBy change:byte-layout-wrap .
 c:ByteLayout sem:version 3 ; sem:closure "b24b5cef8a5569fb" ; sem:changedBy change:logical-sides .
-c:Calendar sem:version 3 ; sem:closure "2c3b8cece30873dd" ; sem:changedBy change:items-named-item .
-c:CalendarEntry sem:version 1 ; sem:closure "56748a3c2cae2fdb" ; sem:internal "new" .
+c:Calendar sem:version 4 ; sem:closure "6010250bd1c224b7" ; sem:changedBy change:label-property .
+c:CalendarEntry sem:version 2 ; sem:closure "74a6406449f09bd4" ; sem:changedBy change:label-property .
 c:Canvas sem:version 3 ; sem:closure "5fc794efd6bd23a3" ; sem:changedBy change:component-shapes .
 c:CanvasItem sem:version 1 ; sem:closure "ecda9dc74d7abbf0" ; sem:internal "new" .
 c:Card sem:version 4 ; sem:closure "b4de00c625d8e3f1" ; sem:changedBy change:framework-phrases .
@@ -176,7 +176,7 @@ c:LineChart sem:version 2 ; sem:closure "1410c7cd9820d413" ; sem:changedBy chang
 c:LinePoint sem:version 2 ; sem:closure "02a4198f50db8b1a" ; sem:changedBy change:overloaded-names-split .
 c:Link sem:version 4 ; sem:closure "39ccbd333f23e9cf" ; sem:internal "A zero-length path step inside EXISTS written as its fast form, (p/rdf:first|p/rdf:rest+/rdf:first): the same members, without Oxigraph scanning the store (#670)" .
 c:LinkedCard sem:version 2 ; sem:closure "38831cd4dedf54ce" ; sem:changedBy change:framework-phrases .
-c:List sem:version 2 ; sem:closure "6d09faf599448c39" ; sem:changedBy change:component-shapes .
+c:List sem:version 3 ; sem:closure "f26b4c61f997fc79" ; sem:changedBy change:label-property .
 c:ListItem sem:version 1 ; sem:closure "b01f15e88edc5067" ; sem:internal "new" .
 c:LiveExample sem:version 2 ; sem:closure "dd1870dbbb5fb44b" ; sem:changedBy change:framework-phrases .
 c:LiveIndicator sem:version 1 ; sem:closure "3fbef1419eaa9ee8" ; sem:internal "new" .
@@ -194,8 +194,8 @@ c:Money sem:version 2 ; sem:closure "3eb4993936cb5108" ; sem:changedBy change:fr
 c:MonthGrid sem:version 2 ; sem:closure "6e117a6167974196" ; sem:changedBy change:framework-phrases .
 c:NavLink sem:version 1 ; sem:closure "5793dd3d481b7937" ; sem:internal "new" .
 c:NavList sem:version 1 ; sem:closure "30ac8ee5553b0523" ; sem:internal "new" .
-c:Outline sem:version 3 ; sem:closure "76136384200dd17a" ; sem:changedBy change:items-named-item .
-c:OutlineItem sem:version 1 ; sem:closure "4926767874dd9efb" ; sem:internal "new" .
+c:Outline sem:version 4 ; sem:closure "7633718951249b2f" ; sem:changedBy change:label-property .
+c:OutlineItem sem:version 2 ; sem:closure "86e29a839657880d" ; sem:changedBy change:label-property .
 c:Overlay sem:version 3 ; sem:closure "52b486e0f4ef89fa" ; sem:changedBy change:component-shapes .
 c:Pagination sem:version 3 ; sem:closure "2c8404a38f9f0676" ; sem:changedBy change:overloaded-names-split .
 c:Palette sem:version 2 ; sem:closure "6567364ed6162f1c" ; sem:changedBy change:framework-phrases .

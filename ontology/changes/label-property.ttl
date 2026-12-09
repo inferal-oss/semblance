@@ -1,0 +1,86 @@
+@prefix chg: <https://semblance.dev/ns/change#> .
+@prefix mig: <https://semblance.dev/ns/migration#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix change: <https://semblance.dev/change/> .
+@prefix c: <https://semblance.dev/ns/component#> .
+@prefix sem: <https://semblance.dev/ns/core#> .
+
+# What changed for whoever has to move with it: AGENTS.md, "When a component changes".
+
+change:label-property a chg:Change ;
+    rdfs:label "The property holding an item's title or text is c:labelProperty: c:cardTitle, c:entryTitle and c:itemLabel are retired"@en ;
+    chg:issue <https://github.com/inferal-oss/semblance/issues/611> ;
+    chg:motivation """A c:Board's c:cardTitle, a c:Calendar's and a c:Outline's c:entryTitle and a c:List's c:itemLabel
+all named the property of an item whose value is its title or text. The rest of the vocabulary names
+"which property of an item" with c:*Property (c:levelProperty, c:noteProperty, c:startProperty,
+c:dayProperty), so on one outline c:levelProperty and c:entryTitle looked unrelated. "Label" is the
+word the framework already uses for a node's text (c:label, rdfs:label).""" ;
+    chg:substance """c:cardTitle (c:Board), c:entryTitle (c:Calendar, c:Outline) and c:itemLabel (c:List) are retired; each
+is now c:labelProperty, declared once (common.ttl), without a domain. Its value is still a property;
+what each component does with it is unchanged (a card's title, an entry's title, a point's text, a
+list item's label and its name when dragged), and so is the rendered HTML. The Board's and the
+Outline's shapes, which require it, name it in their messages (c:BoardShape-labelProperty,
+c:OutlineShape-labelProperty).""" ;
+    chg:forwardGuide """Run the migrations: on a resource typed c:Board, `c:cardTitle` becomes `c:labelProperty`; on one typed
+c:Calendar or c:Outline, `c:entryTitle`; on one typed c:List, `c:itemLabel`. A query or a reaction of
+your own whose pattern states the class (or is a rule targeting it) is moved with it; one that names
+the component without its class is reported: write c:labelProperty there by hand. A resource holding
+one of the old names without one of these classes is not moved: give it the class, or rename the
+property by hand.""" ;
+    chg:backwardGuide """The migrations move `c:labelProperty` back by the class of the resource that holds it: a c:Board's to
+`c:cardTitle`, a c:Calendar's or c:Outline's to `c:entryTitle`, a c:List's to `c:itemLabel`. A query
+that names the component without its class is reported, as going forward.""" ;
+    chg:affects c:Board , c:BoardCard , c:Calendar , c:CalendarEntry , c:Outline , c:OutlineItem , c:List ;
+    chg:retires c:cardTitle , c:entryTitle , c:itemLabel ;
+    chg:after change:items-named-item ;
+    chg:migrations ( change:board-label-property change:calendar-label-property change:outline-label-property change:list-label-property ) .
+
+change:board-label-property a mig:Migration ;
+    mig:of c:Board ; mig:from 5 ; mig:to 6 ;
+    mig:forward  """DELETE { ?s c:cardTitle ?p } INSERT { ?s c:labelProperty ?p } WHERE { ?s a c:Board ; c:cardTitle ?p }""" ;
+    mig:backward """DELETE { ?s c:labelProperty ?p } INSERT { ?s c:cardTitle ?p } WHERE { ?s a c:Board ; c:labelProperty ?p }""" ;
+    mig:example [
+        mig:before """@prefix ex: <https://example.org/> .
+ex:board a c:Board ; c:property ex:stage ; c:cardTitle ex:title .
+ex:list a c:List ; c:itemLabel ex:name .""" ;
+        mig:after """@prefix ex: <https://example.org/> .
+ex:board a c:Board ; c:property ex:stage ; c:labelProperty ex:title .
+ex:list a c:List ; c:itemLabel ex:name ."""
+    ] .
+
+change:calendar-label-property a mig:Migration ;
+    mig:of c:Calendar ; mig:from 3 ; mig:to 4 ;
+    mig:forward  """DELETE { ?s c:entryTitle ?p } INSERT { ?s c:labelProperty ?p } WHERE { ?s a c:Calendar ; c:entryTitle ?p }""" ;
+    mig:backward """DELETE { ?s c:labelProperty ?p } INSERT { ?s c:entryTitle ?p } WHERE { ?s a c:Calendar ; c:labelProperty ?p }""" ;
+    mig:example [
+        mig:before """@prefix ex: <https://example.org/> .
+ex:week a c:Calendar ; c:dayProperty ex:day ; c:entryTitle ex:title .
+ex:board a c:Board ; c:labelProperty ex:title .""" ;
+        mig:after """@prefix ex: <https://example.org/> .
+ex:week a c:Calendar ; c:dayProperty ex:day ; c:labelProperty ex:title .
+ex:board a c:Board ; c:labelProperty ex:title ."""
+    ] .
+
+change:outline-label-property a mig:Migration ;
+    mig:of c:Outline ; mig:from 3 ; mig:to 4 ;
+    mig:forward  """DELETE { ?s c:entryTitle ?p } INSERT { ?s c:labelProperty ?p } WHERE { ?s a c:Outline ; c:entryTitle ?p }""" ;
+    mig:backward """DELETE { ?s c:labelProperty ?p } INSERT { ?s c:entryTitle ?p } WHERE { ?s a c:Outline ; c:labelProperty ?p }""" ;
+    mig:example [
+        mig:before """@prefix ex: <https://example.org/> .
+ex:doc a c:Outline ; c:levelProperty ex:level ; c:entryTitle ex:text .""" ;
+        mig:after """@prefix ex: <https://example.org/> .
+ex:doc a c:Outline ; c:levelProperty ex:level ; c:labelProperty ex:text ."""
+    ] .
+
+change:list-label-property a mig:Migration ;
+    mig:of c:List ; mig:from 2 ; mig:to 3 ;
+    mig:forward  """DELETE { ?s c:itemLabel ?p } INSERT { ?s c:labelProperty ?p } WHERE { ?s a c:List ; c:itemLabel ?p }""" ;
+    mig:backward """DELETE { ?s c:labelProperty ?p } INSERT { ?s c:itemLabel ?p } WHERE { ?s a c:List ; c:labelProperty ?p }""" ;
+    mig:example [
+        mig:before """@prefix ex: <https://example.org/> .
+ex:todos a c:List ; c:itemLabel ex:name ; c:item ex:a .
+ex:week a c:Calendar ; c:labelProperty ex:title .""" ;
+        mig:after """@prefix ex: <https://example.org/> .
+ex:todos a c:List ; c:labelProperty ex:name ; c:item ex:a .
+ex:week a c:Calendar ; c:labelProperty ex:title ."""
+    ] .

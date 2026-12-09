@@ -81,6 +81,11 @@ c:item a owl:ObjectProperty ;
     rdfs:comment """A data item a component shows: an unordered set, which the component orders. A c:List's and a
 c:MessageList's items, a c:Board's cards, a c:Calendar's entries, a c:Outline's points, the resources
 an c:RdfEditor lists. The component's own vocabulary says what an item looks like there."""@en .
+c:labelProperty a owl:ObjectProperty ; rdfs:range rdf:Property ;
+    rdfs:comment """Property of a component's items (c:item) whose value is each item's title or text, in the viewer's
+language when it has one: a c:Board's card title, a c:Calendar's entry title, a c:Outline's point
+text, a c:List's item label (without one a list's items render nothing). It is also an item's name
+when it is dragged."""@en .
 c:startProperty a owl:ObjectProperty ; rdfs:range rdf:Property ;
     rdfs:comment "Property of an item that is its start: on a c:Calendar, in hours from midnight (9.5 is 09:30); for a time bar or duration column of a c:DataGrid, when a span starts (a number, e.g. ms)."@en .
 c:endProperty a owl:ObjectProperty ; rdfs:range rdf:Property ;

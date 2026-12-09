@@ -303,7 +303,7 @@ export const C = {
   checked: c + 'checked',
   item: c + 'item',
   sortBy: c + 'sortBy',
-  itemLabel: c + 'itemLabel',
+  labelProperty: c + 'labelProperty',
   itemChecked: c + 'itemChecked',
   itemImage: c + 'itemImage',
   imageFrom: c + 'imageFrom',

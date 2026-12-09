@@ -25,7 +25,7 @@ ex:status a c:Badge ; c:label "Connecting" .
 ex:entry a c:Stack ; pos:direction pos:Row ; pos:gap tok:space-2 ; c:children ( ex:newTodo ex:add ) .
 ex:newTodo a c:TextField ; c:label "New todo" ; c:placeholder "What needs doing?" .
 ex:add a c:Button ; c:label "Add" ; sty:intent sty:Primary .
-ex:todos a c:List ; c:label "Todos" ; c:sortBy ex:created ; c:itemLabel rdfs:label ; c:itemChecked ex:done .
+ex:todos a c:List ; c:label "Todos" ; c:sortBy ex:created ; c:labelProperty rdfs:label ; c:itemChecked ex:done .
 ex:clear a c:Button ; c:label "Clear done" .
 
 # A click on Add mints a todo from the field's value. Its IRI and its place come from the

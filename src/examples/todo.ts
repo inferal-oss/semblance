@@ -49,7 +49,7 @@ ex:density a c:Button ;
 ex:todos a c:List ;
     c:label "Todos" ;
     c:sortBy ex:priority ;
-    c:itemLabel rdfs:label ;
+    c:labelProperty rdfs:label ;
     c:itemChecked ex:done ;
     c:item ${Array.from({ length: n }, (_, i) => `ex:t${i + 1}`).join(', ')} .
 

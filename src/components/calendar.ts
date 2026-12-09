@@ -19,7 +19,7 @@ const P = {
   durationProperty: c('durationProperty'),
   fromHour: c('fromHour'),
   toHour: c('toHour'),
-  entryTitle: c('entryTitle'),
+  labelProperty: c('labelProperty'),
   entryDetail: c('entryDetail'),
   exclusiveBy: c('exclusiveBy'),
   CalendarEntry: c('CalendarEntry'),
@@ -182,7 +182,7 @@ const calendar: FnRule = (ctx, focus) => {
       o.t(slot, P.onDay, day).t(slot, P.atHour, ctx.f.literal(String(h), ctx.nn(XSD_INTEGER))).t(slot, RDFS_LABEL, `${plainLabel(ctx, day)} ${pad(h)}:00`)
     }
   }
-  const titleP = ctx.object(focus, P.entryTitle)
+  const titleP = ctx.object(focus, P.labelProperty)
   const detailP = ctx.object(focus, P.entryDetail)
   for (const p of cal.items) {
     const hour = Math.floor(p.start / 60)
@@ -215,7 +215,7 @@ const entry: FnRule = (ctx, focus) => {
   const start = named(startP) ? ctx.object(item, startP.value) : undefined
   if (!start) return []
   const durP = ctx.object(on, P.durationProperty)
-  const titleP = ctx.object(on, P.entryTitle)
+  const titleP = ctx.object(on, P.labelProperty)
   const detailP = ctx.object(on, P.entryDetail)
   const sm = minutes(start, 0)
   const em = sm + minutes(named(durP) ? ctx.object(item, durP.value) : undefined, 1)

@@ -111,7 +111,7 @@ ui:dt-change-4 rdfs:label "Board keyboard moves" ; ui:stage ui:StageBuild ; ui:b
     ui:changePage "/docs/components/" ; ui:changeDetail ui:dt-change-4-detail .
 ui:dt-change-4-detail a c:Text ; sty:textStyle sty:Caption ; c:label "Arrow keys move a focused card between lanes." .
 ui:dt-board-pipeline a c:Board ; c:label "Release pipeline" ;
-    c:property ui:stage ; c:cardTitle rdfs:label ; c:cardPerson ui:by ; c:cardOrder ui:order ;
+    c:property ui:stage ; c:labelProperty rdfs:label ; c:cardPerson ui:by ; c:cardOrder ui:order ;
     c:cardHref ui:changePage ; c:cardContent ui:changeDetail ; c:cardLocked ui:released ;
     c:item ui:dt-change-1 , ui:dt-change-2 , ui:dt-change-3 , ui:dt-change-4 .
 ui:dt-board a c:Flippable ; c:front ui:dt-board-spec .

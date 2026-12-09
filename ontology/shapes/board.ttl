@@ -7,7 +7,7 @@
 
 c:BoardShape a sh:NodeShape ; sh:targetClass c:Board ;
     sh:property c:BoardShape-property ,
-                c:BoardShape-cardTitle ,
+                c:BoardShape-labelProperty ,
                 [ sh:path c:item ; sh:nodeKind sh:IRI ] ,
                 [ sh:path c:cardTag ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ,
                 [ sh:path c:cardPerson ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ,
@@ -18,8 +18,8 @@ c:BoardShape-property a sh:PropertyShape ; sh:path c:property ; sh:minCount 1 ; 
         "Дошка розміщує картки в доріжках за однією властивістю (c:property), чий rdfs:range містить доріжки."@uk ,
         "Ein Board ordnet seine Karten nach einer Eigenschaft (c:property) in Spalten, deren rdfs:range die Spalten enthält."@de ,
         "تضع اللوحة بطاقاتها في مسارات حسب خاصية واحدة (c:property) يحمل rdfs:range الخاص بها المسارات."@ar .
-c:BoardShape-cardTitle a sh:PropertyShape ; sh:path c:cardTitle ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ;
-    sh:message "A board needs the property that is a card's title (c:cardTitle)." ,
-        "Дошці потрібна властивість, що є заголовком картки (c:cardTitle)."@uk ,
-        "Ein Board braucht die Eigenschaft, die der Titel einer Karte ist (c:cardTitle)."@de ,
-        "تحتاج اللوحة إلى الخاصية التي هي عنوان البطاقة (c:cardTitle)."@ar .
+c:BoardShape-labelProperty a sh:PropertyShape ; sh:path c:labelProperty ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ;
+    sh:message "A board needs the property that is a card's title (c:labelProperty)." ,
+        "Дошці потрібна властивість, що є заголовком картки (c:labelProperty)."@uk ,
+        "Ein Board braucht die Eigenschaft, die der Titel einer Karte ist (c:labelProperty)."@de ,
+        "تحتاج اللوحة إلى الخاصية التي هي عنوان البطاقة (c:labelProperty)."@ar .

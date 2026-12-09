@@ -38,13 +38,12 @@ c:Board a owl:Class ;
     rdfs:label "Board"@en , "Дошка"@uk , "Board"@de , "لوحة"@ar ;
     rdfs:comment """Data items (c:item) as cards in lanes: the lanes are the individuals of c:property's
 rdfs:range, by sem:order; a card is in the lane its c:property value names. A card shows its
-c:cardTitle, c:cardTag (an individual: its rdfs:label, in its sty:tone) and c:cardPerson (an
+c:labelProperty, c:cardTag (an individual: its rdfs:label, in its sty:tone) and c:cardPerson (an
 avatar and a name), ordered in its lane by c:cardOrder. Its ← / → buttons (and the arrow keys)
 move it to the neighbouring lane; c:removable adds a remove button. A SHACL shape targeting a lane
 with sh:maxCount on the inverse of c:property limits it: moves into a full lane are refused and
 announced. c:label names the board."""@en ;
     sem:slug "board" .
-c:cardTitle a owl:ObjectProperty ; rdfs:domain c:Board ; rdfs:range rdf:Property ; rdfs:comment "Property of a card that is its title."@en .
 c:cardHref a owl:ObjectProperty ; rdfs:domain c:Board ; rdfs:range rdf:Property ; rdfs:comment "Property of a card whose value is its title link's address; without one the title is plain text."@en .
 c:cardContent a owl:ObjectProperty ; rdfs:domain c:Board ; rdfs:range rdf:Property ; rdfs:comment "Property of a card whose value is a component shown between its title and controls."@en .
 c:cardLocked a owl:ObjectProperty ; rdfs:domain c:Board ; rdfs:range rdf:Property ; rdfs:comment "Property of a card whose true value prevents moves and hides its move controls."@en .
@@ -187,14 +186,14 @@ c:BoardCards a sem:Rendering ;
     sem:targets c:Board ;
     sem:stratum 0 ;
     sem:forEach c:item ;
-    sem:watches rdf:type , c:property , c:cardOrder , c:cardTitle , c:cardLocked .
+    sem:watches rdf:type , c:property , c:cardOrder , c:labelProperty , c:cardLocked .
 c:BoardCards-fn a sem:Rule ; sem:implements c:BoardCards ; sem:function "board:card" .
 # $member is the card's item. Its lane is its value of the board's property, one of the
 # individuals of that property's range; the neighbouring lanes are the ones just before and
 # after it by (sem:order, IRI). Missing order keys sort last.
 c:BoardCards-sparql a sem:Rule ;
     sem:implements c:BoardCards ;
-    sem:memberWatchesVia c:property , c:cardOrder , c:cardTitle ;
+    sem:memberWatchesVia c:property , c:cardOrder , c:labelProperty ;
     sem:construct """
 CONSTRUCT {
   ?card a c:BoardCard ; c:of $member ; c:onBoard $this ; sem:orderKey ?key ; c:previousLane ?prev ; c:nextLane ?next .
@@ -228,7 +227,7 @@ WHERE {
   BIND(IRI(CONCAT(STR($this), "/~card-", ENCODE_FOR_URI(STR($member)))) AS ?card)
   BIND(IRI(CONCAT(STR($this), "/~lane-", ENCODE_FOR_URI(STR(?lane)), "-cards")) AS ?cards)
   BIND(IF(EXISTS { $this a dnd:Sortable } && NOT EXISTS { $this c:cardLocked ?lockedProperty . $member ?lockedProperty true }, ?card, ?none) AS ?drag)
-  OPTIONAL { $this c:cardTitle ?titleFrom . FILTER(isIRI(?titleFrom)) $member ?titleFrom ?rawTitle FILTER(NOT EXISTS { { ?titleFrom l10n:pickedAs ?l10nTwin . ?l10nAt l10n:of $member ; ?l10nTwin ?l10nPick } UNION { FILTER(?titleFrom = c:label) $member l10n:label ?l10nPick } } || EXISTS { { { ?titleFrom l10n:pickedAs ?l10nTwin . ?l10nAt l10n:of $member ; ?l10nTwin ?l10nPick } UNION { FILTER(?titleFrom = c:label) $member l10n:label ?l10nPick } } FILTER(STR(?l10nPick) = STR(?rawTitle)) }) }
+  OPTIONAL { $this c:labelProperty ?titleFrom . FILTER(isIRI(?titleFrom)) $member ?titleFrom ?rawTitle FILTER(NOT EXISTS { { ?titleFrom l10n:pickedAs ?l10nTwin . ?l10nAt l10n:of $member ; ?l10nTwin ?l10nPick } UNION { FILTER(?titleFrom = c:label) $member l10n:label ?l10nPick } } || EXISTS { { { ?titleFrom l10n:pickedAs ?l10nTwin . ?l10nAt l10n:of $member ; ?l10nTwin ?l10nPick } UNION { FILTER(?titleFrom = c:label) $member l10n:label ?l10nPick } } FILTER(STR(?l10nPick) = STR(?rawTitle)) }) }
   BIND(IF(BOUND(?drag), STR(?rawTitle), ?none) AS ?title)
 }""" .
 
@@ -268,7 +267,7 @@ CONSTRUCT {
 }
 WHERE {
   $this a c:BoardCard ; c:of ?item ; c:onBoard ?board .
-  ?board c:cardTitle ?titleProperty . ?item ?titleProperty ?titleValue . FILTER(NOT EXISTS { { ?titleProperty l10n:pickedAs ?l10nTwin . ?l10nAt l10n:of ?item ; ?l10nTwin ?l10nPick } UNION { FILTER(?titleProperty = c:label) ?item l10n:label ?l10nPick } } || EXISTS { { { ?titleProperty l10n:pickedAs ?l10nTwin . ?l10nAt l10n:of ?item ; ?l10nTwin ?l10nPick } UNION { FILTER(?titleProperty = c:label) ?item l10n:label ?l10nPick } } FILTER(STR(?l10nPick) = STR(?titleValue)) })
+  ?board c:labelProperty ?titleProperty . ?item ?titleProperty ?titleValue . FILTER(NOT EXISTS { { ?titleProperty l10n:pickedAs ?l10nTwin . ?l10nAt l10n:of ?item ; ?l10nTwin ?l10nPick } UNION { FILTER(?titleProperty = c:label) ?item l10n:label ?l10nPick } } || EXISTS { { { ?titleProperty l10n:pickedAs ?l10nTwin . ?l10nAt l10n:of ?item ; ?l10nTwin ?l10nPick } UNION { FILTER(?titleProperty = c:label) ?item l10n:label ?l10nPick } } FILTER(STR(?l10nPick) = STR(?titleValue)) })
   BIND(STR(?titleValue) AS ?titleData)
   OPTIONAL { ?board c:cardHref ?hrefProperty . ?item ?hrefProperty ?hrefValue }
   BIND(IF(BOUND(?hrefValue), rdfhtml:A, rdfhtml:Span) AS ?titleTag)
@@ -338,7 +337,7 @@ CONSTRUCT {
 }
 WHERE {
   $this a c:BoardCard ; c:of ?item ; c:onBoard ?board .
-  ?board c:cardTitle ?titleProperty . ?item ?titleProperty ?titleValue . FILTER(NOT EXISTS { { ?titleProperty l10n:pickedAs ?l10nTwin . ?l10nAt l10n:of ?item ; ?l10nTwin ?l10nPick } UNION { FILTER(?titleProperty = c:label) ?item l10n:label ?l10nPick } } || EXISTS { { { ?titleProperty l10n:pickedAs ?l10nTwin . ?l10nAt l10n:of ?item ; ?l10nTwin ?l10nPick } UNION { FILTER(?titleProperty = c:label) ?item l10n:label ?l10nPick } } FILTER(STR(?l10nPick) = STR(?titleValue)) })
+  ?board c:labelProperty ?titleProperty . ?item ?titleProperty ?titleValue . FILTER(NOT EXISTS { { ?titleProperty l10n:pickedAs ?l10nTwin . ?l10nAt l10n:of ?item ; ?l10nTwin ?l10nPick } UNION { FILTER(?titleProperty = c:label) ?item l10n:label ?l10nPick } } || EXISTS { { { ?titleProperty l10n:pickedAs ?l10nTwin . ?l10nAt l10n:of ?item ; ?l10nTwin ?l10nPick } UNION { FILTER(?titleProperty = c:label) ?item l10n:label ?l10nPick } } FILTER(STR(?l10nPick) = STR(?titleValue)) })
   OPTIONAL {
     ?board c:cardPerson ?personProperty . ?item ?personProperty ?personValue .
     OPTIONAL { ?personPlainAt l10n:of ?personValue ; l10n:name ?personPlain }

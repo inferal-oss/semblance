@@ -289,7 +289,7 @@ describe('a sandbox over budget', () => {
   it('stops itself and says why, instead of freezing the site', () => {
     const items = Array.from({ length: 30 }, (_, i) => `ex:t${i} rdfs:label "Item ${i}" .`).join('\n')
     const source = `@prefix ex: <https://example.org/s#> .
-ex:list a c:List ; c:label "Slow" ; c:item ${Array.from({ length: 30 }, (_, i) => `ex:t${i}`).join(', ')} ; c:itemLabel rdfs:label .
+ex:list a c:List ; c:label "Slow" ; c:item ${Array.from({ length: 30 }, (_, i) => `ex:t${i}`).join(', ')} ; c:labelProperty rdfs:label .
 ${items}`
     const burn: FnRule = (ctx, focus, member) => {
       const t = performance.now()

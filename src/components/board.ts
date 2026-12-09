@@ -11,7 +11,7 @@ const SH = NS.sh
 const RDFS_RANGE = NS.rdfs + 'range'
 const P = {
   item: c('item'),
-  cardTitle: c('cardTitle'),
+  labelProperty: c('labelProperty'),
   cardHref: c('cardHref'),
   cardContent: c('cardContent'),
   cardLocked: c('cardLocked'),
@@ -123,7 +123,7 @@ const boardCard: FnRule = (ctx, focus, item) => {
   const locked = named(lockedProperty) && ctx.object(item, lockedProperty.value)?.value === 'true'
   if (!locked && ctx.match(focus, RDF_TYPE, DND.Sortable).length) {
     o.t(card, RDF_TYPE, ctx.nn(DND.Draggable)).t(card, DND.carries, item)
-    const titleProperty = ctx.object(focus, P.cardTitle)
+    const titleProperty = ctx.object(focus, P.labelProperty)
     const title = named(titleProperty) ? text(ctx, item, titleProperty.value) : undefined
     if (title !== undefined) o.t(card, DND.name, title)
   }
@@ -136,7 +136,7 @@ const boardCard: FnRule = (ctx, focus, item) => {
   o.t(o.node(laneKey(lane!) + '-cards'), H.hasChild, card)
   return o.quads
 }
-boardCard.watches = () => new Set([RDF_TYPE, NS.c + 'property', P.cardOrder, P.cardTitle, P.cardLocked])
+boardCard.watches = () => new Set([RDF_TYPE, NS.c + 'property', P.cardOrder, P.labelProperty, P.cardLocked])
 
 // --- a card ---------------------------------------------------------------------------------------
 
@@ -144,7 +144,7 @@ const cardView: FnRule = (ctx, focus) => {
   const item = ctx.object(focus, C.of)
   const on = ctx.object(focus, P.onBoard)
   if (!item || !on) return []
-  const titleProperty = ctx.object(on, P.cardTitle)
+  const titleProperty = ctx.object(on, P.labelProperty)
   const title = named(titleProperty) ? text(ctx, item, titleProperty.value) : undefined
   if (title === undefined) return []
   const hrefProperty = ctx.object(on, P.cardHref)

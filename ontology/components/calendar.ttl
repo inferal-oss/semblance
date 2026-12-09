@@ -41,7 +41,7 @@ c:Calendar a owl:Class ;
     rdfs:comment """Data items (c:item) in a week: the days are the individuals of c:dayProperty's rdfs:range,
 by sem:order; the rows the hours from c:fromHour (default 8) to c:toHour (default 18). An item starts
 at c:startProperty (hours) on its day and lasts c:durationProperty (hours, default 1); it shows its
-c:entryTitle, its time and its c:entryDetail (whose sty:tone tints it). Overlapping items share the
+c:labelProperty, its time and its c:entryDetail (whose sty:tone tints it). Overlapping items share the
 day side by side. A shape with c:exclusiveBy on the items' class makes overlaps that share its value
 conflicts: they are marked, and drops that would make one are refused with the shape's message.
 Items are dragged between cells (dnd); c:label names the calendar."""@en ;
@@ -52,7 +52,6 @@ c:durationProperty a owl:ObjectProperty ; rdfs:domain c:Calendar ; rdfs:range rd
     rdfs:comment "Property of an item that is its length in hours (default 1)."@en .
 c:fromHour a owl:DatatypeProperty ; rdfs:domain c:Calendar ; rdfs:range xsd:integer ; rdfs:comment "The first hour shown (default 8)."@en .
 c:toHour a owl:DatatypeProperty ; rdfs:domain c:Calendar ; rdfs:range xsd:integer ; rdfs:comment "The hour the day ends (exclusive; default 18)."@en .
-c:entryTitle a owl:ObjectProperty ; rdfs:range rdf:Property ; rdfs:comment "Property of an item (c:item) that is its title or text."@en .
 c:entryDetail a owl:ObjectProperty ; rdfs:domain c:Calendar ; rdfs:range rdf:Property ;
     rdfs:comment "Property of an item whose value (a node with an rdfs:label, or a literal) is shown under its time; the value's sty:tone tints the item."@en .
 
@@ -205,7 +204,7 @@ WHERE {
     BIND(COALESCE(?overlaps, 0) + 1 AS ?lanes)
     BIND(CONCAT("--sem-start: ", STR(?sm - ?startHour * 60), "; --sem-span: ", STR(?dm), "; --sem-lane: ", STR(?lane), "; --sem-lanes: ", STR(?lanes)) AS ?placeStyle)
     BIND(STR(?lane) AS ?placeKey)
-    OPTIONAL { $this c:entryTitle ?titleP . ?item ?titleP ?title0 }
+    OPTIONAL { $this c:labelProperty ?titleP . ?item ?titleP ?title0 }
     OPTIONAL { $this c:entryDetail ?detailP . ?item ?detailP ?detail0 . ?detail0 sty:tone ?entryTone }
     BIND(STR(COALESCE(?title0, REPLACE(STR(?item), "^.*[#/]", ""))) AS ?entryName)
     BIND(ENCODE_FOR_URI(STR(?item)) AS ?itemKey)
@@ -309,11 +308,11 @@ WHERE {
   $this a c:CalendarEntry ; c:of ?item ; c:onCalendar ?cal .
   ?cal c:startProperty ?startP . ?item ?startP ?start0 .
   OPTIONAL { ?cal c:durationProperty ?durP . ?item ?durP ?dur0 }
-  OPTIONAL { ?cal c:entryTitle ?titleP . ?item ?titleP ?title0 }
+  OPTIONAL { ?cal c:labelProperty ?titleP . ?item ?titleP ?title0 }
   OPTIONAL { ?cal c:entryDetail ?detailP . ?item ?detailP ?detailValue . OPTIONAL { ?detailPlainAt l10n:of ?detailValue ; l10n:name ?detailPlain }
   OPTIONAL { ?detailValue rdfs:label ?detailPlain FILTER(lang(?detailPlain) = "") FILTER(NOT EXISTS { ?l10nAt l10n:of ?detailValue ; l10n:name ?l10nPick }) } }
   LATERAL { OPTIONAL { SELECT ?this ?cal (MIN(?rivalTitle) AS ?firstRival) (COUNT(DISTINCT ?rival) AS ?rivals) WHERE {
-    $this c:conflictsWith ?rival . OPTIONAL { ?cal c:entryTitle ?titleP2 . ?rival ?titleP2 ?rivalTitle0 }
+    $this c:conflictsWith ?rival . OPTIONAL { ?cal c:labelProperty ?titleP2 . ?rival ?titleP2 ?rivalTitle0 }
     BIND(STR(COALESCE(?rivalTitle0, REPLACE(STR(?rival), "^.*[#/]", ""))) AS ?rivalTitle)
   } GROUP BY ?this ?cal } }
   OPTIONAL { ?overlapsPhraseAt l10n:of c:OverlapsPhrase ; l10n:name ?overlapsPhrase }
@@ -358,11 +357,11 @@ WHERE {
   $this a c:CalendarEntry ; c:of ?item ; c:onCalendar ?cal .
   ?cal c:startProperty ?startP . ?item ?startP ?start0 .
   OPTIONAL { ?cal c:durationProperty ?durP . ?item ?durP ?dur0 }
-  OPTIONAL { ?cal c:entryTitle ?titleP . ?item ?titleP ?title0 }
+  OPTIONAL { ?cal c:labelProperty ?titleP . ?item ?titleP ?title0 }
   OPTIONAL { ?cal c:entryDetail ?detailP . ?item ?detailP ?detailValue . OPTIONAL { ?detailPlainAt l10n:of ?detailValue ; l10n:name ?detailPlain }
   OPTIONAL { ?detailValue rdfs:label ?detailPlain FILTER(lang(?detailPlain) = "") FILTER(NOT EXISTS { ?l10nAt l10n:of ?detailValue ; l10n:name ?l10nPick }) } }
   LATERAL { OPTIONAL { SELECT ?this ?cal (MIN(?rivalTitle) AS ?firstRival) (COUNT(DISTINCT ?rival) AS ?rivals) WHERE {
-    $this c:conflictsWith ?rival . OPTIONAL { ?cal c:entryTitle ?titleP2 . ?rival ?titleP2 ?rivalTitle0 }
+    $this c:conflictsWith ?rival . OPTIONAL { ?cal c:labelProperty ?titleP2 . ?rival ?titleP2 ?rivalTitle0 }
     BIND(STR(COALESCE(?rivalTitle0, REPLACE(STR(?rival), "^.*[#/]", ""))) AS ?rivalTitle)
   } GROUP BY ?this ?cal } }
   OPTIONAL { ?overlapsPhraseAt l10n:of c:OverlapsPhrase ; l10n:name ?overlapsPhrase }

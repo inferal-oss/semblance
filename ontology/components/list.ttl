@@ -13,7 +13,6 @@ c:List a owl:Class ;
 
 c:sortBy a owl:ObjectProperty ; rdfs:range rdf:Property ;
     rdfs:comment "Property of the items to order by (ascending); ties break on item IRI. On a c:List or a c:Outline."@en .
-c:itemLabel a owl:ObjectProperty ; rdfs:domain c:List ; rdfs:range rdf:Property ; rdfs:comment "Property of a c:List's items whose value is each item's label (in the viewer's language when it has one), also the item's name when dragged in a dnd:Sortable list. Without it the items render nothing."@en .
 c:itemChecked a owl:ObjectProperty ; rdfs:domain c:List ; rdfs:range rdf:Property ;
     rdfs:comment "Boolean property of the items rendered as a checkbox. Without one, the items have none."@en .
 c:itemImage a owl:ObjectProperty ; rdfs:domain c:List ; rdfs:range rdf:Property ;
@@ -68,7 +67,7 @@ c:ListMembers a sem:Rendering ;
     sem:targets c:List ;
     sem:stratum 0 ;
     sem:forEach c:item ;
-    sem:watches rdf:type , c:sortBy , c:itemLabel , c:itemChecked , c:itemImage .
+    sem:watches rdf:type , c:sortBy , c:labelProperty , c:itemChecked , c:itemImage .
 
 c:ListMembers-fn a sem:Rule ;
     sem:implements c:ListMembers ;
@@ -77,7 +76,7 @@ c:ListMembers-fn a sem:Rule ;
 # $member is the item. Missing sort keys sort last.
 c:ListMembers-sparql a sem:Rule ;
     sem:implements c:ListMembers ;
-    sem:memberWatchesVia c:sortBy , c:itemLabel ;
+    sem:memberWatchesVia c:sortBy , c:labelProperty ;
     sem:construct """
 CONSTRUCT {
   ?inst a c:ListItem ; c:of $member ; c:inList $this ; c:labelFrom ?labelFrom ; c:checkedFrom ?checkedFrom ; c:imageFrom ?imageFrom ; sem:orderKey ?key .
@@ -86,7 +85,7 @@ CONSTRUCT {
 }
 WHERE {
   $this a c:List .
-  OPTIONAL { $this c:itemLabel ?labelFrom }
+  OPTIONAL { $this c:labelProperty ?labelFrom }
   OPTIONAL { $this c:itemChecked ?checkedFrom }
   OPTIONAL { $this c:itemImage ?imageFrom }
   OPTIONAL { $this c:sortBy ?sortBy . $member ?sortBy ?rawKey }
@@ -94,7 +93,7 @@ WHERE {
   BIND(IRI(CONCAT(STR($this), "/~i-", ENCODE_FOR_URI(STR($member)))) AS ?inst)
   BIND(IRI(CONCAT(STR($this), "/~root")) AS ?root)
   BIND(IF(EXISTS { $this a dnd:Sortable }, ?inst, ?none) AS ?drag)
-  OPTIONAL { $this c:itemLabel ?nameFrom . $member ?nameFrom ?rawName FILTER(NOT EXISTS { { ?nameFrom l10n:pickedAs ?l10nTwin . ?l10nAt l10n:of $member ; ?l10nTwin ?l10nPick } UNION { FILTER(?nameFrom = c:label) $member l10n:label ?l10nPick } } || EXISTS { { { ?nameFrom l10n:pickedAs ?l10nTwin . ?l10nAt l10n:of $member ; ?l10nTwin ?l10nPick } UNION { FILTER(?nameFrom = c:label) $member l10n:label ?l10nPick } } FILTER(STR(?l10nPick) = STR(?rawName)) }) }
+  OPTIONAL { $this c:labelProperty ?nameFrom . $member ?nameFrom ?rawName FILTER(NOT EXISTS { { ?nameFrom l10n:pickedAs ?l10nTwin . ?l10nAt l10n:of $member ; ?l10nTwin ?l10nPick } UNION { FILTER(?nameFrom = c:label) $member l10n:label ?l10nPick } } || EXISTS { { { ?nameFrom l10n:pickedAs ?l10nTwin . ?l10nAt l10n:of $member ; ?l10nTwin ?l10nPick } UNION { FILTER(?nameFrom = c:label) $member l10n:label ?l10nPick } } FILTER(STR(?l10nPick) = STR(?rawName)) }) }
   BIND(IF(BOUND(?drag), STR(?rawName), ?none) AS ?name)
 }""" .
 

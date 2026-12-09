@@ -112,7 +112,7 @@ ui:ex-collab-doc-body a c:Stack ; pos:direction pos:Column ; pos:gap tok:space-4
     c:children ( ui:ex-collab-doc ui:ex-collab-editor ) .
 ui:ex-collab-doc a c:Outline ; c:label "Offsite agenda" ;
     c:item ag:p1 , ag:p2 , ag:p3 , ag:p4 , ag:p5 , ag:p6 ;
-    c:sortBy ag:rank ; c:entryTitle ag:text ; c:levelProperty ag:level ;
+    c:sortBy ag:rank ; c:labelProperty ag:text ; c:levelProperty ag:level ;
     c:presenceProperty ag:here ; c:typingProperty ag:typingBy ; c:noteProperty ag:edited ; c:flagProperty ag:conflict ;
     c:controls ag:ada ; c:property ag:cursor .
 ui:ex-collab-editor a c:Stack ; pos:layout pos:FieldRow ; pos:gap tok:space-3 ;

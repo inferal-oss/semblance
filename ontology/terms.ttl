@@ -883,7 +883,7 @@ c:cardLocked a sem:Term .
 c:cardOrder a sem:Term .
 c:cardPerson a sem:Term .
 c:cardTag a sem:Term .
-c:cardTitle a sem:Term .
+c:cardTitle a sem:RetiredTerm .
 c:caret a sem:Term .
 c:case a sem:Term .
 c:caseRetention a sem:Term .
@@ -989,7 +989,7 @@ c:entryDetail a sem:Term .
 c:entryFor a sem:Term .
 c:entryPageSize a sem:Term .
 c:entryProperty a sem:Term .
-c:entryTitle a sem:Term .
+c:entryTitle a sem:RetiredTerm .
 c:error a sem:Term .
 c:eventCount a sem:Term .
 c:exampleRoot a sem:Term .
@@ -1110,7 +1110,7 @@ c:isSelected a sem:Term .
 c:item a sem:Term .
 c:itemChecked a sem:Term .
 c:itemImage a sem:Term .
-c:itemLabel a sem:Term .
+c:itemLabel a sem:RetiredTerm .
 c:itemLevel a sem:Term .
 c:itemOf a sem:Term .
 c:items a sem:Term .
@@ -1138,6 +1138,7 @@ c:label a sem:Term .
 c:labelFrom a sem:Term .
 c:labelPart a sem:Term .
 c:labelPlacement a sem:Term .
+c:labelProperty a sem:Term .
 c:labelVariable a sem:Term .
 c:lane a sem:Term .
 c:laneCount a sem:Term .

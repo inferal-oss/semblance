@@ -114,7 +114,6 @@ c:endProperty schema:domainIncludes c:DateField , c:DateRangeField , c:MonthGrid
 c:endValue schema:domainIncludes c:DateField .
 c:endVariable schema:domainIncludes c:GanttChart .
 c:entryProperty schema:domainIncludes c:DescriptionList .
-c:entryTitle schema:domainIncludes c:Calendar , c:Outline .
 c:error schema:domainIncludes c:Checkbox , c:CodeInput , c:DateField , c:Field , c:FileDrop , c:RadioGroup , c:Slider , c:TextArea , c:TextEntry , c:TextField , c:TimeField , c:ToggleSwitch , c:Typeahead , sem:Component .
 c:expandDepth schema:domainIncludes c:JsonTree , c:RdfEditor .
 c:expanded schema:domainIncludes blk:TextBlock , blk:Toggle , c:AccordionItem , c:AppBar , c:Combobox , c:DateField , c:DockPanel , c:Foldable , c:JsonNode , c:RdfProperty , c:RdfTerm , c:StatusBar , c:TagInput , c:TermBranch , c:TimeField , c:Typeahead .
@@ -161,6 +160,7 @@ c:keyProperty schema:domainIncludes c:DescriptionList .
 c:keys schema:domainIncludes c:Kbd .
 c:label schema:domainIncludes c:AccordionItem , c:Alert , c:AppBar , c:Avatar , c:AvatarGroup , c:AxisChart , c:Badge , c:BarCategory , c:BlockEditor , c:Blockquote , c:Board , c:BoxPlot , c:Breadcrumbs , c:Button , c:ButtonGroup , c:ByteLayout , c:Calendar , c:Canvas , c:Card , c:ChartSeries , c:Checkbox , c:Chips , c:Choice , c:Code , c:CodeEditor , c:CodeInput , c:CommandPalette , c:Connector , c:CountBadge , c:DataGrid , c:DateField , c:Dialog , c:DiffView , c:Divider , c:DockPanel , c:Drawer , c:Emblem , c:EmptyState , c:Field , c:FileDrop , c:Gallery , c:GanttChart , c:GanttTask , c:GraphMark , c:Heading , c:Histogram , c:IconButton , c:JsonTree , c:Kbd , c:Legend , c:Lightbox , c:Link , c:List , c:LiveExample , c:LiveIndicator , c:Mention , c:Menu , c:MenuItem , c:MessageList , c:Outline , c:Pagination , c:Palette , c:PieChart , c:Popover , c:Progress , c:QueryWorkbench , c:RadioGroup , c:RdfEditor , c:RowChart , c:SearchField , c:Segmented , c:SeriesChart , c:ShapeForm , c:ShapeReport , c:Sheet , c:Slider , c:SourceView , c:Sparkline , c:Specimen , c:Spinner , c:SplitView , c:Stat , c:StatusBar , c:Stepper , c:StreamStats , c:Swatches , c:Tab , c:Table , c:Tabs , c:Tag , c:Taskbar , c:TermTree , c:Text , c:TextArea , c:TextField , c:TiledWorkspace , c:TimeField , c:Timeline , c:Toast , c:ToastRegion , c:Toggle , c:ToggleSwitch , c:Toolbar , c:Tree , c:Typeahead , c:TypeaheadOption , c:Walkthrough , c:Window , dnd:Draggable , ext:Island , sem:Component .
 c:labelPlacement schema:domainIncludes c:Choice .
+c:labelProperty schema:domainIncludes c:Board , c:Calendar , c:List , c:Outline .
 c:labelVariable schema:domainIncludes c:GanttChart .
 c:language schema:domainIncludes c:Code , c:CodeEditor .
 c:layer schema:domainIncludes c:GraphNode .

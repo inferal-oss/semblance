@@ -41,7 +41,7 @@ c:DiffViewShape a sh:NodeShape ; sh:targetClass c:DiffView ;
     sh:property [ sh:path c:items ; sh:maxCount 1 ] .
 # A list's items are labelled, checked, pictured and ordered by one property each.
 c:ListShape a sh:NodeShape ; sh:targetClass c:List ;
-    sh:property [ sh:path c:itemLabel ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ,
+    sh:property [ sh:path c:labelProperty ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ,
                 [ sh:path c:itemChecked ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ,
                 [ sh:path c:itemImage ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ,
                 [ sh:path c:sortBy ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] .

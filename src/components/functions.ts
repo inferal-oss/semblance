@@ -180,7 +180,7 @@ const listMember: FnRule = (ctx, focus, item) => {
   if (!item) return []
   const o = ctx.out(focus)
   const sortBy = ctx.object(focus, C.sortBy)
-  const labelFrom = ctx.object(focus, C.itemLabel)
+  const labelFrom = ctx.object(focus, C.labelProperty)
   const checkedFrom = ctx.object(focus, C.itemChecked)
   const imageFrom = ctx.object(focus, C.itemImage)
   const key = sortBy ? ctx.object(item, sortBy) : undefined
@@ -202,7 +202,7 @@ const listMember: FnRule = (ctx, focus, item) => {
   o.t(o.node('root'), H.hasChild, inst)
   return o.quads
 }
-listMember.watches = () => new Set([RDF_TYPE, C.sortBy, C.itemLabel, C.itemChecked, C.itemImage])
+listMember.watches = () => new Set([RDF_TYPE, C.sortBy, C.labelProperty, C.itemChecked, C.itemImage])
 
 function itemData(ctx: RuleContext, focus: NamedNode) {
   const item = ctx.object(focus, C.of)

@@ -26,7 +26,7 @@ boolean property to prevent moving selected items. This also removes their
 move controls and drag handle; other cards on the board still move.
 
 ```turtle
-ex:board a c:Board ; c:property ex:stage ; c:cardTitle rdfs:label ;
+ex:board a c:Board ; c:property ex:stage ; c:labelProperty rdfs:label ;
     c:cardHref ex:page ; c:cardContent ex:details ; c:cardLocked ex:locked ;
     c:item ex:one, ex:two .
 ex:one ex:stage ex:Open ; rdfs:label "First task" ;

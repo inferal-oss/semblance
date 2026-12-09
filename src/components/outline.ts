@@ -9,7 +9,7 @@ const c = (local: string) => NS.c + local
 const P = {
   item: c('item'),
   sortBy: c('sortBy'),
-  entryTitle: c('entryTitle'),
+  labelProperty: c('labelProperty'),
   levelProperty: c('levelProperty'),
   presenceProperty: c('presenceProperty'),
   typingProperty: c('typingProperty'),
@@ -53,7 +53,7 @@ const item: FnRule = (ctx, focus) => {
     const property = prop(p)
     return property ? ctx.object(it, property) : undefined
   }
-  const label = valueOf(P.entryTitle)?.value ?? localName(it)
+  const label = valueOf(P.labelProperty)?.value ?? localName(it)
   const levelValue = Number(valueOf(P.levelProperty)?.value)
   const level = Number.isFinite(levelValue) ? Math.trunc(levelValue) : 0
   const noteValue = valueOf(P.noteProperty)
