@@ -463,8 +463,8 @@ c:Stepper a owl:Class ;
 steps before c:current are complete, c:current is current (aria-current=step), the rest upcoming.
 With c:navigable true, clicking a step makes it current."""@en ;
     sem:slug "stepper" .
-c:steps a owl:ObjectProperty ; rdfs:domain c:Stepper ; rdfs:range rdf:List .
-c:current a owl:ObjectProperty ; rdfs:domain c:Stepper ; rdfs:comment "The step being worked on."@en .
+c:steps a owl:ObjectProperty ; rdfs:range rdf:List ; rdfs:comment "The ordered steps of a stepper or a walkthrough."@en .
+c:current a owl:ObjectProperty ; rdfs:comment "Where a sequence is now: a stepper's step being worked on, a walkthrough's step being read, a gallery's image in view, the resource an RDF editor is on."@en .
 c:navigable a owl:DatatypeProperty ; rdfs:range xsd:boolean ; rdfs:comment "Steps can be visited by clicking them."@en .
 c:StepperRendering a sem:Rendering ; sem:targets c:Stepper ; sem:stratum 0 .
 c:StepperRendering-fn a sem:Rule ; sem:implements c:StepperRendering ; sem:function "nav:stepper" .

@@ -9,6 +9,7 @@
 @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix schema: <https://schema.org/> .
 
 # The reference: the framework's own vocabulary, read from the store that runs it. A tree lists
 # its terms (c:TermTree): the component groups (sem:group), the layers and what they render, and
@@ -392,12 +393,11 @@ shows while nothing is bound."""@en ;
 c:shownInOverview a owl:AnnotationProperty ; rdfs:domain rdf:Property ; rdfs:range xsd:boolean ;
     rdfs:comment "false: a c:TermOverview does not list this predicate's values (long text such as a rule's body: the Turtle shows it)."@en .
 c:InverseFacet a owl:Class ;
-    rdfs:comment """A facet of a c:TermOverview: the terms that point at the shown term through c:facetProperty
+    rdfs:comment """A facet of a c:TermOverview: the terms that point at the shown term through c:facetProperty (any of them)
 (or at a node that points at it through c:through), by sem:order among facets, named by rdfs:label.
 c:noteProperty adds a value of each (after c:noteLabel); c:ownOnly keeps only our own terms."""@en .
 c:facetProperty a owl:ObjectProperty ; rdfs:domain c:InverseFacet ; rdfs:range rdf:Property .
 c:through a owl:ObjectProperty ; rdfs:domain c:InverseFacet ; rdfs:range rdf:Property .
-c:noteProperty a owl:ObjectProperty ; rdfs:domain c:InverseFacet ; rdfs:range rdf:Property .
 c:noteLabel a owl:DatatypeProperty ; rdfs:domain c:InverseFacet .
 c:ownOnly a owl:DatatypeProperty ; rdfs:domain c:InverseFacet ; rdfs:range xsd:boolean .
 c:GalleryFacet a c:Phrase ; sem:order 95 ;
@@ -413,7 +413,8 @@ beh:deletes c:shownInOverview false . beh:inserts c:shownInOverview false .
 
 c:SubclassesFacet a c:InverseFacet ; sem:order 10 ; c:facetProperty rdfs:subClassOf ;
     rdfs:label "Subclasses"@en , "Підкласи"@uk , "Unterklassen"@de , "الأصناف الفرعية"@ar .
-c:PropertiesFacet a c:InverseFacet ; sem:order 20 ; c:facetProperty rdfs:domain ; c:noteProperty rdfs:range ; c:noteLabel "→" ;
+# A property is listed under its rdfs:domain and under each class it is used on (schema:domainIncludes, ontology/domains.ttl).
+c:PropertiesFacet a c:InverseFacet ; sem:order 20 ; c:facetProperty rdfs:domain , schema:domainIncludes ; c:noteProperty rdfs:range ; c:noteLabel "→" ;
     rdfs:label "Properties"@en , "Властивості"@uk , "Eigenschaften"@de , "الخصائص"@ar .
 c:RangeOfFacet a c:InverseFacet ; sem:order 25 ; c:facetProperty rdfs:range ; c:noteProperty rdfs:domain ; c:noteLabel "on" ;
     rdfs:label "Range of"@en , "Діапазон для"@uk , "Wertebereich von"@de , "مدى لـ"@ar .
@@ -983,7 +984,7 @@ WHERE {
     }
     LATERAL {
       SELECT ?t ?statKey (COUNT(DISTINCT ?counted) AS ?n) WHERE {
-        { FILTER(?statKey = "properties") ?counted rdfs:domain ?t }
+        { FILTER(?statKey = "properties") ?counted rdfs:domain|schema:domainIncludes ?t }
         UNION { FILTER(?statKey = "renderings") ?counted sem:targets ?t }
         UNION { FILTER(?statKey = "sparql") ?counted sem:implements/sem:targets ?t ; sem:construct|sem:constructFrom/sem:construct ?body }
         UNION { FILTER(?statKey = "functions") ?counted sem:implements/sem:targets ?t ; sem:function ?name }

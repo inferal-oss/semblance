@@ -11,7 +11,7 @@ c:List a owl:Class ;
     rdfs:comment "A view over a set of data items, ordered by one of their properties."@en ;
     sem:slug "list" .
 
-c:item a owl:ObjectProperty ; rdfs:domain c:List ; rdfs:comment "A data item shown by the list (unordered set)."@en .
+c:item a owl:ObjectProperty ; rdfs:comment "A data item a list shows (an unordered set; a c:List, a c:MessageList)."@en .
 c:sortBy a owl:ObjectProperty ; rdfs:range rdf:Property ;
     rdfs:comment "Property of the items to order by (ascending); ties break on item IRI. On a c:List or a c:Outline."@en .
 c:itemLabel a owl:ObjectProperty ; rdfs:domain c:List ; rdfs:range rdf:Property .
@@ -26,8 +26,8 @@ c:ListItem a owl:Class ;
     rdfs:subClassOf sem:Component ;
     rdfs:comment "Internal: the per-item instance minted by a List rendering."@en ;
     sem:slug "list-item" .
-c:of a owl:ObjectProperty ; rdfs:domain c:ListItem ; rdfs:comment "The data item."@en .
-c:inList a owl:ObjectProperty ; rdfs:domain c:ListItem .
+c:of a owl:ObjectProperty ; rdfs:comment "What a component shows or is about: a list item's data item, the node a view, a viewer or a form shows, the class a c:ClassDoc documents."@en .
+c:inList a owl:ObjectProperty ; rdfs:comment "The list (or message list) an item is shown in."@en .
 c:labelFrom a owl:ObjectProperty ; rdfs:domain c:ListItem .
 c:checkedFrom a owl:ObjectProperty ; rdfs:domain c:ListItem .
 c:imageFrom a owl:ObjectProperty ; rdfs:domain c:ListItem .

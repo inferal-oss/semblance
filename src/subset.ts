@@ -17,6 +17,7 @@ const VIA = [SEM + 'implements', SEM + 'constructFrom']
 const MINTING = [SEM + 'construct', NS.beh + 'inserts', NS.beh + 'update']
 /** A class whose instances read the whole ontology (the Reference, a live example's sandbox): nothing is left out. */
 const WHOLE = SEM + 'readsWholeOntology'
+const DOMAIN_INCLUDES = NS.schema + 'domainIncludes'
 const THEME = NS.sty + 'Theme'
 const THEME_PROPERTY = NS.sty + 'theme'
 const THEME_PROPERTY_NAMES = ['sty:theme', '<' + THEME_PROPERTY + '>']
@@ -216,7 +217,8 @@ export function ontologySubset(ontology: string[], app: string[], opts: SubsetOp
   }
 
   const whole = [...reached].some((c) => descriptions.get(c)?.quads.some((q) => q.predicate.value === WHOLE && q.object.value === 'true'))
-  const out = whole ? quads : quads.filter((q) => kept.has(ownerOf(q, bySubject, objectBlanks)))
+  // Which classes a property is used on (ontology/domains.ttl): only those reached.
+  const out = whole ? quads : quads.filter((q) => kept.has(ownerOf(q, bySubject, objectBlanks)) && (q.predicate.value !== DOMAIN_INCLUDES || reached.has(q.object.value)))
   const keptSet = new Set(out)
   const sources = parsed.map((qs) => ({ total: qs.length, kept: qs.filter((q) => keptSet.has(q)).length }))
   return { turtle: toTurtle(out), quads: out, classes: reached, total: quads.length, kept: out.length, whole, sources }

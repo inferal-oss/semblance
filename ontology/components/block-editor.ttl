@@ -42,8 +42,6 @@ beh:focusOffset a owl:DatatypeProperty ; rdfs:range xsd:integer .
 
 # --- the editor's state ------------------------------------------------------------------------------
 
-c:editable a owl:DatatypeProperty ; rdfs:range xsd:boolean ;
-    rdfs:comment "On an editor: whether it edits what it shows (otherwise it only shows it)."@en .
 c:anchorBlock a owl:ObjectProperty ; rdfs:domain c:BlockEditor ; beh:viewState true ;
     rdfs:comment "Where the selection is anchored: a block."@en .
 c:anchorOffset a owl:DatatypeProperty ; rdfs:domain c:BlockEditor ; rdfs:range xsd:integer ; beh:viewState true ;
@@ -1015,8 +1013,6 @@ c:menuBlock a owl:ObjectProperty ; rdfs:domain c:BlockEditor ; beh:viewState tru
     rdfs:comment "The block the / menu was opened in."@en .
 c:menuFrom a owl:DatatypeProperty ; rdfs:domain c:BlockEditor ; rdfs:range xsd:integer ; beh:viewState true ;
     rdfs:comment "Where in c:menuBlock's text the / that opened the menu is."@en .
-c:menuOpen a owl:DatatypeProperty ; rdfs:domain c:BlockEditor ; rdfs:range xsd:boolean ;
-    rdfs:comment "Derived: the / menu is open (the caret is after its / in its block)."@en .
 c:menuBlank a owl:DatatypeProperty ; rdfs:domain c:BlockEditor ; rdfs:range xsd:boolean ;
     rdfs:comment "Derived, while the / menu is open: its block has no text but the / and what is typed after it."@en .
 blk:menuOrder a owl:DatatypeProperty ; rdfs:domain owl:Class ; rdfs:range xsd:decimal ;

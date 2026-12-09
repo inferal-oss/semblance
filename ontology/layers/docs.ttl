@@ -107,7 +107,7 @@ c:ClassDoc a owl:Class ;
     c:turtleInto "root" ;
     c:turtleElides sem:construct , beh:deletes , beh:inserts .
 # What it prints (the Turtle printer, turtle.ttl), a section each: the class; the properties whose
-# rdfs:domain it is; its renderings and their rules; what layers it is for render; its reactions; its
+# rdfs:domain it is or which are used on it (schema:domainIncludes); its renderings and their rules; what layers it is for render; its reactions; its
 # SHACL shapes - their blank nodes inline, queries elided (…).
 c:ClassDocTurtle a sem:BuildingBlock ; sem:targets c:ClassDoc ; sem:stratum 97 ; sem:follows c:bindFrom .
 c:ClassDocTurtle-fn a sem:Rule ; sem:implements c:ClassDocTurtle ; sem:function "class-doc:turtle" .
@@ -131,7 +131,7 @@ WHERE {
   VALUES (?i ?title) { (0 "the class") (1 "its properties") (2 "how it renders") (3 "what the layer renders") (4 "how it reacts") (5 "what a valid one looks like") }
   LATERAL {
     { FILTER(?i = 0) BIND(?cls AS ?s) }
-    UNION { FILTER(?i = 1) ?s rdfs:domain ?cls }
+    UNION { FILTER(?i = 1) ?s rdfs:domain|schema:domainIncludes ?cls }
     UNION { FILTER(?i = 2) { ?s sem:targets ?cls } UNION { ?rendering sem:targets ?cls . ?s sem:implements ?rendering } }
     UNION { FILTER(?i = 3) ?s sem:layer ?cls }
     UNION { FILTER(?i = 4) ?s beh:sourceClass ?cls }

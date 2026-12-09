@@ -198,14 +198,9 @@ c:NotificationsRegion a c:Phrase ; rdfs:label "Notifications"@en , "Сповіщ
 
 # --- shared state and markers ----------------------------------------------------------------------
 
-c:open a owl:DatatypeProperty ; rdfs:range xsd:boolean ;
-    rdfs:comment """Whether a component that is shown on demand (a dialog, drawer, popover or toast) is
-shown now. Dialogs, drawers and popovers default to closed, toasts to open."""@en .
 c:closes a owl:ObjectProperty ;
     rdfs:comment """On a rendered element (a ✕, a scrim): the component that activating it closes. On a
 c:Button: the overlay the button closes (sets c:open false), like c:opens."""@en .
-c:toggles a owl:ObjectProperty ;
-    rdfs:comment "On a rendered element: the component whose own on/off state (c:open, c:checked) activating it flips."@en .
 c:removes a owl:ObjectProperty ;
     rdfs:comment "On a rendered element: the component that activating it removes (marks c:removed)."@en .
 
@@ -219,7 +214,7 @@ c:removable tag has a ✕ that marks it c:removed, after which it renders nothin
 the graph, so it can be restored by removing it). A tag a c:TagInput shows (c:pillOf) is not marked:
 its ✕ removes the value, by the tag input's own reaction."""@en ;
     sem:slug "tag" .
-c:removable a owl:DatatypeProperty ; rdfs:domain c:Tag ; rdfs:range xsd:boolean .
+c:removable a owl:DatatypeProperty ; rdfs:range xsd:boolean ; rdfs:comment "Whether a tag (a board's card) shows a button that removes it."@en .
 c:selectable a owl:DatatypeProperty ; rdfs:domain c:Tag ; rdfs:range xsd:boolean .
 c:removed a owl:DatatypeProperty ; rdfs:domain c:Tag ; rdfs:range xsd:boolean ;
     rdfs:comment "The tag was removed by the user; it renders nothing."@en .

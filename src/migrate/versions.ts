@@ -249,6 +249,8 @@ export interface State {
   changes: Change[]
   /** ontology/layers/retired.ttl as it is. */
   retiredFile?: string
+  /** ontology/domains.ttl as it is, and as src/vocab/domains.ts writes it from the ontology now. */
+  domainsFile?: { is: string; should: string }
 }
 
 /** What base (the same two files on the branch this one merges into) holds, for the checks a single checkout cannot make. */
@@ -297,6 +299,7 @@ export function check(s: State, base?: Base): Problem[] {
   }
   for (const iri of s.terms.current) if (!s.definitions.terms.has(iri)) out.push(retiredBy.has(iri) ? { kind: 'term-gone', iri } : { kind: 'term-unexplained', iri })
   if (s.retiredFile !== undefined && s.retiredFile !== writeRetired(s.terms, s.changes)) out.push({ kind: 'retired-stale', iri: 'ontology/layers/retired.ttl' })
+  if (s.domainsFile && s.domainsFile.is !== s.domainsFile.should) out.push({ kind: 'retired-stale', iri: 'ontology/domains.ttl' })
   if (base) {
     for (const [iri, r] of s.versions) {
       const was = base.versions.get(iri)

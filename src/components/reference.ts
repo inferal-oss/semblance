@@ -421,12 +421,12 @@ function facts(ctx: RuleContext, t: NamedNode): Fact[] {
     })
   }
   for (const facet of ctx.match(null, RDF_TYPE, R.InverseFacet).map((q) => q.subject).filter(named)) {
-    const fp = ctx.object(facet, R.facetProperty)
-    if (!named(fp)) continue
+    const fps = ctx.objects(facet, R.facetProperty).filter(named)
+    if (!fps.length) continue
     const through = ctx.object(facet, R.through)
     const mids = named(through) ? ctx.match(null, through, t).map((q) => q.subject) : [t]
     const subjects = new Map<string, NamedNode>()
-    for (const m of mids) for (const q of ctx.match(null, fp, m)) if (named(q.subject)) subjects.set(q.subject.value, q.subject)
+    for (const fp of fps) for (const m of mids) for (const q of ctx.match(null, fp, m)) if (named(q.subject)) subjects.set(q.subject.value, q.subject)
     const own = isTrue(ctx.object(facet, R.ownOnly))
     const np = ctx.object(facet, R.noteProperty)
     const nl = str(ctx.object(facet, R.noteLabel))
@@ -727,7 +727,7 @@ const termCard: FnRule = (ctx, focus) => {
   const renderings = ctx.match(null, SEM.targets, t).map((q) => q.subject)
   const rules = renderings.flatMap((r) => ctx.match(null, SEM.implements, r).map((q) => q.subject))
   const n = {
-    properties: ctx.match(null, RDFS + 'domain', t).length,
+    properties: new Set([...ctx.match(null, RDFS + 'domain', t), ...ctx.match(null, NS.schema + 'domainIncludes', t)].map((q) => q.subject.value)).size,
     renderings: renderings.length,
     // A rule that runs another's query (sem:constructFrom) is a SPARQL rule too.
     sparql: rules.filter((r) => ctx.match(r, SEM.construct, null).length || ctx.objects(r, SEM.constructFrom).some((f) => ctx.match(f, SEM.construct, null).length)).length,

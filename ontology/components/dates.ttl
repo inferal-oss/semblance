@@ -93,9 +93,6 @@ through it, Enter picks, Escape closes. Also: c:label, c:placeholder, c:help, c:
     c:labelPart "input" ;
     l10n:phrase c:ChooseTimePhrase , c:InvalidTimePhrase .
 
-c:endProperty a owl:ObjectProperty ; rdfs:range rdf:Property ;
-    rdfs:label "End property"@en , "Властивість кінця"@uk , "Endeigenschaft"@de , "خاصية النهاية"@ar ;
-    rdfs:comment "Of a control that edits a span (a date range, a month grid picking one): the property of the controlled node that is its end; c:property is its start."@en .
 c:endValue a owl:DatatypeProperty ;
     rdfs:comment "The text typed into a range's end input, until it is committed (c:value is the start's)."@en .
 c:firstDayOfWeek a owl:DatatypeProperty ; rdfs:range xsd:integer ;

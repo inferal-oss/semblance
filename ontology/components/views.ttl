@@ -144,7 +144,7 @@ do not. The end actions stay at the inline end of the group's row, in line with 
 actions wrap within their own room rather than leaving them a row of their own. On a compact or medium screen
 they follow the More button in the one row."""@en ;
     sem:slug "app-bar" .
-c:moreActions a owl:ObjectProperty ; rdfs:domain c:AppBar ; rdfs:range rdf:List ;
+c:moreActions a owl:ObjectProperty ; rdfs:range rdf:List ;
     rdfs:comment "Secondary actions (settings, tools): after c:actions where there is room, behind a More button on a compact screen."@en .
 c:endActions a owl:ObjectProperty ; rdfs:domain c:AppBar ; rdfs:range rdf:List ;
     rdfs:comment "Actions pinned to the bar's corner (the app's source, an account): at its inline end, after c:actions and the More button, never folded."@en .
@@ -1082,8 +1082,6 @@ check box can drive it: c:controls it, c:property c:active); otherwise it render
     sem:slug "element-markup" ;
     c:turtleInto "root" ;
     c:turtleHeader true .
-c:active a owl:DatatypeProperty ; rdfs:range xsd:boolean ;
-    rdfs:comment "Whether a component that can be switched on (c:ElementMarkup) is."@en .
 # What it prints as Turtle (the Turtle printer, turtle.ttl): the component that rendered the node,
 # under "# the component"; the HTML is markup.ttl's.
 c:ElementMarkupTurtle a sem:BuildingBlock ; sem:targets c:ElementMarkup ; sem:stratum 97 ; sem:follows c:bindFrom .

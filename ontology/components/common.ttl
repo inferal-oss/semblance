@@ -1,6 +1,7 @@
 @prefix sem: <https://semblance.dev/ns/core#> .
 @prefix c: <https://semblance.dev/ns/component#> .
 @prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 
@@ -11,7 +12,8 @@
     rdfs:label "Semblance components"@en .
 
 c:label a owl:DatatypeProperty ; rdfs:comment "Human-readable label."@en .
-c:value a owl:DatatypeProperty ; rdfs:comment "Current value (the graph is the source of truth for input state)."@en .
+c:value a owl:DatatypeProperty ;
+    rdfs:comment "Current value (the graph is the source of truth for input state). Derived on a chart's point and a scale's tick: the number it stands for."@en .
 c:placeholder a owl:DatatypeProperty .
 c:help a owl:DatatypeProperty ; rdfs:comment "Supplementary description."@en .
 c:error a owl:DatatypeProperty ; rdfs:comment "Validation message; its presence means the value is invalid."@en .
@@ -19,3 +21,69 @@ c:disabled a owl:DatatypeProperty ; rdfs:range xsd:boolean .
 
 c:inputType a owl:DatatypeProperty ;
     rdfs:comment "What a text field takes: text (the default), password (masked), email, number, search, tel, url or date - the HTML input type, which also picks the on-screen keyboard. A date is the browser's own date input, its c:value an ISO date; for an xsd:date in the locale's format with a month grid, use c:DateField."@en .
+
+# Shared by several components: one declaration each, wherever it is used (ontology/domains.ttl
+# lists the classes that use it). A property used on one class only is declared with that class.
+
+c:open a owl:DatatypeProperty ; rdfs:range xsd:boolean ;
+    rdfs:comment """Whether a component that shows its content on demand shows it now: a menu's list, a dialog,
+drawer, popover or toast. Menus, dialogs, drawers and popovers default to closed, toasts to open."""@en .
+c:items a owl:ObjectProperty ; rdfs:range rdf:List ;
+    rdfs:comment "The ordered entries of a collection component: a menu's c:MenuItems, an accordion's items."@en .
+c:toggles a owl:ObjectProperty ;
+    rdfs:comment """On a rendered element: the component whose own on/off state activating it flips (a menu's
+trigger flips c:open, a switch's button c:checked, an accordion item's header c:expanded). Reactions
+find it from the event's beh:node or any RDF/HTML ancestor of it (rdfhtml:hasChild*), so clicks
+elsewhere in the component do nothing."""@en .
+c:selects a owl:ObjectProperty ;
+    rdfs:comment """On a rendered element: the option or tab that activating it selects. On a c:Sheet, derived
+(c:SheetSelection): each cell of the selected range, the selected cell included."""@en .
+c:active a owl:DatatypeProperty ; rdfs:range xsd:boolean ;
+    rdfs:comment "Whether a component that can be switched on is: a c:Progress and a c:ElementMarkup are shown only while active (a check box can drive it: c:controls it, c:property c:active)."@en .
+c:editable a owl:DatatypeProperty ; rdfs:range xsd:boolean ;
+    rdfs:label "Editable"@en , "Можна редагувати"@uk , "Bearbeitbar"@de , "قابل للتحرير"@ar ;
+    rdfs:comment "On an editor (a c:BlockEditor, a c:RdfEditor): true, it edits what it shows; default false, it only shows it."@en .
+c:min a owl:DatatypeProperty ; rdfs:range xsd:decimal ;
+    rdfs:comment "A lower bound: of a numeric input's value. Derived on a chart's c:ValueScale: where its range starts."@en .
+c:max a owl:DatatypeProperty ; rdfs:range xsd:decimal ;
+    rdfs:comment "An upper bound: of a numeric input's value, a progress bar's total, how many avatars a group shows. Derived on a chart's c:ValueScale: where its range ends; on a c:ChartFacet, its longest bar."@en .
+c:x a owl:DatatypeProperty ; rdfs:range xsd:decimal ;
+    rdfs:comment "Across, from the inline start: a window's place on its desktop (input state). Derived: a chart point's, a shown graph node's."@en .
+c:y a owl:DatatypeProperty ; rdfs:range xsd:decimal ;
+    rdfs:comment "Down, from the top: a window's place on its desktop (input state). Derived: a shown graph node's."@en .
+c:height a owl:DatatypeProperty ; rdfs:range xsd:decimal ;
+    rdfs:comment "How tall: a window (input state, with c:width), a gallery's picture. Derived on a graph's parts: how tall its drawing is."@en .
+c:row a owl:DatatypeProperty ; rdfs:range xsd:integer ;
+    rdfs:comment "A row's number: a c:SheetCell's, from 1; on a rendered row of a table view, its position among the rows shown, from 0."@en .
+c:rank a owl:DatatypeProperty ;
+    rdfs:comment """Derived: where something sorts among its peers. A typeahead's option: its list position or sem:order,
+zero-padded, then its search key (under c:optionLimit, how well it matches first), also its
+sem:orderKey; a pill: its search key; a text node of an option: its unlimited rank. A chart's point:
+how many shown series with points come before its series."""@en .
+c:term a rdf:Property ;
+    rdfs:comment """The term something shows. On a rendered mark of a result view (a c:ResultGraph's node, a
+c:ResultTable's cell showing an IRI): the term itself (rules mint no blank nodes, so a blank node's
+mark stands in for it in a graph). Derived on a pair of a c:DescriptionList: its term, as shown."""@en .
+c:lists a rdf:Property ;
+    rdfs:label "Lists"@en , "Показує"@uk , "Listet"@de , "يعرض"@ar ;
+    rdfs:comment """What a node lists, one value each: stated, or derived by a component from what it shows (a
+c:TermTree lists every term of its sections). A typeahead's c:optionsFrom offers them. A
+c:CommandPalette lists c:PaletteSources (any number; none: all of c:PaletteCommands,
+c:PaletteShortcuts, c:PalettePlaces)."""@en .
+c:activeOption a rdf:Property ;
+    rdfs:comment """The highlighted option. On a c:Typeahead: an IRI or a literal, the value picking it commits (in a
+command palette, the c:TypeaheadOption itself); none, nothing is highlighted (a palette then
+highlights its first shown option). On a row of an RDF editor (view state): the suggestion
+highlighted under its adding field (Down and Up move it, Enter takes it)."""@en .
+c:menuOpen a owl:DatatypeProperty ; rdfs:range xsd:boolean ;
+    rdfs:comment "Whether a menu of an editor is open. Derived on a c:BlockEditor: its / menu (the caret is after a / in its block); view state on a row of an RDF editor: the row's menu."@en .
+c:startProperty a owl:ObjectProperty ; rdfs:range rdf:Property ;
+    rdfs:comment "Property of an item that is its start: on a c:Calendar, in hours from midnight (9.5 is 09:30); for a time bar or duration column of a c:DataGrid, when a span starts (a number, e.g. ms)."@en .
+c:endProperty a owl:ObjectProperty ; rdfs:range rdf:Property ;
+    rdfs:label "End property"@en , "Властивість кінця"@uk , "Endeigenschaft"@de , "خاصية النهاية"@ar ;
+    rdfs:comment """Property of the end of a span. Of a control that edits a span (a date range, a month grid picking
+one): the property of the controlled node that is its end, c:property its start. For a time bar or
+duration column of a c:DataGrid: when a span ends, absent while it is still going."""@en .
+c:noteProperty a owl:ObjectProperty ; rdfs:range rdf:Property ;
+    rdfs:comment """A property whose value is a note shown after an entry: on a c:Outline, of an item (a literal, or
+a node's rdfs:label, shown quietly); on a c:InverseFacet, of each term it lists (after c:noteLabel)."""@en .
