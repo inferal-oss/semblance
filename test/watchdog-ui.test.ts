@@ -229,28 +229,59 @@ describe('c:StallReport', () => {
 })
 
 describe('the heartbeat', () => {
-  it('notices a gap in the beats and reports it, with what the page last said it did, once beats come back', () => {
+  it('notices a question the page does not answer, with what the page last said it did, once the answer comes', () => {
     const w = new HeartbeatWatch(2000)
     let now = 1_000
-    const beat = (rule?: string) => w.beat({ at: now, rule })
-    expect(beat()).toBeUndefined()
-    for (let i = 0; i < 8; i++) (now += 250), expect(beat('r:a')).toBeUndefined(), expect(w.check(now + 100)).toBeUndefined()
-    // The page goes silent; the worker's own timer notices while it is.
+    // Every 250 ms the worker asks and the page answers at once.
+    for (let i = 0; i < 8; i++) (now += 250), expect(w.check(now)).toBeUndefined(), expect(w.ask(now)).toBe(true), expect(w.beat({ at: now + 1 })).toBeUndefined()
+    // The page is in a long turn: its pulses say what it is doing, but they are not answers.
     now += 250
+    expect(w.ask(now)).toBe(true)
+    w.pulse({ at: now + 10, rule: 'r:a' })
+    expect(w.ask(now + 250)).toBe(false) // still unanswered: nothing more to ask
     expect(w.check(now + 1000)).toBeUndefined()
-    expect(w.check(now + 2500)).toMatchObject({ start: now - 250, last: { rule: 'r:a' } })
-    // It answers again 5 s later.
-    now += 5000
-    const hang = beat('r:b')
-    expect(hang).toMatchObject({ start: now - 5250, end: now, last: { rule: 'r:a' } })
-    expect(w.check(now + 100)).toBeUndefined()
+    expect(w.check(now + 1250)).toBeUndefined()
+    expect(w.check(now + 1500)).toBeUndefined()
+    expect(w.check(now + 1750)).toBeUndefined()
+    expect(w.check(now + 2000)).toBeUndefined()
+    expect(w.check(now + 2250)).toMatchObject({ start: now, last: { rule: 'r:a' } })
+    // It answers 5 s later.
+    const hang = w.beat({ at: now + 5000 })
+    expect(hang).toMatchObject({ start: now, end: now + 5000, last: { rule: 'r:a' } })
+    expect(w.check(now + 5100)).toBeUndefined()
   })
 
-  it('a gap between two beats is a hang even when the worker was throttled too', () => {
-    const w = new HeartbeatWatch(2000)
-    w.beat({ at: 0 })
-    expect(w.beat({ at: 3000 })).toEqual({ start: 0, end: 3000, last: { at: 0 } })
-    expect(w.beat({ at: 3250 })).toBeUndefined()
+  it('an idle page whose timers are held back is not hung: it answers every question at once (#664)', () => {
+    // A page in the background fires its timers once a second, then once a minute. The worker asks
+    // with messages, which the page answers as soon as it is free, whatever its timers do.
+    const w = new HeartbeatWatch(500)
+    let now = 0
+    for (let i = 0; i < 240; i++) {
+      now += 250
+      expect(w.check(now)).toBeUndefined()
+      if (w.ask(now)) expect(w.beat({ at: now + 2 })).toBeUndefined()
+    }
+  })
+
+  it('does not watch a hidden page, and starts afresh when it is shown', () => {
+    const w = new HeartbeatWatch(500)
+    expect(w.ask(0)).toBe(true)
+    w.visibility(true)
+    expect(w.ask(250)).toBe(false)
+    expect(w.check(50_000)).toBeUndefined()
+    expect(w.beat({ at: 50_000 })).toBeUndefined()
+    w.visibility(false)
+    expect(w.ask(50_250)).toBe(true)
+    expect(w.beat({ at: 50_260 })).toBeUndefined()
+  })
+
+  it("a gap in the worker's own timer (the machine slept, the page and worker were frozen) is no one's hang", () => {
+    const w = new HeartbeatWatch(500)
+    w.check(0)
+    expect(w.ask(0)).toBe(true)
+    // Nothing ran for a minute.
+    expect(w.check(60_000)).toBeUndefined()
+    expect(w.beat({ at: 60_001 })).toBeUndefined()
   })
 })
 

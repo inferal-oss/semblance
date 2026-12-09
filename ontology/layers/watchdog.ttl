@@ -60,9 +60,9 @@ sem:budget a owl:DatatypeProperty ; rdfs:domain sem:Watchdog ; rdfs:range xsd:du
 sem:slice a owl:DatatypeProperty ; rdfs:domain sem:Watchdog ; rdfs:range xsd:duration ;
     rdfs:comment "How long each slice of continued work runs before the page gets a turn (default PT0.05S)."@en .
 sem:heartbeat a owl:DatatypeProperty ; rdfs:domain sem:Watchdog ; rdfs:range xsd:duration ;
-    rdfs:comment "How often the page tells its heartbeat worker it is alive (default PT0.25S)."@en .
+    rdfs:comment "How often the heartbeat worker asks the page whether it answers (default PT0.25S)."@en .
 sem:hangAfter a owl:DatatypeProperty ; rdfs:domain sem:Watchdog ; rdfs:range xsd:duration ;
-    rdfs:comment "A gap in the heartbeat this long is a hang (default PT2S)."@en .
+    rdfs:comment "A question the page leaves unanswered this long is a hang (default PT2S); a hidden page is not watched."@en .
 sem:logAfter a owl:DatatypeProperty ; rdfs:domain sem:Watchdog ; rdfs:range xsd:duration ;
     rdfs:comment "A long task or frame this long is logged (default PT0.5S); one over sem:hangAfter is announced too."@en .
 sem:stallDialog a owl:ObjectProperty ; rdfs:domain sem:Watchdog ; rdfs:range c:Dialog ;

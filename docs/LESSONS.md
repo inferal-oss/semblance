@@ -116,6 +116,17 @@ Read this file before starting work (AGENTS.md, "Self-improvement").
     name in a sub-select, on every engine.
   - Learned on #642.
 
+- **A hang detector counted the browser's throttling as hangs, and each record caused the next.**
+  On semblance.dev a page in the background logged a "hang" every second (its timers fired once a
+  second) and one of 50 s (once a minute); a page out of view logged long animation frames that
+  waited for a rendering and blocked nothing. Each record patched the page, and the patch was blamed
+  for the next. The detectors had tests only for a page that was really blocked.
+  - Do: measure what a person waits for (how long the page takes to answer a message, a frame's
+    `blockingDuration`), not the gaps between the page's own timers; count a monitor's own write and
+    patch as its own; test a detector on an idle page shown, hidden and throttled, as well as on a
+    blocked one.
+  - Check: `test/stall-idle.test.ts`. Learned on #664.
+
 ## Ontology and vocabulary
 
 - **The translation check read only Turtle labels.** 45 English literals in SPARQL rules and their
