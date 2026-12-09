@@ -46,6 +46,18 @@ retires occurs in your files, which is safe because a retired name is never used
 meaning leaves nothing to find, so it is listed; pass `--from <release>` to say what you were written
 against.
 
+A release includes the changes stamped with it or an earlier one (`chg:release`). A change not yet
+stamped is **unreleased**, and comes after every release: with `--from 0.2.0` it applies, with
+`--to 0.2.0` it is undone, and `semblance changes --since 0.2.0` lists it. So the lock lists
+`chg:applied` each change the project is written against that its release does not include. After a
+run forward that is the framework's version and every change that version does not include, applied
+or not applicable alike: the project is now written against the framework as installed, and the next
+run finds nothing to do. When the release stamps those changes (`npm run change -- release <version>`,
+docs/RELEASING.md), the version includes them and the next run drops them from the lock; until then
+they stay listed, so the stamp changes nothing for a project already across them. Going back to a
+release undoes every change it does not include that was applied or released after it, and the lock
+then names that release and nothing else.
+
 ## Going back
 
 Going forward and back returns what was there.

@@ -7,6 +7,7 @@ import { join } from 'node:path'
 import { Parser } from 'n3'
 import { describe, expect, it } from 'vitest'
 import { loadChanges } from '../src/migrate/changes.ts'
+import { lockAfter } from '../src/migrate/index.ts'
 import { migrate, type SourceFile, verify } from '../src/migrate/migrate.ts'
 import { createStore } from '../src/node/load.ts'
 import { SPARQL_PREFIXES } from '../src/ns.ts'
@@ -311,6 +312,59 @@ change:r1 a mig:Migration ; mig:of c:Thing ; mig:from 1 ; mig:to 2 ; mig:renames
     expect(cli('migrate', '--to', '0.0.0').status).toBe(0)
     expect(readFileSync(join(dir, 'app.ttl'), 'utf8')).toContain('c:value 1')
   }, 60_000)
+
+  // #650: the lock names the framework's version, which does not include an unreleased change.
+  it('leaves a project current after a run, before and after its changes are stamped with a release', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'semblance-migrate-'))
+    mkdirSync(join(dir, 'changes'))
+    const change = (release = '') => `${CHANGE}change:r a chg:Change ; ${body} ${release}; chg:migrations ( change:r1 ) .
+change:r1 a mig:Migration ; mig:of c:Thing ; mig:from 1 ; mig:to 2 ; mig:renames [ mig:old c:value ; mig:new c:currentValue ] .`
+    writeFileSync(join(dir, 'changes/r.ttl'), change())
+    writeFileSync(join(dir, 'app.ttl'), P + 'ex:a c:value 1 .\n')
+    const cli = (...args: string[]) => spawnSync(join(root, 'node_modules/.bin/tsx'), [join(root, 'bin/semblance.ts'), ...args, '--changes', 'changes', 'app.ttl'], { cwd: dir, encoding: 'utf8' })
+    const pending = () => JSON.parse(cli('migrate', '--check', '--json').stdout).changes as string[]
+    const listsR = () => /change:r\b(?!-)/.test(readFileSync(join(dir, 'semblance.lock.ttl'), 'utf8'))
+    expect(pending()).toContain('https://semblance.dev/change/r')
+    expect(cli('migrate').status).toBe(0)
+    expect(pending()).toEqual([])
+    expect(listsR()).toBe(true)
+    // Stamped with the release the lock names: still nothing to do, and the next run drops it from the lock.
+    const version = (JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')) as { version: string }).version
+    writeFileSync(join(dir, 'changes/r.ttl'), change(`; chg:release "${version}" `))
+    expect(pending()).toEqual([])
+    expect(cli('migrate').status).toBe(0)
+    expect(listsR()).toBe(false)
+    expect(pending()).toEqual([])
+    expect(readFileSync(join(dir, 'app.ttl'), 'utf8')).toContain('c:currentValue 1')
+  }, 60_000)
+
+  it('records what a release does not include, and goes back to a release without undoing what it includes', async () => {
+    const files = [file('ex:a c:value 1 .')]
+    const unreleased = renaming()
+    const there = await migrate({ files, changes: unreleased, from: '0.1.0' })
+    expect(there.changes).toEqual(['https://semblance.dev/change/r'])
+    const lock = lockAfter({ applied: [] }, unreleased, { version: '0.1.0' })
+    expect(lock).toEqual({ writtenAgainst: '0.1.0', applied: ['https://semblance.dev/change/r'] })
+    expect((await migrate({ files: there.files, changes: unreleased, from: lock.writtenAgainst, applied: lock.applied })).changes).toEqual([])
+    // Stamped 0.1.0: the release includes it.
+    const stamped = renaming('; chg:release "0.1.0"')
+    expect((await migrate({ files: there.files, changes: stamped, from: lock.writtenAgainst, applied: lock.applied })).changes).toEqual([])
+    expect(lockAfter(lock, stamped, { version: '0.1.0' }).applied).toEqual([])
+    expect((await migrate({ files: there.files, changes: stamped, from: '0.1.0' })).changes).toEqual([])
+    expect((await migrate({ files, changes: stamped, from: '0.0.9' })).changes).toEqual(['https://semblance.dev/change/r'])
+    // Going back to the release that includes it undoes nothing, even with the lock still listing it.
+    expect((await migrate({ files: there.files, changes: stamped, direction: 'backward', to: '0.1.0', applied: lock.applied })).changes).toEqual([])
+    const back = await migrate({ files: there.files, changes: stamped, direction: 'backward', to: '0.0.9', applied: lock.applied })
+    expect(back.changes).toEqual(['https://semblance.dev/change/r'])
+    expect(stripP(back.files[0]!.text)).toBe('ex:a c:value 1 .')
+    expect(lockAfter(lock, stamped, { to: '0.0.9', undone: back.changes })).toEqual({ writtenAgainst: '0.0.9', applied: [] })
+    // Stamped with a release after the version the lock names: still listed, still current.
+    const later = renaming('; chg:release "0.2.0"')
+    expect(lockAfter(lock, later, { version: '0.1.0' }).applied).toEqual(lock.applied)
+    expect((await migrate({ files: there.files, changes: later, from: '0.1.0', applied: lock.applied })).changes).toEqual([])
+    // Unreleased, going back to any release undoes it.
+    expect((await migrate({ files: there.files, changes: unreleased, direction: 'backward', to: '0.1.0', applied: lock.applied })).changes).toEqual(['https://semblance.dev/change/r'])
+  })
 })
 
 describe('the SPARQL apps write', () => {
