@@ -7,6 +7,10 @@ Each entry states the engines' ABI version (`rdf-engine/ABI.md`).
 
 ## Unreleased
 
+- Order keys (`sem:orderKey`) compare in one total order (#603): a plain key is the tuple of its one
+  component; numbers come before text, numbers by value, text by code point; keys equal so far are
+  ordered by their text. Numeric and text keys mixed (`'2' < '10' < '1a' < '2'`) had no order, so
+  siblings could sort differently on the server and in the client. No rendering of the site changes.
 - Hosting: the request handler answers a malformed address 400 and a failed render 500 with no
   stack (`listen` too; `onError` hears why), a page that did not render cleanly (`Rendered.errors`,
   new: ordering and attribute errors, once only on the console) is a 500 and fails a static build,

@@ -67,7 +67,7 @@ describe('order keys (#603)', () => {
       for (const a of ks)
         for (const b of ks) {
           const ab = sign(compareKeys(a, b))
-          expect(ab, `seed ${seed}: ${JSON.stringify([a, b])}`).toBe(-sign(compareKeys(b, a)))
+          expect(ab, `seed ${seed}: ${JSON.stringify([a, b])}`).toBe(-sign(compareKeys(b, a)) || 0)
           expect(ab === 0, `seed ${seed}: ${JSON.stringify([a, b])}`).toBe(a === b)
         }
       for (const a of ks)
