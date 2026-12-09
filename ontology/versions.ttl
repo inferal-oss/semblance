@@ -71,7 +71,7 @@ clip:Copier sem:version 1 ; sem:closure "328a88760cc35c28" ; sem:internal "new" 
 c:Accordion sem:version 2 ; sem:closure "8f9ad564cf1df8f2" ; sem:changedBy change:component-shapes .
 c:AccordionItem sem:version 3 ; sem:closure "ed2780e5236b9672" ; sem:changedBy change:component-shapes .
 c:Alert sem:version 2 ; sem:closure "24082bf2da2b8838" ; sem:changedBy change:component-shapes .
-c:AppBar sem:version 6 ; sem:closure "f07acaa3174363ee" ; sem:changedBy change:framework-phrases .
+c:AppBar sem:version 7 ; sem:closure "872dbe90f0449f98" ; sem:internal "A zero-length path step inside EXISTS written as its fast form, (p/rdf:first|p/rdf:rest+/rdf:first): the same members, without Oxigraph scanning the store (#670)" .
 c:AreaChart sem:version 1 ; sem:closure "4b2654c199af9555" ; sem:internal "new" .
 c:AreaPoint sem:version 3 ; sem:closure "f318870c5cc49e34" ; sem:changedBy change:overloaded-names-split .
 c:Avatar sem:version 2 ; sem:closure "8a7fbd88df7ccbb0" ; sem:changedBy change:framework-phrases .
@@ -98,8 +98,8 @@ c:CalendarEntry sem:version 1 ; sem:closure "56748a3c2cae2fdb" ; sem:internal "n
 c:Canvas sem:version 3 ; sem:closure "5fc794efd6bd23a3" ; sem:changedBy change:component-shapes .
 c:CanvasItem sem:version 1 ; sem:closure "ecda9dc74d7abbf0" ; sem:internal "new" .
 c:Card sem:version 4 ; sem:closure "b4de00c625d8e3f1" ; sem:changedBy change:framework-phrases .
-c:ChangeEntry sem:version 1 ; sem:closure "f8e5bba7c9da126b" ; sem:internal "new" .
-c:ChangeLog sem:version 2 ; sem:closure "c26e771bd432a7e2" ; sem:changedBy change:component-shapes .
+c:ChangeEntry sem:version 2 ; sem:closure "21dcbec59a4c06e1" ; sem:internal "A zero-length path step inside EXISTS written as its fast form, (p/rdf:first|p/rdf:rest+/rdf:first): the same members, without Oxigraph scanning the store (#670)" .
+c:ChangeLog sem:version 3 ; sem:closure "f005f5d63a2a2ec3" ; sem:internal "A zero-length path step inside EXISTS written as its fast form, (p/rdf:first|p/rdf:rest+/rdf:first): the same members, without Oxigraph scanning the store (#670)" .
 c:ChangeSummary sem:version 1 ; sem:closure "326003b12dad132b" ; sem:internal "new" .
 c:Charset sem:version 1 ; sem:closure "e0bd36111a8206a5" ; sem:internal "new" .
 c:Chart sem:version 1 ; sem:closure "c4cbf309f649c5a7" ; sem:internal "new" .
@@ -174,7 +174,7 @@ c:Legend sem:version 2 ; sem:closure "2030133ce01de7c4" ; sem:changedBy change:f
 c:Lightbox sem:version 4 ; sem:closure "4945a384d6528f86" ; sem:changedBy change:component-shapes .
 c:LineChart sem:version 2 ; sem:closure "1410c7cd9820d413" ; sem:changedBy change:charts-on-shared-parts .
 c:LinePoint sem:version 2 ; sem:closure "02a4198f50db8b1a" ; sem:changedBy change:overloaded-names-split .
-c:Link sem:version 3 ; sem:closure "5344571d5f77371d" ; sem:changedBy change:framework-phrases .
+c:Link sem:version 4 ; sem:closure "39ccbd333f23e9cf" ; sem:internal "A zero-length path step inside EXISTS written as its fast form, (p/rdf:first|p/rdf:rest+/rdf:first): the same members, without Oxigraph scanning the store (#670)" .
 c:LinkedCard sem:version 2 ; sem:closure "38831cd4dedf54ce" ; sem:changedBy change:framework-phrases .
 c:List sem:version 2 ; sem:closure "6d09faf599448c39" ; sem:changedBy change:component-shapes .
 c:ListItem sem:version 1 ; sem:closure "b01f15e88edc5067" ; sem:internal "new" .
@@ -182,7 +182,7 @@ c:LiveExample sem:version 2 ; sem:closure "dd1870dbbb5fb44b" ; sem:changedBy cha
 c:LiveIndicator sem:version 1 ; sem:closure "3fbef1419eaa9ee8" ; sem:internal "new" .
 c:MarkupNode sem:version 1 ; sem:closure "031a6f715b5672b9" ; sem:internal "new" .
 c:Maximizable sem:version 1 ; sem:closure "03da6f420769fab9" ; sem:internal "new" .
-c:Mention sem:version 3 ; sem:closure "49ea8eaa591f9748" ; sem:changedBy change:framework-phrases .
+c:Mention sem:version 4 ; sem:closure "11979dcca6988345" ; sem:internal "A zero-length path step inside EXISTS written as its fast form, (p/rdf:first|p/rdf:rest+/rdf:first): the same members, without Oxigraph scanning the store (#670)" .
 c:Menu sem:version 2 ; sem:closure "c1a9be3a95ecf5cb" ; sem:changedBy change:component-shapes .
 c:MenuItem sem:version 3 ; sem:closure "a9e94dc594bd8325" ; sem:changedBy change:framework-phrases .
 c:Message sem:version 2 ; sem:closure "f039108da15aa361" ; sem:changedBy change:framework-phrases .

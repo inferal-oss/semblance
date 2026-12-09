@@ -20,9 +20,10 @@ const TEXTS = [
 // in texts in the other two (the same code paths: a sweep takes minutes).
 const SWEEP: Record<string, string[] | 'all'> = { uk: 'all', ar: 'all', en: ['GroupInputs', 'GroupFeedback', 'GroupData'], de: ['GroupInputs', 'GroupFeedback', 'GroupData'] }
 // Views that show the graph's data as it is (every literal, in every language: an RDF editor's
-// terms among them), and a Gantt chart's tasks, named by a query's rows (here, every marked
-// variant of a label is a row).
-const AS_DATA = ['triples-view', 'query-view', 'element-markup', 'result-table', 'result-turtle', 'rdf-term', 'gantt-task']
+// terms among them; a class doc's Turtle, the ontology as written, a shape's sh:message in each
+// language it has), and a Gantt chart's tasks, named by a query's rows (here, every marked variant
+// of a label is a row).
+const AS_DATA = ['triples-view', 'query-view', 'element-markup', 'result-table', 'result-turtle', 'rdf-term', 'class-doc', 'gantt-task']
 
 function markerize(store: GraphStore) {
   const f = store.factory
