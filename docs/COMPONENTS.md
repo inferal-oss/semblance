@@ -871,9 +871,11 @@ slowest, for which focus, how much is done and waiting, the event that started t
   WASM engines) stops a query at the end of the budget with `QueryInterrupted`; the pair stays
   held, and runs without a deadline when continued. Oxigraph has no such hook.
 - **Hangs nothing could interrupt** (a long query on Oxigraph, DOM patching, layout) are noticed
-  once the page answers again, by a heartbeat in a Web Worker (it also hears, from inside long
-  turns, which rule and focus the engine is on) and by `long-animation-frame` / `longtask`
-  observers. Each is blamed on the turn, or the DOM patch, it overlapped, logged to `sem:StallLog`
+  once the page answers again, by a heartbeat in a Web Worker (it asks the page every
+  `sem:heartbeat` and times the answer; it also hears, from inside long turns, which rule and focus
+  the engine is on) and by `long-animation-frame` / `longtask` observers (a frame by its
+  `blockingDuration`). A page in the background, whose timers and frames the browser holds back,
+  is not hung, and a hidden page is not watched. Each is blamed on the turn, or the DOM patch, it overlapped, logged to `sem:StallLog`
   (a bounded LDES in the performance graph), and announced (`sem:Unresponsive`) when it lasted
   longer than `sem:hangAfter`. The site lists them in Tools › Engine.
 - **Sandboxes** (`Sandboxes`, `buildSandbox`) have a budget of their own (`budgetMs`): a sandbox

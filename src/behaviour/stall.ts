@@ -16,7 +16,7 @@ import type { Stall, Turn, Work } from '../engine/watchdog.ts'
 import { WD } from '../components/stall.ts'
 import type { EventBus } from './events.ts'
 import { logStream } from '../retention/offload.ts'
-import { type Hang, Heartbeat } from './heartbeat.ts'
+import { type Hang, Heartbeat, type Visibility } from './heartbeat.ts'
 
 const XSD_DATETIME = NS.xsd + 'dateTime'
 const KIND: Record<Work['kind'] | 'render', string> = { rule: WD.RuleWork, view: WD.ViewWork, reaction: WD.ReactionWork, query: WD.QueryWork, render: NS.sem + 'RenderWork' }
@@ -38,6 +38,8 @@ export interface StallMonitorOptions {
   now?: () => number
   /** Start a heartbeat worker (browsers; heartbeat.worker.ts). */
   worker?: () => Worker
+  /** Whether the page is hidden (the document's, by default): a hidden page is not watched. */
+  visibility?: Visibility
 }
 
 /** A hang nothing could interrupt, on the watchdog's clock (performance.now in a page). */
@@ -49,6 +51,26 @@ export interface Observation {
   rule?: string
   focus?: string
   script?: string
+}
+
+type FrameEntry = PerformanceEntry & {
+  blockingDuration?: number
+  scripts?: { invoker?: string; sourceFunctionName?: string; sourceURL?: string; sourceCharPosition?: number; duration: number }[]
+}
+
+/**
+ * What a long task or a long animation frame says about the page, if it is worth logging. A long
+ * frame's `duration` runs to the end of its rendering, which a page in the background or out of
+ * view waits for (a browser renders it once a second, or not at all): an idle page has long frames
+ * then. How long the page could not answer is its `blockingDuration` (#664); a long task's
+ * duration is all work.
+ */
+export function entryObservation(e: FrameEntry, type: 'long-animation-frame' | 'longtask', logAfterMs: number): Observation | undefined {
+  const busy = type === 'long-animation-frame' && typeof e.blockingDuration === 'number' ? e.blockingDuration : e.duration
+  if (busy < logAfterMs) return undefined
+  const top = [...(e.scripts ?? [])].sort((a, b) => b.duration - a.duration)[0]
+  const script = top ? `${top.invoker ?? ''} ${top.sourceFunctionName ?? ''} ${(top.sourceURL ?? '').replace(/^.*\//, '')}:${top.sourceCharPosition ?? ''} (${Math.round(top.duration)} ms)`.trim() : undefined
+  return { detector: type === 'longtask' ? WD.LongTask : WD.LongFrame, start: e.startTime, duration: busy, script }
 }
 
 export class StallMonitor {
@@ -149,9 +171,10 @@ export class StallMonitor {
     const wd = this.runtime.watchdog
     const beat = new Heartbeat({
       intervalMs: this.duration(WD.heartbeat, 250),
-      // Gaps worth logging (announced only past sem:hangAfter): where frame observers are missing, this is all there is.
+      // Answers this late are logged (announced only past sem:hangAfter): where frame observers are missing, this is all there is.
       hangAfter: this.logAfterMs,
       worker: this.opts.worker as never,
+      visibility: this.opts.visibility,
       now: () => Date.now(),
       doing: () => ({ rule: wd.busy ? wd.rule : undefined, focus: wd.busy ? wd.focus : undefined }),
       onHang: (h) => this.hang(h),
@@ -166,11 +189,8 @@ export class StallMonitor {
       if (type === 'longtask' && supported.includes('long-animation-frame')) continue
       const po = new PO((list) => {
         for (const e of list.getEntries()) {
-          if (e.duration < this.logAfterMs) continue
-          const scripts = (e as PerformanceEntry & { scripts?: { invoker?: string; sourceFunctionName?: string; sourceURL?: string; sourceCharPosition?: number; duration: number }[] }).scripts ?? []
-          const top = [...scripts].sort((a, b) => b.duration - a.duration)[0]
-          const script = top ? `${top.invoker ?? ''} ${top.sourceFunctionName ?? ''} ${(top.sourceURL ?? '').replace(/^.*\//, '')}:${top.sourceCharPosition ?? ''} (${Math.round(top.duration)} ms)`.trim() : undefined
-          this.observed({ detector: type === 'longtask' ? WD.LongTask : WD.LongFrame, start: e.startTime, duration: e.duration, script })
+          const o = entryObservation(e, type, this.logAfterMs)
+          if (o) this.observed(o)
         }
       })
       try {
@@ -348,7 +368,8 @@ export class StallMonitor {
     const end = o.start + o.duration
     const overlap = (a: { start: number; end: number }) => Math.max(0, Math.min(end, a.end) - Math.max(o.start, a.start))
     if (this.writing.some((w) => overlap(w) > o.duration / 2)) return
-    const turns = this.runtime.watchdog.turns.filter((t) => overlap(t) > 0)
+    // A turn is blamed when it was a good part of the hang, not when it merely fell inside it.
+    const turns = this.runtime.watchdog.turns.filter((t) => overlap(t) > o.duration / 4)
     const turn = turns.sort((a, b) => overlap(b) - overlap(a))[0] as Turn | undefined
     if (turn?.suspended) return
     const already = this.logged.find((l) => overlap(l) > 0)
@@ -383,9 +404,25 @@ export class StallMonitor {
     if (o.script) t(NS.sem + 'script', this.f.literal(o.script))
     this.logged.push({ start: o.start, end, node })
     if (this.logged.length > 16) this.logged.shift()
-    this.write({ remove: [], add }, true, node)
-    if (o.duration >= this.hangAfterMs) this.raise(WD.Unresponsive)
-    this.opts.flush?.()
+    // Writing the record, announcing it and patching the page are this effect's own work: a hang
+    // they make is not logged, so a record never causes the next one (#664).
+    this.own(() => {
+      this.write({ remove: [], add }, true, node)
+      if (o.duration >= this.hangAfterMs) this.raise(WD.Unresponsive)
+      this.opts.flush?.()
+    })
+  }
+
+  /** Run this effect's own work, and remember when it ran (a hang mostly of it is not logged). */
+  private own(fn: () => void) {
+    const clock = this.runtime.watchdog.clock
+    const start = clock()
+    try {
+      fn()
+    } finally {
+      this.writing.push({ start, end: clock() })
+      if (this.writing.length > 16) this.writing.shift()
+    }
   }
 
   // --- writing -----------------------------------------------------------------------------------
