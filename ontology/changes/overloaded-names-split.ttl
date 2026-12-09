@@ -46,7 +46,7 @@ back to c:from, c:secondary, c:line and c:goesTo, and the reactions to c:SplitBl
     chg:migrations ( change:legend-series ) .
 
 change:legend-series a mig:Migration ;
-    mig:of c:SeriesChart ; mig:from 2 ; mig:to 3 ;
+    mig:of c:SeriesChart ; mig:from 3 ; mig:to 4 ;
     mig:forward  """DELETE { ?s a c:series } INSERT { ?s a c:LegendSeries } WHERE { ?s a c:series }""" ;
     mig:backward """DELETE { ?s a c:LegendSeries } INSERT { ?s a c:series } WHERE { ?s a c:LegendSeries }""" ;
     mig:example [
