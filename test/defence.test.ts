@@ -4,7 +4,6 @@ import { createHash } from 'node:crypto'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { parseHTML } from 'linkedom'
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest'
 import { loadStore } from '../src/node/load.ts'
 import { attributeProblem, cssProblem, declarationsProblem, readPolicy, Refused, type SafetyPolicy } from '../src/safety.ts'
@@ -14,6 +13,7 @@ import { renderDocument } from '../src/server/document.ts'
 import { CAPTURE_SCRIPT } from '../src/web/takeover.ts'
 import { contentSecurityPolicy, inlineScriptHashes, scriptHash } from '../src/server/csp.ts'
 import { mount, type MountedApp } from '../src/web/mount.ts'
+import { pageHost } from './harness.ts'
 
 const ontology = loadStore('wat')
 const policy = readPolicy(ontology)
@@ -34,11 +34,11 @@ WHERE { $this a ex:Grow . BIND(IRI(CONCAT(STR($this), "/~root")) AS ?root) BIND(
 ex:it a ex:Grow .
 `
 
-async function ssr(pol: SafetyPolicy) {
-  const store = loadStore('wat', completeSource(runaway))
+async function ssr(pol: SafetyPolicy, text = runaway, root = EX + 'it') {
+  const store = loadStore('wat', completeSource(text))
   const refused: Error[] = []
   try {
-    const r = await renderToString({ store, root: EX + 'it', policy: pol, trusted: ontology, onRefused: (e) => refused.push(e) })
+    const r = await renderToString({ store, root, policy: pol, trusted: ontology, onRefused: (e) => refused.push(e) })
     r.runtime.dispose()
     return { ...r, refused }
   } finally {
@@ -54,6 +54,19 @@ describe('work budgets of an authored graph', () => {
     expect(over[0]!.message).toMatch(/took more than 300 rule evaluations/)
     expect(r.exceeded).toBe(over[0]!.message)
     expect(r.html).toContain('data-sem-c="ex-grow"')
+  })
+
+  it('count the authored graph’s own rules, not the framework’s', async () => {
+    // The framework's rules do the same work for any authored graph (the viewer's texts, where we
+    // are: hundreds of evaluations of l10n:Terms alone), so they are not the authored graph's (#630).
+    const heading = `@prefix ex: <${EX}> .\nex:it a c:Heading ; c:level 1 ; c:label "Grown" .\n`
+    const framework = await ssr({ ...policy, budgetMs: Infinity, maxEvaluations: 0 }, heading)
+    expect(framework.exceeded).toBeUndefined()
+    expect(framework.refused).toEqual([])
+    expect(framework.html).toContain('Grown')
+    // A framework rule the graph defines otherwise is its own.
+    const changed = await ssr({ ...policy, budgetMs: Infinity, maxEvaluations: 0 }, heading + 'c:HeadingOnScreen-sparql rdfs:comment "Read differently." .\n')
+    expect(changed.exceeded).toMatch(/took more than 0 rule evaluations/)
   })
 
   it('stop it at the output budget (derived triples)', async () => {
@@ -83,17 +96,7 @@ describe('work budgets of an authored graph', () => {
   })
 })
 
-function host(html = '<!doctype html><html><body><main id="app"></main></body></html>') {
-  const { document, window } = parseHTML(html)
-  document.adoptedStyleSheets = []
-  class Sheet { text = ''; replaceSync(text: string) { this.text = text } }
-  Object.defineProperty(window, 'CSSStyleSheet', { value: Sheet, configurable: true })
-  Object.defineProperty(window, 'requestAnimationFrame', { value: () => 1, configurable: true })
-  Object.defineProperty(window, 'cancelAnimationFrame', { value: () => {}, configurable: true })
-  vi.stubGlobal('requestIdleCallback', () => 0)
-  vi.stubGlobal('fetch', async () => new Response(readFileSync(new URL('../rdf-engine/build/wat.wasm', import.meta.url)), { headers: { 'Content-Type': 'application/wasm' } }))
-  return { document, window, element: document.getElementById('app')! }
-}
+const host = pageHost
 
 const apps: MountedApp[] = []
 afterEach(() => {

@@ -28,7 +28,7 @@ c:TermAlignmentShape a sh:NodeShape ; sh:targetClass c:TermAlignment ;
     sh:property [ sh:path c:bindFrom ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ; sh:message "An alignment view shows the term c:bindProperty of c:bindFrom holds." ] ,
                 [ sh:path c:bindProperty ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] .
 c:InverseFacetShape a sh:NodeShape ; sh:targetClass c:InverseFacet ;
-    sh:property [ sh:path c:facetProperty ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ; sh:message "A facet follows one property (c:facetProperty) back to the term." ] ,
+    sh:property [ sh:path c:facetProperty ; sh:minCount 1 ; sh:nodeKind sh:IRI ; sh:message "A facet follows a property (c:facetProperty, one or more) back to the term." ] ,
                 [ sh:path c:through ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ,
                 [ sh:path c:noteProperty ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ,
                 [ sh:path sem:order ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ] .

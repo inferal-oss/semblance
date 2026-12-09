@@ -49,8 +49,6 @@ Items are dragged between cells (dnd); c:label names the calendar."""@en ;
 c:entry a owl:ObjectProperty ; rdfs:comment "A data item shown by a calendar or an outline (an unordered set; the component orders it)."@en .
 c:dayProperty a owl:ObjectProperty ; rdfs:domain c:Calendar ; rdfs:range rdf:Property ;
     rdfs:comment "Property of an item that is its day: an individual of the property's rdfs:range (the calendar's columns, by sem:order)."@en .
-c:startProperty a owl:ObjectProperty ; rdfs:domain c:Calendar ; rdfs:range rdf:Property ;
-    rdfs:comment "Property of an item that is its start, in hours from midnight (9.5 is 09:30)."@en .
 c:durationProperty a owl:ObjectProperty ; rdfs:domain c:Calendar ; rdfs:range rdf:Property ;
     rdfs:comment "Property of an item that is its length in hours (default 1)."@en .
 c:fromHour a owl:DatatypeProperty ; rdfs:domain c:Calendar ; rdfs:range xsd:integer ; rdfs:comment "The first hour shown (default 8)."@en .

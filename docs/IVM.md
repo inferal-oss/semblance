@@ -1175,6 +1175,24 @@ unanchored closures, NOW() outside windows, unbounded scans in delta-query
 pipelines, parameter changes (filter text, page size), which re-evaluate the
 rows they gate.
 
+**Constant in the number of views.** A tick visits the views its change
+reaches, not every view (`src/view/reach.ts`). Each view is filed under the
+nodes whose triples define it (its node, `iv:window`, the query an instance
+runs), the predicates its plan reads and the predicates its parameters read;
+the instances of a template (`iv:targets`, `iv:perReferrer`: `c:Formula`'s view
+per component) are filed once, under the template, and a change reaching it is
+routed by the template's query, `$this` the key, to the foci it can touch. Only
+their instances step, in step order (a heap by position); what the views write
+reaches the views that read them as it is written. An instance that comes or
+goes is defined or dropped alone and goes first in the step order when it reads
+no view, without ordering the others again. A view the index cannot route (a
+window, a query that may read any predicate, one maintained while a component
+other than its own focus is shown) is visited every tick. `ViewTotals.steps`
+counts the views a tick visited: `test/view-reach.test.ts` requires the same
+counters for one change with 10 and with 1,000 formula views. Views suspended
+while hidden are kept apart; resume() looks at them alone, still once per tick
+each (the runtime has no signal yet for a component that is shown again).
+
 **State** is bounded by the inputs it summarizes: the stream's retention, the
 number of groups, the candidates of a top-k. The store's indexes serve joins
 over base data; operator state holds only accumulators, ordered multisets,

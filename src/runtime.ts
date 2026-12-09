@@ -490,6 +490,7 @@ export class Runtime {
     const index = new HtmlIndex(onError, opts.urlBase ?? this.urlBase(), opts.policy)
     engine.watchdog = this.watchdog
     if (opts.policy?.maxDerived !== undefined) engine.maxDerived = opts.policy.maxDerived
+    engine.trustedRules = opts.policy?.trustedRules
     engine.onChange((d) => index.apply(d))
     // A view that reads what rules derive (iv:reads <rendering>) reads the first projection's.
     if (!this.projections.length) {

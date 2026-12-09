@@ -207,6 +207,27 @@ the hashes of exactly those scripts and styles, and Trusted Types required:
 the request handler sends that header too, with the same hashes and what a `<meta>` cannot carry
 (`frame-ancestors`, `report-uri`).
 
+## Supported combinations
+
+What `mount()` supports, with and without HTML a server rendered into its element. Each row is a
+test (`test/combinations.test.ts` reads this table): the page renders, answers a click, and nothing
+of the server's copy or its event capture is left behind. A combination claimed here without its
+row fails that test; a row it does not know how to build fails it too.
+
+| content | isolate | server-rendered |
+|---|---|---|
+| trusted (`graphs`) | none | no |
+| trusted (`graphs`) | none | yes |
+| trusted (`graphs`) | shadow | no |
+| trusted (`graphs`) | shadow | yes |
+| authored (`authored`) | none | no |
+| authored (`authored`) | none | yes |
+| authored (`authored`) | shadow | no |
+| authored (`authored`) | shadow | yes |
+
+Server-rendered with `isolate: 'shadow'` is rendered anew in the shadow root, not taken over
+([SAFETY.md](SAFETY.md#in-a-shadow-root)); without it the server's HTML is taken over in place.
+
 ## What the visitor's settings do before scripts run
 
 - **Colour scheme and reduced motion** follow the system in CSS (`light-dark()`,

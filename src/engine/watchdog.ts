@@ -76,7 +76,8 @@ export class Watchdog {
   /**
    * How many evaluations a turn may make (Infinity by default): a deterministic budget, which a
    * runtime projecting authored content takes from its policy (safe:maxEvaluations). Continued work
-   * (a slice) is not counted against it.
+   * (a slice) is not counted against it, nor are evaluations an engine says are not the authored
+   * graph's (Engine.trustedRules: the framework's rules).
    */
   maxEvaluations = Infinity
   /** The clock is read every this many evaluations (and at every rule batch): the per-evaluation cost is a counter. */
@@ -103,6 +104,8 @@ export class Watchdog {
   private turnEvent?: { iri: string; type: string }
   private slowest?: Work
   private evaluations = 0
+  /** Evaluations of the open turn counted against maxEvaluations. */
+  private counted = 0
   private turnSuspended = false
   /** The budget the open turn ran out of first. */
   private limit?: Limit
@@ -154,6 +157,7 @@ export class Watchdog {
       this.turnEvent = event
       this.slowest = undefined
       this.evaluations = 0
+      this.counted = 0
       this.turnSuspended = false
       this.limit = undefined
       this.counter = 0
@@ -170,9 +174,13 @@ export class Watchdog {
     if (this.depth > 0 && !this.turnEvent) this.turnEvent = { iri, type }
   }
 
-  /** Between evaluations: whether the turn is over budget. Reads the clock every `every` calls. */
-  check(): boolean {
-    if (++this.evaluations > this.maxEvaluations && !this.slicing) return this.over('evaluations')
+  /**
+   * Between evaluations: whether the turn is over budget. Reads the clock every `every` calls.
+   * `counted`: whether the evaluation counts against maxEvaluations.
+   */
+  check(counted = true): boolean {
+    this.evaluations++
+    if (counted && ++this.counted > this.maxEvaluations && !this.slicing) return this.over('evaluations')
     if (++this.counter < this.every) return false
     this.counter = 0
     return this.read() > this.deadline && this.over('time')
@@ -195,9 +203,10 @@ export class Watchdog {
     return t
   }
 
-  /** Evaluations done in one go (a bulk query answered `n` foci). */
-  evaluated(n: number): void {
+  /** Evaluations done in one go (a bulk query answered `n` foci); `counted` as in check(). */
+  evaluated(n: number, counted = true): void {
     this.evaluations += n
+    if (counted) this.counted += n
   }
 
   /**
@@ -212,7 +221,7 @@ export class Watchdog {
   /** Whether the turn is over budget now (reads the clock). */
   due(): boolean {
     if (this.depth === 0) return false
-    if (this.evaluations > this.maxEvaluations && !this.slicing) return this.over('evaluations')
+    if (this.counted > this.maxEvaluations && !this.slicing) return this.over('evaluations')
     return this.read() > this.deadline && this.over('time')
   }
 

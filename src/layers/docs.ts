@@ -13,6 +13,7 @@ import { section, topNode } from '../components/turtle.ts'
 
 const S = NS.sem
 const RDFS_DOMAIN = NS.rdfs + 'domain'
+const DOMAIN_INCLUDES = NS.schema + 'domainIncludes'
 /** Plumbing a specimen is made of rather than what it shows. */
 const PLUMBING = new Set([C.Stack, NS.c + 'Specimen', NS.c + 'Flippable', NS.c + 'Grid', NS.c + 'Surface'].map(String))
 /** Properties through which a specimen's components hold other components. */
@@ -106,7 +107,8 @@ const classDoc: FnRule = (ctx, focus) => {
 }
 
 /**
- * What a class doc prints, a section each: the class; the properties whose rdfs:domain it is; its
+ * What a class doc prints, a section each: the class; the properties whose rdfs:domain it is or which
+ * are used on it (schema:domainIncludes); its
  * renderings and their rules; what layers it is for render; its reactions; its SHACL shapes.
  */
 const classDocTurtle: FnRule = (ctx, focus) => {
@@ -117,7 +119,7 @@ const classDocTurtle: FnRule = (ctx, focus) => {
   const renderings = subjects(S + 'targets')
   const sections: [string, Term[]][] = [
     ['the class', [cls]],
-    ['its properties', subjects(RDFS_DOMAIN)],
+    ['its properties', [...subjects(RDFS_DOMAIN), ...subjects(DOMAIN_INCLUDES)]],
     ['how it renders', [...renderings, ...renderings.flatMap((r) => ctx.match(null, S + 'implements', r).map((q) => q.subject))]],
     ['what the layer renders', subjects(S + 'layer')],
     ['how it reacts', subjects(BEH.sourceClass)],
