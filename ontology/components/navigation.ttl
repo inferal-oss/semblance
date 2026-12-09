@@ -306,7 +306,7 @@ an ellipsis for long runs. Clicking writes c:page."""@en ;
     sem:slug "pagination" .
 c:page a owl:DatatypeProperty ; rdfs:range xsd:integer ; rdfs:comment "The current page (1-based)."@en .
 c:pages a owl:DatatypeProperty ; rdfs:range xsd:integer ; rdfs:comment "How many pages there are."@en .
-c:goesTo a owl:DatatypeProperty ; rdfs:range xsd:integer ; rdfs:comment "On a rendered button: the page that activating it shows."@en .
+c:goesToPage a owl:DatatypeProperty ; rdfs:range xsd:integer ; rdfs:comment "On a rendered button: the page that activating it shows."@en .
 c:PaginationPhrase a c:Phrase ; rdfs:label "Pagination"@en , "Сторінки"@uk , "Seitennavigation"@de , "ترقيم الصفحات"@ar .
 c:PreviousPagePhrase a c:Phrase ; rdfs:label "Previous page"@en , "Попередня сторінка"@uk , "Vorherige Seite"@de , "الصفحة السابقة"@ar .
 c:NextPagePhrase a c:Phrase ; rdfs:label "Next page"@en , "Наступна сторінка"@uk , "Nächste Seite"@de , "الصفحة التالية"@ar .
@@ -328,7 +328,7 @@ CONSTRUCT {
   ?li a rdfhtml:Li ; rdfhtml:hasChild ?liChild ; rdfhtml:class ?liClass ; rdfhtml:attribute ?liHidden .
   ?liHidden a rdfhtml:Attribute ; rdfhtml:attributeName "aria-hidden" ; rdfhtml:attributeValue "true" .
   ?button a rdfhtml:Button ; rdfhtml:type "button" ; rdfhtml:class ?buttonClass ; rdfhtml:disabled ?disabled ;
-          rdfhtml:hasChild ?content ; rdfhtml:attribute ?buttonName, ?current ; c:goesTo ?to .
+          rdfhtml:hasChild ?content ; rdfhtml:attribute ?buttonName, ?current ; c:goesToPage ?to .
   ?buttonName a rdfhtml:Attribute ; rdfhtml:attributeName "aria-label" ; rdfhtml:attributeValue ?buttonLabel .
   ?current a rdfhtml:Attribute ; rdfhtml:attributeName "aria-current" ; rdfhtml:attributeValue "page" .
   ?icon a rdfhtml:Span ; rdfhtml:attribute ?iconHidden ; rdfhtml:hasChild ?iconText .
@@ -462,8 +462,8 @@ WHERE {
 c:PaginationGo a beh:Reaction ;
     beh:when beh:Click ;
     beh:sourceClass c:Pagination ;
-    beh:deletes """CONSTRUCT { $this c:page ?old } WHERE { $event beh:node ?hit . ?n rdfhtml:hasChild* ?hit . ?n c:goesTo ?page . $this c:page ?old }""" ;
-    beh:inserts """CONSTRUCT { $this c:page ?page } WHERE { $event beh:node ?hit . ?n rdfhtml:hasChild* ?hit . ?n c:goesTo ?page }""" ;
+    beh:deletes """CONSTRUCT { $this c:page ?old } WHERE { $event beh:node ?hit . ?n rdfhtml:hasChild* ?hit . ?n c:goesToPage ?page . $this c:page ?old }""" ;
+    beh:inserts """CONSTRUCT { $this c:page ?page } WHERE { $event beh:node ?hit . ?n rdfhtml:hasChild* ?hit . ?n c:goesToPage ?page }""" ;
     sem:function "nav:pagination-go" .
 
 # --- Stepper ------------------------------------------------------------------------------------

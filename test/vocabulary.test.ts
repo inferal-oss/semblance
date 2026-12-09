@@ -24,10 +24,6 @@ const short = (iri: string) => {
   return iri
 }
 
-/** The overloaded names, each split by a rename in its own change (#611); none may join them. c:series is a class
- *  and a property; c:SplitBlock and c:BlockSelect are each an event class and a reaction. */
-const OVERLOADED = new Set(['c:from', 'c:secondary', 'c:line', 'c:goesTo', 'c:series', 'c:SplitBlock', 'c:BlockSelect'])
-
 describe('a term', () => {
   it('is declared in one file', () => {
     const where = new Map<string, Set<string>>()
@@ -35,7 +31,7 @@ describe('a term', () => {
       const s = where.get(q.subject.value) ?? new Set()
       where.set(q.subject.value, s.add(f))
     }
-    const several = [...where].filter(([t, fs]) => fs.size > 1 && !OVERLOADED.has(short(t))).map(([t, fs]) => `${short(t)}: ${[...fs].join(', ')}`)
+    const several = [...where].filter(([t, fs]) => fs.size > 1).map(([t, fs]) => `${short(t)}: ${[...fs].join(', ')}`)
     expect(several).toEqual([])
   })
 
@@ -45,7 +41,7 @@ describe('a term', () => {
       const s = types.get(q.subject.value) ?? new Set()
       types.set(q.subject.value, s.add(short(q.object.value)))
     }
-    const mixed = [...types].filter(([t, ts]) => ts.size > 1 && !OVERLOADED.has(short(t))).map(([t, ts]) => `${short(t)}: ${[...ts].join(', ')}`)
+    const mixed = [...types].filter(([t, ts]) => ts.size > 1).map(([t, ts]) => `${short(t)}: ${[...ts].join(', ')}`)
     expect(mixed).toEqual([])
   })
 
@@ -56,7 +52,7 @@ describe('a term', () => {
       const k = kind(q.object.value)
       if (k) kinds.set(q.subject.value, (kinds.get(q.subject.value) ?? new Set()).add(k))
     }
-    const punned = [...kinds].filter(([t, ks]) => ks.size > 1 && !OVERLOADED.has(short(t))).map(([t, ks]) => `${short(t)}: ${[...ks].join(', ')}`)
+    const punned = [...kinds].filter(([t, ks]) => ks.size > 1).map(([t, ks]) => `${short(t)}: ${[...ks].join(', ')}`)
     expect(punned).toEqual([])
   })
 
@@ -66,7 +62,7 @@ describe('a term', () => {
       const k = `${short(q.subject.value)}@${q.object.language}`
       comments.set(k, (comments.get(k) ?? 0) + 1)
     }
-    const several = [...comments].filter(([k, n]) => n > 1 && !OVERLOADED.has(k.replace(/@.*$/, ''))).map(([k]) => k)
+    const several = [...comments].filter(([k, n]) => n > 1).map(([k]) => k)
     expect(several).toEqual([])
   })
 })
@@ -92,7 +88,7 @@ describe('where a property is used', () => {
     const narrow: string[] = []
     for (const [p, classes] of domainsOf(texts)) {
       const ds = domains.get(p)
-      if (!ds || ENTAILING.has(short(p)) || OVERLOADED.has(short(p))) continue
+      if (!ds || ENTAILING.has(short(p))) continue
       const outside = [...classes].filter((c) => !ds.some((d) => ancestors(c).has(d)))
       if (outside.length) narrow.push(`${short(p)} (rdfs:domain ${ds.map(short).join(', ')}) is used on ${outside.map(short).join(', ')}`)
     }

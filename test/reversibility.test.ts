@@ -30,7 +30,8 @@ describe('every change the framework ships', () => {
     expect(await exampleProblems(c)).toEqual([])
   })
   it('comes back over the site, the examples and the ontology', async () => {
-    expect(await roundTrip(project, changes)).toEqual([])
+    // The site is written against every change: back across them, then forward again.
+    expect(await roundTrip(project, changes, { current: true })).toEqual([])
   }, 120_000)
 })
 

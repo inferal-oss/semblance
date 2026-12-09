@@ -30,7 +30,7 @@ ex:None a sem:View , iv:View ; iv:materialize iv:Graph ;
   sem:select """SELECT ?region ?value WHERE { ?o <https://example.org/#nothing> ?region ; <https://example.org/#value> ?value }""" .
 ex:Plain a sem:View ; rdfs:label "plain view" ; sem:select """SELECT ?region WHERE { ?o <https://example.org/#region> ?region }""" .
 
-ex:web a c:series ; rdfs:label "Online"@en , "Онлайн"@uk ; c:key "Web" .
+ex:web a c:LegendSeries ; rdfs:label "Online"@en , "Онлайн"@uk ; c:key "Web" .
 ex:a a c:BarChart ; rdfs:label "Sales" ; c:view ex:Ordered ; c:facetVariable "items" ; c:facetLabel "{value} items" ;
   c:categoryVariable "region" ; c:seriesVariable "channel" ; c:valueVariable "value" ; c:unit "€" ; c:legend ( ex:web ) .
 ex:b a c:Heatmap ; rdfs:label "Unordered" ; c:view ex:Unordered ; c:categoryVariable "region" .

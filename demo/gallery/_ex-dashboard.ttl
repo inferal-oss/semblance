@@ -248,9 +248,9 @@ ui:ex-dashboard-by-region a c:BarChart ; rdfs:label "Sales by region and channel
     c:view dx:qByRegion ; c:dataset dx:totals , dx:filters ;
     c:categoryVariable "region" ; c:seriesVariable "channel" ; c:valueVariable "value" ;
     c:legend ( dx:webSeries dx:storeSeries dx:partnerSeries ) .
-dx:webSeries a c:series ; rdfs:label "Web" ; c:key "Web" .
-dx:storeSeries a c:series ; rdfs:label "Store" ; c:key "Store" .
-dx:partnerSeries a c:series ; rdfs:label "Partner" ; c:key "Partner" .
+dx:webSeries a c:LegendSeries ; rdfs:label "Web" ; c:key "Web" .
+dx:storeSeries a c:LegendSeries ; rdfs:label "Store" ; c:key "Store" .
+dx:partnerSeries a c:LegendSeries ; rdfs:label "Partner" ; c:key "Partner" .
 ui:ex-dashboard-product-card a c:Card ; c:label "Orders by product" ; c:content ui:ex-dashboard-by-product ;
     c:actions ( ui:ex-dashboard-product-full ) .
 # The same fact from a reaction of the example's own (dx:Present): any reaction may assert it.

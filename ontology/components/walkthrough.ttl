@@ -81,8 +81,6 @@ c:showsStep a owl:ObjectProperty ;
     rdfs:comment "On a rendered step of a c:Walkthrough: the c:WalkthroughStep it shows."@en .
 c:highlightsSubject a rdf:Property ; rdfs:domain c:SourceView ;
     rdfs:comment "The resource whose statements a source view highlights (and brings into view): the lines of its c:SourceSpan s."@en .
-c:line a owl:DatatypeProperty ; rdfs:range xsd:integer ;
-    rdfs:comment "On a rendered line of a c:SourceView: its number, from 1."@en .
 
 c:SourceSpan a owl:Class ;
     rdfs:comment """Where a source text describes a resource: one statement about c:subject (written c:label) in the
@@ -407,7 +405,7 @@ WHERE {
   ?code a rdfhtml:Pre .
   {
     ?span c:in ?text ; c:subject ?term ; c:fromLine ?from ; c:toLine ?to .
-    ?code rdfhtml:hasChild ?line . ?line c:line ?n FILTER(?n >= ?from && ?n <= ?to)
+    ?code rdfhtml:hasChild ?line . ?line c:lineNumber ?n FILTER(?n >= ?from && ?n <= ?to)
     BIND(IRI(CONCAT(STR(?line), "-data-sem-highlighted")) AS ?mark)
   } UNION {
     { SELECT (MIN(?f) AS ?first) WHERE { $this c:of ?t0 ; c:highlightsSubject ?s0 . ?sp0 c:in ?t0 ; c:subject ?s0 ; c:fromLine ?f } }

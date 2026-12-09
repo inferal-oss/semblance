@@ -461,7 +461,7 @@ c:SourceViewRendering a sem:Rendering ;
     sem:follows c:of ;
     sem:watches rdf:type , c:of , c:label , c:emptyText , c:text , c:path , c:language .
 c:SourceViewRendering-fn a sem:Rule ; sem:implements c:SourceViewRendering ; sem:function "source-view" .
-# One row per line (c:line, its number), its tokens by the shared lexicon (c:SparqlLexicon), each
+# One row per line (c:lineNumber, its number), its tokens by the shared lexicon (c:SparqlLexicon), each
 # keyed by where it starts. Lines are tokenized one by one, so a long string that spans lines is
 # found first and its lines are pieces of it.
 c:SourceViewRendering-sparql-screen a sem:Rule ;
@@ -487,7 +487,7 @@ CONSTRUCT {
   ?fsKind a rdfhtml:Attribute ; rdfhtml:attributeName "data-sem-kind" ; rdfhtml:attributeValue "screen" .
   ?fsLabel a rdfhtml:Attribute ; rdfhtml:attributeName "aria-label" ; rdfhtml:attributeValue ?fsPhrase .
   ?code a rdfhtml:Pre ; rdfhtml:class ?codeClass ; rdfhtml:hasChild ?row .
-  ?row a rdfhtml:Span ; rdfhtml:class "sem-line" ; c:line ?k ; rdfhtml:hasChild ?tok , ?nl ; ord:immediatelyPrecedes ?nextRow .
+  ?row a rdfhtml:Span ; rdfhtml:class "sem-line" ; c:lineNumber ?k ; rdfhtml:hasChild ?tok , ?nl ; ord:immediatelyPrecedes ?nextRow .
   ?nl a rdfhtml:Text ; rdfhtml:data "\\n" .
   ?tok a ?tokTag ; rdfhtml:class ?tokClass ; rdfhtml:data ?plain ; rdfhtml:hasChild ?tokText ; ord:immediatelyPrecedes ?afterTok .
   ?tokText a rdfhtml:Text ; rdfhtml:data ?spanned .
@@ -641,7 +641,7 @@ CONSTRUCT {
   ?path a rdfhtml:Code ; rdfhtml:class "sem-source-path" ; rdfhtml:hasChild ?pathText .
   ?pathText a rdfhtml:Text ; rdfhtml:data ?pathData .
   ?code a rdfhtml:Pre ; rdfhtml:class ?codeClass ; rdfhtml:hasChild ?row .
-  ?row a rdfhtml:Span ; rdfhtml:class "sem-line" ; c:line ?k ; rdfhtml:hasChild ?tok , ?nl ; ord:immediatelyPrecedes ?nextRow .
+  ?row a rdfhtml:Span ; rdfhtml:class "sem-line" ; c:lineNumber ?k ; rdfhtml:hasChild ?tok , ?nl ; ord:immediatelyPrecedes ?nextRow .
   ?nl a rdfhtml:Text ; rdfhtml:data "\\n" .
   ?tok a ?tokTag ; rdfhtml:class ?tokClass ; rdfhtml:data ?plain ; rdfhtml:hasChild ?tokText ; ord:immediatelyPrecedes ?afterTok .
   ?tokText a rdfhtml:Text ; rdfhtml:data ?spanned .

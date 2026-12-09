@@ -24,7 +24,7 @@ const W = {
   selectedTerm: c + 'selectedTerm',
   showsStep: c + 'showsStep',
   highlightsSubject: c + 'highlightsSubject',
-  line: c + 'line',
+  line: c + 'lineNumber',
   term: c + 'term',
   edgeFrom: c + 'edgeFrom',
   edgeTo: c + 'edgeTo',
