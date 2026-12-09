@@ -268,6 +268,16 @@ export class EventBus {
     // An effect's late answer (an upload, the host's full screen, a widget) after the runtime ended.
     if (this.runtime.ended) return { recorded: false, event: this.f.namedNode(BEH.ChangeLog), type, target: this.f.namedNode(target), reactions: [], delta: { add: [], remove: [] } }
     reactions ??= this.reactionsFor(type, target)
+    // A reaction that reads all of a fragmented collection waits until it is in memory, and events after it
+    // wait behind it, in order (docs/RETENTION.md §9.5).
+    if (!this.releasing) {
+      const wait = this.held.length ? undefined : this.runtime.fragments.reactionsWait(reactions)
+      if (this.held.length || wait) {
+        this.held.push([type, target, detail])
+        if (this.held.length === 1) void this.release(wait)
+        return { recorded: false, event: this.f.namedNode(BEH.ChangeLog), type, target: this.f.namedNode(target), reactions: [], delta: { add: [], remove: [] } }
+      }
+    }
     const runs = () => this.runtime.projections.reduce((n, p) => n + p.engine.stats.ruleRuns, 0)
     const before = runs()
     this.depth++
@@ -286,6 +296,31 @@ export class EventBus {
       performance.mark('sem:turn', { detail: { type, runs: runs() - before } })
     }
     return handled
+  }
+
+  /** Events waiting for a fragmented collection (emit), in order. */
+  private held: [string, string, EventDetail][] = []
+  private releasing = false
+
+  /** Emit the held events once what each needs is in memory. */
+  private async release(first: Promise<void> | undefined) {
+    if (first) await first.catch(() => {})
+    while (this.held.length && !this.runtime.ended) {
+      const [type, target] = this.held[0]!
+      const wait = this.runtime.fragments.reactionsWait(this.reactionsFor(type, target))
+      if (wait) {
+        await wait.catch(() => {})
+        continue
+      }
+      const [, , detail] = this.held.shift()!
+      this.releasing = true
+      try {
+        this.emit(type, target, detail)
+      } finally {
+        this.releasing = false
+      }
+    }
+    this.held = []
   }
 
   private emitWatched(type: string, target: string, detail: EventDetail, reactions: Reaction[]): Handled {

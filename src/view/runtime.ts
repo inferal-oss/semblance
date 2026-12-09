@@ -344,6 +344,13 @@ export class ViewRuntime {
     return [...this.views.values()]
   }
 
+  /** Every view's query text, as it runs (what reads a fragmented collection whole keeps it in memory, src/retention/fragments.ts). */
+  queries(): { iri: string; query: string }[] {
+    const out: { iri: string; query: string }[] = []
+    for (const [iri, v] of this.views) if (v.text) out.push({ iri, query: v.text })
+    return out
+  }
+
   /** The instance of a template view (iv:targets) for one focus. */
   instanceOf(template: string, focus: string): string {
     return mint(focus, 'view-' + localName(template))

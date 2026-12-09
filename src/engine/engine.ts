@@ -345,6 +345,25 @@ export class Engine {
    * demanded (e.g. not shown) are parked instead of evaluated, until resume().
    */
   demand?: (focus: string) => boolean
+  /**
+   * Whether a pair must wait for data not in memory (a whole reader of a fragmented collection whose
+   * fragments are out, src/retention/fragments.ts): it keeps what it derived and is evaluated once wake()
+   * is called. Asked of each pair evaluated; absent, nothing waits.
+   */
+  waits?: (rule: Rule, focus: string) => boolean
+  /** Pairs waiting (waits), by rule. */
+  private waiting = new Map<Rule, Set<string>>()
+
+  /** Pairs that waited are due: evaluated in the next run (the data they wait for came in). */
+  wake(): void {
+    for (const [rule, foci] of this.waiting) for (const focus of foci) this.markDirty(rule, focus)
+    this.waiting.clear()
+  }
+
+  /** The foci a rule has derived something for. */
+  foci(rule: Rule): Iterable<string> {
+    return this.outputs.get(rule)?.keys() ?? []
+  }
   /** Whether parked work for a focus may be evaluated in idle time (see sem:warm). */
   warmable?: (focus: string) => boolean
   private deferred = new Parked<Rule>(focusOf)
@@ -2117,6 +2136,17 @@ export class Engine {
           foci.delete(focus)
           if (rule.inputOnly) this.syncInputPair(rule, focus)
         } else this.deferred.delete(rule, focus)
+      }
+      if (!foci.size) return
+    }
+    if (this.waits) {
+      // What reads data not in memory waits for it, keeping what it derived (retractions still run).
+      for (const focus of foci) {
+        if (!this.isInstance(focus, rule) || !this.waits(rule, focusOf(focus))) continue
+        let w = this.waiting.get(rule)
+        if (!w) this.waiting.set(rule, (w = new Set()))
+        w.add(focus)
+        foci.delete(focus)
       }
       if (!foci.size) return
     }

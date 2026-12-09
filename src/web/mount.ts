@@ -325,6 +325,17 @@ export async function mount(element: HTMLElement, opts: MountOptions): Promise<M
   }
 
   const bus = new EventBus(runtime, projection, { functions: opts.reactions, prefer })
+  // Fragmented collections (docs/RETENTION.md §9): their fragments in this browser's storage, which they
+  // leave memory for only once the browser keeps it (persistent storage); their announcements on the bus.
+  Object.assign(runtime.fragments.opts, {
+    emit: (type: string, node: string) => void bus.emit(type, node),
+    persisted: () => globalThis.navigator?.storage?.persist?.() ?? Promise.resolve(false),
+    storage: () => (opts.retention?.storage === false || typeof indexedDB === 'undefined' ? undefined : indexedDbBackend('semblance-fragments')),
+  })
+  if (runtime.fragments.collections.size) {
+    const b = runtime.fragments.opts.storage!()
+    if (b) void runtime.fragments.use(b)
+  }
   hostContext.bus = bus
   hostContext.onHandled = (h) => {
     flush()

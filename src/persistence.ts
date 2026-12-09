@@ -72,7 +72,16 @@ export interface Backend {
    */
   getBytes?(key: string): Promise<Uint8Array | undefined>
   setBytes?(key: string, value: Uint8Array): Promise<void>
+  /**
+   * Several writes at once, all or none: one IndexedDB transaction (a fragment of a collection, its
+   * node and its members' entries change together, docs/RETENTION.md §9.3). Optional: a storage
+   * without it is not given fragments.
+   */
+  batch?(ops: readonly BatchOp[]): Promise<void>
 }
+
+/** One write of a batch: a value set (text or bytes), or a key removed. */
+export type BatchOp = { key: string; value: string | Uint8Array } | { key: string; remove: true }
 
 export function memoryBackend(): Backend {
   const m = new Map<string, string | Uint8Array>()
@@ -83,6 +92,9 @@ export function memoryBackend(): Backend {
     keys: async (prefix) => [...m.keys()].filter((k) => k.startsWith(prefix)),
     getBytes: async (k) => (ArrayBuffer.isView(m.get(k)) ? (m.get(k) as Uint8Array) : undefined),
     setBytes: async (k, v) => void m.set(k, v.slice()),
+    batch: async (ops) => {
+      for (const op of ops) 'remove' in op ? m.delete(op.key) : m.set(op.key, typeof op.value === 'string' ? op.value : op.value.slice())
+    },
   }
 }
 
@@ -142,6 +154,17 @@ export function indexedDbBackend(name = 'semblance'): Backend {
     setBytes: async (k, v) => void (await tx('readwrite', (s) => s.put(v, k))),
     remove: async (k) => void (await tx('readwrite', (s) => s.delete(k))),
     keys: async (prefix) => ((await tx<IDBValidKey[]>('readonly', (s) => s.getAllKeys(IDBKeyRange.bound(prefix, prefix + '\uffff')))) as string[]).filter((k) => typeof k === 'string'),
+    batch: async (ops) => {
+      const d = await db
+      await new Promise<void>((resolve, reject) => {
+        const t = d.transaction('state', 'readwrite')
+        const s = t.objectStore('state')
+        for (const op of ops) 'remove' in op ? s.delete(op.key) : s.put(op.value, op.key)
+        t.oncomplete = () => resolve()
+        t.onerror = () => reject(t.error)
+        t.onabort = () => reject(t.error ?? new Error('aborted'))
+      })
+    },
   }
 }
 

@@ -258,10 +258,13 @@ export class MemoryPressure {
     const keep = Number(this.one(b, RET + 'keepDerived')?.value ?? Infinity)
     const derived = this.derived()
     const excess = Number.isFinite(keep) && derived > keep ? derived - Math.floor(keep * 0.9) : 0
+    const keepOwned = Number(this.one(b, RET + 'keepOwned')?.value ?? Infinity)
     if (level === 'normal') {
       this.escalation = 0
       this.raised = this.asked = false
       if (excess) this.evict(excess)
+      // Owned data no reader needs, past ret:keepOwned (§9.6), as derived state past ret:keepDerived.
+      if (Number.isFinite(keepOwned)) void this.runtime.fragments.relieve('normal', keepOwned)
       // The store's own upkeep a slice at a time (compaction, collection), also once idle warming
       // has stopped: a compaction it put off (the store's interval after a swap) comes on a quiet page.
       if (store.maintain?.(SLICE_MS)) this.upkeep()
@@ -274,7 +277,7 @@ export class MemoryPressure {
       // at Critical it finishes now.
       if (level === 'critical') this.compact({ below: 0.9 })
       else if (this.compactSlice({ below: 0.75 })) this.upkeep()
-      this.offload(level)
+      this.offload(level, keepOwned)
       if (level === 'critical') this.escalation++
       // 4: the app's reactions, once a crossing.
       if (level === 'critical' && this.escalation >= 2 && !this.raised && this.opts.bus) {
@@ -410,8 +413,10 @@ export class MemoryPressure {
   }
 
   /** Offload what retention holds beyond its policies: what was recalled, and at Critical half of what ret:having policies keep. */
-  private offload(level: Level) {
+  private offload(level: Level, keepOwned = Infinity) {
     for (const s of this.runtime.retention.all()) s.relieve(level === 'critical' ? 0.5 : 0)
+    // And owned data no reader needs: fragments of fragmented collections, written first (§9.6).
+    void this.runtime.fragments.relieve(level, keepOwned)
   }
 
   private report(b: NamedNode, x: { level: Level; used: number; wasm: number; heap?: number; triples: number; derived: number }) {

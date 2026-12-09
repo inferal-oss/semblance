@@ -10,6 +10,7 @@ import { quadKey } from '../src/rdf.ts'
 import { BEH, NS } from '../src/ns.ts'
 import { type Backend, memoryBackend } from '../src/persistence.ts'
 import { browserTab, FAULT, FAULTY_RULE, faultyReaction, mountNavigating } from './harness.ts'
+import { C, EX, id, inGraph, make, nodes, one, RET, shows, sorted } from './fragments-fixture.ts'
 
 const UI = 'https://semblance.dev/demo#'
 const tick = () => new Promise((r) => setTimeout(r, 0))
@@ -144,4 +145,72 @@ describe('a fault injected, then a later change: the site is as if the fault had
     const clean = await run(false)
     expectSame(await state(broken), await state(clean))
   }, 600_000)
+})
+
+// Owned data out of memory (docs/RETENTION.md §9.7): storage that refuses a fragment's write, and a fragment
+// that cannot be read back. Nothing is removed on a person's behalf, and nothing reads part as all.
+describe('a fragmented collection when storage fails', () => {
+  it('a refused write: the fragment stays in memory, unsaved and said, and the next write saves it', async () => {
+    const backend = memoryBackend()
+    const batch = backend.batch!
+    let refuse = false
+    backend.batch = (ops) => (refuse ? Promise.reject(new Error('QuotaExceededError: the quota has been exceeded')) : batch(ops))
+    const h = make({ members: 200, backend })
+    const raised: string[] = []
+    h.runtime.fragments.opts.emit = (type, node) => void raised.push(`${type} ${node}`)
+    await h.runtime.fragments.use(backend)
+    await h.runtime.fragments.settled()
+    const f = h.store.factory
+    const all = sorted(inGraph(h.store))
+    refuse = true
+    const m = f.namedNode(id(2))
+    h.runtime.apply({ add: [f.quad(m, f.namedNode(EX + 'flag'), f.literal('x'))], remove: [] })
+    await h.runtime.fragments.settled()
+    expect(raised).toEqual([`${RET}Pressure ${C}`])
+    expect(Number(one(h.store, C + '/~horizon', RET + 'unsaved'))).toBeGreaterThan(0)
+    // Critical pressure: the unsaved fragment does not leave, others do.
+    await h.runtime.fragments.relieve('critical')
+    expect(h.store.match(m, null, null, f.namedNode(C)).length).toBeGreaterThan(0)
+    // Storage works again: the next write saves it, and a reload has everything.
+    refuse = false
+    h.runtime.apply({ add: [f.quad(f.namedNode(id(199)), f.namedNode(EX + 'flag'), f.literal('y'))], remove: [] })
+    await h.runtime.fragments.settled()
+    expect(Number(one(h.store, C + '/~horizon', RET + 'unsaved'))).toBe(0)
+    const again = make({ backend })
+    await again.runtime.fragments.use(backend)
+    await again.runtime.fragments.recall(C, Infinity)
+    const expected = [...all, `${m.value} ${EX}flag x`, `${id(199)} ${EX}flag y`].sort()
+    expect(sorted(inGraph(again.store))).toEqual(expected)
+  })
+
+  it('a fragment that cannot be read back: its node says so, the window counts what is missing, and the rest reads', async () => {
+    const backend = memoryBackend()
+    const h = make({ members: 200, backend })
+    await h.runtime.fragments.use(backend)
+    await h.runtime.fragments.settled()
+    await h.runtime.fragments.relieve('critical')
+    h.runtime.end()
+    // The oldest fragment's stored triples are gone (cleared by the browser, a disk error).
+    const list = JSON.parse((await backend.get(`semblance:frag:${C}|list`))!) as { ids: number[] }
+    await backend.batch!([{ key: `semblance:frag:${C}|f|${list.ids[0]}`, remove: true }])
+    const again = make({ backend })
+    const raised: string[] = []
+    again.runtime.fragments.opts.emit = (type, node) => void raised.push(`${type} ${node}`)
+    await again.runtime.fragments.use(backend)
+    await again.runtime.fragments.settled()
+    const f = again.store.factory
+    // A window over all of it: what could be read is shown, what could not is counted.
+    again.runtime.apply({ remove: again.store.match(f.namedNode(EX + 'win'), f.namedNode(RET + 'size'), null, f.defaultGraph()), add: [f.quad(f.namedNode(EX + 'win'), f.namedNode(RET + 'size'), f.literal('200', f.namedNode(NS.xsd + 'integer')))] })
+    await again.runtime.fragments.settled()
+    expect(raised).toEqual([`${RET}Lost ${C}`])
+    const lost = nodes(again.store).filter((q) => one(again.store, q.subject.value, RET + 'lost') === 'true')
+    expect(lost).toHaveLength(1)
+    const missing = Number(one(again.store, EX + 'win', RET + 'missing'))
+    expect(missing).toBe(Number(one(again.store, lost[0]!.subject.value, RET + 'count')))
+    expect(shows(again.store)).toHaveLength(200 - missing)
+    // A later change to a member that could be read goes on as usual.
+    again.runtime.apply({ add: [f.quad(f.namedNode(id(199)), f.namedNode(EX + 'flag'), f.literal('z'))], remove: [] })
+    await again.runtime.fragments.settled()
+    expect(again.store.match(f.namedNode(id(199)), f.namedNode(EX + 'flag'), null, f.namedNode(C))).toHaveLength(1)
+  })
 })
