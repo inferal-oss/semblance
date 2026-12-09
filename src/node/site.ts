@@ -18,6 +18,7 @@ import type { Subset } from '../subset.ts'
 import { PAGE_GRAPHS_INDEX } from '../web/takeover.ts'
 import { type AuditedRead, encodePageGraphs, graphIndex, neededGraphs, pageGraphsMeta, placedGraphs, type GraphIndex } from '../server/page-graphs.ts'
 import { auditReads } from '../engine/context.ts'
+import { compileStyles } from '../style/compile.ts'
 
 export interface RenderSiteOptions {
   /** One self-contained file (where we are goes in the fragment; Site.setup decides how). */
@@ -70,11 +71,11 @@ export async function siteStore(site: Site, opts: RenderSiteOptions & { graphs?:
 const sandboxesOf = (site: Site) => ({ load: (...turtle: string[]) => loadStore(site.store ?? 'wat', ...turtle) })
 
 /** Render one address of a site, as its client's first render of it. */
-export async function renderSite(site: Site, url: string, opts: RenderSiteOptions & { graphs?: ReadonlySet<string>; prefer?: 'sparql' | 'function' } = {}): Promise<Rendered & { attributes: Record<string, string> }> {
+export async function renderSite(site: Site, url: string, opts: RenderSiteOptions & { graphs?: ReadonlySet<string>; prefer?: 'sparql' | 'function'; siteCss?: () => string } = {}): Promise<Rendered & { attributes: Record<string, string> }> {
   const store = await siteStore(site, opts)
   let rendered: Rendered | undefined
   try {
-    rendered = await renderToString({ store, root: site.root, url, prepare: site.prepare, layers: site.layers?.(store), prefer: opts.prefer ?? site.prefer, functions: site.functions, styles: opts.styles, sandboxes: sandboxesOf(site), hosts: site.hosts })
+    rendered = await renderToString({ store, root: site.root, url, prepare: site.prepare, layers: site.layers?.(store), prefer: opts.prefer ?? site.prefer, functions: site.functions, styles: opts.styles, sandboxes: sandboxesOf(site), hosts: site.hosts, siteCss: opts.siteCss })
     const attributes = site.documentAttributes?.(store) ?? {}
     return { ...rendered, attributes }
   } catch (e) {
@@ -128,7 +129,11 @@ export async function pageGraphs(site: Site, url: string, html: string, opts: Re
     () => renderSite(site, url, { ...opts, styles: false, prefer: 'function' }),
   )
   let tries: string[][]
+  // A live example's styles leave out the site's: the whole stylesheet, as the client has it, not the
+  // part the page's own graphs compile to.
+  let siteCss: string | undefined
   try {
+    if (html.includes('data-sem-sandbox-styles')) siteCss = compileStyles(traced.runtime.store)
     // The safety layer always: live examples read their policy from it (src/sandbox.ts), outside any rule.
     // A site that ships its subset loads it whole, first.
     const always = [...(site.subset ? [] : ['ontology/core.ttl', 'ontology/layers/safety.ttl']), ...(site.pageGraphs?.always ?? [])]
@@ -140,7 +145,7 @@ export async function pageGraphs(site: Site, url: string, html: string, opts: Re
   }
   for (const need of tries) {
     if (need.length === index.names.length) return undefined
-    const only = await renderSite(site, url, { ...opts, styles: false, graphs: new Set(need) })
+    const only = await renderSite(site, url, { ...opts, styles: false, graphs: new Set(need), ...(siteCss !== undefined && { siteCss: () => siteCss! }) })
     only.runtime.dispose()
     if (only.html === html) return need
   }

@@ -315,7 +315,10 @@ A graph loaded after start (`runtime.load(turtle)`, or any change that adds or r
 `sem:Rule`, a `sem:Rendering` or a triple about one) brings its rules into the running engine as
 enabling a layer does: they are evaluated for every focus they apply to, in their stratum, and the
 bus answers its reactions; the site's pages load the graphs they need first this way and the rest
-in idle time (docs/SSR.md, "Bytes"). A rule need not declare what only a late graph states, like a
+as what is shown needs it (docs/SSR.md, "Bytes"). A component that lists across the whole app (a
+search, an index of every page or command) reads graphs no page names: declare it on its class,
+`ex:SiteSearch ret:needs ret:AllGraphs .`, and every graph is loaded while one is shown; without it,
+a page that loads only what it names shows part of the list. A rule need not declare what only a late graph states, like a
 class's slug: when they have all arrived (`runtime.arriving(false)`, or `runtime.reread()` after
 `runtime.load`) what was evaluated before is evaluated again, once. So a rule must say the same when
 evaluated again: it cannot go by its own output (`FILTER NOT EXISTS` on what it writes).

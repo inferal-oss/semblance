@@ -127,7 +127,11 @@ const set = (c: Client, s: string, p: string, o: Quad['object']) => {
 }
 const yes = (c: Client) => c.store.factory.literal('true', c.store.factory.namedNode(NS.xsd + 'boolean'))
 
-/** One line per element and text shown: its place and its attributes (the status bar counts interactions). */
+/**
+ * One line per element and text shown: its place and its attributes (the status bar counts
+ * interactions; what a live example's sandbox shows, in its screen, text and data slots, comes from a
+ * store of its own, built by its client, and only a page rendered beforehand has it before then).
+ */
 function shown(host: Element): string[] {
   const out: string[] = []
   const walk = (n: Element, path: string) => {
@@ -141,7 +145,7 @@ function shown(host: Element): string[] {
       const attrs = [...el.attributes].map((a) => `${a.name}=${a.value}`).sort().join(' ')
       const name = el.localName.toLowerCase()
       out.push(`${path}>${name} ${attrs}`)
-      walk(el, `${path}>${name}`)
+      if (!/\bsem-live-(screen|text|data)\b/.test(el.getAttribute('class') ?? '')) walk(el, `${path}>${name}`)
     }
   }
   walk(host, '')
@@ -167,12 +171,22 @@ async function direct(url: string, use: (c: Client, page: string[]) => void | Pr
   c.runtime.dispose()
 }
 
+/**
+ * A turn of the event loop. test/setup.ts holds every store in a WeakRef, and a WeakRef keeps its
+ * target alive until the job that made it ends: a loop of pages that only awaits promises is one job,
+ * which keeps every page's store until the worker runs out of heap.
+ */
+const turn = () => new Promise((r) => setTimeout(r, 0))
+
 beforeAll(async () => {
   site = await loadSite(config)
   named = { ...ontologyFiles(), ...(await namedGraphs(site)) }
   names = Object.keys(named)
   const routes = (await siteRoutes(site)).filter((r) => /^\/(examples|docs)\/[^/]+\/$/.test(r) || ['/', '/components/', '/components/overlays/', '/reference/', '/examples/', '/docs/'].includes(r))
-  for (const r of routes) await named_(r)
+  for (const r of routes) {
+    await named_(r)
+    await turn()
+  }
   index = encodePageGraphs(pages, placedGraphs(graphIndex(named), (n) => n.startsWith('ontology/')))
 }, 900_000)
 
@@ -198,10 +212,12 @@ describe('graphs loaded when a page needs them', () => {
         idle(c)
         const diff = difference(shown(c.host), want)
         if (diff || c.errors.length) wrong.push(`${url}: ${diff} ${c.errors[0] ?? ''}`)
-        // What it needs, and what was loaded first: not every graph.
-        if (c.graphs.whole) wrong.push(`${url}: every graph loaded`)
+        // What it needs, and what was loaded first: not every graph (but for the Reference, which
+        // reads them all: its own case below).
+        if (c.graphs.whole && url !== '/reference/') wrong.push(`${url}: every graph loaded`)
       })
       c.runtime.dispose()
+      await turn()
     }
     expect(wrong).toEqual([])
   }, 1_200_000)
