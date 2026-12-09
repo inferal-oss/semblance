@@ -73,6 +73,10 @@ The first release. Node 22.12 or later; Vite 8 for the browser and the plugin.
   validation are ontologies, and an app is instances of their classes wired to its own vocabulary.
   Rules (SPARQL `CONSTRUCT`s, each with a function twin rendering the same HTML) project the graph
   into RDF/HTML, incrementally; a renderer patches it into the DOM, or serializes it as HTML or text.
+- Siblings placed by order key (`sem:orderKey`) sort in one total order: a plain key is the tuple of
+  its one component; numbers come before text, numbers by value, text by code point; keys equal so
+  far are ordered by their text. The server and the client sort them alike, whatever order they
+  came in (#603).
 - Components in groups (layout, navigation, inputs, forms, data, charts, overlays, windows, feedback,
   editors and more), with SHACL shapes, their WAI-ARIA patterns and keyboard navigation; ten
   themes, among them the structural Classic, Tracker, Doodle, Cupertino and Fluent, light and dark,
