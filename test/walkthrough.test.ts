@@ -63,7 +63,7 @@ describe('a walkthrough', () => {
     expect(t.walk().querySelector('.sem-plot')!.getAttribute('aria-describedby')).toBe(t.walk().querySelector('figcaption')!.id)
     // Each mention says what it points at.
     expect(t.mention('ex:AddTodo').getAttribute('aria-description')).toBe('ex:AddTodo, in the diagram; activate to see its Turtle in the source')
-    // The source it explains sits beside the diagram, every line numbered (c:line).
+    // The source it explains sits beside the diagram, every line numbered (c:lineNumber).
     expect(t.source().closest('.sem-walk-aside')).toBeTruthy()
     expect(t.source().querySelector('pre')!.textContent).toContain('ex:AddTodo a beh:Reaction')
   })

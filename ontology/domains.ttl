@@ -131,7 +131,6 @@ c:focused schema:domainIncludes c:RdfDropRow .
 c:foldedQuery schema:domainIncludes c:BlockEditor , c:CommandPalette , c:Typeahead .
 c:followUpdates schema:domainIncludes c:QueryWorkbench .
 c:footer schema:domainIncludes c:DockPanel .
-c:from schema:domainIncludes c:AreaPoint , c:BoxPoint , c:ChartPoint , c:ColumnPoint , c:ScatterPoint , c:SlicePoint .
 c:graphNodeIn schema:domainIncludes c:GraphNode .
 c:gridFocus schema:domainIncludes c:MonthGrid .
 c:groupSize schema:domainIncludes c:CodeInput .
@@ -211,6 +210,7 @@ c:nextX schema:domainIncludes c:LinePoint .
 c:note schema:domainIncludes c:Card , c:Toggle , c:Walkthrough , sem:Component .
 c:noteProperty schema:domainIncludes c:InverseFacet , c:Outline .
 c:of schema:domainIncludes c:BlockEditor , c:BoardCard , c:BodyViewer , c:Breadcrumbs , c:ByteCell , c:CalendarEntry , c:CanvasItem , c:ChangeEntry , c:ChangeLog , c:ChangeSummary , c:ClassDoc , c:ComponentHistory , c:DescriptionList , c:FileItem , c:GridRow , c:HexView , c:HorizonList , c:ImageBrowser , c:ImageView , c:JsonTree , c:Legend , c:Lightbox , c:ListItem , c:Message , c:Metrics , c:MigrationView , c:OutlineItem , c:QueryResultView , c:ResultGraph , c:ResultTable , c:ResultTurtle , c:RunQueryButton , c:ShapeField , c:ShapeForm , c:SourceBack , c:SourceView , c:StallReport , c:StreamMembers , c:StreamStats , c:Swatches , c:Taskbar , c:TermBranch , c:TermCard , c:Timeline , c:TimelineItem , c:Tree , c:TreeItem , c:TriplesView , c:TypeaheadOption .
+c:onSecondaryAxis schema:domainIncludes c:AreaPoint , c:BarPoint , c:BoxPoint , c:ChartPoint , c:ChartSeries , c:ColumnPoint , c:LinePoint , c:ScatterPoint , c:SlicePoint .
 c:open schema:domainIncludes c:CommandPalette , c:Dialog , c:Drawer , c:Lightbox , c:Menu , c:Overlay , c:Palette , c:Popover , c:Toast , c:Window .
 c:opens schema:domainIncludes c:Button , key:Command .
 c:optionClass schema:domainIncludes c:Combobox , c:TagInput .
@@ -241,7 +241,6 @@ c:row schema:domainIncludes c:SheetCell .
 c:rows schema:domainIncludes c:TextArea .
 c:scale schema:domainIncludes c:GanttChart , c:TimeAxis .
 c:searchKey schema:domainIncludes c:TypeaheadOption .
-c:secondary schema:domainIncludes c:AreaPoint , c:BarPoint , c:BoxPoint , c:ChartPoint , c:ChartSeries , c:ColumnPoint , c:LinePoint , c:ScatterPoint , c:SlicePoint .
 c:secondaryScale schema:domainIncludes c:AxisChart .
 c:selectedTerm schema:domainIncludes c:ResultGraph , c:Walkthrough .
 c:selects schema:domainIncludes c:Sheet .
@@ -250,6 +249,7 @@ c:seriesHidden schema:domainIncludes c:ChartSeries .
 c:seriesIndex schema:domainIncludes c:AreaPoint , c:BarPoint , c:BoxPoint , c:ChartPoint , c:ColumnPoint , c:LinePoint , c:ScatterPoint , c:SlicePoint .
 c:seriesVariable schema:domainIncludes c:BoxPlot , c:Histogram , c:RowChart , c:SeriesChart .
 c:share schema:domainIncludes c:AreaPoint , c:BoxPoint , c:ChartPoint , c:ColumnPoint , c:ScatterPoint , c:SlicePoint .
+c:shareStart schema:domainIncludes c:AreaPoint , c:BoxPoint , c:ChartPoint , c:ColumnPoint , c:ScatterPoint , c:SlicePoint .
 c:shownMonth schema:domainIncludes c:MonthGrid .
 c:size schema:domainIncludes c:AreaPoint , c:BoxPoint , c:ChartPoint , c:ColumnPoint , c:ScatterPoint , c:SlicePoint .
 c:sizeLabel schema:domainIncludes c:RowChart .

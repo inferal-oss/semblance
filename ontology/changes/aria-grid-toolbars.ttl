@@ -1,0 +1,43 @@
+@prefix chg: <https://semblance.dev/ns/change#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix change: <https://semblance.dev/change/> .
+@prefix c: <https://semblance.dev/ns/component#> .
+@prefix sem: <https://semblance.dev/ns/core#> .
+
+# What changed for whoever has to move with it: AGENTS.md, "When a component changes".
+
+change:aria-grid-toolbars a chg:Change ;
+    rdfs:label "The sheet is a WAI-ARIA grid; toolbars take arrow keys; a column's separator says its maximum"@en ;
+    chg:issue <https://github.com/inferal-oss/semblance/issues/613> ;
+    chg:motivation """A c:Sheet's grid was a <div> with an aria-label and no roles: a screen reader heard a flat list of
+headers and inputs, not a grid with rows and columns. The six renderings with role=toolbar (c:Toolbar,
+c:Taskbar, the c:BlockEditor's text, table and columns toolbars, the c:QueryWorkbench's) had none of the
+WAI-ARIA toolbar's keys: every button was its own tab stop and the arrows did nothing. A c:DataGrid
+column's separator had aria-valuemin and no aria-valuemax, which then defaults to 100 (the width is
+in pixels).""" ;
+    chg:substance """c:Sheet. On screen the grid is role=grid. Its headers and cells are in rows (<div
+class="sem-sheet-row" role="row" aria-rowindex="n">, display: contents, so nothing moves): first the
+column headers' row (the corner and the letters, role=columnheader), then a row per row that has cells,
+its number (role=rowheader) and its cells. A c:SheetCell's root is role=gridcell with aria-colindex (the
+row header is column 1). The cells of the selected range, or the selected cell alone (c:selects), have
+aria-selected="true". The text rendering is unchanged.
+
+Toolbars. The keyboard layer has a toolbar pattern, key:ToolbarNavigation: its buttons (and links) are
+one tab stop (roving tabindex), Left and Right (mirrored in a right-to-left page) move along it, Home
+and End go to its ends; its fields keep their own tab stops and keys. A new key:skip says what within
+the root is not of it (a popover's panel, a menu: data-sem-nav-skip). c:Toolbar and c:Taskbar declare it
+(key:navigation); the block editor's toolbars and the workbench's write its attributes on their
+toolbar element (keyboard.navigationAttributes in a function rule). A navigation root's aria-orientation,
+where it has one, now wins over its pattern's: a c:Taskbar docked to a side moves with Up and Down.
+
+c:DataGrid. A column's separator has aria-valuemax="1200", and the size gesture keeps a column within
+48 to 1200px (data-sem-max).""" ;
+    chg:forwardGuide """Nothing to change in the graph. A stylesheet or script of your own that reaches a sheet's cells or
+headers as the grid's children (.sem-sheet-grid > .sem-cell) finds them one level down, in a
+.sem-sheet-row. A c:DataGrid column wider than 1200px is held to 1200 when resized. A toolbar's
+buttons other than the one last focused leave the tab order once one is focused: Tab goes past the
+toolbar, the arrows move within it.""" ;
+    chg:backwardGuide """Nothing to change in the graph. Going back, the sheet's grid has no roles and its cells are the
+grid's own children again, toolbars lose their arrow keys (every button a tab stop), and a column may
+be resized past 1200px.""" ;
+    chg:affects sem:Component , c:Toolbar , c:Taskbar , c:QueryWorkbench , c:DataGrid , c:Sheet , c:SheetCell , c:BlockEditor .

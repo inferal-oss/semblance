@@ -291,9 +291,9 @@ ui:dt-sale-jun-partner ui:saleMonth "Jun" ; ui:saleAt 6 ; ui:saleChannel "Partne
 ui:dt-sales-view a sem:View , iv:View ; iv:materialize iv:Graph ; rdfs:label "Sales by month" ; sem:select """
 SELECT ?month ?channel ?amount WHERE { ?s ui:saleMonth ?month ; ui:saleAt ?at ; ui:saleChannel ?channel ; ui:saleAmount ?amount }
 ORDER BY ?at ?channel""" .
-ui:dt-sales-web a c:series ; c:key "Web" ; rdfs:label "Online" , "Онлайн"@uk , "Online"@de , "عبر الإنترنت"@ar .
-ui:dt-sales-store a c:series ; c:key "Store" ; rdfs:label "In store" , "У магазині"@uk , "Im Laden"@de , "في المتجر"@ar .
-ui:dt-sales-partner a c:series ; c:key "Partner" ; rdfs:label "Partners" , "Партнери"@uk , "Partner"@de , "الشركاء"@ar .
+ui:dt-sales-web a c:LegendSeries ; c:key "Web" ; rdfs:label "Online" , "Онлайн"@uk , "Online"@de , "عبر الإنترنت"@ar .
+ui:dt-sales-store a c:LegendSeries ; c:key "Store" ; rdfs:label "In store" , "У магазині"@uk , "Im Laden"@de , "في المتجر"@ar .
+ui:dt-sales-partner a c:LegendSeries ; c:key "Partner" ; rdfs:label "Partners" , "Партнери"@uk , "Partner"@de , "الشركاء"@ar .
 ui:dt-area-chart a c:AreaChart ; c:label "Sales" ; c:view ui:dt-sales-view ; c:categoryVariable "month" ; c:seriesVariable "channel" ; c:valueVariable "amount" ; c:unit "k€" ;
     c:legend ( ui:dt-sales-web ui:dt-sales-store ui:dt-sales-partner ) .
 ui:dt-area-stacked a c:AreaChart ; c:label "Sales, stacked" ; c:view ui:dt-sales-view ; c:categoryVariable "month" ; c:seriesVariable "channel" ; c:valueVariable "amount" ; c:unit "k€" ;
@@ -471,8 +471,8 @@ SELECT ?month ?channel ?amount WHERE {
   { ?s ui:saleMonth ?month ; ui:saleAt ?at ; ui:saleAmount ?amount . BIND("Total" AS ?channel) }
   UNION { ?s ui:saleMonth ?month ; ui:saleAt ?at ; ui:saleChannel "Partner" ; ui:saleAmount ?amount . BIND("Partner" AS ?channel) }
 } ORDER BY ?at""" .
-ui:dt-axes-total a c:series ; c:key "Total" ; rdfs:label "All sales" , "Усі продажі"@uk , "Alle Verkäufe"@de , "كل المبيعات"@ar .
-ui:dt-axes-partner a c:series ; c:key "Partner" ; c:axis c:SecondaryAxis ; rdfs:label "Partners (right axis)" , "Партнери (права вісь)"@uk , "Partner (rechte Achse)"@de , "الشركاء (المحور الثاني)"@ar .
+ui:dt-axes-total a c:LegendSeries ; c:key "Total" ; rdfs:label "All sales" , "Усі продажі"@uk , "Alle Verkäufe"@de , "كل المبيعات"@ar .
+ui:dt-axes-partner a c:LegendSeries ; c:key "Partner" ; c:axis c:SecondaryAxis ; rdfs:label "Partners (right axis)" , "Партнери (права вісь)"@uk , "Partner (rechte Achse)"@de , "الشركاء (المحور الثاني)"@ar .
 ui:dt-axes-budget a c:Threshold ; c:at 140 ; rdfs:label "Target" , "Ціль"@uk , "Ziel"@de , "الهدف"@ar .
 ui:dt-axes-season a c:MarkedRange ; c:fromValue 60 ; c:toValue 90 ; rdfs:label "Usual" , "Звично"@uk , "Üblich"@de , "المعتاد"@ar .
 ui:dt-axes-chart a c:AreaChart ; c:label "Sales and partners" ; c:view ui:dt-axes-view ; c:categoryVariable "month" ; c:seriesVariable "channel" ; c:valueVariable "amount" ;

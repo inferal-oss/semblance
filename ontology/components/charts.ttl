@@ -34,7 +34,7 @@ c:valueVariable a owl:DatatypeProperty .
 c:flagVariable a owl:DatatypeProperty ; rdfs:comment "A boolean variable marking values that need attention."@en .
 c:flagLabel a owl:DatatypeProperty .
 c:legend a owl:ObjectProperty ; rdfs:range rdf:List ; rdfs:comment "Series in display order (with labels); else first-seen order."@en .
-c:series a owl:Class ; rdfs:comment "A series shown in a legend: rdfs:label, and the value it has in the data (c:key)."@en .
+c:LegendSeries a owl:Class ; rdfs:comment "A series shown in a legend (in c:legend): rdfs:label, and the value it has in the data (c:key)."@en .
 c:key a owl:DatatypeProperty .
 c:logScale a owl:DatatypeProperty ; rdfs:range xsd:boolean .
 c:referenceLine a owl:DatatypeProperty ; rdfs:comment "Name of a reference to draw (\"linear\" = proportional growth)."@en .
@@ -199,7 +199,7 @@ WHERE {
   BIND(STR($this) AS ?me)
   VALUES (?local ?tag0 ?cls0 ?key0) { ("root" rdfhtml:Li UNDEF UNDEF) ("seg" rdfhtml:Span "sem-seg" 0) ("words" rdfhtml:Span "sem-visually-hidden" 9) }
   BIND(IRI(CONCAT(?me, "/~", ?local)) AS ?el) BIND(?tag0 AS ?tag) BIND(?key0 AS ?key)
-  BIND(IF(?local = "root", CONCAT("sem-point sem-bar-point", IF(EXISTS { $this c:secondary true }, " sem-secondary", "")), ?cls0) AS ?cls)
+  BIND(IF(?local = "root", CONCAT("sem-point sem-bar-point", IF(EXISTS { $this c:onSecondaryAxis true }, " sem-secondary", "")), ?cls0) AS ?cls)
   BIND(IF(?local = "root", ?el, ?unset) AS ?shownRoot)
   BIND(IF(?local = "root", ?unset, IRI(CONCAT(?me, "/~root"))) AS ?parent)
   BIND(IF(?local = "root", ?pointStyle, ?unset) AS ?style)
@@ -423,7 +423,7 @@ WHERE {
   VALUES (?local ?tag0 ?cls0 ?key0) { ("root" rdfhtml:Li UNDEF UNDEF) ("line" rdfhtml:Span "sem-segment" 0) ("dot" rdfhtml:Span "sem-dot" 1) ("words" rdfhtml:Span "sem-visually-hidden" 9) }
   FILTER(?local != "line" || BOUND(?nv))
   BIND(IRI(CONCAT(?me, "/~", ?local)) AS ?el) BIND(?tag0 AS ?tag) BIND(?key0 AS ?key)
-  BIND(IF(?local = "root", CONCAT("sem-point sem-line-point", IF(EXISTS { $this c:secondary true }, " sem-secondary", "")), ?cls0) AS ?cls)
+  BIND(IF(?local = "root", CONCAT("sem-point sem-line-point", IF(EXISTS { $this c:onSecondaryAxis true }, " sem-secondary", "")), ?cls0) AS ?cls)
   BIND(IF(?local = "root", ?el, ?unset) AS ?shownRoot)
   BIND(IF(?local = "root", ?unset, IRI(CONCAT(?me, "/~root"))) AS ?parent)
   BIND(IF(?local = "root", ?pointStyle, ?unset) AS ?style)
@@ -602,7 +602,7 @@ c:first a owl:DatatypeProperty ; rdfs:range xsd:boolean .
 c:axis a owl:ObjectProperty ; rdfs:range c:Axis ; rdfs:comment "On a legend's series: the value axis it is drawn on (default the primary)."@en .
 c:Axis a owl:Class . c:PrimaryAxis a c:Axis . c:SecondaryAxis a c:Axis ; rdfs:comment "The value axis at the plot's inline end."@en .
 c:secondaryUnit a owl:DatatypeProperty ; rdfs:comment "The unit of the values on the secondary axis."@en .
-c:secondary a owl:DatatypeProperty ; rdfs:range xsd:boolean ; rdfs:comment "Derived: a series, or a point, is on the secondary axis."@en .
+c:onSecondaryAxis a owl:DatatypeProperty ; rdfs:range xsd:boolean ; rdfs:comment "Derived: a series, or a point, is on the secondary axis."@en .
 c:secondaryScale a owl:ObjectProperty ; rdfs:range c:ValueScale ; rdfs:comment "Derived: the secondary axis's scale."@en .
 c:annotation a owl:ObjectProperty ; rdfs:range c:Annotation ; rdfs:comment "A threshold or a marked range drawn on a chart's plot."@en .
 c:Annotation a owl:Class ; rdfs:comment "A mark on a chart's value axis, named by its label."@en .
@@ -634,7 +634,7 @@ c:SeriesPlan-fn a sem:Rule ; sem:implements c:SeriesPlan ; sem:function "series:
 c:SeriesPlan-sparql a sem:Rule ; sem:implements c:SeriesPlan ; sem:bulk false ;
     sem:construct """
 CONSTRUCT {
-  ?node a ?type , ?type2 ; c:inChart $this ; c:key ?key ; c:label ?label ; c:index ?index ; c:seriesHidden ?hidden ; c:secondary ?secondary ; sem:orderKey ?okey ;
+  ?node a ?type , ?type2 ; c:inChart $this ; c:key ?key ; c:label ?label ; c:index ?index ; c:seriesHidden ?hidden ; c:onSecondaryAxis ?secondary ; sem:orderKey ?okey ;
     c:series ?seriesNode ; c:category ?category ; c:value ?value ; c:x ?xOut ; c:size ?zOut ; c:xAt ?xat ; c:flagged ?flag ; c:facet ?facetNode ; c:measured ?measured ; c:total ?tot ; c:seriesIndex ?seriesIndex ; c:categoryIndex ?categoryIndex .
   ?container rdfhtml:hasChild ?node .
 }
@@ -1045,7 +1045,7 @@ c:SeriesLayout-fn a sem:Rule ; sem:implements c:SeriesLayout ; sem:function "ser
 c:SeriesLayout-sparql a sem:Rule ; sem:implements c:SeriesLayout ; sem:needsExtension sx:Math , sx:Locale ; sem:bulk false ;
     sem:construct """
 CONSTRUCT {
-  ?p c:base ?base ; c:rank ?rank ; c:nextValue ?nv ; c:nextBase ?nb ; c:nextX ?nx ; c:first ?first ; c:from ?from ; c:share ?share .
+  ?p c:base ?base ; c:rank ?rank ; c:nextValue ?nv ; c:nextBase ?nb ; c:nextX ?nx ; c:first ?first ; c:shareStart ?from ; c:share ?share .
   ?chart ?scaleLink ?scale ; c:sizeMax ?zmax ; c:total ?total ; c:refX1 ?rx1 ; c:refY1 ?ry1 ; c:refX2 ?rx2 ; c:refY2 ?ry2 . ?scale a c:ValueScale ; c:min ?min ; c:max ?max ; c:tick ?tick . ?tick c:at ?at ; c:index ?k ; c:value ?tv .
   ?facet c:max ?fmax .
 }
@@ -1097,7 +1097,7 @@ WHERE {
         OPTIONAL { ?pS c:low ?lowS ; c:high ?highS }
         BIND(IF(?stackedS && ?b < ?b + ?vS, ?b, ?b + ?vS) AS ?lo2) BIND(IF(?stackedS && ?b > ?b + ?vS, ?b, ?b + ?vS) AS ?hi2)
         BIND(IF(BOUND(?lowS) && ?lowS < ?lo2, ?lowS, ?lo2) AS ?lo1) BIND(IF(BOUND(?highS) && ?highS > ?hi2, ?highS, ?hi2) AS ?hi1)
-        FILTER NOT EXISTS { ?pS c:secondary true }
+        FILTER NOT EXISTS { ?pS c:onSecondaryAxis true }
         } UNION {
           # The annotations' values, so a threshold or a marked range is in view.
           $this c:annotation ?an . VALUES ?ap { c:at c:fromValue c:toValue } ?an ?ap ?av .
@@ -1119,7 +1119,7 @@ WHERE {
         OPTIONAL { ?pS c:low ?lowS ; c:high ?highS }
         BIND(IF(?stackedS && ?b < ?b + ?vS, ?b, ?b + ?vS) AS ?lo2) BIND(IF(?stackedS && ?b > ?b + ?vS, ?b, ?b + ?vS) AS ?hi2)
         BIND(IF(BOUND(?lowS) && ?lowS < ?lo2, ?lowS, ?lo2) AS ?lo1) BIND(IF(BOUND(?highS) && ?highS > ?hi2, ?highS, ?hi2) AS ?hi1)
-        FILTER EXISTS { ?pS c:secondary true }
+        FILTER EXISTS { ?pS c:onSecondaryAxis true }
       } }
       BIND(c:secondaryScale AS ?scaleLink) BIND("scale2" AS ?scaleLocal)
     } UNION {
@@ -1359,7 +1359,7 @@ WHERE {
   BIND(IF(?local = "root", ?el, ?unset) AS ?shownRoot)
   BIND(IF(BOUND(?parentLocal), IRI(CONCAT(?me, "/~", ?parentLocal)), ?unset) AS ?parent)
   BIND(IF(?local = "swatch", 0, ?unset) AS ?key)
-  BIND(IF(?local = "root" && EXISTS { $this c:secondary true }, "sem-secondary", ?unset) AS ?cls)
+  BIND(IF(?local = "root" && EXISTS { $this c:onSecondaryAxis true }, "sem-secondary", ?unset) AS ?cls)
   BIND(IF(?local = "toggle", "button", ?unset) AS ?type)
   BIND(IF(?local = "swatch", CONCAT("background: var(--sem-series-", STR(xsd:integer(?i - FLOOR(?i / 6) * 6 + 1)), ")"), ?unset) AS ?style)
   BIND(IF(?local = "swatch", "aria-hidden", IF(?local = "toggle", "aria-pressed", ?unset)) AS ?an)
@@ -1406,7 +1406,7 @@ WHERE {
   $this a c:AreaPoint ; c:inChart ?chart ; c:value ?v ; c:seriesIndex ?si ; c:categoryIndex ?ci ; c:category ?cat0 ; c:series ?series .
   ?series c:label ?seriesLabel .
   OPTIONAL { $this c:base ?b0 } OPTIONAL { $this c:rank ?rank0 } OPTIONAL { $this c:nextValue ?nv } OPTIONAL { $this c:nextBase ?nb0 }
-  OPTIONAL { $this c:x ?px } OPTIONAL { $this c:size ?pz } OPTIONAL { $this c:from ?pfrom ; c:share ?pshare }
+  OPTIONAL { $this c:x ?px } OPTIONAL { $this c:size ?pz } OPTIONAL { $this c:shareStart ?pfrom ; c:share ?pshare }
   OPTIONAL { $this c:q1 ?pq1 ; c:q3 ?pq3 ; c:low ?plow ; c:high ?phigh }
   ?viewer l10n:formatLocale ?locale .
   OPTIONAL { ?unitAt l10n:of ?chart ; l10n:unit ?u0 }
@@ -1414,7 +1414,7 @@ WHERE {
   # A point of a series on the secondary axis says the secondary unit.
   OPTIONAL { ?unit2At l10n:of ?chart ; l10n:secondaryUnit ?su0 }
   OPTIONAL { FILTER(!BOUND(?su0)) ?chart c:secondaryUnit ?su1 FILTER(isLiteral(?su1)) }
-  BIND(IF(EXISTS { $this c:secondary true }, COALESCE(STR(?su0), STR(?su1), ""), ?unit0) AS ?unit)
+  BIND(IF(EXISTS { $this c:onSecondaryAxis true }, COALESCE(STR(?su0), STR(?su1), ""), ?unit0) AS ?unit)
   # What it says: "category · series: value unit", the series when the chart has more than one.
   BIND(EXISTS { ?chart c:seriesVariable ?anySv } || EXISTS { ?chart c:legend ?anyLegend } AS ?many)
   BIND(STR(?cat0) AS ?cat) BIND(IF(?many, STR(?seriesLabel), "") AS ?ser)
@@ -1454,7 +1454,7 @@ WHERE {
   VALUES (?local ?tag0 ?cls0 ?key0) { ("root" rdfhtml:Li UNDEF UNDEF) ("area" rdfhtml:Span "sem-area" 0) ("line" rdfhtml:Span "sem-segment" 1) ("dot" rdfhtml:Span "sem-dot" 2) ("words" rdfhtml:Span "sem-visually-hidden" 9) }
   FILTER(!(?local IN ("area", "line")) || BOUND(?nv))
   BIND(IRI(CONCAT(?me, "/~", ?local)) AS ?el) BIND(?tag0 AS ?tag) BIND(?key0 AS ?key)
-  BIND(IF(?local = "root", CONCAT("sem-point ", "sem-area-point", IF(EXISTS { $this c:secondary true }, " sem-secondary", "")), ?cls0) AS ?cls)
+  BIND(IF(?local = "root", CONCAT("sem-point ", "sem-area-point", IF(EXISTS { $this c:onSecondaryAxis true }, " sem-secondary", "")), ?cls0) AS ?cls)
   BIND(IF(?local = "root", ?el, ?unset) AS ?shownRoot)
   BIND(IF(?local = "root", ?unset, IRI(CONCAT(?me, "/~root"))) AS ?parent)
   BIND(IF(?local = "root", ?pointStyle, ?unset) AS ?style)
@@ -1494,7 +1494,7 @@ WHERE {
   $this a c:ColumnPoint ; c:inChart ?chart ; c:value ?v ; c:seriesIndex ?si ; c:categoryIndex ?ci ; c:category ?cat0 ; c:series ?series .
   ?series c:label ?seriesLabel .
   OPTIONAL { $this c:base ?b0 } OPTIONAL { $this c:rank ?rank0 } OPTIONAL { $this c:nextValue ?nv } OPTIONAL { $this c:nextBase ?nb0 }
-  OPTIONAL { $this c:x ?px } OPTIONAL { $this c:size ?pz } OPTIONAL { $this c:from ?pfrom ; c:share ?pshare }
+  OPTIONAL { $this c:x ?px } OPTIONAL { $this c:size ?pz } OPTIONAL { $this c:shareStart ?pfrom ; c:share ?pshare }
   OPTIONAL { $this c:q1 ?pq1 ; c:q3 ?pq3 ; c:low ?plow ; c:high ?phigh }
   ?viewer l10n:formatLocale ?locale .
   OPTIONAL { ?unitAt l10n:of ?chart ; l10n:unit ?u0 }
@@ -1502,7 +1502,7 @@ WHERE {
   # A point of a series on the secondary axis says the secondary unit.
   OPTIONAL { ?unit2At l10n:of ?chart ; l10n:secondaryUnit ?su0 }
   OPTIONAL { FILTER(!BOUND(?su0)) ?chart c:secondaryUnit ?su1 FILTER(isLiteral(?su1)) }
-  BIND(IF(EXISTS { $this c:secondary true }, COALESCE(STR(?su0), STR(?su1), ""), ?unit0) AS ?unit)
+  BIND(IF(EXISTS { $this c:onSecondaryAxis true }, COALESCE(STR(?su0), STR(?su1), ""), ?unit0) AS ?unit)
   # What it says: "category · series: value unit", the series when the chart has more than one.
   BIND(EXISTS { ?chart c:seriesVariable ?anySv } || EXISTS { ?chart c:legend ?anyLegend } AS ?many)
   BIND(STR(?cat0) AS ?cat) BIND(IF(?many, STR(?seriesLabel), "") AS ?ser)
@@ -1542,7 +1542,7 @@ WHERE {
   VALUES (?local ?tag0 ?cls0 ?key0) { ("root" rdfhtml:Li UNDEF UNDEF) ("bar" rdfhtml:Span "sem-bar" 0) ("words" rdfhtml:Span "sem-visually-hidden" 9) }
   FILTER(true)
   BIND(IRI(CONCAT(?me, "/~", ?local)) AS ?el) BIND(?tag0 AS ?tag) BIND(?key0 AS ?key)
-  BIND(IF(?local = "root", CONCAT("sem-point ", IF(EXISTS { ?chart c:stacked true }, "sem-column-point sem-stacked", "sem-column-point"), IF(EXISTS { $this c:secondary true }, " sem-secondary", "")), ?cls0) AS ?cls)
+  BIND(IF(?local = "root", CONCAT("sem-point ", IF(EXISTS { ?chart c:stacked true }, "sem-column-point sem-stacked", "sem-column-point"), IF(EXISTS { $this c:onSecondaryAxis true }, " sem-secondary", "")), ?cls0) AS ?cls)
   BIND(IF(?local = "root", ?el, ?unset) AS ?shownRoot)
   BIND(IF(?local = "root", ?unset, IRI(CONCAT(?me, "/~root"))) AS ?parent)
   BIND(IF(?local = "root", ?pointStyle, ?unset) AS ?style)
@@ -1591,7 +1591,7 @@ WHERE {
   $this a c:ScatterPoint ; c:inChart ?chart ; c:value ?v ; c:seriesIndex ?si ; c:categoryIndex ?ci ; c:category ?cat0 ; c:series ?series .
   ?series c:label ?seriesLabel .
   OPTIONAL { $this c:base ?b0 } OPTIONAL { $this c:rank ?rank0 } OPTIONAL { $this c:nextValue ?nv } OPTIONAL { $this c:nextBase ?nb0 }
-  OPTIONAL { $this c:x ?px } OPTIONAL { $this c:size ?pz } OPTIONAL { $this c:from ?pfrom ; c:share ?pshare }
+  OPTIONAL { $this c:x ?px } OPTIONAL { $this c:size ?pz } OPTIONAL { $this c:shareStart ?pfrom ; c:share ?pshare }
   OPTIONAL { $this c:q1 ?pq1 ; c:q3 ?pq3 ; c:low ?plow ; c:high ?phigh }
   ?viewer l10n:formatLocale ?locale .
   OPTIONAL { ?unitAt l10n:of ?chart ; l10n:unit ?u0 }
@@ -1599,7 +1599,7 @@ WHERE {
   # A point of a series on the secondary axis says the secondary unit.
   OPTIONAL { ?unit2At l10n:of ?chart ; l10n:secondaryUnit ?su0 }
   OPTIONAL { FILTER(!BOUND(?su0)) ?chart c:secondaryUnit ?su1 FILTER(isLiteral(?su1)) }
-  BIND(IF(EXISTS { $this c:secondary true }, COALESCE(STR(?su0), STR(?su1), ""), ?unit0) AS ?unit)
+  BIND(IF(EXISTS { $this c:onSecondaryAxis true }, COALESCE(STR(?su0), STR(?su1), ""), ?unit0) AS ?unit)
   # What it says: "category · series: value unit", the series when the chart has more than one.
   BIND(EXISTS { ?chart c:seriesVariable ?anySv } || EXISTS { ?chart c:legend ?anyLegend } AS ?many)
   BIND(STR(?cat0) AS ?cat) BIND(IF(?many, STR(?seriesLabel), "") AS ?ser)
@@ -1639,7 +1639,7 @@ WHERE {
   VALUES (?local ?tag0 ?cls0 ?key0) { ("root" rdfhtml:Li UNDEF UNDEF) ("dot" rdfhtml:Span "sem-dot" 0) ("words" rdfhtml:Span "sem-visually-hidden" 9) }
   FILTER(true)
   BIND(IRI(CONCAT(?me, "/~", ?local)) AS ?el) BIND(?tag0 AS ?tag) BIND(?key0 AS ?key)
-  BIND(IF(?local = "root", CONCAT("sem-point ", "sem-scatter-point", IF(EXISTS { $this c:secondary true }, " sem-secondary", "")), ?cls0) AS ?cls)
+  BIND(IF(?local = "root", CONCAT("sem-point ", "sem-scatter-point", IF(EXISTS { $this c:onSecondaryAxis true }, " sem-secondary", "")), ?cls0) AS ?cls)
   BIND(IF(?local = "root", ?el, ?unset) AS ?shownRoot)
   BIND(IF(?local = "root", ?unset, IRI(CONCAT(?me, "/~root"))) AS ?parent)
   BIND(IF(?local = "root", ?pointStyle, ?unset) AS ?style)
@@ -1654,7 +1654,7 @@ WHERE {
 
 # --- Pie and donut charts ----------------------------------------------------------------------------------
 # A polar kind (c:polar true): c:SeriesLayout gives each point its share of the positive total (c:share) and
-# where it starts (c:from, the shares of the points before it), and the chart its total. A slice is a conic
+# where it starts (c:shareStart, the shares of the points before it), and the chart its total. A slice is a conic
 # wedge in its category's color (clipped to the wedge, so hovering finds it); the frame is the pie and a key
 # of the categories. A donut (c:hole true) shows the total in its hole. Slices run clockwise from the top,
 # counter-clockwise right to left. A slice says its share.
@@ -1669,11 +1669,11 @@ c:DonutChart a owl:Class ; rdfs:subClassOf c:PieChart ;
     c:pointClass c:SlicePoint ; c:hole true ;
     sem:slug "donut-chart" .
 c:SlicePoint a owl:Class ; rdfs:subClassOf c:ChartPoint ;
-    rdfs:comment "Internal: a slice of a pie: a wedge from c:from, c:share of the whole."@en ;
+    rdfs:comment "Internal: a slice of a pie: a wedge from c:shareStart, c:share of the whole."@en ;
     sem:slug "slice-point" .
-c:polar a owl:DatatypeProperty ; rdfs:domain owl:Class ; rdfs:range xsd:boolean ; rdfs:comment "On a chart kind: its points are shares of a whole (c:from, c:share, the chart's c:total)."@en .
+c:polar a owl:DatatypeProperty ; rdfs:domain owl:Class ; rdfs:range xsd:boolean ; rdfs:comment "On a chart kind: its points are shares of a whole (c:shareStart, c:share, the chart's c:total)."@en .
 c:hole a owl:DatatypeProperty ; rdfs:domain owl:Class ; rdfs:range xsd:boolean ; rdfs:comment "On a polar kind: it has a hole, with the total in it."@en .
-c:from a owl:DatatypeProperty ; rdfs:comment "Derived: where a point's share starts, a fraction of the whole."@en .
+c:shareStart a owl:DatatypeProperty ; rdfs:comment "Derived: where a point's share starts, a fraction of the whole."@en .
 c:share a owl:DatatypeProperty ; rdfs:comment "Derived: a point's share of the whole, a fraction."@en .
 c:total a owl:DatatypeProperty ; rdfs:comment "Derived: the sum of a polar chart's positive values."@en .
 c:SlicePointRendering-fn a sem:Rule ; sem:implements c:SlicePointRendering ; sem:function "series:slice-point" .
@@ -1692,7 +1692,7 @@ WHERE {
   $this a c:SlicePoint ; c:inChart ?chart ; c:value ?v ; c:seriesIndex ?si ; c:categoryIndex ?ci ; c:category ?cat0 ; c:series ?series .
   ?series c:label ?seriesLabel .
   OPTIONAL { $this c:base ?b0 } OPTIONAL { $this c:rank ?rank0 } OPTIONAL { $this c:nextValue ?nv } OPTIONAL { $this c:nextBase ?nb0 }
-  OPTIONAL { $this c:x ?px } OPTIONAL { $this c:size ?pz } OPTIONAL { $this c:from ?pfrom ; c:share ?pshare }
+  OPTIONAL { $this c:x ?px } OPTIONAL { $this c:size ?pz } OPTIONAL { $this c:shareStart ?pfrom ; c:share ?pshare }
   OPTIONAL { $this c:q1 ?pq1 ; c:q3 ?pq3 ; c:low ?plow ; c:high ?phigh }
   ?viewer l10n:formatLocale ?locale .
   OPTIONAL { ?unitAt l10n:of ?chart ; l10n:unit ?u0 }
@@ -1700,7 +1700,7 @@ WHERE {
   # A point of a series on the secondary axis says the secondary unit.
   OPTIONAL { ?unit2At l10n:of ?chart ; l10n:secondaryUnit ?su0 }
   OPTIONAL { FILTER(!BOUND(?su0)) ?chart c:secondaryUnit ?su1 FILTER(isLiteral(?su1)) }
-  BIND(IF(EXISTS { $this c:secondary true }, COALESCE(STR(?su0), STR(?su1), ""), ?unit0) AS ?unit)
+  BIND(IF(EXISTS { $this c:onSecondaryAxis true }, COALESCE(STR(?su0), STR(?su1), ""), ?unit0) AS ?unit)
   # What it says: "category · series: value unit", the series when the chart has more than one.
   BIND(EXISTS { ?chart c:seriesVariable ?anySv } || EXISTS { ?chart c:legend ?anyLegend } AS ?many)
   BIND(STR(?cat0) AS ?cat) BIND(IF(?many, STR(?seriesLabel), "") AS ?ser)
@@ -1740,7 +1740,7 @@ WHERE {
   VALUES (?local ?tag0 ?cls0 ?key0) { ("root" rdfhtml:Li UNDEF UNDEF) ("slice" rdfhtml:Span "sem-slice" 0) ("words" rdfhtml:Span "sem-visually-hidden" 9) }
   FILTER(true)
   BIND(IRI(CONCAT(?me, "/~", ?local)) AS ?el) BIND(?tag0 AS ?tag) BIND(?key0 AS ?key)
-  BIND(IF(?local = "root", CONCAT("sem-point ", "sem-slice-point", IF(EXISTS { $this c:secondary true }, " sem-secondary", "")), ?cls0) AS ?cls)
+  BIND(IF(?local = "root", CONCAT("sem-point ", "sem-slice-point", IF(EXISTS { $this c:onSecondaryAxis true }, " sem-secondary", "")), ?cls0) AS ?cls)
   BIND(IF(?local = "root", ?el, ?unset) AS ?shownRoot)
   BIND(IF(?local = "root", ?unset, IRI(CONCAT(?me, "/~root"))) AS ?parent)
   BIND(IF(?local = "root", ?pointStyle, ?unset) AS ?style)
@@ -1863,7 +1863,7 @@ c:HistogramPlan-fn a sem:Rule ; sem:implements c:HistogramPlan ; sem:function "s
 c:HistogramPlan-sparql a sem:Rule ; sem:implements c:HistogramPlan ; sem:needsExtension sx:Math ; sem:bulk false ;
     sem:construct """
 CONSTRUCT {
-  ?node a ?type , ?type2 ; c:inChart $this ; c:key ?key ; c:label ?label ; c:index ?index ; c:seriesHidden ?hidden ; c:secondary ?secondary ; sem:orderKey ?okey ;
+  ?node a ?type , ?type2 ; c:inChart $this ; c:key ?key ; c:label ?label ; c:index ?index ; c:seriesHidden ?hidden ; c:onSecondaryAxis ?secondary ; sem:orderKey ?okey ;
     c:series ?seriesNode ; c:category ?category ; c:value ?value ; c:seriesIndex ?seriesIndex ; c:categoryIndex ?categoryIndex ; c:lower ?lower ; c:upper ?upper .
   ?container rdfhtml:hasChild ?node .
 }
@@ -2217,7 +2217,7 @@ WHERE {
   $this a c:ChartPoint ; c:inChart ?chart ; c:value ?v ; c:seriesIndex ?si ; c:categoryIndex ?ci ; c:category ?cat0 ; c:series ?series .
   ?series c:label ?seriesLabel .
   OPTIONAL { $this c:base ?b0 } OPTIONAL { $this c:rank ?rank0 } OPTIONAL { $this c:nextValue ?nv } OPTIONAL { $this c:nextBase ?nb0 }
-  OPTIONAL { $this c:x ?px } OPTIONAL { $this c:size ?pz } OPTIONAL { $this c:from ?pfrom ; c:share ?pshare }
+  OPTIONAL { $this c:x ?px } OPTIONAL { $this c:size ?pz } OPTIONAL { $this c:shareStart ?pfrom ; c:share ?pshare }
   OPTIONAL { $this c:q1 ?pq1 ; c:q3 ?pq3 ; c:low ?plow ; c:high ?phigh }
   ?viewer l10n:formatLocale ?locale .
   OPTIONAL { ?unitAt l10n:of ?chart ; l10n:unit ?u0 }
@@ -2225,7 +2225,7 @@ WHERE {
   # A point of a series on the secondary axis says the secondary unit.
   OPTIONAL { ?unit2At l10n:of ?chart ; l10n:secondaryUnit ?su0 }
   OPTIONAL { FILTER(!BOUND(?su0)) ?chart c:secondaryUnit ?su1 FILTER(isLiteral(?su1)) }
-  BIND(IF(EXISTS { $this c:secondary true }, COALESCE(STR(?su0), STR(?su1), ""), ?unit0) AS ?unit)
+  BIND(IF(EXISTS { $this c:onSecondaryAxis true }, COALESCE(STR(?su0), STR(?su1), ""), ?unit0) AS ?unit)
   # What it says: "category · series: value unit", the series when the chart has more than one.
   BIND(EXISTS { ?chart c:seriesVariable ?anySv } || EXISTS { ?chart c:legend ?anyLegend } AS ?many)
   BIND(STR(?cat0) AS ?cat) BIND(IF(?many, STR(?seriesLabel), "") AS ?ser)
@@ -2358,7 +2358,7 @@ c:BoxPlan-fn a sem:Rule ; sem:implements c:BoxPlan ; sem:function "series:box-pl
 c:BoxPlan-sparql a sem:Rule ; sem:implements c:BoxPlan ; sem:bulk false ;
     sem:construct """
 CONSTRUCT {
-  ?node a ?type , ?type2 ; c:inChart $this ; c:key ?key ; c:label ?label ; c:index ?index ; c:seriesHidden ?hidden ; c:secondary ?secondary ; sem:orderKey ?okey ;
+  ?node a ?type , ?type2 ; c:inChart $this ; c:key ?key ; c:label ?label ; c:index ?index ; c:seriesHidden ?hidden ; c:onSecondaryAxis ?secondary ; sem:orderKey ?okey ;
     c:series ?seriesNode ; c:category ?category ; c:value ?value ; c:q1 ?q1 ; c:q3 ?q3 ; c:low ?low ; c:high ?high ; c:seriesIndex ?seriesIndex ; c:categoryIndex ?categoryIndex .
   ?container rdfhtml:hasChild ?node .
 }
@@ -2651,7 +2651,7 @@ WHERE {
   $this a c:BoxPoint ; c:inChart ?chart ; c:value ?v ; c:seriesIndex ?si ; c:categoryIndex ?ci ; c:category ?cat0 ; c:series ?series .
   ?series c:label ?seriesLabel .
   OPTIONAL { $this c:base ?b0 } OPTIONAL { $this c:rank ?rank0 } OPTIONAL { $this c:nextValue ?nv } OPTIONAL { $this c:nextBase ?nb0 }
-  OPTIONAL { $this c:x ?px } OPTIONAL { $this c:size ?pz } OPTIONAL { $this c:from ?pfrom ; c:share ?pshare }
+  OPTIONAL { $this c:x ?px } OPTIONAL { $this c:size ?pz } OPTIONAL { $this c:shareStart ?pfrom ; c:share ?pshare }
   OPTIONAL { $this c:q1 ?pq1 ; c:q3 ?pq3 ; c:low ?plow ; c:high ?phigh }
   ?viewer l10n:formatLocale ?locale .
   OPTIONAL { ?unitAt l10n:of ?chart ; l10n:unit ?u0 }
@@ -2659,7 +2659,7 @@ WHERE {
   # A point of a series on the secondary axis says the secondary unit.
   OPTIONAL { ?unit2At l10n:of ?chart ; l10n:secondaryUnit ?su0 }
   OPTIONAL { FILTER(!BOUND(?su0)) ?chart c:secondaryUnit ?su1 FILTER(isLiteral(?su1)) }
-  BIND(IF(EXISTS { $this c:secondary true }, COALESCE(STR(?su0), STR(?su1), ""), ?unit0) AS ?unit)
+  BIND(IF(EXISTS { $this c:onSecondaryAxis true }, COALESCE(STR(?su0), STR(?su1), ""), ?unit0) AS ?unit)
   # What it says: "category · series: value unit", the series when the chart has more than one.
   BIND(EXISTS { ?chart c:seriesVariable ?anySv } || EXISTS { ?chart c:legend ?anyLegend } AS ?many)
   BIND(STR(?cat0) AS ?cat) BIND(IF(?many, STR(?seriesLabel), "") AS ?ser)
@@ -2699,7 +2699,7 @@ WHERE {
   VALUES (?local ?tag0 ?cls0 ?key0) { ("root" rdfhtml:Li UNDEF UNDEF) ("whisker" rdfhtml:Span "sem-whisker" 0) ("box" rdfhtml:Span "sem-box" 1) ("median" rdfhtml:Span "sem-median" 2) ("words" rdfhtml:Span "sem-visually-hidden" 9) }
   FILTER(true)
   BIND(IRI(CONCAT(?me, "/~", ?local)) AS ?el) BIND(?tag0 AS ?tag) BIND(?key0 AS ?key)
-  BIND(IF(?local = "root", CONCAT("sem-point ", "sem-box-point", IF(EXISTS { $this c:secondary true }, " sem-secondary", "")), ?cls0) AS ?cls)
+  BIND(IF(?local = "root", CONCAT("sem-point ", "sem-box-point", IF(EXISTS { $this c:onSecondaryAxis true }, " sem-secondary", "")), ?cls0) AS ?cls)
   BIND(IF(?local = "root", ?el, ?unset) AS ?shownRoot)
   BIND(IF(?local = "root", ?unset, IRI(CONCAT(?me, "/~root"))) AS ?parent)
   BIND(IF(?local = "root", ?pointStyle, ?unset) AS ?style)

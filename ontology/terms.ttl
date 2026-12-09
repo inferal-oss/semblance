@@ -351,6 +351,7 @@ c:BlockHandleKey a sem:Term .
 c:BlockHandleMenuKey a sem:Term .
 c:BlockLinkKey a sem:Term .
 c:BlockMenuKey a sem:Term .
+c:BlockSelect a sem:Term .
 c:BlockStructureKey a sem:Term .
 c:Blockquote a sem:Term .
 c:Board a sem:Term .
@@ -537,6 +538,7 @@ c:LayerKind a sem:Term .
 c:LayerRenderingsFacet a sem:Term .
 c:LayoutGroup a sem:Term .
 c:Legend a sem:Term .
+c:LegendSeries a sem:Term .
 c:Letters a sem:Term .
 c:Lightbox a sem:Term .
 c:LineChart a sem:Term .
@@ -708,6 +710,7 @@ c:SparqlLexicon a sem:Term .
 c:SparqlWord a sem:Term .
 c:Specimen a sem:Term .
 c:Spinner a sem:Term .
+c:SplitBlock a sem:Term .
 c:SplitView a sem:Term .
 c:Stack a sem:Term .
 c:StallReport a sem:Term .
@@ -1045,6 +1048,7 @@ c:functionName a sem:Term .
 c:galleryLayout a sem:Term .
 c:gathers a sem:Term .
 c:goesTo a sem:Term .
+c:goesToPage a sem:Term .
 c:graphLinkIn a sem:Term .
 c:graphNodeIn a sem:Term .
 c:gridCollection a sem:Term .
@@ -1249,6 +1253,7 @@ c:offersOriginal a sem:Term .
 c:onBoard a sem:Term .
 c:onCalendar a sem:Term .
 c:onDay a sem:Term .
+c:onSecondaryAxis a sem:Term .
 c:open a sem:Term .
 c:opens a sem:Term .
 c:operator a sem:Term .
@@ -1387,6 +1392,7 @@ c:seriesIndex a sem:Term .
 c:seriesVariable a sem:Term .
 c:shape a sem:Term .
 c:share a sem:Term .
+c:shareStart a sem:Term .
 c:showSources a sem:Term .
 c:shownEnd a sem:Term .
 c:shownInOverview a sem:Term .
@@ -1880,6 +1886,7 @@ key:Orientation a sem:Term .
 key:Press a sem:Term .
 key:SegmentedNavigation a sem:Term .
 key:TabNavigation a sem:Term .
+key:ToolbarNavigation a sem:Term .
 key:TreeNavigation a sem:Term .
 key:Vertical a sem:Term .
 key:activatesOnFocus a sem:Term .
@@ -1891,6 +1898,7 @@ key:node a sem:Term .
 key:orientation a sem:Term .
 key:rendersHint a sem:Term .
 key:shortcut a sem:Term .
+key:skip a sem:Term .
 key:toggle a sem:Term .
 key:whileTyping a sem:Term .
 key:wrap a sem:Term .

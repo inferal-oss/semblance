@@ -300,8 +300,10 @@ WHERE {
           BIND(IRI(CONCAT(?id, "-icon-aria-hidden")) AS ?attr)
         } UNION {
           FILTER(?part = "a-handle")
+          # A column is 48 to 1200px wide: the separator says so, and the size gesture keeps to it.
           VALUES (?name ?fixed) { ("role" "separator") ("aria-orientation" "vertical") ("aria-label" UNDEF) ("aria-valuenow" UNDEF)
-                                  ("aria-valuemin" "48") ("data-sem-gesture" "size") ("data-sem-axis" "x") ("data-sem-sizes" "th") ("data-sem-min" "48") }
+                                  ("aria-valuemin" "48") ("aria-valuemax" "1200")
+                                  ("data-sem-gesture" "size") ("data-sem-axis" "x") ("data-sem-sizes" "th") ("data-sem-min" "48") ("data-sem-max" "1200") }
           BIND(COALESCE(?fixed, IF(?name = "aria-label", CONCAT(?resizeCommand, ": ", ?label), ?width)) AS ?value)
           BIND(IRI(CONCAT(?id, "-resize")) AS ?owner)
           BIND(IF(BOUND(?value), IRI(CONCAT(?id, "-resize-", ?name)), ?none) AS ?attr)

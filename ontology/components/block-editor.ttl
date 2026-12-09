@@ -477,7 +477,7 @@ WHERE {
   BIND(?ms0 + ?s AS ?ns) BIND(?me0 + ?s AS ?ne)
 }""" .
 
-c:SplitBlock a beh:Reaction ;
+c:SplitAtCaret a beh:Reaction ;
     rdfs:label "Split the block"@en ;
     rdfs:comment """Enter: the block is split at the caret (what was selected goes). The new block, minted from the event
 in the editor's document, follows it in its container: of its type when its class blk:continues (a
@@ -883,7 +883,7 @@ WHERE {
   FILTER NOT EXISTS { $this c:pendingMark ?kind }
 }""" .
 
-c:BlockSelect a beh:Reaction ;
+c:FollowSelection a beh:Reaction ;
     rdfs:label "Select"@en ;
     rdfs:comment """Where the selection is (the browser moved it): its anchor and focus. A pending mark is dropped when the
 caret moves."""@en ;

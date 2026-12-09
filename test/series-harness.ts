@@ -30,8 +30,8 @@ ex:Totals a sem:View , iv:View ; iv:materialize iv:Graph ;
   sem:select """SELECT ?month (SUM(?a) AS ?value) WHERE { ?s <https://example.org/#month> ?month ; <https://example.org/#amount> ?a } GROUP BY ?month""" .
 ex:None a sem:View , iv:View ; iv:materialize iv:Graph ; sem:select """SELECT ?month ?value WHERE { ?s <https://example.org/#nothing> ?month ; <https://example.org/#amount> ?value }""" .
 ex:Plain a sem:View ; rdfs:label "plain view" ; sem:select """SELECT ?month WHERE { ?s <https://example.org/#month> ?month }""" .
-ex:web a c:series ; rdfs:label "Online"@en , "Онлайн"@uk ; c:key "Web" .
-ex:store a c:series ; rdfs:label "Shop" ; c:key "Store" .
+ex:web a c:LegendSeries ; rdfs:label "Online"@en , "Онлайн"@uk ; c:key "Web" .
+ex:store a c:LegendSeries ; rdfs:label "Shop" ; c:key "Store" .
 `
 
 export function mount(turtle: string, kind: 'oxigraph' | 'wat', prefer: 'sparql' | 'function', roots: string[], languages: string[] = []) {

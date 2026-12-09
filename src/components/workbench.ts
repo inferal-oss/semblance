@@ -13,6 +13,7 @@ import { TUPLE } from '../render/order-key.ts'
 import { RDFS_COMMENT, RDFS_LABEL, isTrue, labelOf, named, nodes, num, say, str, text, declaredPrefixes } from './util.ts'
 import { hitToggles } from './actions.ts'
 import { md5 } from './data.ts'
+import { navigationAttributes } from '../layers/keyboard.ts'
 import { editorLanguage } from './editor.ts'
 import { formatLocale } from '../engine/context.ts'
 import { formatNumber as intlNumber, sortKey } from '../../rdf-engine/host/intl.ts'
@@ -614,6 +615,7 @@ const workbench: FnRule = (ctx, focus) => {
     ...(live ? [liveIndicator(ctx, o, focus, live)] : []),
   ])
   o.attr(toolbar, 'role', 'toolbar').attr(toolbar, 'aria-label', label)
+  for (const [name, value] of Object.entries(navigationAttributes(ctx, ctx.nn(NS.key + 'ToolbarNavigation')))) o.attr(toolbar, name, value)
   const main = o.el('main', 'Div', { class: 'sem-main' }, [toolbar, ...(named(editorNode) ? [editorNode] : []), ...(named(results) ? [results] : [])])
   const root = o.el('root', 'Section', {}, [aside, main])
   o.attr(root, 'aria-label', label)

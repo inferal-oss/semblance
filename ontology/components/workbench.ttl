@@ -93,6 +93,10 @@ CONSTRUCT {
     ord:immediatelyPrecedes ?afterToolbar .
   ?toolbarRole a rdfhtml:Attribute ; rdfhtml:attributeName "role" ; rdfhtml:attributeValue "toolbar" .
   ?toolbarLabel a rdfhtml:Attribute ; rdfhtml:attributeName "aria-label" ; rdfhtml:attributeValue ?label .
+  ?toolbar rdfhtml:attribute ?navItems , ?navOrientation , ?navSkip .
+  ?navItems a rdfhtml:Attribute ; rdfhtml:attributeName "data-sem-nav-items" ; rdfhtml:attributeValue ?navItemsValue .
+  ?navOrientation a rdfhtml:Attribute ; rdfhtml:attributeName "data-sem-nav-orientation" ; rdfhtml:attributeValue ?navOrientationValue .
+  ?navSkip a rdfhtml:Attribute ; rdfhtml:attributeName "data-sem-nav-skip" ; rdfhtml:attributeValue ?navSkipValue .
   ?action ord:immediatelyPrecedes ?afterAction .
   ?formEl a rdfhtml:Span ; rdfhtml:class "sem-form" ; rdfhtml:hasChild ?formText ; ord:immediatelyPrecedes ?afterForm .
   ?formText a rdfhtml:Text ; rdfhtml:data ?runForm .
@@ -166,6 +170,11 @@ WHERE {
   BIND(IRI(CONCAT(STR($this), "/~main")) AS ?main)
   BIND(IRI(CONCAT(STR($this), "/~toolbar")) AS ?toolbar)
   BIND(IRI(CONCAT(STR($this), "/~toolbar-role")) AS ?toolbarRole)
+  # Arrow keys along it (the keyboard layer's toolbar pattern).
+  key:ToolbarNavigation key:items ?navItemsValue ; key:orientation/sem:slug ?navOrientationValue ; key:skip ?navSkipValue .
+  BIND(IRI(CONCAT(STR($this), "/~toolbar-data-sem-nav-items")) AS ?navItems)
+  BIND(IRI(CONCAT(STR($this), "/~toolbar-data-sem-nav-orientation")) AS ?navOrientation)
+  BIND(IRI(CONCAT(STR($this), "/~toolbar-data-sem-nav-skip")) AS ?navSkip)
   BIND(IRI(CONCAT(STR($this), "/~toolbar-aria-label")) AS ?toolbarLabel)
   BIND(IF(BOUND(?runText0), IRI(CONCAT(STR($this), "/~form")), ?none) AS ?formEl)
   BIND(IRI(CONCAT(STR($this), "/~form-text")) AS ?formText)

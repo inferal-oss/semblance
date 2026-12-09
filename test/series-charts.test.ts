@@ -80,8 +80,8 @@ ex:b a c:BoxPlot ; rdfs:label "One set" ; c:view ex:Spread ; c:categoryVariable 
 `
 
 const AXES = `${PREFIXES}${SALES}
-ex:web2 a c:series ; rdfs:label "Online" ; c:key "Web" .
-ex:store2 a c:series ; rdfs:label "Shop share" ; c:key "Store" ; c:axis c:SecondaryAxis .
+ex:web2 a c:LegendSeries ; rdfs:label "Online" ; c:key "Web" .
+ex:store2 a c:LegendSeries ; rdfs:label "Shop share" ; c:key "Store" ; c:axis c:SecondaryAxis .
 ex:a a c:ColumnChart ; rdfs:label "Dual" ; c:view ex:Sales ; c:categoryVariable "month" ; c:seriesVariable "channel" ; c:valueVariable "amount" ;
   c:unit "€" ; c:secondaryUnit "%" ; c:legend ( ex:web2 ex:store2 ) ; c:annotation ex:budget , ex:normal , ex:broken .
 ex:budget a c:Threshold ; rdfs:label "Budget"@en , "Бюджет"@uk ; c:at 300 .
