@@ -154,6 +154,7 @@ c:byline a owl:ObjectProperty ; rdfs:domain c:AppBar ;
     rdfs:comment "A component after an app bar's name and subtitle: who makes or sponsors it."@en .
 c:logo a owl:ObjectProperty ;
     rdfs:comment "A component drawn before a name: the app bar's logo, a link's or a button's logo (c:AppBar, c:Link, c:Button)."@en .
+c:MoreActionsPhrase a c:Phrase ; rdfs:label "More"@en , "Більше"@uk , "Mehr"@de , "المزيد"@ar .
 c:AppBarRendering a sem:Rendering ; sem:targets c:AppBar ; sem:stratum 0 .
 c:AppBarRendering-fn a sem:Rule ; sem:implements c:AppBarRendering ; sem:function "appbar" .
 
@@ -244,7 +245,8 @@ WHERE {
   OPTIONAL { $this c:moreLabel ?moreLabel_u FILTER(isLiteral(?moreLabel_u) && lang(?moreLabel_u) = "") FILTER(NOT EXISTS { ?l10nAt l10n:of $this ; l10n:moreLabel ?l10nPick }) }
   OPTIONAL { FILTER(!BOUND(?moreLabel_u)) ?l10nAt_moreLabel_en l10n:of $this ; l10n:moreLabel ?moreLabel_en } OPTIONAL { FILTER(!BOUND(?moreLabel_u)) $this c:moreLabel ?moreLabel_en FILTER(langMatches(lang(?moreLabel_en), "en")) FILTER(NOT EXISTS { ?l10nAt l10n:of $this ; l10n:moreLabel ?l10nPick }) }
   OPTIONAL { FILTER(!BOUND(?moreLabel_u) && !BOUND(?moreLabel_en)) ?l10nAt_moreLabel_any l10n:of $this ; l10n:moreLabel ?moreLabel_any } OPTIONAL { FILTER(!BOUND(?moreLabel_u) && !BOUND(?moreLabel_en)) $this c:moreLabel ?moreLabel_any FILTER(isLiteral(?moreLabel_any)) FILTER(NOT EXISTS { ?l10nAt l10n:of $this ; l10n:moreLabel ?l10nPick }) }
-  BIND(COALESCE(STR(COALESCE(?moreLabel_u, ?moreLabel_en, ?moreLabel_any)), "More") AS ?moreLabel0)
+  OPTIONAL { ?moreWordAt l10n:of c:MoreActionsPhrase ; l10n:name ?moreWord0 } OPTIONAL { c:MoreActionsPhrase rdfs:label ?moreWord1 FILTER(LANGMATCHES(LANG(?moreWord1), "en")) }
+  BIND(STR(COALESCE(?moreLabel_u, ?moreLabel_en, ?moreLabel_any, ?moreWord0, ?moreWord1)) AS ?moreLabel0)
   BIND(IF(BOUND(?firstMore), IRI(CONCAT(STR($this), "/~more")), ?none) AS ?more)
   BIND(IF(BOUND(?firstMore), IRI(CONCAT(STR($this), "/~more-data-open")), ?none) AS ?moreOpenAttr)
   BIND(IF(BOUND(?firstMore), IRI(CONCAT(STR($this), "/~more-toggle")), ?none) AS ?moreToggle)
@@ -452,6 +454,7 @@ line numbers. c:label names it (default: the path). The toggles in its header fi
 or the screen (fs:Fullscreenable): a long file read at the width of the screen."""@en ;
     sem:slug "source-view" .
 # Not what it highlights (c:SourceHighlight's): showing another statement must not render the text again.
+c:NoSourcePhrase a c:Phrase ; rdfs:label "No source."@en , "Немає коду."@uk , "Kein Quelltext."@de , "لا يوجد مصدر."@ar .
 c:SourceViewRendering a sem:Rendering ;
     sem:targets c:SourceView ;
     sem:stratum 0 ;
@@ -504,13 +507,15 @@ WHERE {
       BIND(IRI(CONCAT(STR($this), "/~empty")) AS ?empty)
       OPTIONAL { ?emptyAt l10n:of $this ; l10n:emptyText ?emptyPicked }
       OPTIONAL { FILTER(!BOUND(?emptyPicked)) $this c:emptyText ?emptyOnly FILTER(isLiteral(?emptyOnly)) }
-      BIND(STR(COALESCE(?emptyPicked, ?emptyOnly, "No source.")) AS ?emptyText)
+      OPTIONAL { ?noSourceAt l10n:of c:NoSourcePhrase ; l10n:name ?noSource0 } OPTIONAL { c:NoSourcePhrase rdfs:label ?noSource1 FILTER(LANGMATCHES(LANG(?noSource1), "en")) }
+      BIND(STR(COALESCE(?emptyPicked, ?emptyOnly, ?noSource0, ?noSource1)) AS ?emptyText)
     } UNION {
       FILTER(BOUND(?body0))
       BIND(rdfhtml:Figure AS ?rootTag)
       OPTIONAL { $this l10n:label ?labelPicked }
       OPTIONAL { FILTER(!BOUND(?labelPicked)) $this c:label ?labelOnly FILTER(isLiteral(?labelOnly)) }
-      BIND(STR(COALESCE(?labelPicked, ?labelOnly, "Source")) AS ?caption)
+      OPTIONAL { ?sourceWordAt l10n:of c:FlipSourcePhrase ; l10n:name ?sourceWord0 } OPTIONAL { c:FlipSourcePhrase rdfs:label ?sourceWord1 FILTER(LANGMATCHES(LANG(?sourceWord1), "en")) }
+      BIND(STR(COALESCE(?labelPicked, ?labelOnly, ?sourceWord0, ?sourceWord1)) AS ?caption)
       BIND(COALESCE(STR(?path0), "") AS ?pathData)
       BIND(IRI(CONCAT(STR($this), "/~head")) AS ?headEl)
       BIND(IRI(CONCAT(STR($this), "/~name")) AS ?name)
@@ -520,8 +525,8 @@ WHERE {
       # Its own toggles (fs:Fullscreenable): fill the window, full screen; the layer says which is pressed.
       OPTIONAL { ?l10nAt_vpPhrase0 l10n:of fs:ViewportCommand ; l10n:name ?vpPhrase0 } OPTIONAL { fs:ViewportCommand rdfs:label ?vpPhrase0 FILTER(langMatches(lang(?vpPhrase0), "en")) FILTER(NOT EXISTS { ?l10nAt l10n:of fs:ViewportCommand ; l10n:name ?l10nPick }) }
       OPTIONAL { ?l10nAt_fsPhrase0 l10n:of fs:ToggleCommand ; l10n:name ?fsPhrase0 } OPTIONAL { fs:ToggleCommand rdfs:label ?fsPhrase0 FILTER(langMatches(lang(?fsPhrase0), "en")) FILTER(NOT EXISTS { ?l10nAt l10n:of fs:ToggleCommand ; l10n:name ?l10nPick }) }
-      BIND(COALESCE(STR(?vpPhrase0), "Fill the window") AS ?vpPhrase)
-      BIND(COALESCE(STR(?fsPhrase0), "Full screen") AS ?fsPhrase)
+      BIND(STR(?vpPhrase0) AS ?vpPhrase)
+      BIND(STR(?fsPhrase0) AS ?fsPhrase)
       BIND(IRI(CONCAT(STR($this), "/~fullscreen-toggles")) AS ?toggles)
       BIND(IRI(CONCAT(STR($this), "/~viewport-toggle")) AS ?vpToggle)
       BIND(IRI(CONCAT(STR($this), "/~viewport-toggle-data-sem-kind")) AS ?vpKind)
@@ -656,13 +661,15 @@ WHERE {
       BIND(IRI(CONCAT(STR($this), "/~empty")) AS ?empty)
       OPTIONAL { ?emptyAt l10n:of $this ; l10n:emptyText ?emptyPicked }
       OPTIONAL { FILTER(!BOUND(?emptyPicked)) $this c:emptyText ?emptyOnly FILTER(isLiteral(?emptyOnly)) }
-      BIND(STR(COALESCE(?emptyPicked, ?emptyOnly, "No source.")) AS ?emptyText)
+      OPTIONAL { ?noSourceAt l10n:of c:NoSourcePhrase ; l10n:name ?noSource0 } OPTIONAL { c:NoSourcePhrase rdfs:label ?noSource1 FILTER(LANGMATCHES(LANG(?noSource1), "en")) }
+      BIND(STR(COALESCE(?emptyPicked, ?emptyOnly, ?noSource0, ?noSource1)) AS ?emptyText)
     } UNION {
       FILTER(BOUND(?body0))
       BIND(rdfhtml:Figure AS ?rootTag)
       OPTIONAL { $this l10n:label ?labelPicked }
       OPTIONAL { FILTER(!BOUND(?labelPicked)) $this c:label ?labelOnly FILTER(isLiteral(?labelOnly)) }
-      BIND(STR(COALESCE(?labelPicked, ?labelOnly, "Source")) AS ?caption)
+      OPTIONAL { ?sourceWordAt l10n:of c:FlipSourcePhrase ; l10n:name ?sourceWord0 } OPTIONAL { c:FlipSourcePhrase rdfs:label ?sourceWord1 FILTER(LANGMATCHES(LANG(?sourceWord1), "en")) }
+      BIND(STR(COALESCE(?labelPicked, ?labelOnly, ?sourceWord0, ?sourceWord1)) AS ?caption)
       BIND(COALESCE(STR(?path0), "") AS ?pathData)
       BIND(IRI(CONCAT(STR($this), "/~head")) AS ?headEl)
       BIND(IRI(CONCAT(STR($this), "/~name")) AS ?name)
@@ -1032,6 +1039,8 @@ WHERE {
 }""" .
 # Its element: the tokens' (when its runs have triples), else a sentence: nothing selected (a bound
 # variable without a value), the first failed query's error, or no results (its c:emptyText).
+c:NothingSelectedPhrase a c:Phrase ; rdfs:label "Nothing selected."@en , "Нічого не вибрано."@uk , "Nichts ausgewählt."@de , "لم يُحدَّد شيء."@ar .
+c:ViewsNeedSparqlPhrase a c:Phrase ; rdfs:label "This view runs SPARQL; choose a store with SPARQL (Semblance WASM, Semblance Rust, Oxigraph or Hybrid)."@en , "Це подання виконує SPARQL; виберіть сховище з SPARQL (Semblance WASM, Semblance Rust, Oxigraph або Hybrid)."@uk , "Diese Ansicht führt SPARQL aus; wählen Sie einen Speicher mit SPARQL (Semblance WASM, Semblance Rust, Oxigraph oder Hybrid)."@de , "يُنفّذ هذا العرض SPARQL؛ اختر مخزنًا يدعم SPARQL (Semblance WASM أو Semblance Rust أو Oxigraph أو Hybrid)."@ar .
 c:QueryViewRendering a sem:Rendering ;
     sem:targets c:QueryView ;
     sem:stratum 0 ;
@@ -1058,10 +1067,15 @@ WHERE {
       ?cell rdf:first ?fq . $this iv:run ?fr . ?fr iv:runOf ?fq ; iv:error ?error .
       OPTIONAL { ?fqAt l10n:of ?fq ; l10n:name ?fl0 } OPTIONAL { FILTER(!BOUND(?fl0)) ?fq rdfs:label ?fl1 FILTER(isLiteral(?fl1)) }
       BIND(COALESCE(STR(COALESCE(?fl0, ?fl1)), REPLACE(STR(?fq), "^.*[#/]", "")) AS ?label)
-      BIND(CONCAT(SUBSTR("000000", STRLEN(STR(?n)) + 1), STR(?n), "Query ", ?label, " failed: ", STR(?error)) AS ?failedKey)
+      OPTIONAL { ?failWordAt l10n:of c:TableQueryFailedPhrase ; l10n:name ?failWord0 } OPTIONAL { c:TableQueryFailedPhrase rdfs:label ?failWord1 FILTER(LANGMATCHES(LANG(?failWord1), "en")) }
+      BIND(STR(COALESCE(?failWord0, ?failWord1)) AS ?failPattern)
+      BIND(CONCAT(STRBEFORE(?failPattern, "{name}"), ?label, STRAFTER(?failPattern, "{name}")) AS ?failName)
+      BIND(CONCAT(SUBSTR("000000", STRLEN(STR(?n)) + 1), STR(?n), STRBEFORE(?failName, "{error}"), STR(?error), STRAFTER(?failName, "{error}")) AS ?failedKey)
     } }
   BIND(EXISTS { $this iv:run ?anyRun . ?anyRun rs:solution ?anySolution FILTER NOT EXISTS { ?anyRun iv:error ?anyError } } AS ?results)
-  BIND(IF(?binds && !?bound, COALESCE(?emptyText, "Nothing selected."), IF(BOUND(?failure), SUBSTR(?failure, 7), IF(?results, ?none, COALESCE(?emptyText, "No results.")))) AS ?text)
+  OPTIONAL { ?unselectedAt l10n:of c:NothingSelectedPhrase ; l10n:name ?unselected0 } OPTIONAL { c:NothingSelectedPhrase rdfs:label ?unselected1 FILTER(LANGMATCHES(LANG(?unselected1), "en")) }
+  OPTIONAL { ?noResultsAt l10n:of c:NoResultsPhrase ; l10n:name ?noResults0 } OPTIONAL { c:NoResultsPhrase rdfs:label ?noResults1 FILTER(LANGMATCHES(LANG(?noResults1), "en")) }
+  BIND(IF(?binds && !?bound, COALESCE(?emptyText, STR(COALESCE(?unselected0, ?unselected1))), IF(BOUND(?failure), SUBSTR(?failure, 7), IF(?results, ?none, COALESCE(?emptyText, STR(COALESCE(?noResults0, ?noResults1)))))) AS ?text)
   BIND(IF(BOUND(?text), rdfhtml:Div, rdfhtml:Pre) AS ?element)
   BIND(IF(BOUND(?text), "sem-empty", "sem-turtle language-turtle") AS ?class)
   BIND(IF(BOUND(?text), IRI(CONCAT(STR($this), "/~empty")), ?none) AS ?message)
@@ -1124,7 +1138,8 @@ WHERE {
   BIND(EXISTS { $this c:active ?active FILTER(STR(?active) = "true") } AS ?on)
   BIND(EXISTS { $this c:bindFrom ?from ; c:bindProperty ?bp . ?from ?bp ?bound FILTER(isIRI(?bound)) } AS ?bound)
   OPTIONAL { ?emptyAt l10n:of $this ; l10n:emptyText ?empty0 } OPTIONAL { FILTER(!BOUND(?empty0)) $this c:emptyText ?empty1 FILTER(isLiteral(?empty1)) }
-  BIND(IF(?on && !?bound, STR(COALESCE(?empty0, ?empty1, "Nothing selected.")), ?none) AS ?text)
+  OPTIONAL { ?unselectedAt l10n:of c:NothingSelectedPhrase ; l10n:name ?unselected0 } OPTIONAL { c:NothingSelectedPhrase rdfs:label ?unselected1 FILTER(LANGMATCHES(LANG(?unselected1), "en")) }
+  BIND(IF(?on && !?bound, STR(COALESCE(?empty0, ?empty1, ?unselected0, ?unselected1)), ?none) AS ?text)
   BIND(IF(?on && ?bound, rdfhtml:Pre, rdfhtml:Div) AS ?element)
   BIND(IF(!?on, ?none, IF(?bound, "sem-turtle sem-markup", "sem-empty")) AS ?class)
   BIND(IF(?on, ?none, "") AS ?hidden)
@@ -1267,6 +1282,7 @@ ordered by the stream's own ldes:sequencePath; one c:TriplesView per member. LDE
 immutable, so a member's view is rendered once and never again."""@en ;
     sem:slug "stream-members" .
 c:limit a owl:DatatypeProperty ; rdfs:range xsd:integer ; rdfs:comment "How many members a c:StreamMembers shows (at most 16)."@en .
+c:NoMembersPhrase a c:Phrase ; rdfs:label "No members yet."@en , "Елементів ще немає."@uk , "Noch keine Mitglieder."@de , "لا توجد عناصر بعد."@ar .
 c:StreamMembersRendering a sem:Rendering ; sem:targets c:StreamMembers ; sem:stratum 0 .
 c:StreamMembersRendering-fn a sem:Rule ; sem:implements c:StreamMembersRendering ; sem:function "streammembers" .
 # The newest c:limit members, newest first: from the head, beh:previous at most 16 steps (the
@@ -1328,7 +1344,8 @@ WHERE {
   OPTIONAL { ?pickeAt l10n:of $this ; l10n:emptyText ?picke }
   OPTIONAL { FILTER(!BOUND(?picke)) ?l10nAt_anye l10n:of $this ; l10n:emptyText ?anye } OPTIONAL { FILTER(!BOUND(?picke)) $this c:emptyText ?anye FILTER(isLiteral(?anye)) FILTER(NOT EXISTS { ?l10nAt l10n:of $this ; l10n:emptyText ?l10nPick }) }
   BIND(STR(COALESCE(?picke, ?anye)) AS ?ownEmpty)
-  BIND(IF(BOUND(?view), ?none, COALESCE(?ownEmpty, "No members yet.")) AS ?empty)
+  OPTIONAL { ?noMembersAt l10n:of c:NoMembersPhrase ; l10n:name ?noMembers0 } OPTIONAL { c:NoMembersPhrase rdfs:label ?noMembers1 FILTER(LANGMATCHES(LANG(?noMembers1), "en")) }
+  BIND(IF(BOUND(?view), ?none, COALESCE(?ownEmpty, STR(COALESCE(?noMembers0, ?noMembers1)))) AS ?empty)
   BIND(IF(BOUND(?view), ?none, IRI(CONCAT(STR($this), "/~empty"))) AS ?emptyText)
 }""" .
 

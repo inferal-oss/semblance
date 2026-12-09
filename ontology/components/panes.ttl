@@ -216,7 +216,7 @@ WHERE {
   BIND(STR(COALESCE(?localLabel, ?ownLabel_u, ?ownLabel_en, ?ownLabel_any)) AS ?caption)
   OPTIONAL { ?resizeAt l10n:of c:ResizeCommand ; l10n:name ?resizePick }
   OPTIONAL { FILTER(!BOUND(?resizePick)) c:ResizeCommand rdfs:label ?resizeOnly }
-  BIND(STR(COALESCE(?resizePick, ?resizeOnly, "Resize")) AS ?resizeCommand)
+  BIND(STR(COALESCE(?resizePick, ?resizeOnly)) AS ?resizeCommand)
   BIND(IF(BOUND(?caption) && ?caption != "", CONCAT(?resizeCommand, ": ", ?caption), ?resizeCommand) AS ?resizeLabel)
   BIND(COALESCE(xsd:decimal(STR(?ratioRaw)), 0.5) AS ?ratio0)
   BIND(IF(?ratio0 < 0, 0, IF(?ratio0 > 1, 1, ?ratio0)) AS ?ratio)
@@ -369,7 +369,7 @@ WHERE {
   BIND(IF(BOUND(?caption) && ?caption != "", ?caption, ?none) AS ?captionData)
   OPTIONAL { ?resizeAt l10n:of c:ResizeCommand ; l10n:name ?resizePick }
   OPTIONAL { FILTER(!BOUND(?resizePick)) c:ResizeCommand rdfs:label ?resizeOnly }
-  BIND(STR(COALESCE(?resizePick, ?resizeOnly, "Resize")) AS ?resizeCommand)
+  BIND(STR(COALESCE(?resizePick, ?resizeOnly)) AS ?resizeCommand)
   BIND(IF(BOUND(?captionData), CONCAT(?resizeCommand, ": ", ?captionData), ?resizeCommand) AS ?resizeLabel)
   OPTIONAL { $this c:attachedTo ?edgeNode . ?edgeNode sem:slug ?edgeSlug }
   BIND(COALESCE(?edgeSlug, "bottom") AS ?edge)

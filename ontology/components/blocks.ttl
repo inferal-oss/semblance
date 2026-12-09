@@ -535,7 +535,9 @@ WHERE {
       { $this dnd:offered ?drag . ?drag dnd:carrying ?b .
         ?shape sh:targetClass ?tc ; sh:property ?ps . $this a/rdfs:subClassOf* ?tc . ?ps sh:path po:contains ; sh:class ?required .
         FILTER NOT EXISTS { ?b (a|a/rdfs:subClassOf+) ?required }
-        OPTIONAL { ?ps sh:message ?said FILTER(LANG(?said) = "" || LANGMATCHES(LANG(?said), "en")) }
+        OPTIONAL { ?saidAt l10n:of ?ps ; l10n:message ?saidPicked }
+        OPTIONAL { FILTER(!BOUND(?saidPicked)) ?ps sh:message ?saidOnly FILTER(LANG(?saidOnly) = "" || LANGMATCHES(LANG(?saidOnly), "en")) }
+        BIND(COALESCE(?saidPicked, ?saidOnly) AS ?said)
         OPTIONAL { ?unfitAt l10n:of dnd:UnfitPhrase ; l10n:name ?unfitPicked }
         OPTIONAL { dnd:UnfitPhrase rdfs:label ?unfitEn FILTER(LANGMATCHES(LANG(?unfitEn), "en")) }
         BIND(STR(COALESCE(?said, ?unfitPicked, ?unfitEn)) AS ?why) }
@@ -1559,47 +1561,145 @@ blk:ToggleOpen a beh:Reaction ;
 # --- shapes --------------------------------------------------------------------------------------------
 
 blk:BlockEditorShape a sh:NodeShape ; sh:targetClass c:BlockEditor ;
-    sh:property [ sh:path c:label ; sh:minCount 1 ; sh:message "A block editor needs an accessible name (c:label)." ] ,
-                [ sh:path c:of ; sh:minCount 1 ; sh:maxCount 1 ; sh:class blk:Document ; sh:message "A block editor shows one document (c:of, a blk:Document)." ] .
+    sh:property blk:BlockEditorShape-label ,
+                blk:BlockEditorShape-of .
+blk:BlockEditorShape-label a sh:PropertyShape ; sh:path c:label ; sh:minCount 1 ;
+    sh:message "A block editor needs an accessible name (c:label)." ,
+        "Блоковому редактору потрібна доступна назва (c:label)."@uk ,
+        "Ein Block-Editor braucht einen zugänglichen Namen (c:label)."@de ,
+        "يحتاج محرر الكتل إلى اسم يسهل الوصول إليه (c:label)."@ar .
+blk:BlockEditorShape-of a sh:PropertyShape ; sh:path c:of ; sh:minCount 1 ; sh:maxCount 1 ; sh:class blk:Document ;
+    sh:message "A block editor shows one document (c:of, a blk:Document)." ,
+        "Блоковий редактор показує один документ (c:of, blk:Document)."@uk ,
+        "Ein Block-Editor zeigt ein Dokument (c:of, ein blk:Document)."@de ,
+        "يعرض محرر الكتل مستندًا واحدًا (c:of، من نوع blk:Document)."@ar .
 blk:TextBlockShape a sh:NodeShape ; sh:targetClass blk:TextBlock ;
-    sh:property [ sh:path rdf:value ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:message "A text block has one text (rdf:value), a string." ] ,
+    sh:property blk:TextBlockShape-value ,
                 [ sh:path blk:mark ; sh:class blk:Mark ] .
+blk:TextBlockShape-value a sh:PropertyShape ; sh:path rdf:value ; sh:maxCount 1 ; sh:datatype xsd:string ;
+    sh:message "A text block has one text (rdf:value), a string." ,
+        "Текстовий блок має один текст (rdf:value), рядок."@uk ,
+        "Ein Textblock hat einen Text (rdf:value), eine Zeichenkette."@de ,
+        "لكتلة النص نص واحد (rdf:value)، وهو سلسلة نصية."@ar .
 blk:MarkShape a sh:NodeShape ; sh:targetClass blk:Mark ;
-    sh:property [ sh:path oa:start ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 0 ; sh:message "A mark starts somewhere (oa:start, a character offset)." ] ,
-                [ sh:path oa:end ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 0 ; sh:message "A mark ends somewhere (oa:end, a character offset)." ] ;
-    sh:sparql [ sh:message "A mark ends after it starts." ; sh:select "SELECT $this WHERE { $this oa:start ?s ; oa:end ?e FILTER(?e <= ?s) }" ] .
+    sh:property blk:MarkShape-start ,
+                blk:MarkShape-end ;
+    sh:sparql blk:MarkShape-order .
+blk:MarkShape-order a sh:SPARQLConstraint ; sh:select "SELECT $this WHERE { $this oa:start ?s ; oa:end ?e FILTER(?e <= ?s) }" ;
+    sh:message "A mark ends after it starts." ,
+        "Позначка закінчується після того, як починається."@uk ,
+        "Eine Markierung endet nach ihrem Anfang."@de ,
+        "تنتهي العلامة بعد أن تبدأ."@ar .
+blk:MarkShape-start a sh:PropertyShape ; sh:path oa:start ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 0 ;
+    sh:message "A mark starts somewhere (oa:start, a character offset)." ,
+        "Позначка десь починається (oa:start, зсув у символах)."@uk ,
+        "Eine Markierung beginnt irgendwo (oa:start, ein Zeichenversatz)."@de ,
+        "تبدأ العلامة في موضع ما (oa:start، إزاحة بالأحرف)."@ar .
+blk:MarkShape-end a sh:PropertyShape ; sh:path oa:end ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 0 ;
+    sh:message "A mark ends somewhere (oa:end, a character offset)." ,
+        "Позначка десь закінчується (oa:end, зсув у символах)."@uk ,
+        "Eine Markierung endet irgendwo (oa:end, ein Zeichenversatz)."@de ,
+        "تنتهي العلامة في موضع ما (oa:end، إزاحة بالأحرف)."@ar .
 blk:LinkShape a sh:NodeShape ; sh:targetClass blk:Link ;
-    sh:property [ sh:path schema:url ; sh:minCount 1 ; sh:maxCount 1 ; sh:message "A link goes somewhere (schema:url)." ] .
+    sh:property blk:LinkShape-url .
+blk:LinkShape-url a sh:PropertyShape ; sh:path schema:url ; sh:minCount 1 ; sh:maxCount 1 ;
+    sh:message "A link goes somewhere (schema:url)." ,
+        "Посилання кудись веде (schema:url)."@uk ,
+        "Ein Link führt irgendwohin (schema:url)."@de ,
+        "يقود الرابط إلى مكان ما (schema:url)."@ar .
 blk:MentionShape a sh:NodeShape ; sh:targetClass blk:Mention ;
-    sh:property [ sh:path oa:hasBody ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ; sh:message "A mention names a resource (oa:hasBody)." ] .
+    sh:property blk:MentionShape-hasBody .
+blk:MentionShape-hasBody a sh:PropertyShape ; sh:path oa:hasBody ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ;
+    sh:message "A mention names a resource (oa:hasBody)." ,
+        "Згадка називає ресурс (oa:hasBody)."@uk ,
+        "Eine Erwähnung nennt eine Ressource (oa:hasBody)."@de ,
+        "تسمّي الإشارة موردًا (oa:hasBody)."@ar .
 # What each container may hold (the editor's Tab nests a block only where these allow it).
 blk:ContainerShape a sh:NodeShape ; sh:targetClass blk:Container ;
-    sh:property [ sh:path po:contains ; sh:class blk:Block ; sh:message "A container holds blocks." ] .
+    sh:property blk:ContainerShape-contains .
+blk:ContainerShape-contains a sh:PropertyShape ; sh:path po:contains ; sh:class blk:Block ;
+    sh:message "A container holds blocks." ,
+        "Контейнер містить блоки."@uk ,
+        "Ein Container enthält Blöcke."@de ,
+        "تحتوي الحاوية على كتل."@ar .
 blk:ColumnShape a sh:NodeShape ; sh:targetClass blk:Column ;
-    sh:property [ sh:path po:contains ; sh:class blk:Block ; sh:message "A column holds blocks." ] .
+    sh:property blk:ColumnShape-contains .
+blk:ColumnShape-contains a sh:PropertyShape ; sh:path po:contains ; sh:class blk:Block ;
+    sh:message "A column holds blocks." ,
+        "Стовпець містить блоки."@uk ,
+        "Eine Spalte enthält Blöcke."@de ,
+        "يحتوي العمود على كتل."@ar .
 blk:BlockShape a sh:NodeShape ; sh:targetClass blk:Block ;
-    sh:property [ sh:path co:nextItem ; sh:maxCount 1 ; sh:class blk:Block ; sh:message "A block has one next block." ] .
+    sh:property blk:BlockShape-nextItem .
+blk:BlockShape-nextItem a sh:PropertyShape ; sh:path co:nextItem ; sh:maxCount 1 ; sh:class blk:Block ;
+    sh:message "A block has one next block." ,
+        "Блок має один наступний блок."@uk ,
+        "Ein Block hat einen nächsten Block."@de ,
+        "للكتلة كتلة تالية واحدة."@ar .
 blk:ListShape a sh:NodeShape ; sh:targetClass blk:List ;
-    sh:property [ sh:path po:contains ; sh:class blk:Item ; sh:message "A list holds items." ] .
+    sh:property blk:ListShape-contains .
+blk:ListShape-contains a sh:PropertyShape ; sh:path po:contains ; sh:class blk:Item ;
+    sh:message "A list holds items." ,
+        "Список містить пункти."@uk ,
+        "Eine Liste enthält Einträge."@de ,
+        "تحتوي القائمة على عناصر."@ar .
 blk:TodoItemShape a sh:NodeShape ; sh:targetClass blk:TodoItem ;
     sh:property [ sh:path blk:checked ; sh:maxCount 1 ; sh:datatype xsd:boolean ] .
 blk:TableShape a sh:NodeShape ; sh:targetClass blk:Table ;
-    sh:property [ sh:path po:contains ; sh:class blk:Row ; sh:message "A table holds rows." ] .
+    sh:property blk:TableShape-contains .
+blk:TableShape-contains a sh:PropertyShape ; sh:path po:contains ; sh:class blk:Row ;
+    sh:message "A table holds rows." ,
+        "Таблиця містить рядки."@uk ,
+        "Eine Tabelle enthält Zeilen."@de ,
+        "يحتوي الجدول على صفوف."@ar .
 blk:RowShape a sh:NodeShape ; sh:targetClass blk:Row ;
-    sh:property [ sh:path po:contains ; sh:class blk:Cell ; sh:message "A row holds cells." ] .
+    sh:property blk:RowShape-contains .
+blk:RowShape-contains a sh:PropertyShape ; sh:path po:contains ; sh:class blk:Cell ;
+    sh:message "A row holds cells." ,
+        "Рядок містить клітинки."@uk ,
+        "Eine Zeile enthält Zellen."@de ,
+        "يحتوي الصف على خلايا."@ar .
 blk:ColumnsShape a sh:NodeShape ; sh:targetClass blk:Columns ;
-    sh:property [ sh:path po:contains ; sh:class blk:Column ; sh:minCount 2 ; sh:message "Columns are two or more columns." ] .
+    sh:property blk:ColumnsShape-contains .
+blk:ColumnsShape-contains a sh:PropertyShape ; sh:path po:contains ; sh:class blk:Column ; sh:minCount 2 ;
+    sh:message "Columns are two or more columns." ,
+        "Стовпців два або більше."@uk ,
+        "Spalten sind zwei oder mehr Spalten."@de ,
+        "الأعمدة عمودان أو أكثر."@ar .
 blk:ImageShape a sh:NodeShape ; sh:targetClass blk:Image ;
-    sh:property [ sh:path schema:contentUrl ; sh:minCount 1 ; sh:maxCount 1 ; sh:message "An image needs its picture (schema:contentUrl)." ] .
+    sh:property blk:ImageShape-contentUrl .
+blk:ImageShape-contentUrl a sh:PropertyShape ; sh:path schema:contentUrl ; sh:minCount 1 ; sh:maxCount 1 ;
+    sh:message "An image needs its picture (schema:contentUrl)." ,
+        "Зображенню потрібен його малюнок (schema:contentUrl)."@uk ,
+        "Ein Bild braucht seine Grafik (schema:contentUrl)."@de ,
+        "تحتاج الصورة إلى ملفها (schema:contentUrl)."@ar .
 blk:FileShape a sh:NodeShape ; sh:targetClass blk:File ;
-    sh:property [ sh:path schema:contentUrl ; sh:minCount 1 ; sh:maxCount 1 ; sh:message "A file needs its address (schema:contentUrl)." ] .
+    sh:property blk:FileShape-contentUrl .
+blk:FileShape-contentUrl a sh:PropertyShape ; sh:path schema:contentUrl ; sh:minCount 1 ; sh:maxCount 1 ;
+    sh:message "A file needs its address (schema:contentUrl)." ,
+        "Файлу потрібна його адреса (schema:contentUrl)."@uk ,
+        "Eine Datei braucht ihre Adresse (schema:contentUrl)."@de ,
+        "يحتاج الملف إلى عنوانه (schema:contentUrl)."@ar .
 blk:BookmarkShape a sh:NodeShape ; sh:targetClass blk:Bookmark ;
-    sh:property [ sh:path schema:url ; sh:minCount 1 ; sh:maxCount 1 ; sh:message "A bookmark needs its address (schema:url)." ] .
+    sh:property blk:BookmarkShape-url .
+blk:BookmarkShape-url a sh:PropertyShape ; sh:path schema:url ; sh:minCount 1 ; sh:maxCount 1 ;
+    sh:message "A bookmark needs its address (schema:url)." ,
+        "Закладці потрібна її адреса (schema:url)."@uk ,
+        "Ein Lesezeichen braucht seine Adresse (schema:url)."@de ,
+        "تحتاج الإشارة المرجعية إلى عنوانها (schema:url)."@ar .
 blk:EmbedShape a sh:NodeShape ; sh:targetClass blk:Embed ;
-    sh:property [ sh:path schema:embedUrl ; sh:minCount 1 ; sh:maxCount 1 ; sh:pattern "^https:" ; sh:message "An embed needs a secure address (schema:embedUrl, https)." ] .
+    sh:property blk:EmbedShape-embedUrl .
+blk:EmbedShape-embedUrl a sh:PropertyShape ; sh:path schema:embedUrl ; sh:minCount 1 ; sh:maxCount 1 ; sh:pattern "^https:" ;
+    sh:message "An embed needs a secure address (schema:embedUrl, https)." ,
+        "Вбудованому вмісту потрібна захищена адреса (schema:embedUrl, https)."@uk ,
+        "Eine Einbettung braucht eine sichere Adresse (schema:embedUrl, https)."@de ,
+        "يحتاج المحتوى المضمَّن إلى عنوان آمن (schema:embedUrl، https)."@ar .
 blk:DocumentLinkShape a sh:NodeShape ; sh:targetClass blk:DocumentLink ;
     sh:or ( [ sh:path blk:target ; sh:minCount 1 ] [ sh:path schema:url ; sh:minCount 1 ] ) ;
-    sh:message "A link to a page names the document (blk:target) or its address (schema:url)." .
+    sh:message "A link to a page names the document (blk:target) or its address (schema:url)." ,
+        "Посилання на сторінку називає документ (blk:target) або його адресу (schema:url)."@uk ,
+        "Ein Link auf eine Seite nennt das Dokument (blk:target) oder seine Adresse (schema:url)."@de ,
+        "يسمّي الرابط إلى صفحة المستندَ (blk:target) أو عنوانه (schema:url)."@ar .
 
 # The editor's toolbar (block-editor.ttl): over a selection in one block, a button per kind of mark
 # (pressed when the selection is all of it); with the caret or selection in a link, the link's address in

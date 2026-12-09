@@ -8,7 +8,7 @@ import type { Token } from '../turtle.ts'
 import { section, topNode } from './turtle.ts'
 import { componentOf, shownNode } from './markup.ts'
 import { fullscreenToggles } from '../layers/fullscreen.ts'
-import { labelOf as textLabelOf, text, named, rdfList, str } from './util.ts'
+import { labelOf as textLabelOf, text, named, rdfList, say, str } from './util.ts'
 import { md5Key } from './data.ts'
 import { formatNumber } from '../../rdf-engine/host/intl.ts'
 
@@ -108,7 +108,7 @@ const appbar: FnRule = (ctx, focus) => {
         class: 'sem-more-toggle',
         'aria-expanded': String(open),
         'aria-controls': body.value,
-        'aria-label': text(ctx, focus, C_MORE_LABEL) ?? 'More',
+        'aria-label': text(ctx, focus, C_MORE_LABEL) ?? say(ctx, NS.c + 'MoreActionsPhrase'),
         // Open, Escape or a press outside closes it: the toggle says so (the event bus clicks it).
         ...(open ? { 'data-sem-escape': '', 'data-sem-dismiss-outside': '' } : {}),
       },
@@ -277,18 +277,18 @@ const queryview: FnRule = (ctx, focus) => {
     o.renders(o.el('root', 'Div', { class: 'sem-empty' }, [o.text('empty', text)]))
     return o.quads
   }
-  if (!ctx.sparql) return message('This view runs SPARQL; choose a store with SPARQL (Semblance WASM, Semblance Rust, Oxigraph or Hybrid).')
+  if (!ctx.sparql) return message(say(ctx, NS.c + 'ViewsNeedSparqlPhrase'))
   const variable = str(ctx.object(focus, C.bindVariable))
   const from = ctx.object(focus, C.bindFrom)
   const property = ctx.object(focus, C.bindProperty)
   const value = from && property ? ctx.object(from, property) : undefined
-  if (variable && !named(value)) return message(text(ctx, focus, C.emptyText) ?? 'Nothing selected.')
+  if (variable && !named(value)) return message(text(ctx, focus, C.emptyText) ?? say(ctx, NS.c + 'NothingSelectedPhrase'))
   const runs = viewRuns(ctx, focus)
   for (const { q, run } of runs) {
     const error = run && ctx.object(run, NS.iv + 'error')
-    if (error) return message(`Query ${text(ctx, q, RDFS_LABEL) ?? q.value.replace(/^.*[#/]/, '')} failed: ${error.value}`)
+    if (error) return message(say(ctx, NS.c + 'TableQueryFailedPhrase', { name: text(ctx, q, RDFS_LABEL) ?? q.value.replace(/^.*[#/]/, ''), error: error.value }))
   }
-  if (!ctx.objects(focus, NS.iv + 'run').some((r) => ctx.objects(r, RS + 'solution').length)) return message(text(ctx, focus, C.emptyText) ?? 'No results.')
+  if (!ctx.objects(focus, NS.iv + 'run').some((r) => ctx.objects(r, RS + 'solution').length)) return message(text(ctx, focus, C.emptyText) ?? say(ctx, NS.c + 'NoResultsPhrase'))
   o.renders(o.el('root', 'Pre', { class: 'sem-turtle language-turtle' }))
   return o.quads
 }
@@ -360,13 +360,13 @@ const sourceView: FnRule = (ctx, focus) => {
   const source = ctx.object(focus, C.of)
   const body = named(source) ? str(ctx.object(source, NS.c + 'text')) : undefined
   if (body === undefined) {
-    o.renders(o.el('root', 'Div', { class: 'sem-empty' }, [o.text('empty', text(ctx, focus, C.emptyText) ?? 'No source.')]))
+    o.renders(o.el('root', 'Div', { class: 'sem-empty' }, [o.text('empty', text(ctx, focus, C.emptyText) ?? say(ctx, NS.c + 'NoSourcePhrase'))]))
     return o.quads
   }
   const path = str(ctx.object(source!, NS.c + 'path')) ?? ''
   const pathEl = o.el('path', 'Code', { class: 'sem-source-path' }, [o.text('path-text', path)])
   const head = o.el('head', 'Div', { class: 'sem-source-head' }, [
-    o.el('name', 'Span', { class: 'sem-source-name' }, [o.text('name-text', text(ctx, focus, C.label) ?? 'Source')]),
+    o.el('name', 'Span', { class: 'sem-source-name' }, [o.text('name-text', text(ctx, focus, C.label) ?? say(ctx, NS.c + 'FlipSourcePhrase'))]),
     pathEl,
   ])
   // Its toggles last, after the path but not right after it: a highlighted statement's note goes there.
@@ -403,7 +403,7 @@ const elementMarkup: FnRule = (ctx, focus) => {
     return o.quads
   }
   if (!shownNode(ctx, focus)) {
-    o.renders(o.el('root', 'Div', { class: 'sem-empty' }, [o.text('empty', text(ctx, focus, C.emptyText) ?? 'Nothing selected.')]))
+    o.renders(o.el('root', 'Div', { class: 'sem-empty' }, [o.text('empty', text(ctx, focus, C.emptyText) ?? say(ctx, NS.c + 'NothingSelectedPhrase'))]))
     return o.quads
   }
   o.renders(o.el('root', 'Pre', { class: 'sem-turtle sem-markup' }))
@@ -494,7 +494,7 @@ const streammembers: FnRule = (ctx, focus) => {
     return view
   })
   if (!views.length) {
-    o.renders(o.el('root', 'Div', { class: 'sem-empty' }, [o.text('empty', text(ctx, focus, C.emptyText) ?? 'No members yet.')]))
+    o.renders(o.el('root', 'Div', { class: 'sem-empty' }, [o.text('empty', text(ctx, focus, C.emptyText) ?? say(ctx, NS.c + 'NoMembersPhrase'))]))
     return o.quads
   }
   o.renders(o.el('root', 'Div', {}, views))

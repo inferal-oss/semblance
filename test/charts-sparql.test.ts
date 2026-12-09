@@ -104,12 +104,12 @@ ex:g a c:Stat ; c:label "None" ; c:value 7 ; c:valueQuery ex:Nothing .
 type Kind = 'oxigraph' | 'wat'
 
 /** The components rendered on their own, with SPARQL or with function rules; html() after each change. */
-function mount(turtle: string, kind: Kind, prefer: 'sparql' | 'function', roots: string[]) {
+function mount(turtle: string, kind: Kind, prefer: 'sparql' | 'function', roots: string[], languages: string[] = []) {
   const store = loadStore(kind, turtle)
   const runtime = new Runtime(store)
   const shown = roots.map((root) => {
     const { document } = parseHTML('<!doctype html><html><body><div id="app"></div></body></html>')
-    const screen = runtime.project({ modality: MOD.Screen, layers: [STY.Layer, SEM.TooltipLayer], prefer, name: root, roots: [EX + root] }, (e) => {
+    const screen = runtime.project({ modality: MOD.Screen, layers: [STY.Layer, SEM.TooltipLayer], prefer, languages, name: root, roots: [EX + root] }, (e) => {
       throw e
     })
     const renderer = new DomRenderer(screen.index, document.getElementById('app')!, EX + root)
@@ -172,6 +172,17 @@ describe('charts and finding lists over maintained views, in SPARQL', () => {
       expect(s.html()[0]).toContain('At 50 it took 9')
       both((h) => h.change([], [['o2', 't', 0]]))
       expect(s.html()[0]).not.toContain('At 1000 ')
+    }, 120_000)
+
+    it(`says what a chart or a finding list shows instead in the viewer's language, on both rule kinds (${kind})`, () => {
+      const bars = (['sparql', 'function'] as const).map((prefer) => mount(BARS, kind, prefer, ['g', 'h'], ['uk']).html())
+      expect(bars[0]).toEqual(bars[1])
+      expect(bars[0]![0]).toBe('<p data-sem-c="bar-chart" class="sem-empty">plain view не є підтримуваним виглядом (iv:View, iv:materialize iv:Graph).</p>')
+      expect(bars[0]![1]).toBe('<p data-sem-c="bar-chart" class="sem-empty">Немає вигляду.</p>')
+      const lists = (['sparql', 'function'] as const).map((prefer) => mount(FINDINGS, kind, prefer, ['list', 'empty2'], ['uk']).html())
+      expect(lists[0]).toEqual(lists[1])
+      expect(lists[0]![0]).toContain('Plain не є підтримуваним виглядом (iv:View).')
+      expect(lists[0]![1]).toBe('<p data-sem-c="finding-list" class="sem-empty">Поки що немає висновків.</p>')
     }, 120_000)
 
     it(`writes formulas' values as their function twins do, a view per component that asks (${kind})`, () => {

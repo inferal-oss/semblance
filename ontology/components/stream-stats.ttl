@@ -15,6 +15,14 @@
 # The views are maintained while a c:StreamStats is shown (iv:whileShown) and rebuilt when one
 # is shown again.
 
+# What the statistics call their figures, in the viewer's language.
+c:StreamEventsPhrase a c:Phrase ; rdfs:label "events"@en , "події"@uk , "Ereignisse"@de , "الأحداث"@ar .
+c:StreamTriplesChangedPhrase a c:Phrase ; rdfs:label "triples changed"@en , "змінені трійки"@uk , "geänderte Tripel"@de , "الثلاثيات المتغيّرة"@ar .
+c:StreamComponentsPhrase a c:Phrase ; rdfs:label "components"@en , "компоненти"@uk , "Komponenten"@de , "المكوّنات"@ar .
+c:StreamByKindPhrase a c:Phrase ; rdfs:label "by kind"@en , "за видом"@uk , "nach Art"@de , "حسب النوع"@ar .
+c:StreamByComponentPhrase a c:Phrase ; rdfs:label "by component"@en , "за компонентом"@uk , "nach Komponente"@de , "حسب المكوّن"@ar .
+c:StreamStatsLinePhrase a c:Phrase ; rdfs:label "{n} events, +{added}/-{removed} triples"@en , "подій: {n}, трійок +{added}/-{removed}"@uk , "{n} Ereignisse, +{added}/-{removed} Tripel"@de , "الأحداث: {n}، الثلاثيات +{added}/-{removed}"@ar .
+
 c:StreamStats a owl:Class ;
     rdfs:subClassOf sem:Component ;
     rdfs:comment "Statistics over a Linked Data Event Stream of UI changes."@en ;
@@ -73,25 +81,25 @@ CONSTRUCT {
   ?metrics a rdfhtml:Dl ; rdfhtml:hasChild ?mEvents, ?mChanges, ?mComponents ; ord:immediatelyPrecedes ?kindsTitle .
   ?mEvents a rdfhtml:Div ; rdfhtml:hasChild ?mEventsDt, ?mEventsDd .
   ?mEventsDt a rdfhtml:Dt ; rdfhtml:hasChild ?mEventsDtText ; ord:immediatelyPrecedes ?mEventsDd .
-  ?mEventsDtText a rdfhtml:Text ; rdfhtml:data "events" .
+  ?mEventsDtText a rdfhtml:Text ; rdfhtml:data ?eventsWord .
   ?mEventsDd a rdfhtml:Dd ; rdfhtml:hasChild ?mEventsDdText .
   ?mEventsDdText a rdfhtml:Text ; rdfhtml:data ?events .
   ?mEvents ord:immediatelyPrecedes ?mChanges .
   ?mChanges a rdfhtml:Div ; rdfhtml:hasChild ?mChangesDt, ?mChangesDd ; ord:immediatelyPrecedes ?mComponents .
   ?mChangesDt a rdfhtml:Dt ; rdfhtml:hasChild ?mChangesDtText ; ord:immediatelyPrecedes ?mChangesDd .
-  ?mChangesDtText a rdfhtml:Text ; rdfhtml:data "triples changed" .
+  ?mChangesDtText a rdfhtml:Text ; rdfhtml:data ?changedWord .
   ?mChangesDd a rdfhtml:Dd ; rdfhtml:hasChild ?mChangesDdText .
   ?mChangesDdText a rdfhtml:Text ; rdfhtml:data ?changes .
   ?mComponents a rdfhtml:Div ; rdfhtml:hasChild ?mComponentsDt, ?mComponentsDd .
   ?mComponentsDt a rdfhtml:Dt ; rdfhtml:hasChild ?mComponentsDtText ; ord:immediatelyPrecedes ?mComponentsDd .
-  ?mComponentsDtText a rdfhtml:Text ; rdfhtml:data "components" .
+  ?mComponentsDtText a rdfhtml:Text ; rdfhtml:data ?componentsWord .
   ?mComponentsDd a rdfhtml:Dd ; rdfhtml:hasChild ?mComponentsDdText .
   ?mComponentsDdText a rdfhtml:Text ; rdfhtml:data ?components .
   ?kindsTitle a rdfhtml:H3 ; rdfhtml:hasChild ?kindsTitleText ; ord:immediatelyPrecedes ?kinds .
-  ?kindsTitleText a rdfhtml:Text ; rdfhtml:data "by kind" .
+  ?kindsTitleText a rdfhtml:Text ; rdfhtml:data ?byKindWord .
   ?kinds a rdfhtml:Ul ; rdfhtml:hasChild ?kindRow ; ord:immediatelyPrecedes ?targetsTitle .
   ?targetsTitle a rdfhtml:H3 ; rdfhtml:hasChild ?targetsTitleText ; ord:immediatelyPrecedes ?targets .
-  ?targetsTitleText a rdfhtml:Text ; rdfhtml:data "by component" .
+  ?targetsTitleText a rdfhtml:Text ; rdfhtml:data ?byComponentWord .
   ?targets a rdfhtml:Ul ; rdfhtml:hasChild ?targetRow .
   ?row a rdfhtml:Li ; rdfhtml:style ?share ; rdfhtml:hasChild ?rowName, ?rowCount .
   ?rowName a rdfhtml:Span ; rdfhtml:hasChild ?rowNameText ; ord:immediatelyPrecedes ?rowCount .
@@ -118,6 +126,16 @@ WHERE {
   BIND(IRI(CONCAT(STR($this), "/~targets-title")) AS ?targetsTitle)
   BIND(IRI(CONCAT(STR($this), "/~targets-title-text")) AS ?targetsTitleText)
   BIND(IRI(CONCAT(STR($this), "/~targets")) AS ?targets)
+  OPTIONAL { ?eventsWordAt l10n:of c:StreamEventsPhrase ; l10n:name ?eventsWord0 } OPTIONAL { c:StreamEventsPhrase rdfs:label ?eventsWord1 FILTER(LANGMATCHES(LANG(?eventsWord1), "en")) }
+  BIND(STR(COALESCE(?eventsWord0, ?eventsWord1)) AS ?eventsWord)
+  OPTIONAL { ?changedWordAt l10n:of c:StreamTriplesChangedPhrase ; l10n:name ?changedWord0 } OPTIONAL { c:StreamTriplesChangedPhrase rdfs:label ?changedWord1 FILTER(LANGMATCHES(LANG(?changedWord1), "en")) }
+  BIND(STR(COALESCE(?changedWord0, ?changedWord1)) AS ?changedWord)
+  OPTIONAL { ?componentsWordAt l10n:of c:StreamComponentsPhrase ; l10n:name ?componentsWord0 } OPTIONAL { c:StreamComponentsPhrase rdfs:label ?componentsWord1 FILTER(LANGMATCHES(LANG(?componentsWord1), "en")) }
+  BIND(STR(COALESCE(?componentsWord0, ?componentsWord1)) AS ?componentsWord)
+  OPTIONAL { ?byKindWordAt l10n:of c:StreamByKindPhrase ; l10n:name ?byKindWord0 } OPTIONAL { c:StreamByKindPhrase rdfs:label ?byKindWord1 FILTER(LANGMATCHES(LANG(?byKindWord1), "en")) }
+  BIND(STR(COALESCE(?byKindWord0, ?byKindWord1)) AS ?byKindWord)
+  OPTIONAL { ?byComponentWordAt l10n:of c:StreamByComponentPhrase ; l10n:name ?byComponentWord0 } OPTIONAL { c:StreamByComponentPhrase rdfs:label ?byComponentWord1 FILTER(LANGMATCHES(LANG(?byComponentWord1), "en")) }
+  BIND(STR(COALESCE(?byComponentWord0, ?byComponentWord1)) AS ?byComponentWord)
   # Each branch binds $this itself, so the minted IRIs are right in bulk evaluation too
   # (where a union branch sees no outer bindings).
   {
@@ -212,7 +230,11 @@ WHERE {
   OPTIONAL { $this l10n:label ?localLabel }
   BIND(COALESCE(?localLabel, ?rawLabel) AS ?label)
   OPTIONAL { ?stream c:eventCount ?n ; c:addedTotal ?added ; c:removedTotal ?removed }
-  BIND(CONCAT("# ", UCASE(?label), ": ", STR(COALESCE(?n, 0)), " events, +", STR(COALESCE(?added, 0)), "/-", STR(COALESCE(?removed, 0)), " triples") AS ?line)
+  OPTIONAL { ?lineWordAt l10n:of c:StreamStatsLinePhrase ; l10n:name ?lineWord0 } OPTIONAL { c:StreamStatsLinePhrase rdfs:label ?lineWord1 FILTER(LANGMATCHES(LANG(?lineWord1), "en")) }
+  BIND(STR(COALESCE(?lineWord0, ?lineWord1)) AS ?linePattern)
+  BIND(CONCAT(STRBEFORE(?linePattern, "{n}"), STR(COALESCE(?n, 0)), STRAFTER(?linePattern, "{n}")) AS ?line1)
+  BIND(CONCAT(STRBEFORE(?line1, "{added}"), STR(COALESCE(?added, 0)), STRAFTER(?line1, "{added}")) AS ?line2)
+  BIND(CONCAT("# ", UCASE(?label), ": ", STRBEFORE(?line2, "{removed}"), STR(COALESCE(?removed, 0)), STRAFTER(?line2, "{removed}")) AS ?line)
   BIND(IRI(CONCAT(STR($this), "/~root")) AS ?root)
   BIND(IRI(CONCAT(STR($this), "/~text")) AS ?text)
 }""" .

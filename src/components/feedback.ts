@@ -4,7 +4,7 @@ import type { ReactionContext, ReactionFn } from '../behaviour/events.ts'
 import type { FnRule, Out, RuleContext } from '../engine/context.ts'
 import { BEH, C, H, MOD, NS, STY, XSD_BOOLEAN } from '../ns.ts'
 import { type Delta, MINT_SEPARATOR } from '../rdf.ts'
-import { isTrue, labelOf, named, nodes, num, RDFS_LABEL, str, text } from './util.ts'
+import { isTrue, labelOf, named, nodes, num, say, str, text } from './util.ts'
 
 const c = NS.c
 /** Feedback and overlay vocabulary not (yet) in ns.ts. */
@@ -27,8 +27,6 @@ export const FB = {
   Notifications: c + 'NotificationsRegion',
 } as const
 
-/** A phrase a component shows of its own (ontology: c:Phrase), in the viewer's language. */
-export const phrase = (ctx: RuleContext, iri: string, fallback: string) => text(ctx, ctx.nn(iri), RDFS_LABEL) ?? fallback
 
 /** The slug of a component's sty:tone (neutral when it has none). */
 export const toneSlug = (ctx: RuleContext, focus: Term) => {
@@ -135,7 +133,7 @@ const tag: FnRule = (ctx, focus) => {
   } else parts.push(...face)
   if (removable) {
     const remove = o.el('remove', 'Button', { type: 'button', class: 'sem-remove' }, [o.text('remove-text', '✕')])
-    o.attr(remove, 'aria-label', `${phrase(ctx, FB.Remove, 'Remove')} ${label}`)
+    o.attr(remove, 'aria-label', `${say(ctx, FB.Remove)} ${label}`)
     o.t(remove, FB.removes, focus)
     parts.push(remove)
   }
@@ -148,7 +146,7 @@ const tag: FnRule = (ctx, focus) => {
 /** An indeterminate activity indicator: a CSS ring, named for assistive technology by c:label. */
 const spinner: FnRule = (ctx, focus) => {
   const o = ctx.out(focus)
-  const label = text(ctx, focus, C.label) ?? phrase(ctx, FB.Loading, 'Loading')
+  const label = text(ctx, focus, C.label) ?? say(ctx, FB.Loading)
   if (ctx.modality === MOD.Text) {
     o.renders(o.el('root', 'Span', {}, [o.text('label', `◌ ${label}…`)]))
     return o.quads
@@ -230,7 +228,7 @@ const toast: FnRule = (ctx, focus) => {
     ...(actions.length ? [o.el('actions', 'Div', { class: 'sem-actions' }, actions)] : []),
   ])
   const close = o.el('close', 'Button', { type: 'button', class: 'sem-close' }, [o.text('close-text', '✕')])
-  o.attr(close, 'aria-label', phrase(ctx, FB.Dismiss, 'Dismiss'))
+  o.attr(close, 'aria-label', say(ctx, FB.Dismiss))
   o.t(close, FB.closes, focus)
   const root = o.el('root', 'Div', { id }, [decor(o, o.el('icon', 'Span', { class: 'sem-icon' }, [o.text('icon-text', icon)])), content, close])
   o.attr(root, 'aria-atomic', 'true')
@@ -257,7 +255,7 @@ const toastRegion: FnRule = (ctx, focus) => {
     return o.quads
   }
   const root = o.el('root', 'Section', {}, toasts)
-  o.attr(root, 'aria-label', text(ctx, focus, C.label) ?? phrase(ctx, FB.Notifications, 'Notifications'))
+  o.attr(root, 'aria-label', text(ctx, focus, C.label) ?? say(ctx, FB.Notifications))
   o.attr(root, 'aria-live', 'polite').attr(root, 'aria-relevant', 'additions text')
   o.renders(root)
   return o.quads

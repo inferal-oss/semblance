@@ -4,8 +4,8 @@ import type { ReactionContext, ReactionFn } from '../behaviour/events.ts'
 import type { FnRule, RuleContext } from '../engine/context.ts'
 import { C, MOD, NS, RDF_TYPE } from '../ns.ts'
 import { type Delta, mint } from '../rdf.ts'
-import { decor, FB, hitMarks, phrase, setFlag } from './feedback.ts'
-import { isTrue, labelOf, named, nodes, str, text } from './util.ts'
+import { decor, FB, hitMarks, setFlag } from './feedback.ts'
+import { isTrue, labelOf, named, nodes, say, str, text } from './util.ts'
 
 const c = NS.c
 const OV = {
@@ -60,7 +60,7 @@ function modal(kind: 'dialog' | 'drawer'): FnRule {
     if (closes) {
       close = o.el('close', 'Button', { type: 'button', class: 'sem-close' }, [o.text('close-text', '✕')])
       // Escape activates the close control of the topmost open overlay (keyboard layer).
-      o.attr(close, 'aria-label', phrase(ctx, FB.Close, 'Close')).attr(close, 'data-sem-escape', '')
+      o.attr(close, 'aria-label', say(ctx, FB.Close)).attr(close, 'data-sem-escape', '')
       o.t(close, FB.closes, focus)
     }
     const titleNode = o.node('title')

@@ -47,6 +47,7 @@ c:OwnSide a pos:Alignment ; sem:slug "own" ; rdfs:label "One's own side"@en , "�
     rdfs:comment "The side of a conversation one's own messages take; aligns a group's items there (a composer under the thread)."@en ;
     sty:declares [ sty:property "align-items" ; sty:raw "var(--sem-own-side)" ] .
 
+c:MessagesPhrase a c:Phrase ; rdfs:label "Messages"@en , "Повідомлення"@uk , "Nachrichten"@de , "الرسائل"@ar .
 c:MessageListRendering a sem:Rendering ; sem:targets c:MessageList ; sem:stratum 0 ; sem:watches c:label .
 c:MessageListRendering-fn a sem:Rule ; sem:implements c:MessageListRendering ; sem:function "messages:list" .
 c:MessageListRendering-sparql-screen a sem:Rule ;
@@ -63,7 +64,8 @@ WHERE {
   OPTIONAL { $this l10n:label ?localLabel }
   OPTIONAL { ?rawLabelAt l10n:of $this ; l10n:label ?rawLabel }
   OPTIONAL { { $this l10n:label ?rawLabel } UNION { ?l10nAt_rawLabel l10n:of $this ; l10n:label ?rawLabel } } OPTIONAL { $this c:label ?rawLabel FILTER(lang(?rawLabel) = "") FILTER(NOT EXISTS { $this l10n:label ?l10nPick } && NOT EXISTS { ?l10nAt l10n:of $this ; l10n:label ?l10nPick }) }
-  BIND(STR(COALESCE(?localLabel, ?rawLabel, "Messages")) AS ?label)
+  OPTIONAL { ?messagesWordAt l10n:of c:MessagesPhrase ; l10n:name ?messagesWord0 } OPTIONAL { c:MessagesPhrase rdfs:label ?messagesWord1 FILTER(LANGMATCHES(LANG(?messagesWord1), "en")) }
+  BIND(STR(COALESCE(?localLabel, ?rawLabel, ?messagesWord0, ?messagesWord1)) AS ?label)
   BIND(IRI(CONCAT(STR($this), "/~root")) AS ?root)
   BIND(IRI(CONCAT(STR($this), "/~root-role")) AS ?role)
   BIND(IRI(CONCAT(STR($this), "/~root-aria-label")) AS ?name)
@@ -124,6 +126,10 @@ c:Message a owl:Class ;
     rdfs:comment "Internal: the per-message instance a c:MessageList mints (c:of the message, c:inList the list)."@en ;
     sem:slug "message" .
 
+c:SomeonePhrase a c:Phrase ; rdfs:label "Someone"@en , "Хтось"@uk , "Jemand"@de , "شخص ما"@ar .
+c:IsTypingPhrase a c:Phrase ; rdfs:comment "Read out after the author's name, which is shown before it."@en ;
+    rdfs:label "is typing…"@en , "друкує…"@uk , "schreibt…"@de , "يكتب…"@ar .
+c:NameIsTypingPhrase a c:Phrase ; rdfs:label "{name} is typing…"@en , "{name} друкує…"@uk , "{name} schreibt…"@de , "{name} يكتب…"@ar .
 c:MessageRendering a sem:Rendering ; sem:targets c:Message ; sem:stratum 0 ; sem:follows c:of .
 c:MessageRendering-fn a sem:Rule ; sem:implements c:MessageRendering ; sem:function "messages:message" .
 # The author's name is their c:label or rdfs:label; the time shown is the clock time as
@@ -151,7 +157,7 @@ CONSTRUCT {
   ?dot a rdfhtml:Span .
   ?dotA ord:immediatelyPrecedes ?dotB .
   ?say a rdfhtml:Span ; rdfhtml:class "sem-visually-hidden" ; rdfhtml:hasChild ?sayText .
-  ?sayText a rdfhtml:Text ; rdfhtml:data "is typing…" .
+  ?sayText a rdfhtml:Text ; rdfhtml:data ?typingWord .
 }
 WHERE {
   $this a c:Message ; c:of ?message .
@@ -172,7 +178,8 @@ WHERE {
     OPTIONAL { ?personRAt l10n:of ?person ; l10n:name ?personR }
   OPTIONAL { ?person rdfs:label ?personR FILTER(lang(?personR) = "") FILTER(NOT EXISTS { ?l10nAt l10n:of ?person ; l10n:name ?l10nPick }) }
     OPTIONAL { ?person c:image ?img } }
-  BIND(STR(COALESCE(?personC, ?personR, REPLACE(STR(?person), "^.*[#/]", ""), "Someone")) AS ?author)
+  OPTIONAL { ?someoneAt l10n:of c:SomeonePhrase ; l10n:name ?someone0 } OPTIONAL { c:SomeonePhrase rdfs:label ?someone1 FILTER(LANGMATCHES(LANG(?someone1), "en")) }
+  BIND(STR(COALESCE(?personC, ?personR, REPLACE(STR(?person), "^.*[#/]", ""), ?someone0, ?someone1)) AS ?author)
   BIND(STR(?img) AS ?image)
   BIND(EXISTS { $this c:inList ?list . ?list c:viewer ?viewer . ?message as:attributedTo ?viewer } AS ?mine)
   BIND(IF(?mine, IF(?pending, "sem-mine sem-pending", "sem-mine"), IF(?pending, "sem-pending", ?none)) AS ?class)
@@ -198,6 +205,8 @@ WHERE {
   BIND(IF(?pending, IRI(CONCAT(STR($this), "/~dots-aria-hidden")), ?none) AS ?dotsHidden)
   BIND(IF(?pending, IRI(CONCAT(STR($this), "/~typing-say")), ?none) AS ?say)
   BIND(IF(?pending, IRI(CONCAT(STR($this), "/~typing-say-text")), ?none) AS ?sayText)
+  OPTIONAL { ?isTypingAt l10n:of c:IsTypingPhrase ; l10n:name ?isTyping0 } OPTIONAL { c:IsTypingPhrase rdfs:label ?isTyping1 FILTER(LANGMATCHES(LANG(?isTyping1), "en")) }
+  BIND(STR(COALESCE(?isTyping0, ?isTyping1)) AS ?typingWord)
 }""" .
 c:MessageRendering-sparql-text a sem:Rule ;
     sem:implements c:MessageRendering ;
@@ -221,8 +230,11 @@ WHERE {
   OPTIONAL { { ?person l10n:label ?personC } UNION { ?l10nAt_personC l10n:of ?person ; l10n:label ?personC } } OPTIONAL { ?person c:label ?personC FILTER(lang(?personC) = "") FILTER(NOT EXISTS { ?person l10n:label ?l10nPick } && NOT EXISTS { ?l10nAt l10n:of ?person ; l10n:label ?l10nPick }) }
     OPTIONAL { ?personRAt l10n:of ?person ; l10n:name ?personR }
   OPTIONAL { ?person rdfs:label ?personR FILTER(lang(?personR) = "") FILTER(NOT EXISTS { ?l10nAt l10n:of ?person ; l10n:name ?l10nPick }) } }
-  BIND(STR(COALESCE(?personC, ?personR, REPLACE(STR(?person), "^.*[#/]", ""), "Someone")) AS ?author)
-  BIND(IF(?pending, CONCAT("  ", ?author, " is typing…"),
+  OPTIONAL { ?someoneAt l10n:of c:SomeonePhrase ; l10n:name ?someone0 } OPTIONAL { c:SomeonePhrase rdfs:label ?someone1 FILTER(LANGMATCHES(LANG(?someone1), "en")) }
+  BIND(STR(COALESCE(?personC, ?personR, REPLACE(STR(?person), "^.*[#/]", ""), ?someone0, ?someone1)) AS ?author)
+  OPTIONAL { ?nameTypingAt l10n:of c:NameIsTypingPhrase ; l10n:name ?nameTyping0 } OPTIONAL { c:NameIsTypingPhrase rdfs:label ?nameTyping1 FILTER(LANGMATCHES(LANG(?nameTyping1), "en")) }
+  BIND(STR(COALESCE(?nameTyping0, ?nameTyping1)) AS ?typingPattern)
+  BIND(IF(?pending, CONCAT("  ", STRBEFORE(?typingPattern, "{name}"), ?author, STRAFTER(?typingPattern, "{name}")),
           CONCAT("  ", IF(BOUND(?published), CONCAT("[", SUBSTR(STR(?published), 12, 5), "] "), ""), ?author, ":", IF(BOUND(?content), CONCAT(" ", STR(?content)), ""))) AS ?line)
   BIND(IRI(CONCAT(STR($this), "/~root")) AS ?root)
   BIND(IRI(CONCAT(STR($this), "/~text")) AS ?text)

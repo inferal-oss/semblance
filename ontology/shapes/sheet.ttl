@@ -5,12 +5,24 @@
 # What well-formed sheets look like (ontology/components/sheet.ttl).
 
 c:SheetShape a sh:NodeShape ; sh:targetClass c:Sheet ;
-    sh:property [ sh:path c:columns ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 1 ; sh:maxInclusive 26 ;
-                  sh:message "A sheet has 1 to 26 lettered columns (c:columns)." ] ,
+    sh:property c:SheetShape-columns ,
                 [ sh:path c:cell ; sh:class c:SheetCell ] ,
                 [ sh:path c:selectedCell ; sh:maxCount 1 ] .
+c:SheetShape-columns a sh:PropertyShape ; sh:path c:columns ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 1 ; sh:maxInclusive 26 ;
+    sh:message "A sheet has 1 to 26 lettered columns (c:columns)." ,
+        "Аркуш має від 1 до 26 стовпців, позначених літерами (c:columns)."@uk ,
+        "Ein Tabellenblatt hat 1 bis 26 mit Buchstaben benannte Spalten (c:columns)."@de ,
+        "للورقة من 1 إلى 26 عمودًا مسمّاة بالحروف (c:columns)."@ar .
 c:SheetCellShape a sh:NodeShape ; sh:targetClass c:SheetCell ;
-    sh:property [ sh:path c:row ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 1 ;
-                  sh:message "A cell has one row (c:row), from 1." ] ,
-                [ sh:path c:column ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 1 ; sh:maxInclusive 26 ;
-                  sh:message "A cell has one column (c:column), from 1 to 26." ] .
+    sh:property c:SheetCellShape-row ,
+                c:SheetCellShape-column .
+c:SheetCellShape-row a sh:PropertyShape ; sh:path c:row ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 1 ;
+    sh:message "A cell has one row (c:row), from 1." ,
+        "Клітинка має один рядок (c:row), від 1."@uk ,
+        "Eine Zelle hat eine Zeile (c:row), ab 1."@de ,
+        "للخلية صف واحد (c:row)، بدءًا من 1."@ar .
+c:SheetCellShape-column a sh:PropertyShape ; sh:path c:column ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 1 ; sh:maxInclusive 26 ;
+    sh:message "A cell has one column (c:column), from 1 to 26." ,
+        "Клітинка має один стовпець (c:column), від 1 до 26."@uk ,
+        "Eine Zelle hat eine Spalte (c:column), von 1 bis 26."@de ,
+        "للخلية عمود واحد (c:column)، من 1 إلى 26."@ar .

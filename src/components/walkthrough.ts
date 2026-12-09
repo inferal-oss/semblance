@@ -6,7 +6,7 @@ import type { FnRule, Out, RuleContext } from '../engine/context.ts'
 import { BEH, C, H, MOD, NS, RDF_FIRST, RDF_REST, RDF_TYPE, SEM } from '../ns.ts'
 import { fullscreenToggles } from '../layers/fullscreen.ts'
 import { mint } from '../rdf.ts'
-import { RDFS_LABEL, named, nodes, str, text, encodeForUri, fnv } from './util.ts'
+import { RDFS_LABEL, named, nodes, say, str, text, encodeForUri, fnv } from './util.ts'
 import { compact, fixed } from './workbench.ts'
 import { md5 } from './data.ts'
 
@@ -53,11 +53,6 @@ const QUERY_TEXT = [BEH.inserts, BEH.deletes, SEM.construct, SEM.select]
 /** How a link found in a query's text is labelled: what the query does with what it names. */
 const QUERY_VERBS: Record<string, string> = { [BEH.inserts]: 'inserts', [BEH.deletes]: 'deletes', [SEM.construct]: 'constructs', [SEM.select]: 'selects' }
 
-const say = (ctx: RuleContext, iri: string, fallback: string, values: Record<string, string | number> = {}) => {
-  let s = text(ctx, ctx.nn(iri), RDFS_LABEL) ?? fallback
-  for (const [k, v] of Object.entries(values)) s = s.replaceAll(`{${k}}`, String(v))
-  return s
-}
 const localName = (iri: string) => iri.replace(/^.*[#/]/, '')
 const truncate = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1) + '…' : s)
 
@@ -348,7 +343,7 @@ const walkthrough: FnRule = (ctx, focus) => {
   const lonely = dnodes.filter((n) => !edges.some((e) => e.from === n.term.value || e.to === n.term.value)).map((n) => n.label)
   const caption = [...edges.map(sentence), ...(lonely.length ? [lonely.join(', ') + '.'] : [])].join(' ')
   const captionId = mint(focus.value, 'diagram-text')
-  const plot = o.svg('plot', 'Svg', { viewBox: `0 0 ${VIEW_W} ${Math.max(120, height)}`, role: 'img', 'aria-label': say(ctx, P.diagram, 'A diagram of the graph this explains: what the steps mention, and how it is linked'), 'aria-describedby': captionId, class: 'sem-plot' }, marks)
+  const plot = o.svg('plot', 'Svg', { viewBox: `0 0 ${VIEW_W} ${Math.max(120, height)}`, role: 'img', 'aria-label': say(ctx, P.diagram), 'aria-describedby': captionId, class: 'sem-plot' }, marks)
   const figure = o.el('diagram', 'Figure', { class: 'sem-walk-diagram' }, [o.el('fullscreen-toggles', 'Div', { class: 'sem-fullscreen-toggles' }, fullscreenToggles(ctx, o, focus)), plot, o.el('diagram-text', 'Figcaption', { id: captionId, class: 'sem-sr' }, [o.text('diagram-caption', caption)])])
 
   const wrappers = steps.map((step, i) => {
@@ -368,7 +363,7 @@ const walkthrough: FnRule = (ctx, focus) => {
     const node = byKey.get(r.term.value)
     const name = node?.label ?? compact(ctx, r.term.value)
     const linked = ctx.object(r.mention, C_TO) !== undefined
-    const hint = linked ? say(ctx, P.mentionLink, '{name}, in the diagram; opens its page', { name }) : say(ctx, P.mentionHint, '{name}, in the diagram; activate to see its Turtle in the source', { name })
+    const hint = linked ? say(ctx, P.mentionLink, { name }) : say(ctx, P.mentionHint, { name })
     o.attr(ctx.nn(mint(r.mention.value, 'root')), 'aria-description', hint, `hint-${localName(r.mention.value)}`)
   }
   const source = ctx.object(focus, W.sourceView)
@@ -498,7 +493,7 @@ const sourceHighlight: FnRule = (ctx, focus) => {
     if (spans.some((s) => n >= s.from && n <= s.to)) o.attr(line, 'data-sem-highlighted', 'true')
   }
   const first = spans[0]!
-  const say0 = first.from === first.to ? say(ctx, P.line, '{name} · line {from}', { name: first.name, from: first.from }) : say(ctx, P.lines, '{name} · lines {from}–{to}', { name: first.name, from: first.from, to: first.to })
+  const say0 = first.from === first.to ? say(ctx, P.line, { name: first.name, from: first.from }) : say(ctx, P.lines, { name: first.name, from: first.from, to: first.to })
   const note = o.el('focus', 'Span', { class: 'sem-source-focus' }, [o.text('focus-text', say0)])
   o.t(o.node('head'), H.hasChild, note).t(o.node('path'), NS.ord + 'immediatelyPrecedes', note)
   return o.quads

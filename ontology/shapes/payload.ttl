@@ -13,19 +13,35 @@ c:PayloadSourceShape a sh:NodeShape ; sh:targetClass c:JsonTree , c:HexView , c:
                 [ sh:path c:bindFrom ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ,
                 [ sh:path c:bindProperty ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ,
                 [ sh:path c:via ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ,
-                [ sh:path c:payloadProperty ; sh:maxCount 1 ; sh:nodeKind sh:IRI ;
-                  sh:message "A payload view reads one property (c:payloadProperty) of its subject." ] .
+                c:PayloadSourceShape-payloadProperty .
+c:PayloadSourceShape-payloadProperty a sh:PropertyShape ; sh:path c:payloadProperty ; sh:maxCount 1 ; sh:nodeKind sh:IRI ;
+    sh:message "A payload view reads one property (c:payloadProperty) of its subject." ,
+        "Перегляд вмісту читає одну властивість (c:payloadProperty) свого суб’єкта."@uk ,
+        "Eine Nutzlast-Ansicht liest eine Eigenschaft (c:payloadProperty) ihres Subjekts."@de ,
+        "يقرأ عرض الحمولة خاصية واحدة (c:payloadProperty) من موضوعه."@ar .
 c:JsonTreeShape a sh:NodeShape ; sh:targetClass c:JsonTree ;
     sh:property [ sh:path c:expandDepth ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 0 ] ,
-                [ sh:path c:expandedPath ; sh:nodeKind sh:Literal ; sh:pattern "^(/.*)?$" ;
-                  sh:message "An open path is a JSON Pointer: empty (the root) or starting with \"/\"." ] ,
+                c:JsonTreeShape-expandedPath ,
                 [ sh:path c:collapsedPath ; sh:nodeKind sh:Literal ; sh:pattern "^(/.*)?$" ] .
+c:JsonTreeShape-expandedPath a sh:PropertyShape ; sh:path c:expandedPath ; sh:nodeKind sh:Literal ; sh:pattern "^(/.*)?$" ;
+    sh:message "An open path is a JSON Pointer: empty (the root) or starting with \"/\"." ,
+        "Відкритий шлях — це JSON Pointer: порожній (корінь) або що починається з \"/\"."@uk ,
+        "Ein offener Pfad ist ein JSON Pointer: leer (die Wurzel) oder mit \"/\" beginnend."@de ,
+        "المسار المفتوح مؤشر JSON Pointer: فارغ (الجذر) أو يبدأ بـ \"/\"."@ar .
 c:HexViewShape a sh:NodeShape ; sh:targetClass c:HexView ;
-    sh:property [ sh:path c:limit ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 16 ;
-                  sh:message "A hex view shows at least one row (c:limit 16 bytes or more)." ] .
+    sh:property c:HexViewShape-limit .
+c:HexViewShape-limit a sh:PropertyShape ; sh:path c:limit ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 16 ;
+    sh:message "A hex view shows at least one row (c:limit 16 bytes or more)." ,
+        "Шістнадцятковий перегляд показує щонайменше один рядок (c:limit 16 байтів або більше)."@uk ,
+        "Eine Hex-Ansicht zeigt mindestens eine Zeile (c:limit 16 Bytes oder mehr)."@de ,
+        "يعرض العرض الست عشري صفًا واحدًا على الأقل (c:limit 16 بايت أو أكثر)."@ar .
 c:BodyViewerShape a sh:NodeShape ; sh:targetClass c:BodyViewer ;
     sh:property [ sh:path c:representation ; sh:maxCount 1 ; sh:class c:Representation ] ,
                 [ sh:path c:typeProperty ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] .
 c:ImageViewShape a sh:NodeShape ; sh:targetClass c:ImageView ;
-    sh:property [ sh:path c:altProperty ; sh:maxCount 1 ; sh:nodeKind sh:IRI ;
-                  sh:message "An image view reads its alt text from one property (c:altProperty)." ] .
+    sh:property c:ImageViewShape-altProperty .
+c:ImageViewShape-altProperty a sh:PropertyShape ; sh:path c:altProperty ; sh:maxCount 1 ; sh:nodeKind sh:IRI ;
+    sh:message "An image view reads its alt text from one property (c:altProperty)." ,
+        "Перегляд зображення читає альтернативний текст з однієї властивості (c:altProperty)."@uk ,
+        "Eine Bildansicht liest ihren Alternativtext aus einer Eigenschaft (c:altProperty)."@de ,
+        "يقرأ عرض الصورة نصها البديل من خاصية واحدة (c:altProperty)."@ar .

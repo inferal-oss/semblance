@@ -132,7 +132,7 @@ WHERE {
   OPTIONAL { ?closeWord0At l10n:of c:CloseCommand ; l10n:name ?closeWord0 }
   OPTIONAL { c:CloseCommand rdfs:label ?closeWord0 FILTER(lang(?closeWord0) = "") FILTER(NOT EXISTS { ?l10nAt l10n:of c:CloseCommand ; l10n:name ?l10nPick }) }
     OPTIONAL { ?l10nAt_closeWord1 l10n:of c:CloseCommand ; l10n:name ?closeWord1 } OPTIONAL { c:CloseCommand rdfs:label ?closeWord1 FILTER(langMatches(lang(?closeWord1), "en")) FILTER(NOT EXISTS { ?l10nAt l10n:of c:CloseCommand ; l10n:name ?l10nPick }) }
-    BIND(STR(COALESCE(?closeWord0, ?closeWord1, "Close")) AS ?closeWord)
+    BIND(STR(COALESCE(?closeWord0, ?closeWord1)) AS ?closeWord)
     BIND(IF(BOUND(?bodyText), IRI(CONCAT(STR($this), "/~desc")), ?none) AS ?desc)
     BIND(IF(BOUND(?bodyText), IRI(CONCAT(STR($this), "/~desc-text")), ?none) AS ?descText)
     BIND(IF(BOUND(?bodyText), CONCAT(STR($this), "/~desc"), ?none) AS ?descId)
@@ -286,7 +286,7 @@ WHERE {
   OPTIONAL { ?closeWord0At l10n:of c:CloseCommand ; l10n:name ?closeWord0 }
   OPTIONAL { c:CloseCommand rdfs:label ?closeWord0 FILTER(lang(?closeWord0) = "") FILTER(NOT EXISTS { ?l10nAt l10n:of c:CloseCommand ; l10n:name ?l10nPick }) }
     OPTIONAL { ?l10nAt_closeWord1 l10n:of c:CloseCommand ; l10n:name ?closeWord1 } OPTIONAL { c:CloseCommand rdfs:label ?closeWord1 FILTER(langMatches(lang(?closeWord1), "en")) FILTER(NOT EXISTS { ?l10nAt l10n:of c:CloseCommand ; l10n:name ?l10nPick }) }
-    BIND(STR(COALESCE(?closeWord0, ?closeWord1, "Close")) AS ?closeWord)
+    BIND(STR(COALESCE(?closeWord0, ?closeWord1)) AS ?closeWord)
     BIND(IF(BOUND(?bodyText), IRI(CONCAT(STR($this), "/~desc")), ?none) AS ?desc)
     BIND(IF(BOUND(?bodyText), IRI(CONCAT(STR($this), "/~desc-text")), ?none) AS ?descText)
     BIND(IF(BOUND(?bodyText), CONCAT(STR($this), "/~desc"), ?none) AS ?descId)

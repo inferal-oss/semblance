@@ -10,10 +10,8 @@
 
 # A command palette, also a typeahead, edits no property (shapes/palette.ttl).
 c:TypeaheadShape a sh:NodeShape ; sh:targetClass c:Combobox , c:TagInput ;
-    sh:property [ sh:path c:controls ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ;
-                  sh:message "A typeahead edits a property of one node (c:controls)." ] ,
-                [ sh:path c:property ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ;
-                  sh:message "A typeahead edits one property (c:property)." ] ,
+    sh:property c:TypeaheadShape-controls ,
+                c:TypeaheadShape-property ,
                 [ sh:path c:options ; sh:maxCount 1 ] ,
                 [ sh:path c:optionClass ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ,
                 [ sh:path c:optionsInUse ; sh:maxCount 1 ; sh:datatype xsd:boolean ] ,
@@ -24,3 +22,13 @@ c:TypeaheadShape a sh:NodeShape ; sh:targetClass c:Combobox , c:TagInput ;
                 [ sh:path c:expanded ; sh:maxCount 1 ; sh:datatype xsd:boolean ] ,
                 [ sh:path c:activeOption ; sh:maxCount 1 ] ,
                 [ sh:path c:caret ; sh:maxCount 1 ; sh:datatype xsd:integer ] .
+c:TypeaheadShape-controls a sh:PropertyShape ; sh:path c:controls ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ;
+    sh:message "A typeahead edits a property of one node (c:controls)." ,
+        "Поле з підказками редагує властивість одного вузла (c:controls)."@uk ,
+        "Ein Typeahead bearbeitet eine Eigenschaft eines Knotens (c:controls)."@de ,
+        "يحرّر حقل الإكمال التلقائي خاصية لعقدة واحدة (c:controls)."@ar .
+c:TypeaheadShape-property a sh:PropertyShape ; sh:path c:property ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ;
+    sh:message "A typeahead edits one property (c:property)." ,
+        "Поле з підказками редагує одну властивість (c:property)."@uk ,
+        "Ein Typeahead bearbeitet eine Eigenschaft (c:property)."@de ,
+        "يحرّر حقل الإكمال التلقائي خاصية واحدة (c:property)."@ar .

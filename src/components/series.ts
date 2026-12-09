@@ -13,7 +13,7 @@ import { compareKeys, tupleKey } from '../render/order-key.ts'
 import { formatNumber } from '../../rdf-engine/host/intl.ts'
 import { encoding, message } from './charts.ts'
 import { md5Key } from './data.ts'
-import { labelOf, RDFS_LABEL, rdfList, str, text } from './util.ts'
+import { labelOf, RDFS_LABEL, rdfList, say, str, text } from './util.ts'
 
 const RS = NS.rs
 const c = (local: string) => NS.c + local
@@ -27,8 +27,8 @@ export const seriesColor = (index: number) => `var(--sem-series-${(index % 6) + 
 /** What a series chart shows instead of a chart, if anything: no view, a view that is not maintained, or no rows and an empty text. */
 export function seriesMessage(ctx: RuleContext, chart: NamedNode): string | undefined {
   const view = ctx.object(chart, C.view)
-  if (!view || !ctx.object(view, SEM.select)) return 'No view.'
-  if (!ctx.match(view, RDF_TYPE, RS + 'ResultSet').length) return `${labelOf(ctx, view)} is not a maintained view (iv:View, iv:materialize iv:Graph).`
+  if (!view || !ctx.object(view, SEM.select)) return say(ctx, NS.c + 'NoViewPhrase')
+  if (!ctx.match(view, RDF_TYPE, RS + 'ResultSet').length) return say(ctx, NS.c + 'NotMaintainedViewPhrase', { name: labelOf(ctx, view) })
   if (!ctx.objects(view, RS + 'solution').length) return text(ctx, chart, C.emptyText)
   return undefined
 }

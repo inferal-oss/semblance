@@ -4,7 +4,7 @@
 import type { NamedNode, Term } from '@rdfjs/types'
 import type { FnRule, RuleContext } from '../engine/context.ts'
 import { BLK, C, CO, DND, H, L10N, MOD, NS, OA, ORD, PO, RDF_TYPE, RDFS_SUBCLASS, SEM } from '../ns.ts'
-import { encodeForUri, isA, isTrue, named, str, text } from './util.ts'
+import { encodeForUri, isA, isTrue, named, picked as pickedText, str, text } from './util.ts'
 
 const RDF_VALUE = NS.rdf + 'value'
 const C_EXPANDED = NS.c + 'expanded'
@@ -251,7 +251,8 @@ const dropObjections: FnRule = (ctx, focus) => {
             if (ctx.object(ps, NS.sh + 'path')?.value !== PO.contains) continue
             for (const required of ctx.objects(ps, NS.sh + 'class')) {
               if (types.has(required.value)) continue
-              const said = ctx
+              // In the viewer's language when it is translated (l10n:message), else its source text.
+              const said = (ps.termType === 'NamedNode' ? pickedText(ctx, ps, NS.sh + 'message') : undefined) ?? ctx
                 .objects(ps, NS.sh + 'message')
                 .filter((m) => m.termType === 'Literal' && (m.language === '' || m.language.toLowerCase().startsWith('en')))
                 .map((m) => m.value)

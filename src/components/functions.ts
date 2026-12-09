@@ -37,7 +37,7 @@ import { functions as layoutFunctions } from './layout.ts'
 import { functions as typeFunctions } from './type.ts'
 import { functions as actionsFunctions } from './actions.ts'
 import { functions as inputsFunctions } from './inputs.ts'
-import { functions as feedbackFunctions, phrase } from './feedback.ts'
+import { functions as feedbackFunctions } from './feedback.ts'
 import { functions as dataFunctions, md5Key } from './data.ts'
 import { functions as navigationFunctions } from './navigation.ts'
 import { functions as overlaysFunctions } from './overlays.ts'
@@ -65,7 +65,7 @@ import { functions as stallFunctions } from './stall.ts'
 import { diffFunctions } from './diff.ts'
 import { mint } from '../rdf.ts'
 import { matchTokens } from '../sparql-tokens.ts'
-import { encodeForUri, isA, isTrue, labelOf, named, nodes, RDFS_LABEL, rdfList, str, text } from './util.ts'
+import { encodeForUri, isA, isTrue, labelOf, named, nodes, RDFS_LABEL, rdfList, say, str, text } from './util.ts'
 import { viewRows } from '../view/rows.ts'
 
 // --- components ----------------------------------------------------------------
@@ -310,8 +310,9 @@ const tabs: FnRule = (ctx, focus) => {
       o.attr(button, 'aria-keyshortcuts', 'Shift+Enter')
       o.t(button, C.tearsOff, tab).t(button, C.tearsInto, o.node('window-' + key))
       const detach = o.el('detach-' + key, 'Button', { type: 'button', class: 'sem-detach' }, [o.text('detach-' + key + '-label', '⧉')])
-      o.attr(detach, 'aria-label', `Open ${name} in a window`)
-      o.tip(detach, `Open ${name} in a window`)
+      const openIn = say(ctx, NS.c + 'OpenInWindowPhrase', { name })
+      o.attr(detach, 'aria-label', openIn)
+      o.tip(detach, openIn)
       o.t(detach, C.detaches, tab)
       buttons.push(detach)
     }
@@ -324,11 +325,11 @@ const tabs: FnRule = (ctx, focus) => {
   if (!text && detachable) {
     // How far out a tab tears off, and what the ghost that follows it says, in the viewer's language.
     o.attr(list, 'data-sem-tear-distance', str(ctx.object(ctx.nn(C.Tabs), C.tearDistance)) ?? '24')
-      .attr(list, 'data-sem-tear-cue', phrase(ctx, C.TearOffCue, 'Release to open in a window'))
-      .attr(list, 'data-sem-tear-back-cue', phrase(ctx, C.TearBackCue, 'Release to keep it a tab'))
+      .attr(list, 'data-sem-tear-cue', say(ctx, C.TearOffCue))
+      .attr(list, 'data-sem-tear-back-cue', say(ctx, C.TearBackCue))
     // The windows torn from these tabs come back when let go over the list.
     for (const w of windows) o.t(list, C.gathers, w)
-    if (windows.length) o.attr(list, 'data-sem-return-cue', phrase(ctx, C.ReturnCue, 'Release to return it to its tab'))
+    if (windows.length) o.attr(list, 'data-sem-return-cue', say(ctx, C.ReturnCue))
   }
   // Windows go where the tabs say (a c:Desktop outlives page changes), else inside the tabs.
   const desktop = ctx.object(focus, C.windowsOn)
@@ -527,9 +528,9 @@ const flippableSource: FnRule = (ctx, focus) => {
   const revealed = flipped || isTrue(ctx.object(focus, C.revealed))
   const source = revealed ? [o.node('source')] : []
   // Both faces float their flip control in the same corner.
-  const backBar = o.el('back-bar', 'Div', { class: 'sem-face-bar' }, [flipButton('flip-back', `↺ ${phrase(ctx, C.FlipViewPhrase, 'View')}`, phrase(ctx, C.FlipToViewHint, 'Show the view'))])
+  const backBar = o.el('back-bar', 'Div', { class: 'sem-face-bar' }, [flipButton('flip-back', `↺ ${say(ctx, C.FlipViewPhrase)}`, say(ctx, C.FlipToViewHint))])
   const back = o.el('back', 'Div', { class: 'sem-face sem-back', inert: flipped ? undefined : '' }, [backBar, ...source])
-  const bar = o.el('front-bar', 'Div', { class: 'sem-face-bar' }, [flipButton('flip-front', `</> ${phrase(ctx, C.FlipSourcePhrase, 'Source')}`, phrase(ctx, C.FlipToSourceHint, 'Show how this view is made'))])
+  const bar = o.el('front-bar', 'Div', { class: 'sem-face-bar' }, [flipButton('flip-front', `</> ${say(ctx, C.FlipSourcePhrase)}`, say(ctx, C.FlipToSourceHint))])
   o.t(frontFace, H.hasChild, bar).t(bar, ORD.precedes, front)
   o.t(faces, H.hasChild, back).t(frontFace, ORD.precedes, back)
   if (flipped) o.t(frontFace, H.ns + 'inert', '')
@@ -590,12 +591,12 @@ const sourceBack: FnRule = (ctx, focus) => {
     const slot = ctx.object(plan, SEM.implements)
     const layer = ctx.object(plan, SEM.layer) ?? (slot && ctx.object(slot, SEM.layer))
     const stratum = str(ctx.object(plan, SEM.stratum)) ?? (slot && str(ctx.object(slot, SEM.stratum))) ?? '0'
-    const meta = [role === 'generated' ? 'renders' : 'decorates', `stratum ${stratum}`, layer ? `layer ${shortIri(layer.value)}` : 'component rule'].join(' · ')
+    const meta = [role === 'generated' ? 'renders' : 'decorates', `stratum ${stratum}`, layer ? `layer ${shortIri(layer.value)}` : say(ctx, NS.c + 'ComponentRulePhrase')].join(' · ')
     const rank = String(Number(stratum)).padStart(6, '0')
     return order(section(key, shortIri(plan.value), meta, code(key, query ?? `# a function rule: "${fn ?? '?'}" (src/components)`)), 'd' + (projected ? '' : rank) + plan.value)
   })
-  const header = order(o.el('header', 'Div', { class: 'sem-back-header' }, [o.el('title', 'Strong', {}, [o.text('title-text', 'How this view is made')])]), 'a')
-  const empty = data.length || rules.length ? [] : [order(o.el('empty', 'P', {}, [o.text('empty-text', 'Enable provenance to see the rules behind this view.')]), 'b')]
+  const header = order(o.el('header', 'Div', { class: 'sem-back-header' }, [o.el('title', 'Strong', {}, [o.text('title-text', say(ctx, NS.c + 'SourceBackTitlePhrase'))])]), 'a')
+  const empty = data.length || rules.length ? [] : [order(o.el('empty', 'P', {}, [o.text('empty-text', say(ctx, NS.c + 'SourceBackEmptyPhrase'))]), 'b')]
   const root = o.el('root', 'Div')
   for (const child of [header, ...empty, ...data, ...rules]) o.t(root, H.hasChild, child)
   o.renders(root)
@@ -784,9 +785,9 @@ const streamStatsScreen: FnRule = (ctx, focus) => {
   const metric = (key: string, name: string, value: string) =>
     o.el(`m-${key}`, 'Div', {}, [o.el(`m-${key}-dt`, 'Dt', {}, [o.text(`m-${key}-dt-text`, name)]), o.el(`m-${key}-dd`, 'Dd', {}, [o.text(`m-${key}-dd-text`, value)])])
   const metrics = o.el('metrics', 'Dl', {}, [
-    metric('events', 'events', String(events)),
-    metric('changes', 'triples changed', `+${added} / −${removed}`),
-    metric('components', 'components', String(components)),
+    metric('events', say(ctx, NS.c + 'StreamEventsPhrase'), String(events)),
+    metric('changes', say(ctx, NS.c + 'StreamTriplesChangedPhrase'), `+${added} / −${removed}`),
+    metric('components', say(ctx, NS.c + 'StreamComponentsPhrase'), String(components)),
   ])
   // One row per event kind / per component, busiest first (ties by IRI), with its share of the busiest.
   const keyRows = ctx.objects(stream, VIEW_C.keyCount).map((r) => ({ dim: ctx.object(r, VIEW_C.dimension)?.value, key: ctx.object(r, VIEW_C.countKey), count: asNumber(ctx.object(r, VIEW_C.count)) }))
@@ -813,9 +814,9 @@ const streamStatsScreen: FnRule = (ctx, focus) => {
     o.el('root', 'Section', {}, [
       o.el('title', 'H2', {}, [o.text('title-text', label)]),
       metrics,
-      o.el('kinds-title', 'H3', {}, [o.text('kinds-title-text', 'by kind')]),
+      o.el('kinds-title', 'H3', {}, [o.text('kinds-title-text', say(ctx, NS.c + 'StreamByKindPhrase'))]),
       o.el('kinds', 'Ul', {}, kinds),
-      o.el('targets-title', 'H3', {}, [o.text('targets-title-text', 'by component')]),
+      o.el('targets-title', 'H3', {}, [o.text('targets-title-text', say(ctx, NS.c + 'StreamByComponentPhrase'))]),
       o.el('targets', 'Ul', {}, targets),
     ]),
   )
@@ -828,7 +829,7 @@ const streamStatsText: FnRule = (ctx, focus) => {
   if (!stream || label === undefined) return []
   const { events, added, removed } = streamTotals(ctx, stream)
   const o = ctx.out(focus)
-  o.renders(o.el('root', 'Div', {}, [o.text('text', `# ${label.toUpperCase()}: ${events} events, +${added}/-${removed} triples`)]))
+  o.renders(o.el('root', 'Div', {}, [o.text('text', `# ${label.toUpperCase()}: ${say(ctx, NS.c + 'StreamStatsLinePhrase', { n: events, added, removed })}`)]))
   return o.quads
 }
 

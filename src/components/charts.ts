@@ -2,7 +2,7 @@
 import type { NamedNode, Term } from '@rdfjs/types'
 import type { FnRule, RuleContext } from '../engine/context.ts'
 import { C, NS, RDF_TYPE, SEM } from '../ns.ts'
-import { labelOf, rdfList, str, text } from './util.ts'
+import { labelOf, rdfList, say, str, text } from './util.ts'
 import { md5Key } from './data.ts'
 import { compareKeys, tupleKey } from '../render/order-key.ts'
 import { cssNumber, isKind, kindSays, measures, seriesMessage } from './series.ts'
@@ -134,8 +134,8 @@ const rowsText: FnRule = (ctx, focus) => {
   // A series chart says its points instead (c:SeriesChartText), unless its kind says its rows.
   if (isKind(ctx, focus, NS.c + 'SeriesChart') && !kindSays(ctx, focus, NS.c + 'saysRows', 'true')) return []
   const view = ctx.object(focus, C.view)
-  if (!view || !ctx.object(view, SEM.select)) return message(ctx, focus, 'No view.')
-  if (!ctx.match(view, RDF_TYPE, NS.rs + 'ResultSet').length) return message(ctx, focus, `${labelOf(ctx, view)} is not a maintained view (iv:View, iv:materialize iv:Graph).`)
+  if (!view || !ctx.object(view, SEM.select)) return message(ctx, focus, say(ctx, NS.c + 'NoViewPhrase'))
+  if (!ctx.match(view, RDF_TYPE, NS.rs + 'ResultSet').length) return message(ctx, focus, say(ctx, NS.c + 'NotMaintainedViewPhrase', { name: labelOf(ctx, view) }))
   const solutions = ctx.objects(view, NS.rs + 'solution')
   const empty = solutions.length ? undefined : text(ctx, focus, C.emptyText)
   if (empty !== undefined) return message(ctx, focus, empty)
@@ -191,7 +191,7 @@ const findings: FnRule = (ctx, focus) => {
   for (const j of judgements) {
     const jid = `j${md5Key(j.value)}`
     if (!ctx.match(j, RDF_TYPE, NS.iv + 'View').length) {
-      sections.push(o.el(`${jid}-error`, 'P', { class: 'sem-empty' }, [o.text(`${jid}-error-t`, `${labelOf(ctx, j)} is not a maintained view (iv:View).`)]))
+      sections.push(o.el(`${jid}-error`, 'P', { class: 'sem-empty' }, [o.text(`${jid}-error-t`, say(ctx, NS.c + 'JudgementNotViewPhrase', { name: labelOf(ctx, j) }))]))
       continue
     }
     const items = ctx
@@ -216,7 +216,7 @@ const findings: FnRule = (ctx, focus) => {
     })
     sections.push(o.el(jid, 'Section', {}, [o.el(`${jid}-h`, 'H3', {}, [o.text(`${jid}-h-t`, labelOf(ctx, j))]), o.el(`${jid}-ul`, 'Ul', {}, lis)]))
   }
-  if (!sections.length) return message(ctx, focus, text(ctx, focus, C.emptyText) ?? 'No findings yet.')
+  if (!sections.length) return message(ctx, focus, text(ctx, focus, C.emptyText) ?? say(ctx, NS.c + 'NoFindingsPhrase'))
   o.renders(o.el('root', 'Div', {}, sections))
   return o.quads
 }

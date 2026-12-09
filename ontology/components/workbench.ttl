@@ -110,13 +110,13 @@ WHERE {
     BIND(STR(COALESCE(?labelL, ?labelLOnly, ?labelN, ?labelNOnly, REPLACE(STR($this), "^.*[#/]", ""))) AS ?label)
   BIND(IRI(CONCAT(STR($this), "/~root")) AS ?root)
   OPTIONAL { ?l10nAt_samplesPhrase0 l10n:of c:SamplesPhrase ; l10n:name ?samplesPhrase0 } OPTIONAL { c:SamplesPhrase rdfs:label ?samplesPhrase0 FILTER(langMatches(lang(?samplesPhrase0), "en")) FILTER(NOT EXISTS { ?l10nAt l10n:of c:SamplesPhrase ; l10n:name ?l10nPick }) }
-  BIND(COALESCE(STR(?samplesPhrase0), "Sample queries") AS ?samplesPhrase)
+  BIND(STR(?samplesPhrase0) AS ?samplesPhrase)
   OPTIONAL { ?l10nAt_ranSamplePhrase0 l10n:of c:RanSamplePhrase ; l10n:name ?ranSamplePhrase0 } OPTIONAL { c:RanSamplePhrase rdfs:label ?ranSamplePhrase0 FILTER(langMatches(lang(?ranSamplePhrase0), "en")) FILTER(NOT EXISTS { ?l10nAt l10n:of c:RanSamplePhrase ; l10n:name ?l10nPick }) }
-  BIND(COALESCE(STR(?ranSamplePhrase0), "Results of: {name}") AS ?ranSamplePhrase)
+  BIND(STR(?ranSamplePhrase0) AS ?ranSamplePhrase)
   OPTIONAL { ?l10nAt_ranQueryPhrase0 l10n:of c:RanQueryPhrase ; l10n:name ?ranQueryPhrase0 } OPTIONAL { c:RanQueryPhrase rdfs:label ?ranQueryPhrase0 FILTER(langMatches(lang(?ranQueryPhrase0), "en")) FILTER(NOT EXISTS { ?l10nAt l10n:of c:RanQueryPhrase ; l10n:name ?l10nPick }) }
-  BIND(COALESCE(STR(?ranQueryPhrase0), "Results of your query") AS ?ranQueryPhrase)
+  BIND(STR(?ranQueryPhrase0) AS ?ranQueryPhrase)
   OPTIONAL { ?l10nAt_livePhrase00 l10n:of c:FollowingPhrase ; l10n:name ?livePhrase00 } OPTIONAL { c:FollowingPhrase rdfs:label ?livePhrase00 FILTER(langMatches(lang(?livePhrase00), "en")) FILTER(NOT EXISTS { ?l10nAt l10n:of c:FollowingPhrase ; l10n:name ?l10nPick }) }
-  BIND(COALESCE(STR(?livePhrase00), "Live") AS ?livePhrase0)
+  BIND(STR(?livePhrase00) AS ?livePhrase0)
   LATERAL { OPTIONAL { $this c:editor ?editor FILTER(isIRI(?editor)) } }
   LATERAL { OPTIONAL { $this c:results ?results FILTER(isIRI(?results)) } }
   BIND(EXISTS { $this c:followUpdates ?follow FILTER(STR(?follow) = "true") } AS ?following)
@@ -245,13 +245,13 @@ WHERE {
     BIND(STR(COALESCE(?labelL, ?labelLOnly, ?labelN, ?labelNOnly, REPLACE(STR($this), "^.*[#/]", ""))) AS ?label)
   BIND(IRI(CONCAT(STR($this), "/~root")) AS ?root)
   OPTIONAL { ?l10nAt_samplesPhrase0 l10n:of c:SamplesPhrase ; l10n:name ?samplesPhrase0 } OPTIONAL { c:SamplesPhrase rdfs:label ?samplesPhrase0 FILTER(langMatches(lang(?samplesPhrase0), "en")) FILTER(NOT EXISTS { ?l10nAt l10n:of c:SamplesPhrase ; l10n:name ?l10nPick }) }
-  BIND(COALESCE(STR(?samplesPhrase0), "Sample queries") AS ?samplesPhrase)
+  BIND(STR(?samplesPhrase0) AS ?samplesPhrase)
   OPTIONAL { ?l10nAt_ranSamplePhrase0 l10n:of c:RanSamplePhrase ; l10n:name ?ranSamplePhrase0 } OPTIONAL { c:RanSamplePhrase rdfs:label ?ranSamplePhrase0 FILTER(langMatches(lang(?ranSamplePhrase0), "en")) FILTER(NOT EXISTS { ?l10nAt l10n:of c:RanSamplePhrase ; l10n:name ?l10nPick }) }
-  BIND(COALESCE(STR(?ranSamplePhrase0), "Results of: {name}") AS ?ranSamplePhrase)
+  BIND(STR(?ranSamplePhrase0) AS ?ranSamplePhrase)
   OPTIONAL { ?l10nAt_ranQueryPhrase0 l10n:of c:RanQueryPhrase ; l10n:name ?ranQueryPhrase0 } OPTIONAL { c:RanQueryPhrase rdfs:label ?ranQueryPhrase0 FILTER(langMatches(lang(?ranQueryPhrase0), "en")) FILTER(NOT EXISTS { ?l10nAt l10n:of c:RanQueryPhrase ; l10n:name ?l10nPick }) }
-  BIND(COALESCE(STR(?ranQueryPhrase0), "Results of your query") AS ?ranQueryPhrase)
+  BIND(STR(?ranQueryPhrase0) AS ?ranQueryPhrase)
   OPTIONAL { ?l10nAt_livePhrase00 l10n:of c:FollowingPhrase ; l10n:name ?livePhrase00 } OPTIONAL { c:FollowingPhrase rdfs:label ?livePhrase00 FILTER(langMatches(lang(?livePhrase00), "en")) FILTER(NOT EXISTS { ?l10nAt l10n:of c:FollowingPhrase ; l10n:name ?l10nPick }) }
-  BIND(COALESCE(STR(?livePhrase00), "Live") AS ?livePhrase0)
+  BIND(STR(?livePhrase00) AS ?livePhrase0)
   LATERAL { OPTIONAL { $this c:editor ?editor FILTER(isIRI(?editor)) } }
   LATERAL { OPTIONAL { $this c:results ?results FILTER(isIRI(?results)) } }
   BIND(EXISTS { $this c:followUpdates ?follow FILTER(STR(?follow) = "true") } AS ?following)
@@ -1107,7 +1107,7 @@ WHERE {
   OPTIONAL { ?hint0At l10n:of c:GraphHintPhrase ; l10n:name ?hint0 }
   OPTIONAL { c:GraphHintPhrase rdfs:label ?hint0 FILTER(lang(?hint0) = "") FILTER(NOT EXISTS { ?l10nAt l10n:of c:GraphHintPhrase ; l10n:name ?l10nPick }) }
       OPTIONAL { ?l10nAt_hint1 l10n:of c:GraphHintPhrase ; l10n:name ?hint1 } OPTIONAL { c:GraphHintPhrase rdfs:label ?hint1 FILTER(langMatches(lang(?hint1), "en")) FILTER(NOT EXISTS { ?l10nAt l10n:of c:GraphHintPhrase ; l10n:name ?l10nPick }) }
-      BIND(STR(COALESCE(?hint0, ?hint1, "Select a node to highlight its connections: click it, or press Enter on it.")) AS ?text)
+      BIND(STR(COALESCE(?hint0, ?hint1)) AS ?text)
     } UNION {
       FILTER(?selected)
       BIND(?sel AS ?described)
@@ -1138,7 +1138,7 @@ WHERE {
   OPTIONAL { ?clear0At l10n:of c:ClearSelectionPhrase ; l10n:name ?clear0 }
   OPTIONAL { c:ClearSelectionPhrase rdfs:label ?clear0 FILTER(lang(?clear0) = "") FILTER(NOT EXISTS { ?l10nAt l10n:of c:ClearSelectionPhrase ; l10n:name ?l10nPick }) }
       OPTIONAL { ?l10nAt_clear1 l10n:of c:ClearSelectionPhrase ; l10n:name ?clear1 } OPTIONAL { c:ClearSelectionPhrase rdfs:label ?clear1 FILTER(langMatches(lang(?clear1), "en")) FILTER(NOT EXISTS { ?l10nAt l10n:of c:ClearSelectionPhrase ; l10n:name ?l10nPick }) }
-      BIND(STR(COALESCE(?clear0, ?clear1, "Clear the selection")) AS ?clearWord)
+      BIND(STR(COALESCE(?clear0, ?clear1)) AS ?clearWord)
     }
   }
 }""" .
@@ -1499,15 +1499,40 @@ c:RanQueryPhrase a c:Phrase ; rdfs:label "Results of your query"@en , "Резу�
 # --- shapes ---------------------------------------------------------------------------------------------------
 
 c:QueryWorkbenchShape a sh:NodeShape ; sh:targetClass c:QueryWorkbench ;
-    sh:property [ sh:path c:editor ; sh:minCount 1 ; sh:maxCount 1 ; sh:class c:QueryEditor ; sh:message "A workbench needs exactly one editor (c:editor, a c:QueryEditor)." ] ,
-                [ sh:path c:runs ; sh:minCount 1 ; sh:maxCount 1 ; sh:class sem:Query ; sh:message "A workbench needs one query node to run into (c:runs, a sem:Query)." ] ,
+    sh:property c:QueryWorkbenchShape-editor ,
+                c:QueryWorkbenchShape-runs ,
                 [ sh:path c:results ; sh:maxCount 1 ] ,
                 [ sh:path c:followUpdates ; sh:maxCount 1 ; sh:datatype xsd:boolean ] .
+c:QueryWorkbenchShape-editor a sh:PropertyShape ; sh:path c:editor ; sh:minCount 1 ; sh:maxCount 1 ; sh:class c:QueryEditor ;
+    sh:message "A workbench needs exactly one editor (c:editor, a c:QueryEditor)." ,
+        "Робочому місцю потрібен рівно один редактор (c:editor, c:QueryEditor)."@uk ,
+        "Eine Workbench braucht genau einen Editor (c:editor, ein c:QueryEditor)."@de ,
+        "تحتاج منصة العمل إلى محرر واحد بالضبط (c:editor، من نوع c:QueryEditor)."@ar .
+c:QueryWorkbenchShape-runs a sh:PropertyShape ; sh:path c:runs ; sh:minCount 1 ; sh:maxCount 1 ; sh:class sem:Query ;
+    sh:message "A workbench needs one query node to run into (c:runs, a sem:Query)." ,
+        "Робочому місцю потрібен один вузол запиту, у який воно виконує запити (c:runs, sem:Query)."@uk ,
+        "Eine Workbench braucht einen Abfrageknoten, in den sie ausführt (c:runs, eine sem:Query)."@de ,
+        "تحتاج منصة العمل إلى عقدة استعلام واحدة تُنفَّذ فيها (c:runs، من نوع sem:Query)."@ar .
 c:QueryResultViewShape a sh:NodeShape ; sh:targetClass c:QueryResultView ;
-    sh:property [ sh:path c:of ; sh:minCount 1 ; sh:maxCount 1 ; sh:class sem:Query ; sh:message "A result view shows one query (c:of, a sem:Query)." ] ,
+    sh:property c:QueryResultViewShape-of ,
                 [ sh:path c:limit ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 1 ] .
+c:QueryResultViewShape-of a sh:PropertyShape ; sh:path c:of ; sh:minCount 1 ; sh:maxCount 1 ; sh:class sem:Query ;
+    sh:message "A result view shows one query (c:of, a sem:Query)." ,
+        "Перегляд результатів показує один запит (c:of, sem:Query)."@uk ,
+        "Eine Ergebnisansicht zeigt eine Abfrage (c:of, eine sem:Query)."@de ,
+        "يعرض عرض النتائج استعلامًا واحدًا (c:of، من نوع sem:Query)."@ar .
 c:ResultGraphShape a sh:NodeShape ; sh:targetClass c:ResultGraph ;
-    sh:property [ sh:path c:selectedTerm ; sh:maxCount 1 ; sh:message "A graph view selects at most one node (c:selectedTerm)." ] ,
+    sh:property c:ResultGraphShape-selectedTerm ,
                 [ sh:path c:neighbourhood ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 1 ; sh:maxInclusive 3 ] .
+c:ResultGraphShape-selectedTerm a sh:PropertyShape ; sh:path c:selectedTerm ; sh:maxCount 1 ;
+    sh:message "A graph view selects at most one node (c:selectedTerm)." ,
+        "Перегляд графа вибирає щонайбільше один вузол (c:selectedTerm)."@uk ,
+        "Eine Graphansicht wählt höchstens einen Knoten (c:selectedTerm)."@de ,
+        "يحدد عرض الرسم البياني عقدة واحدة على الأكثر (c:selectedTerm)."@ar .
 c:RunQueryButtonShape a sh:NodeShape ; sh:targetClass c:RunQueryButton ;
-    sh:property [ sh:path c:of ; sh:minCount 1 ; sh:maxCount 1 ; sh:class c:QueryWorkbench ; sh:message "A run button runs one workbench (c:of)." ] .
+    sh:property c:RunQueryButtonShape-of .
+c:RunQueryButtonShape-of a sh:PropertyShape ; sh:path c:of ; sh:minCount 1 ; sh:maxCount 1 ; sh:class c:QueryWorkbench ;
+    sh:message "A run button runs one workbench (c:of)." ,
+        "Кнопка запуску запускає одне робоче місце (c:of)."@uk ,
+        "Eine Ausführen-Schaltfläche führt eine Workbench aus (c:of)."@de ,
+        "يشغّل زر التشغيل منصة عمل واحدة (c:of)."@ar .

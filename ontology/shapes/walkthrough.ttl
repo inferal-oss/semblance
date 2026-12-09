@@ -6,25 +6,53 @@
 # the component shapes layer like ontology/shapes/components.ttl.
 
 c:WalkthroughShape a sh:NodeShape ; sh:targetClass c:Walkthrough ;
-    sh:property [ sh:path c:steps ; sh:minCount 1 ; sh:maxCount 1 ;
-                  sh:message "A walkthrough needs its steps (c:steps, a list of c:WalkthroughStep)." ] ,
-                [ sh:path c:sourceView ; sh:maxCount 1 ; sh:class c:SourceView ;
-                  sh:message "A walkthrough explains at most one source (c:sourceView, a c:SourceView)." ] ,
-                [ sh:path c:current ; sh:maxCount 1 ; sh:class c:WalkthroughStep ;
-                  sh:message "A walkthrough reads one step at a time (c:current, one of its steps)." ] ,
+    sh:property c:WalkthroughShape-steps ,
+                c:WalkthroughShape-sourceView ,
+                c:WalkthroughShape-current ,
                 [ sh:path c:pointedTerm ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ,
                 [ sh:path c:selectedTerm ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ,
                 [ sh:path c:diagramIncludes ; sh:nodeKind sh:IRI ] ,
                 [ sh:path c:diagramExcludes ; sh:nodeKind sh:IRI ] .
+c:WalkthroughShape-steps a sh:PropertyShape ; sh:path c:steps ; sh:minCount 1 ; sh:maxCount 1 ;
+    sh:message "A walkthrough needs its steps (c:steps, a list of c:WalkthroughStep)." ,
+        "Покроковому поясненню потрібні його кроки (c:steps, список c:WalkthroughStep)."@uk ,
+        "Eine Schritt-für-Schritt-Erklärung braucht ihre Schritte (c:steps, eine Liste von c:WalkthroughStep)."@de ,
+        "يحتاج الشرح المتدرّج إلى خطواته (c:steps، قائمة من c:WalkthroughStep)."@ar .
+c:WalkthroughShape-sourceView a sh:PropertyShape ; sh:path c:sourceView ; sh:maxCount 1 ; sh:class c:SourceView ;
+    sh:message "A walkthrough explains at most one source (c:sourceView, a c:SourceView)." ,
+        "Покрокове пояснення пояснює щонайбільше одне джерело (c:sourceView, c:SourceView)."@uk ,
+        "Eine Schritt-für-Schritt-Erklärung erklärt höchstens eine Quelle (c:sourceView, eine c:SourceView)."@de ,
+        "يشرح الشرح المتدرّج مصدرًا واحدًا على الأكثر (c:sourceView، من نوع c:SourceView)."@ar .
+c:WalkthroughShape-current a sh:PropertyShape ; sh:path c:current ; sh:maxCount 1 ; sh:class c:WalkthroughStep ;
+    sh:message "A walkthrough reads one step at a time (c:current, one of its steps)." ,
+        "Покрокове пояснення читає по одному кроку (c:current, один із його кроків)."@uk ,
+        "Eine Schritt-für-Schritt-Erklärung liest einen Schritt nach dem anderen (c:current, einer ihrer Schritte)."@de ,
+        "يقرأ الشرح المتدرّج خطوة واحدة في كل مرة (c:current، إحدى خطواته)."@ar .
 c:WalkthroughStepShape a sh:NodeShape ; sh:targetClass c:WalkthroughStep ;
-    sh:property [ sh:path c:children ; sh:minCount 1 ; sh:maxCount 1 ;
-                  sh:message "A step is running text (c:children: strings and mentions)." ] .
+    sh:property c:WalkthroughStepShape-children .
+c:WalkthroughStepShape-children a sh:PropertyShape ; sh:path c:children ; sh:minCount 1 ; sh:maxCount 1 ;
+    sh:message "A step is running text (c:children: strings and mentions)." ,
+        "Крок — це суцільний текст (c:children: рядки та згадки)."@uk ,
+        "Ein Schritt ist Fließtext (c:children: Zeichenketten und Erwähnungen)."@de ,
+        "الخطوة نص متصل (c:children: سلاسل نصية وإشارات)."@ar .
 c:MentionShape a sh:NodeShape ; sh:targetClass c:Mention ;
-    sh:property [ sh:path c:mentions ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ;
-                  sh:message "A mention is about one resource (c:mentions, an IRI)." ] ,
-                [ sh:path c:label ; sh:minCount 1 ;
-                  sh:message "A mention needs its words (c:label)." ] ,
+    sh:property c:MentionShape-mentions ,
+                c:MentionShape-label ,
                 [ sh:path c:to ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] .
+c:MentionShape-mentions a sh:PropertyShape ; sh:path c:mentions ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ;
+    sh:message "A mention is about one resource (c:mentions, an IRI)." ,
+        "Згадка стосується одного ресурсу (c:mentions, IRI)."@uk ,
+        "Eine Erwähnung betrifft eine Ressource (c:mentions, eine IRI)."@de ,
+        "تتعلق الإشارة بمورد واحد (c:mentions، عنوان IRI)."@ar .
+c:MentionShape-label a sh:PropertyShape ; sh:path c:label ; sh:minCount 1 ;
+    sh:message "A mention needs its words (c:label)." ,
+        "Згадці потрібні її слова (c:label)."@uk ,
+        "Eine Erwähnung braucht ihre Worte (c:label)."@de ,
+        "تحتاج الإشارة إلى كلماتها (c:label)."@ar .
 c:SourceViewHighlightShape a sh:NodeShape ; sh:targetClass c:SourceView ;
-    sh:property [ sh:path c:highlightsSubject ; sh:maxCount 1 ; sh:nodeKind sh:IRI ;
-                  sh:message "A source view highlights the statements of at most one resource (c:highlightsSubject)." ] .
+    sh:property c:SourceViewHighlightShape-highlightsSubject .
+c:SourceViewHighlightShape-highlightsSubject a sh:PropertyShape ; sh:path c:highlightsSubject ; sh:maxCount 1 ; sh:nodeKind sh:IRI ;
+    sh:message "A source view highlights the statements of at most one resource (c:highlightsSubject)." ,
+        "Перегляд джерела підсвічує твердження щонайбільше одного ресурсу (c:highlightsSubject)."@uk ,
+        "Eine Quellansicht hebt die Aussagen höchstens einer Ressource hervor (c:highlightsSubject)."@de ,
+        "يبرز عرض المصدر عبارات مورد واحد على الأكثر (c:highlightsSubject)."@ar .

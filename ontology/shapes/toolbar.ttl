@@ -7,21 +7,39 @@
 # component shapes layer like ontology/shapes/components.ttl.
 
 c:ToolbarShape a sh:NodeShape ; sh:targetClass c:Toolbar ;
-    sh:property [ sh:path c:children ; sh:minCount 1 ; sh:maxCount 1 ; sh:message "A toolbar holds its controls in c:children (one list)." ] .
+    sh:property c:ToolbarShape-children .
+c:ToolbarShape-children a sh:PropertyShape ; sh:path c:children ; sh:minCount 1 ; sh:maxCount 1 ;
+    sh:message "A toolbar holds its controls in c:children (one list)." ,
+        "Панель інструментів тримає свої елементи керування в c:children (один список)."@uk ,
+        "Eine Werkzeugleiste hält ihre Bedienelemente in c:children (eine Liste)."@de ,
+        "يحمل شريط الأدوات عناصر التحكم في c:children (قائمة واحدة)."@ar .
 c:SearchFieldShape a sh:NodeShape ; sh:targetClass c:SearchField ;
-    sh:property [ sh:path c:controls ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ;
-                  sh:message "A search field edits a property (c:property) of one node (c:controls)." ] ,
+    sh:property c:SearchFieldShape-controls ,
                 [ sh:path c:property ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ,
                 [ sh:path c:placeholder ; sh:nodeKind sh:Literal ] .
+c:SearchFieldShape-controls a sh:PropertyShape ; sh:path c:controls ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ;
+    sh:message "A search field edits a property (c:property) of one node (c:controls)." ,
+        "Поле пошуку редагує властивість (c:property) одного вузла (c:controls)."@uk ,
+        "Ein Suchfeld bearbeitet eine Eigenschaft (c:property) eines Knotens (c:controls)."@de ,
+        "يحرّر حقل البحث خاصية (c:property) لعقدة واحدة (c:controls)."@ar .
 c:LegendShape a sh:NodeShape ; sh:targetClass c:Legend ;
     sh:property [ sh:path c:items ; sh:maxCount 1 ] ,
-                [ sh:path c:of ; sh:maxCount 1 ; sh:nodeKind sh:IRI ; sh:message "A legend's categories are c:items, or the instances of one class (c:of)." ] .
+                c:LegendShape-of .
+c:LegendShape-of a sh:PropertyShape ; sh:path c:of ; sh:maxCount 1 ; sh:nodeKind sh:IRI ;
+    sh:message "A legend's categories are c:items, or the instances of one class (c:of)." ,
+        "Категорії легенди — це c:items або екземпляри одного класу (c:of)."@uk ,
+        "Die Kategorien einer Legende sind c:items oder die Instanzen einer Klasse (c:of)."@de ,
+        "فئات وسيلة الإيضاح هي c:items أو مثيلات صنف واحد (c:of)."@ar .
 c:LiveIndicatorShape a sh:NodeShape ; sh:targetClass c:LiveIndicator ;
     sh:property [ sh:path c:controls ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ,
                 [ sh:path c:property ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ,
                 [ sh:path c:pausedLabel ; sh:nodeKind sh:Literal ] .
 c:CountBadgeShape a sh:NodeShape ; sh:targetClass c:CountBadge ;
-    sh:property [ sh:path c:collection ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ;
-                  sh:message "A count badge counts the members of one collection (c:collection)." ] ,
+    sh:property c:CountBadgeShape-collection ,
                 [ sh:path c:memberProperty ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ,
                 [ sh:path c:memberClass ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] .
+c:CountBadgeShape-collection a sh:PropertyShape ; sh:path c:collection ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ;
+    sh:message "A count badge counts the members of one collection (c:collection)." ,
+        "Значок-лічильник рахує члени однієї колекції (c:collection)."@uk ,
+        "Ein Zähl-Badge zählt die Mitglieder einer Sammlung (c:collection)."@de ,
+        "تَعُدّ شارة العدد أعضاء مجموعة واحدة (c:collection)."@ar .

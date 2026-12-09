@@ -6,7 +6,7 @@ import type { FnRule, RuleContext } from '../engine/context.ts'
 import { mint, owningFocus } from '../rdf.ts'
 import type { GraphStore } from '../store/types.ts'
 import { C, DND, NS, RDF_TYPE, RDFS_SUBCLASS, VAL, XSD_INTEGER } from '../ns.ts'
-import { named, RDFS_LABEL, rdfList, text, encodeForUri } from '../components/util.ts'
+import { named, RDFS_LABEL, rdfList, say, text, encodeForUri } from '../components/util.ts'
 
 const SH = NS.sh
 const XSD_DECIMAL = NS.xsd + 'decimal'
@@ -30,8 +30,6 @@ export function messageOf(ctx: RuleContext, shape: Term): string | undefined {
   return shape.termType === 'NamedNode' && values.size > 1 ? text(ctx, shape, SH + 'message') : plain(ctx, shape, SH + 'message')[0]
 }
 
-/** A phrase in the viewer's language (dnd:UnfitPhrase, dnd:NoRoomPhrase), else its English source. */
-const said = (ctx: RuleContext, phrase: string, english: string) => text(ctx, ctx.nn(NS.dnd + phrase), RDFS_LABEL) ?? english
 
 /** The node a target's reception of a receptacle is minted as (also read by the host). */
 export const receptionOf = (target: string, receptacle: string) => mint(target, 'drop-' + encodeForUri(receptacle))
@@ -103,7 +101,7 @@ function unfit(ctx: RuleContext, focus: NamedNode, x: Term, receptacle?: Term): 
   // The target's shapes, the receptacle's own (a folder says what it takes), and what its field shape says of each member.
   const shapes = [...ctx.objects(focus, DND.accepts), ...(receptacle ? ctx.objects(receptacle, DND.accepts) : []), ...fieldShapes(ctx, focus).flatMap((f) => ctx.objects(f, SH + 'node'))]
   for (const shape of shapes) {
-    const fail = (violated: Term) => reasons.push(messageOf(ctx, violated) ?? messageOf(ctx, shape) ?? said(ctx, 'UnfitPhrase', 'It does not belong here.'))
+    const fail = (violated: Term) => reasons.push(messageOf(ctx, violated) ?? messageOf(ctx, shape) ?? say(ctx, NS.dnd + 'UnfitPhrase'))
     for (const cls of ctx.objects(shape, SH + 'class')) if (!instanceOf(ctx, x, cls.value)) fail(shape)
     for (const ps of ctx.objects(shape, SH + 'property')) {
       for (const p of ctx.objects(ps, SH + 'path').filter(named)) {
@@ -153,7 +151,7 @@ function capacityOf(ctx: RuleContext, focus: NamedNode, receptacle: Term): { max
       for (const bound of ctx.objects(ps, SH + 'maxCount')) {
         for (let i = 0; i < matches; i++) {
           bounds.push(Number(bound.value))
-          reasons.push(messageOf(ctx, ps) ?? messageOf(ctx, q.subject) ?? said(ctx, 'NoRoomPhrase', 'There is no room for it here.'))
+          reasons.push(messageOf(ctx, ps) ?? messageOf(ctx, q.subject) ?? say(ctx, NS.dnd + 'NoRoomPhrase'))
         }
       }
     }
@@ -162,7 +160,7 @@ function capacityOf(ctx: RuleContext, focus: NamedNode, receptacle: Term): { max
   for (const field of fieldShapes(ctx, focus)) {
     for (const bound of ctx.objects(field, SH + 'maxCount')) {
       bounds.push(Number(bound.value))
-      reasons.push(messageOf(ctx, field) ?? said(ctx, 'NoRoomPhrase', 'There is no room for it here.'))
+      reasons.push(messageOf(ctx, field) ?? say(ctx, NS.dnd + 'NoRoomPhrase'))
     }
   }
   return bounds.length ? { max: Math.min(...bounds), said: reasons.sort()[0]! } : undefined

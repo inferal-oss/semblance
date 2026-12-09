@@ -191,7 +191,7 @@ WHERE {
   OPTIONAL { ?ip0At l10n:of c:ImagePositionPhrase ; l10n:name ?ip0 }
   OPTIONAL { c:ImagePositionPhrase rdfs:label ?ip0 FILTER(lang(?ip0) = "") FILTER(NOT EXISTS { ?l10nAt l10n:of c:ImagePositionPhrase ; l10n:name ?l10nPick }) }
   OPTIONAL { c:ImagePositionPhrase rdfs:label ?ip1 FILTER(langMatches(lang(?ip1), "en")) FILTER(NOT EXISTS { ?l10nAt l10n:of c:ImagePositionPhrase ; l10n:name ?l10nPick }) }
-  BIND(IF(BOUND(?img), STR(COALESCE(?alt0, ?alt1, ?cap0, ?cap1, REPLACE(REPLACE(STR(COALESCE(?ip0, ?ip1, "Image %i of %n")), "%i", STR(?i)), "%n", STR(?n)))), ?none) AS ?name)
+  BIND(IF(BOUND(?img), STR(COALESCE(?alt0, ?alt1, ?cap0, ?cap1, REPLACE(REPLACE(STR(COALESCE(?ip0, ?ip1)), "%i", STR(?i)), "%n", STR(?n)))), ?none) AS ?name)
 }""" .
 
 # --- the gallery: every image, in its layout -------------------------------------------------------
@@ -271,7 +271,7 @@ WHERE {
     OPTIONAL { ?iw0At l10n:of c:ImagesPhrase ; l10n:name ?iw0 }
     OPTIONAL { c:ImagesPhrase rdfs:label ?iw0 FILTER(lang(?iw0) = "") FILTER(NOT EXISTS { ?l10nAt l10n:of c:ImagesPhrase ; l10n:name ?l10nPick }) }
     OPTIONAL { c:ImagesPhrase rdfs:label ?iw1 FILTER(langMatches(lang(?iw1), "en")) FILTER(NOT EXISTS { ?l10nAt l10n:of c:ImagesPhrase ; l10n:name ?l10nPick }) }
-    BIND(STR(COALESCE(?localLabel, ?rawLabel, ?rdfsLabel, ?iw0, ?iw1, "Images")) AS ?label)
+    BIND(STR(COALESCE(?localLabel, ?rawLabel, ?rdfsLabel, ?iw0, ?iw1)) AS ?label)
     BIND(?layout = "carousel" AS ?carousel)
     BIND(IRI(CONCAT(STR($this), "/~root-data-layout")) AS ?dataLayout)
     BIND(IRI(CONCAT(STR($this), "/~root-role")) AS ?role)
@@ -295,7 +295,7 @@ WHERE {
     OPTIONAL { ?pw0At l10n:of c:PreviousImagePhrase ; l10n:name ?pw0 }
     OPTIONAL { c:PreviousImagePhrase rdfs:label ?pw0 FILTER(lang(?pw0) = "") FILTER(NOT EXISTS { ?l10nAt l10n:of c:PreviousImagePhrase ; l10n:name ?l10nPick }) }
     OPTIONAL { c:PreviousImagePhrase rdfs:label ?pw1 FILTER(langMatches(lang(?pw1), "en")) FILTER(NOT EXISTS { ?l10nAt l10n:of c:PreviousImagePhrase ; l10n:name ?l10nPick }) }
-    BIND(STR(COALESCE(?pw0, ?pw1, "Previous image")) AS ?prevWord)
+    BIND(STR(COALESCE(?pw0, ?pw1)) AS ?prevWord)
     BIND(IF(?carousel, IRI(CONCAT(STR($this), "/~dots")), ?none) AS ?dots)
     BIND(IF(?carousel, IRI(CONCAT(STR($this), "/~next")), ?none) AS ?next)
     BIND(IF(?carousel, IRI(CONCAT(STR($this), "/~next-glyph")), ?none) AS ?nextGlyph)
@@ -306,7 +306,7 @@ WHERE {
     OPTIONAL { ?nw0At l10n:of c:NextImagePhrase ; l10n:name ?nw0 }
     OPTIONAL { c:NextImagePhrase rdfs:label ?nw0 FILTER(lang(?nw0) = "") FILTER(NOT EXISTS { ?l10nAt l10n:of c:NextImagePhrase ; l10n:name ?l10nPick }) }
     OPTIONAL { c:NextImagePhrase rdfs:label ?nw1 FILTER(langMatches(lang(?nw1), "en")) FILTER(NOT EXISTS { ?l10nAt l10n:of c:NextImagePhrase ; l10n:name ?l10nPick }) }
-    BIND(STR(COALESCE(?nw0, ?nw1, "Next image")) AS ?nextWord)
+    BIND(STR(COALESCE(?nw0, ?nw1)) AS ?nextWord)
     BIND(IF(?carousel, IRI(CONCAT(STR($this), "/~live")), ?none) AS ?live)
     BIND(IF(?carousel, IRI(CONCAT(STR($this), "/~live-aria-live")), ?none) AS ?liveRole)
     BIND(IF(?layout = "grid", IRI(CONCAT(STR($this), "/~cells")), ?none) AS ?cells)
@@ -406,7 +406,7 @@ WHERE {
     OPTIONAL { ?iw0At l10n:of c:ImagesPhrase ; l10n:name ?iw0 }
     OPTIONAL { c:ImagesPhrase rdfs:label ?iw0 FILTER(lang(?iw0) = "") FILTER(NOT EXISTS { ?l10nAt l10n:of c:ImagesPhrase ; l10n:name ?l10nPick }) }
     OPTIONAL { c:ImagesPhrase rdfs:label ?iw1 FILTER(langMatches(lang(?iw1), "en")) FILTER(NOT EXISTS { ?l10nAt l10n:of c:ImagesPhrase ; l10n:name ?l10nPick }) }
-    BIND(STR(COALESCE(?localLabel, ?rawLabel, ?rdfsLabel, ?iw0, ?iw1, "Images")) AS ?label)
+    BIND(STR(COALESCE(?localLabel, ?rawLabel, ?rdfsLabel, ?iw0, ?iw1)) AS ?label)
     OPTIONAL { $this c:galleryLayout ?lay . ?lay sem:slug ?laySlug }
     BIND(IF(STR(?laySlug) IN ("grid", "pile"), STR(?laySlug), "carousel") AS ?layout)
     BIND(CONCAT("▦ ", ?label, " (", ?layout, ", ", STR(?n), ")") AS ?headData)
@@ -460,7 +460,7 @@ WHERE {
   OPTIONAL { ?ip0At l10n:of c:ImagePositionPhrase ; l10n:name ?ip0 }
   OPTIONAL { c:ImagePositionPhrase rdfs:label ?ip0 FILTER(lang(?ip0) = "") FILTER(NOT EXISTS { ?l10nAt l10n:of c:ImagePositionPhrase ; l10n:name ?l10nPick }) }
   OPTIONAL { c:ImagePositionPhrase rdfs:label ?ip1 FILTER(langMatches(lang(?ip1), "en")) FILTER(NOT EXISTS { ?l10nAt l10n:of c:ImagePositionPhrase ; l10n:name ?l10nPick }) }
-  BIND(REPLACE(REPLACE(STR(COALESCE(?ip0, ?ip1, "Image %i of %n")), "%i", STR(?i)), "%n", STR(?n)) AS ?liveData)
+  BIND(REPLACE(REPLACE(STR(COALESCE(?ip0, ?ip1)), "%i", STR(?i)), "%n", STR(?n)) AS ?liveData)
   BIND(IRI(CONCAT(STR($this), "/~prev")) AS ?prev)
   BIND(IRI(CONCAT(STR($this), "/~next")) AS ?next)
   BIND(IF(!?loops && ?i <= 1, "", ?none) AS ?prevDisabled)
@@ -581,7 +581,7 @@ WHERE {
     OPTIONAL { ?iw0At l10n:of c:ImagesPhrase ; l10n:name ?iw0 }
     OPTIONAL { c:ImagesPhrase rdfs:label ?iw0 FILTER(lang(?iw0) = "") FILTER(NOT EXISTS { ?l10nAt l10n:of c:ImagesPhrase ; l10n:name ?l10nPick }) }
     OPTIONAL { c:ImagesPhrase rdfs:label ?iw1 FILTER(langMatches(lang(?iw1), "en")) FILTER(NOT EXISTS { ?l10nAt l10n:of c:ImagesPhrase ; l10n:name ?l10nPick }) }
-    BIND(STR(COALESCE(?localLabel, ?rawLabel, ?gLocalLabel, ?gRawLabel, ?iw0, ?iw1, "Images")) AS ?title)
+    BIND(STR(COALESCE(?localLabel, ?rawLabel, ?gLocalLabel, ?gRawLabel, ?iw0, ?iw1)) AS ?title)
     OPTIONAL { ?cur c:image ?url }
     BIND(STR(?url) AS ?src)
     OPTIONAL { ?l10nAt_alt0 l10n:of ?cur ; l10n:alt ?alt0 }
@@ -594,7 +594,7 @@ WHERE {
     OPTIONAL { ?ip0At l10n:of c:ImagePositionPhrase ; l10n:name ?ip0 }
     OPTIONAL { c:ImagePositionPhrase rdfs:label ?ip0 FILTER(lang(?ip0) = "") FILTER(NOT EXISTS { ?l10nAt l10n:of c:ImagePositionPhrase ; l10n:name ?l10nPick }) }
     OPTIONAL { c:ImagePositionPhrase rdfs:label ?ip1 FILTER(langMatches(lang(?ip1), "en")) FILTER(NOT EXISTS { ?l10nAt l10n:of c:ImagePositionPhrase ; l10n:name ?l10nPick }) }
-    BIND(REPLACE(REPLACE(STR(COALESCE(?ip0, ?ip1, "Image %i of %n")), "%i", STR(?i)), "%n", STR(?n)) AS ?place)
+    BIND(REPLACE(REPLACE(STR(COALESCE(?ip0, ?ip1)), "%i", STR(?i)), "%n", STR(?n)) AS ?place)
     BIND(STR(COALESCE(?alt0, ?alt1, ?cap0, ?cap1)) AS ?described)
     BIND(IF(BOUND(?described), CONCAT(?place, ": ", ?described), ?place) AS ?liveData)
     BIND(CONCAT(STR(?i), " / ", STR(?n)) AS ?counterData)
@@ -618,21 +618,21 @@ WHERE {
     OPTIONAL { ?zw0At l10n:of c:ZoomPhrase ; l10n:name ?zw0 }
     OPTIONAL { c:ZoomPhrase rdfs:label ?zw0 FILTER(lang(?zw0) = "") FILTER(NOT EXISTS { ?l10nAt l10n:of c:ZoomPhrase ; l10n:name ?l10nPick }) }
     OPTIONAL { c:ZoomPhrase rdfs:label ?zw1 FILTER(langMatches(lang(?zw1), "en")) FILTER(NOT EXISTS { ?l10nAt l10n:of c:ZoomPhrase ; l10n:name ?l10nPick }) }
-    BIND(STR(COALESCE(?zw0, ?zw1, "Zoom")) AS ?zoomWord)
+    BIND(STR(COALESCE(?zw0, ?zw1)) AS ?zoomWord)
     BIND(IF(?offers && BOUND(?src), IRI(CONCAT(STR($this), "/~original")), ?none) AS ?original)
     BIND(IF(BOUND(?original), IRI(CONCAT(STR($this), "/~original-text")), ?none) AS ?originalText)
     OPTIONAL { ?ow0At l10n:of c:OpenOriginalPhrase ; l10n:name ?ow0 }
     OPTIONAL { c:OpenOriginalPhrase rdfs:label ?ow0 FILTER(lang(?ow0) = "") FILTER(NOT EXISTS { ?l10nAt l10n:of c:OpenOriginalPhrase ; l10n:name ?l10nPick }) }
     OPTIONAL { c:OpenOriginalPhrase rdfs:label ?ow1 FILTER(langMatches(lang(?ow1), "en")) FILTER(NOT EXISTS { ?l10nAt l10n:of c:OpenOriginalPhrase ; l10n:name ?l10nPick }) }
-    BIND(STR(COALESCE(?ow0, ?ow1, "Open original")) AS ?originalWord)
+    BIND(STR(COALESCE(?ow0, ?ow1)) AS ?originalWord)
     BIND(IRI(CONCAT(STR($this), "/~close")) AS ?close)
     # Its own full-screen toggles (fs:Fullscreenable): fill the window, full screen.
     OPTIONAL { ?vpPhrase0At l10n:of fs:ViewportCommand ; l10n:name ?vpPhrase0 }
     OPTIONAL { FILTER(!BOUND(?vpPhrase0)) fs:ViewportCommand rdfs:label ?vpPhrase0 FILTER(langMatches(lang(?vpPhrase0), "en")) FILTER(NOT EXISTS { ?l10nAt l10n:of fs:ViewportCommand ; l10n:name ?l10nPick }) }
     OPTIONAL { ?fsPhrase0At l10n:of fs:ToggleCommand ; l10n:name ?fsPhrase0 }
     OPTIONAL { FILTER(!BOUND(?fsPhrase0)) fs:ToggleCommand rdfs:label ?fsPhrase0 FILTER(langMatches(lang(?fsPhrase0), "en")) FILTER(NOT EXISTS { ?l10nAt l10n:of fs:ToggleCommand ; l10n:name ?l10nPick }) }
-    BIND(STR(COALESCE(?vpPhrase0, "Fill the window")) AS ?vpPhrase)
-    BIND(STR(COALESCE(?fsPhrase0, "Full screen")) AS ?fsPhrase)
+    BIND(STR(?vpPhrase0) AS ?vpPhrase)
+    BIND(STR(?fsPhrase0) AS ?fsPhrase)
     BIND(IRI(CONCAT(STR($this), "/~viewport-toggle")) AS ?vpToggle)
     BIND(IRI(CONCAT(STR($this), "/~viewport-toggle-data-sem-kind")) AS ?vpKind)
     BIND(IRI(CONCAT(STR($this), "/~viewport-toggle-aria-label")) AS ?vpLabel)
@@ -646,7 +646,7 @@ WHERE {
     OPTIONAL { ?closeWord0At l10n:of c:CloseCommand ; l10n:name ?closeWord0 }
     OPTIONAL { c:CloseCommand rdfs:label ?closeWord0 FILTER(lang(?closeWord0) = "") FILTER(NOT EXISTS { ?l10nAt l10n:of c:CloseCommand ; l10n:name ?l10nPick }) }
     OPTIONAL { c:CloseCommand rdfs:label ?closeWord1 FILTER(langMatches(lang(?closeWord1), "en")) FILTER(NOT EXISTS { ?l10nAt l10n:of c:CloseCommand ; l10n:name ?l10nPick }) }
-    BIND(STR(COALESCE(?closeWord0, ?closeWord1, "Close")) AS ?closeWord)
+    BIND(STR(COALESCE(?closeWord0, ?closeWord1)) AS ?closeWord)
     BIND(IRI(CONCAT(STR($this), "/~stage")) AS ?stage)
     BIND(IF(?zoomed, IRI(CONCAT(STR($this), "/~stage-data-zoomed")), ?none) AS ?zoomedMark)
     BIND(IRI(CONCAT(STR($this), "/~frames")) AS ?frames)
@@ -661,7 +661,7 @@ WHERE {
     OPTIONAL { ?pw0At l10n:of c:PreviousImagePhrase ; l10n:name ?pw0 }
     OPTIONAL { c:PreviousImagePhrase rdfs:label ?pw0 FILTER(lang(?pw0) = "") FILTER(NOT EXISTS { ?l10nAt l10n:of c:PreviousImagePhrase ; l10n:name ?l10nPick }) }
     OPTIONAL { c:PreviousImagePhrase rdfs:label ?pw1 FILTER(langMatches(lang(?pw1), "en")) FILTER(NOT EXISTS { ?l10nAt l10n:of c:PreviousImagePhrase ; l10n:name ?l10nPick }) }
-    BIND(STR(COALESCE(?pw0, ?pw1, "Previous image")) AS ?prevWord)
+    BIND(STR(COALESCE(?pw0, ?pw1)) AS ?prevWord)
     BIND(IF(!?loops && ?i <= 1, "", ?none) AS ?prevDisabled)
     BIND(IRI(CONCAT(STR($this), "/~next")) AS ?next)
     BIND(IRI(CONCAT(STR($this), "/~next-glyph")) AS ?nextGlyph)
@@ -673,7 +673,7 @@ WHERE {
     OPTIONAL { ?nw0At l10n:of c:NextImagePhrase ; l10n:name ?nw0 }
     OPTIONAL { c:NextImagePhrase rdfs:label ?nw0 FILTER(lang(?nw0) = "") FILTER(NOT EXISTS { ?l10nAt l10n:of c:NextImagePhrase ; l10n:name ?l10nPick }) }
     OPTIONAL { c:NextImagePhrase rdfs:label ?nw1 FILTER(langMatches(lang(?nw1), "en")) FILTER(NOT EXISTS { ?l10nAt l10n:of c:NextImagePhrase ; l10n:name ?l10nPick }) }
-    BIND(STR(COALESCE(?nw0, ?nw1, "Next image")) AS ?nextWord)
+    BIND(STR(COALESCE(?nw0, ?nw1)) AS ?nextWord)
     BIND(IF(!?loops && ?i >= ?n, "", ?none) AS ?nextDisabled)
     # Opened, the focus goes to the next arrow, else (the last image) the previous one.
     BIND(IF(BOUND(?nextDisabled), ?none, "") AS ?nextFocus)
@@ -756,7 +756,7 @@ WHERE {
     OPTIONAL { ?iw0At l10n:of c:ImagesPhrase ; l10n:name ?iw0 }
     OPTIONAL { c:ImagesPhrase rdfs:label ?iw0 FILTER(lang(?iw0) = "") FILTER(NOT EXISTS { ?l10nAt l10n:of c:ImagesPhrase ; l10n:name ?l10nPick }) }
     OPTIONAL { c:ImagesPhrase rdfs:label ?iw1 FILTER(langMatches(lang(?iw1), "en")) FILTER(NOT EXISTS { ?l10nAt l10n:of c:ImagesPhrase ; l10n:name ?l10nPick }) }
-    BIND(STR(COALESCE(?localLabel, ?rawLabel, ?gLocalLabel, ?gRawLabel, ?iw0, ?iw1, "Images")) AS ?title)
+    BIND(STR(COALESCE(?localLabel, ?rawLabel, ?gLocalLabel, ?gRawLabel, ?iw0, ?iw1)) AS ?title)
     OPTIONAL { ?l10nAt_alt0 l10n:of ?cur ; l10n:alt ?alt0 }
     OPTIONAL { ?cur c:alt ?alt0 FILTER(lang(?alt0) = "") FILTER(NOT EXISTS { ?l10nAt l10n:of ?cur ; l10n:alt ?l10nPick }) }
     OPTIONAL { ?cur c:alt ?alt1 FILTER(langMatches(lang(?alt1), "en")) FILTER(NOT EXISTS { ?l10nAt l10n:of ?cur ; l10n:alt ?l10nPick }) }
@@ -766,7 +766,7 @@ WHERE {
     OPTIONAL { ?ip0At l10n:of c:ImagePositionPhrase ; l10n:name ?ip0 }
     OPTIONAL { c:ImagePositionPhrase rdfs:label ?ip0 FILTER(lang(?ip0) = "") FILTER(NOT EXISTS { ?l10nAt l10n:of c:ImagePositionPhrase ; l10n:name ?l10nPick }) }
     OPTIONAL { c:ImagePositionPhrase rdfs:label ?ip1 FILTER(langMatches(lang(?ip1), "en")) FILTER(NOT EXISTS { ?l10nAt l10n:of c:ImagePositionPhrase ; l10n:name ?l10nPick }) }
-    BIND(REPLACE(REPLACE(STR(COALESCE(?ip0, ?ip1, "Image %i of %n")), "%i", STR(?i)), "%n", STR(?n)) AS ?place)
+    BIND(REPLACE(REPLACE(STR(COALESCE(?ip0, ?ip1)), "%i", STR(?i)), "%n", STR(?n)) AS ?place)
     BIND(STR(COALESCE(?alt0, ?alt1)) AS ?alt)
     BIND(STR(COALESCE(?cap0, ?cap1)) AS ?caption)
     BIND(CONCAT("╔ ", ?title, " ╗ ", ?place, COALESCE(CONCAT(": ", ?alt), ""), COALESCE(CONCAT(" — ", ?caption), "")) AS ?lineData)
@@ -807,7 +807,7 @@ WHERE {
     OPTIONAL { ?tw0At l10n:of c:ThumbnailsPhrase ; l10n:name ?tw0 }
     OPTIONAL { c:ThumbnailsPhrase rdfs:label ?tw0 FILTER(lang(?tw0) = "") FILTER(NOT EXISTS { ?l10nAt l10n:of c:ThumbnailsPhrase ; l10n:name ?l10nPick }) }
     OPTIONAL { c:ThumbnailsPhrase rdfs:label ?tw1 FILTER(langMatches(lang(?tw1), "en")) FILTER(NOT EXISTS { ?l10nAt l10n:of c:ThumbnailsPhrase ; l10n:name ?l10nPick }) }
-    BIND(STR(COALESCE(?tw0, ?tw1, "Thumbnails")) AS ?stripWord)
+    BIND(STR(COALESCE(?tw0, ?tw1)) AS ?stripWord)
   } UNION {
     $this c:of ?g .
     ?g c:imageCount ?n .

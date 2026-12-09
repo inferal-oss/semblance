@@ -64,6 +64,18 @@ export function picked(ctx: RuleContext, s: Term, p: string): string | undefined
   return new Set(values.map((t) => t.value + '@' + (t as { language?: string }).language)).size > 1 ? text(ctx, s, p) : undefined
 }
 
+/**
+ * A phrase (c:Phrase) in the viewer's language, its `{key}` placeholders filled with `values`: the
+ * first of each, as the SPARQL rules fill it (CONCAT(STRBEFORE(p, "{key}"), v, STRAFTER(p, "{key}"))).
+ * The function twin of reading a phrase in a SPARQL rule
+ * (`OPTIONAL { ?at l10n:of c:XPhrase ; l10n:name ?x0 } OPTIONAL { c:XPhrase rdfs:label ?x1 FILTER(LANGMATCHES(LANG(?x1), "en")) }`).
+ */
+export function say(ctx: RuleContext, iri: string, values: Record<string, string | number> = {}): string {
+  let s = text(ctx, ctx.nn(iri), RDFS_LABEL) ?? ''
+  for (const [k, v] of Object.entries(values)) s = s.replace(`{${k}}`, () => String(v))
+  return s
+}
+
 /** What to call a node: its c:label, its rdfs:label, or its IRI's local name. */
 export const labelOf = (ctx: RuleContext, t: Term): string =>
   text(ctx, t, C.label) ?? text(ctx, t, RDFS_LABEL) ?? t.value.replace(/^.*[#/]/, '')
