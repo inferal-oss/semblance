@@ -19,6 +19,8 @@ export interface GraphIndex {
   readonly byStatement: ReadonlyMap<string, ReadonlySet<string>>
   /** The graphs that name a node as an object (a link to it, a rule's class, a shape's target). */
   readonly byObject: ReadonlyMap<string, ReadonlySet<string>>
+  /** The graphs that name a node as the object of a predicate, by object and predicate. */
+  readonly byObjectStatement: ReadonlyMap<string, ReadonlySet<string>>
   /** The classes: what is a class (owl:Class, rdfs:Class) or has an instance, with its direct superclasses. */
   readonly classes: ReadonlyMap<string, ReadonlySet<string>>
   /**
@@ -30,6 +32,9 @@ export interface GraphIndex {
 
 const CLASS_TYPES = new Set([NS.owl + 'Class', NS.rdfs + 'Class'])
 
+/** A pattern a rule read outside its trace: subject, predicate, object (IRIs, or undefined). */
+export type AuditedRead = readonly [string | undefined, string | undefined, string | undefined]
+
 /** Index named Turtle graphs (name -> text) by the subjects and predicates they state. */
 export function graphIndex(graphs: Record<string, string>): GraphIndex {
   const bySubject = new Map<string, Set<string>>()
@@ -40,6 +45,7 @@ export function graphIndex(graphs: Record<string, string>): GraphIndex {
     s.add(name)
   }
   const byObject = new Map<string, Set<string>>()
+  const byObjectStatement = new Map<string, Set<string>>()
   const declaring = new Set<string>()
   const classes = new Map<string, Set<string>>()
   const classOf = (c: string) => {
@@ -54,6 +60,7 @@ export function graphIndex(graphs: Record<string, string>): GraphIndex {
       if (q.object.termType === 'NamedNode') {
         // (What a style rule applies to is read by the stylesheet's compiler, which has every graph.)
         if (!q.predicate.value.startsWith(NS.sty)) add(byObject, q.object.value, name)
+        add(byObjectStatement, q.object.value + ' ' + p, name)
         if (q.predicate.value === RDF_TYPE) classOf(q.object.value)
       }
       if (q.subject.termType !== 'NamedNode') continue
@@ -63,7 +70,7 @@ export function graphIndex(graphs: Record<string, string>): GraphIndex {
       if (q.predicate.value === RDFS_SUBCLASS && q.object.termType === 'NamedNode') classOf(q.subject.value).add(q.object.value), classOf(q.object.value)
     }
   }
-  return { names: Object.keys(graphs), bySubject, byStatement, byObject, classes, declaring }
+  return { names: Object.keys(graphs), bySubject, byStatement, byObject, byObjectStatement, classes, declaring }
 }
 
 /**
@@ -74,9 +81,15 @@ export function graphIndex(graphs: Record<string, string>): GraphIndex {
  * (sem:always: a translated label on any page of the site): the check against the full render says
  * whether the page needs them.
  */
-export function neededGraphs(index: GraphIndex, engine: Engine, store: GraphStore, always: Iterable<string> = []): string[] {
+export function neededGraphs(index: GraphIndex, engine: Engine, store: GraphStore, always: Iterable<string> = [], audited: Iterable<AuditedRead> = []): string[] {
   const need = new Set(always)
   const subjects = new Set<string>()
+  // What a rule read that its trace does not record (src/engine/context.ts auditReads): by its
+  // subject, or by its object (a link into a node from another graph).
+  for (const [s, p, o] of audited) {
+    if (s !== undefined) for (const n of (p === undefined ? index.bySubject.get(s) : index.byStatement.get(s + ' ' + p)) ?? []) need.add(n)
+    else if (o !== undefined) for (const n of (p === undefined ? index.byObject.get(o) : index.byObjectStatement.get(o + ' ' + p)) ?? []) need.add(n)
+  }
   for (const { subject, focus, predicates } of engine.tracedReads()) {
     if (focus === engine.agent.value) continue
     if (predicates.has('*')) subjects.add(subject)

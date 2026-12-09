@@ -16,7 +16,8 @@ import { configureFetching, type GraphStore } from '../store/types.ts'
 import { appOntology, loadStore, loadStoreOf, loadStoreWithOntology, ontologyFiles } from './load.ts'
 import type { Subset } from '../subset.ts'
 import { PAGE_GRAPHS_INDEX } from '../web/takeover.ts'
-import { encodePageGraphs, graphIndex, neededGraphs, pageGraphsMeta, placedGraphs, type GraphIndex } from '../server/page-graphs.ts'
+import { type AuditedRead, encodePageGraphs, graphIndex, neededGraphs, pageGraphsMeta, placedGraphs, type GraphIndex } from '../server/page-graphs.ts'
+import { auditReads } from '../engine/context.ts'
 
 export interface RenderSiteOptions {
   /** One self-contained file (where we are goes in the fragment; Site.setup decides how). */
@@ -114,23 +115,36 @@ async function siteGraphIndex(site: Site): Promise<GraphIndex> {
 /**
  * The graphs a page of a site needs for its first render (Site.pageGraphs), or undefined when it
  * needs all of them: those its render with function rules read (neededGraphs), when the page
- * rendered with only those is `html`, the page rendered with all of them.
+ * rendered with only those is `html`, the page rendered with all of them. When it is not, the
+ * patterns the rules read outside their traces are added (a diagram's links among its terms, read
+ * untraced so a change of state does not lay it out again; a link into a node from another graph),
+ * and the page is checked again.
  */
 export async function pageGraphs(site: Site, url: string, html: string, opts: RenderSiteOptions = {}): Promise<string[] | undefined> {
   const index = await siteGraphIndex(site)
-  const traced = await renderSite(site, url, { ...opts, styles: false, prefer: 'function' })
-  let need: string[]
+  const audited = new Map<string, AuditedRead>()
+  const traced = await auditReads(
+    (s, p, o) => void audited.set(`${s} ${p} ${o}`, [s, p, o]),
+    () => renderSite(site, url, { ...opts, styles: false, prefer: 'function' }),
+  )
+  let tries: string[][]
   try {
     // The safety layer always: live examples read their policy from it (src/sandbox.ts), outside any rule.
     // A site that ships its subset loads it whole, first.
-    need = neededGraphs(index, traced.projection.engine, traced.runtime.store, [...(site.subset ? [] : ['ontology/core.ttl', 'ontology/layers/safety.ttl']), ...(site.pageGraphs?.always ?? [])])
+    const always = [...(site.subset ? [] : ['ontology/core.ttl', 'ontology/layers/safety.ttl']), ...(site.pageGraphs?.always ?? [])]
+    const traces = neededGraphs(index, traced.projection.engine, traced.runtime.store, always)
+    const all = neededGraphs(index, traced.projection.engine, traced.runtime.store, always, audited.values())
+    tries = all.length === traces.length ? [traces] : [traces, all]
   } finally {
     traced.runtime.dispose()
   }
-  if (need.length === index.names.length) return undefined
-  const only = await renderSite(site, url, { ...opts, styles: false, graphs: new Set(need) })
-  only.runtime.dispose()
-  return only.html === html ? need : undefined
+  for (const need of tries) {
+    if (need.length === index.names.length) return undefined
+    const only = await renderSite(site, url, { ...opts, styles: false, graphs: new Set(need) })
+    only.runtime.dispose()
+    if (only.html === html) return need
+  }
+  return undefined
 }
 
 /** The addresses of a site to render beforehand: its location's paths (routesOf), as Site.routes changes them. */
