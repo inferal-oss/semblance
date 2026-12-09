@@ -136,8 +136,9 @@ export async function arrive({ rules, rest }: Slices, a: Arrival): Promise<void>
   }
   while (i < left.length) {
     if (pending() === true && !a.task) {
+      // All of the rest at once: the arrival ends before the page is patched, so what was evaluated
+      // before is evaluated again first, and the page shown is the page loaded directly (#548).
       a.runtime.apply({ add: left.slice(i).flat(), remove: [] })
-      a.flush()
       break
     }
     const deadline = await (pending() && a.task ? a.task() : a.idle())

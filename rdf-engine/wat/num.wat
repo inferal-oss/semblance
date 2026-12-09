@@ -727,6 +727,25 @@
 (func $abs64 (param $x i64) (result i64)
   (select (i64.sub (i64.const 0) (local.get $x)) (local.get $x) (i64.lt_s (local.get $x) (i64.const 0))))
 
+;; The next digit of a long division by y: floor(r*10 / y) for r < y (at most 9), with r*10
+;; in 128 bits (a divisor past 2^64/10, an 18-digit mantissa, would overflow 64); $drem = the
+;; remainder.
+(global $drem (mut i64) (i64.const 0))
+(func $digit10 (param $r i64) (param $y i64) (result i64)
+  (local $h i64) (local $l i64) (local $a i64) (local $q i64)
+  (local.set $a (i64.shl (local.get $r) (i64.const 3)))
+  (local.set $l (i64.add (local.get $a) (i64.shl (local.get $r) (i64.const 1))))
+  (local.set $h (i64.add (i64.add (i64.shr_u (local.get $r) (i64.const 61)) (i64.shr_u (local.get $r) (i64.const 63)))
+                         (i64.extend_i32_u (i64.lt_u (local.get $l) (local.get $a)))))
+  (loop $sub
+    (if (i32.or (i64.ne (local.get $h) (i64.const 0)) (i64.ge_u (local.get $l) (local.get $y))) (then
+      (local.set $h (i64.sub (local.get $h) (i64.extend_i32_u (i64.lt_u (local.get $l) (local.get $y)))))
+      (local.set $l (i64.sub (local.get $l) (local.get $y)))
+      (local.set $q (i64.add (local.get $q) (i64.const 1)))
+      (br $sub))))
+  (global.set $drem (local.get $l))
+  (local.get $q))
+
 ;; a/10^sa ÷ b/10^sb = (|a| ÷ |b|) / 10^(sa-sb): long division to 18 fraction digits.
 (func $dec_div (param $a i64) (param $sa i32) (param $b i64) (param $sb i32) (result i32)
   (local $x i64) (local $y i64) (local $neg i32) (local $r i64) (local $s i32)
@@ -742,21 +761,47 @@
   (loop $up (if (i32.lt_s (local.get $s) (i32.const 0)) (then
     (if (i32.or (i64.ne (global.get $wh) (i64.const 0)) (i64.lt_s (global.get $wl) (i64.const 0))) (then (return (i32.const 0))))
     (call $wmul (global.get $wl) (i64.const 10))
-    (local.set $r (i64.mul (local.get $r) (i64.const 10)))
-    (global.set $wl (i64.add (global.get $wl) (i64.div_u (local.get $r) (local.get $y))))
-    (local.set $r (i64.rem_u (local.get $r) (local.get $y)))
+    (local.set $x (i64.add (global.get $wl) (call $digit10 (local.get $r) (local.get $y))))
+    (global.set $wh (i64.add (global.get $wh) (i64.extend_i32_u (i64.lt_u (local.get $x) (global.get $wl)))))
+    (global.set $wl (local.get $x))
+    (local.set $r (global.get $drem))
     (local.set $s (i32.add (local.get $s) (i32.const 1)))
     (br $up))))
   (loop $digits
     (if (i64.ne (local.get $r) (i64.const 0)) (then
       (if (i32.lt_s (local.get $s) (i32.const 18)) (then
         (if (i64.lt_u (global.get $wl) (i64.const 922337203685477580)) (then
-          (local.set $r (i64.mul (local.get $r) (i64.const 10)))
-          (global.set $wl (i64.add (i64.mul (global.get $wl) (i64.const 10)) (i64.div_u (local.get $r) (local.get $y))))
-          (local.set $r (i64.rem_u (local.get $r) (local.get $y)))
+          (global.set $wl (i64.add (i64.mul (global.get $wl) (i64.const 10)) (call $digit10 (local.get $r) (local.get $y))))
+          (local.set $r (global.get $drem))
           (local.set $s (i32.add (local.get $s) (i32.const 1)))
           (br $digits))))))))
   (call $dec_wide (local.get $neg) (local.get $s)))
+
+;; a/10^sa ± b/10^sb: both aligned to the larger scale and summed in 128 bits, then cut to
+;; a mantissa that fits as a product is (aligning an 18-digit mantissa overflows 64 bits).
+(func $dec_add (param $a i64) (param $sa i32) (param $b i64) (param $sb i32) (param $sub i32) (result i32)
+  (local $s i32) (local $na i32) (local $nb i32) (local $ah i64) (local $al i64) (local $bh i64) (local $bl i64) (local $l i64)
+  (local.set $s (select (local.get $sa) (local.get $sb) (i32.gt_s (local.get $sa) (local.get $sb))))
+  (local.set $na (i64.lt_s (local.get $a) (i64.const 0)))
+  (local.set $nb (i32.xor (i64.lt_s (local.get $b) (i64.const 0)) (local.get $sub)))
+  (call $wmul (call $abs64 (local.get $a)) (call $i10 (i32.sub (local.get $s) (local.get $sa))))
+  (local.set $ah (global.get $wh)) (local.set $al (global.get $wl))
+  (call $wmul (call $abs64 (local.get $b)) (call $i10 (i32.sub (local.get $s) (local.get $sb))))
+  (local.set $bh (global.get $wh)) (local.set $bl (global.get $wl))
+  (if (i32.eq (local.get $na) (local.get $nb)) (then
+    ;; same sign: |a| + |b|
+    (local.set $l (i64.add (local.get $al) (local.get $bl)))
+    (global.set $wh (i64.add (i64.add (local.get $ah) (local.get $bh)) (i64.extend_i32_u (i64.lt_u (local.get $l) (local.get $al)))))
+    (global.set $wl (local.get $l))
+    (return (call $dec_wide (local.get $na) (local.get $s)))))
+  ;; opposite signs: the larger magnitude less the smaller, with the larger's sign
+  (if (i32.or (i64.lt_u (local.get $ah) (local.get $bh)) (i32.and (i64.eq (local.get $ah) (local.get $bh)) (i64.lt_u (local.get $al) (local.get $bl)))) (then
+    (local.set $l (local.get $ah)) (local.set $ah (local.get $bh)) (local.set $bh (local.get $l))
+    (local.set $l (local.get $al)) (local.set $al (local.get $bl)) (local.set $bl (local.get $l))
+    (local.set $na (local.get $nb))))
+  (global.set $wh (i64.sub (i64.sub (local.get $ah) (local.get $bh)) (i64.extend_i32_u (i64.lt_u (local.get $al) (local.get $bl)))))
+  (global.set $wl (i64.sub (local.get $al) (local.get $bl)))
+  (call $dec_wide (local.get $na) (local.get $s)))
 
 ;; a op b for + - * / with numeric type promotion.
 (func $arith (param $op i32) (param $a i32) (param $b i32) (result i32)
@@ -772,7 +817,9 @@
     (if (i32.eq (local.get $op) (i32.const F_MUL)) (then
       (if (i32.eq (local.get $t) (i32.const 1)) (then (return (call $int_term (i64.mul (local.get $ia) (local.get $ib))))))
       (return (call $dec_mul (local.get $ia) (local.get $sa) (local.get $ib) (local.get $sb)))))
-    ;; + and -: align the scales
+    (if (i32.eq (local.get $t) (i32.const 2)) (then
+      (return (call $dec_add (local.get $ia) (local.get $sa) (local.get $ib) (local.get $sb) (i32.eq (local.get $op) (i32.const F_SUB))))))
+    ;; integers + and -: align the scales
     (local.set $s (select (local.get $sa) (local.get $sb) (i32.gt_u (local.get $sa) (local.get $sb))))
     (local.set $ia (i64.mul (local.get $ia) (call $i10 (i32.sub (local.get $s) (local.get $sa)))))
     (local.set $ib (i64.mul (local.get $ib) (call $i10 (i32.sub (local.get $s) (local.get $sb)))))

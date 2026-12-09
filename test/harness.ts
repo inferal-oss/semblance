@@ -33,6 +33,15 @@ const sources = (store: GraphStore) => {
 }
 
 /**
+ * A turn of the event loop, so that what a test has let go (a disposed runtime and its store) can be
+ * collected: test/setup.ts holds each store weakly, and V8 keeps what a WeakRef was made for alive
+ * until the microtask queue drains, which awaiting promises alone never lets it do. A test that mounts
+ * many sites one after another awaits this after each dispose; without it, every site it mounted stays
+ * in the heap until the test ends (#548: deferred-graphs ran out of a 4 GB heap).
+ */
+export const released = (): Promise<void> => new Promise((resolve) => setImmediate(resolve))
+
+/**
  * A page for `mount()` (src/web/mount.ts) in linkedom, as a browser gives it: constructable
  * stylesheets, frames that never come, and the wat engine's build fetched from rdf-engine/build/.
  * `html` is the document, a server-rendered one included; the mount element is `#app`. The globals it

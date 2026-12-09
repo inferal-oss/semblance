@@ -61,6 +61,13 @@ const CASES: [string, string | undefined][] = [
   ['xsd:float("0.1")', '0.1^^float'],
   // STR keeps a literal's own lexical form
   ['STR(2.5e0)', '2.5e0^^string'],
+  // decimals with 18 fraction digits (a maintained AVG's): a divisor past 2^64/10 and the
+  // alignment of the scales overflow 64 bits, and the result is exact (#548)
+  ['5.143333333333333333 / 4.313333333333333333', '1.192426584234930448^^decimal'],
+  ['18.143333333333333333 / 17.453333333333333333', '1.039533995416348357^^decimal'],
+  ['5.000000000000000001 - 5', '0.000000000000000001^^decimal'],
+  ['-5.000000000000000001 + 5', '-0.000000000000000001^^decimal'],
+  ['18.143333333333333333 < 19', 'true^^boolean'],
 ]
 
 describe.skipIf(!built.length).each(built)('%s engine: numbers and casts to string', async (kind) => {
@@ -80,6 +87,16 @@ describe.skipIf(!built.length).each(built)('%s engine: numbers and casts to stri
       const r = target.query({ default: [], named: [] }, q, 'http://example/')
       if (r.kind !== 'bindings') throw new Error('expected bindings')
       expect((r.rows[0]?.get('x') as { v: string } | undefined)?.v).toBe(want)
+    }
+  })
+
+  // wat's decimals have a 64-bit mantissa: a decimal past it keeps the fraction digits that
+  // fit, cut toward zero, as its own results do, rather than wrapping or being no number (#548)
+  it.skipIf(kind !== 'wat')('cuts a decimal past 64 bits toward zero, in reading and in a sum', () => {
+    for (const [expr, want] of [['5.000000000000000001 + 5', '10'], ['-9.000000000000000001 - 1', '-10'], ['18.143333333333333333 + 0', '18.14333333333333333'], ['xsd:integer(18.143333333333333333)', '18']]) {
+      const r = target.query({ default: [], named: [] }, `PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>\nSELECT ?x { BIND(${expr} AS ?x) }`, 'http://example/')
+      if (r.kind !== 'bindings') throw new Error('expected bindings')
+      expect((r.rows[0]?.get('x') as { v: string } | undefined)?.v, expr).toBe(want)
     }
   })
 

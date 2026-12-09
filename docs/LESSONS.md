@@ -179,6 +179,24 @@ Read this file before starting work (AGENTS.md, "Self-improvement").
     analyse it per instance, with them put in, or it reaches more than any instance does.
   - Learned on #670.
 
+- **A test that mounted many sites kept every one of them, disposed or not.** `test/deferred-graphs.test.ts`
+  ran out of a 4 GB heap: each client it disposed stayed (+180 MiB a cycle). `test/setup.ts` holds
+  each store by a WeakRef, and V8 keeps a WeakRef's target alive until the microtask queue drains;
+  awaiting promises never drains it, so nothing a test let go was collected before the test ended.
+  The same steps in plain Node, without the setup file, freed everything, which hid the cause.
+  - Do: in a test that mounts site after site, `await released()` (`test/harness.ts`) after each
+    dispose. To measure the heap of a step, take it after a macrotask, and in the runner that runs it.
+  - Learned on #548.
+
+- **A view's mismatch with a from-scratch run was put down to rounding; it was an engine error.**
+  The maintained `perf:StoreEffect` lacked its `sem:text`: its AVG, kept exactly, has 18 fraction
+  digits, which WAT's 64-bit decimals refused to read, and WAT's division and addition overflowed
+  on such operands (a wrong digit, a wrong sign). Evaluation alone never fed the engine such a value.
+  - Do: read what the strict check says is missing or extra, and replay the steps in a script
+    (seconds, not a queued run). A maintained aggregate hands the engine values evaluation never
+    makes: test an engine's arithmetic at its precision's edge (`test/rdf-engine-numbers.test.ts`).
+  - Learned on #548.
+
 ## Ontology and vocabulary
 
 - **The translation check read only Turtle labels.** 45 English literals in SPARQL rules and their
