@@ -50,8 +50,10 @@ import app from './app.ttl?raw'
 await mount(document.getElementById('app')!, { root: 'https://example.org/hello#page', graphs: [app] })
 ```
 
-[Getting started](https://github.com/inferal-oss/semblance/blob/main/docs/GETTING-STARTED.md) goes on from here: the Vite configuration the
-package needs, a component of your own, reactions, recipes. [Building components](https://github.com/inferal-oss/semblance/blob/main/docs/COMPONENTS.md)
+Without more, `mount` loads all of Semblance's ontology. [Getting started](https://github.com/inferal-oss/semblance/blob/main/docs/GETTING-STARTED.md)
+goes on from here: the Vite configuration and Semblance's plugin (which ships only the part of the
+ontology your app uses, `virtual:semblance/ontology`), a component of your own, reactions, recipes.
+Node 22.12 or later; Vite 8. [Building components](https://github.com/inferal-oss/semblance/blob/main/docs/COMPONENTS.md)
 covers rules, reactions, layers and integrating with your app; the site's
 [Components](https://semblance.dev/components/) and [Reference](https://semblance.dev/reference/)
 pages have every component, live, and every term.
@@ -60,7 +62,7 @@ The packages:
 
 - `@semblance-dev/semblance`: the framework. `.` (the store-independent core), `./web` (`mount`,
   the browser), `./node`, `./server` (server-side rendering), `./views` (SPARQL views without the
-  framework), `./migrate` (moving a graph between component versions), `./virtual` (the type of the
+  framework), `./migrate` (Node: moving a graph between component versions), `./virtual` (the type of the
   Vite plugin's `virtual:semblance/ontology`), `./ontology/*` (the Turtle), and the `semblance` CLI
   (`build`, `serve`, `render`, `subset`, `migrate`, `changes`).
 - `@semblance-dev/rdf-engine-wat`: Semblance's own SPARQL engine, the default store, installed with it.
