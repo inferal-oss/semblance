@@ -47,7 +47,7 @@ c:activeTime schema:domainIncludes c:TimeField .
 c:adding schema:domainIncludes c:RdfProperty .
 c:afterLabel schema:domainIncludes c:GanttTask .
 c:allowsCustom schema:domainIncludes c:Combobox , c:TagInput , c:Typeahead , sem:Component .
-c:annotation schema:domainIncludes c:AxisChart , c:SeriesChart .
+c:annotation schema:domainIncludes c:AxisChart , c:RowChart , c:SeriesChart .
 c:attachedTo schema:domainIncludes c:DockPanel , c:DockResizable , c:Dockable , c:Palette , c:Taskbar , c:Window .
 c:attribution schema:domainIncludes c:Blockquote .
 c:badge schema:domainIncludes c:Card , c:DockPanel .
@@ -56,6 +56,7 @@ c:bandIndex schema:domainIncludes c:WalkBand .
 c:bandMember schema:domainIncludes c:WalkBand .
 c:bandTop schema:domainIncludes c:WalkBand .
 c:base schema:domainIncludes c:AreaPoint , c:BarPoint , c:BoxPoint , c:ChartPoint , c:ColumnPoint , c:ScatterPoint , c:SlicePoint .
+c:baseIri schema:domainIncludes c:ElementMarkup , c:QueryView .
 c:baselineEnd schema:domainIncludes c:GanttTask .
 c:baselineEndDate schema:domainIncludes c:GanttTask .
 c:baselineEndVariable schema:domainIncludes c:GanttChart .
@@ -76,7 +77,7 @@ c:categoryIndex schema:domainIncludes c:AreaPoint , c:BarPoint , c:BoxPoint , c:
 c:categoryVariable schema:domainIncludes c:BoxPlot , c:Histogram , c:RowChart , c:SeriesChart .
 c:cellStyle schema:domainIncludes c:CodeInput .
 c:charset schema:domainIncludes c:CodeInput .
-c:checked schema:domainIncludes c:Checkbox , c:Tag , sem:Component .
+c:checked schema:domainIncludes c:Checkbox , c:Tag , c:ToggleSwitch , sem:Component .
 c:children schema:domainIncludes c:Alert , c:AppBar , c:AvatarGroup , c:ButtonGroup , c:Canvas , c:EmptyState , c:Grid , c:Specimen , c:Stack , c:StatusBar , c:Surface , c:Text , c:Toast , c:Toolbar , c:WalkthroughStep , sem:Component .
 c:closes schema:domainIncludes c:Button .
 c:collection schema:domainIncludes c:CountBadge , c:DataGrid .
@@ -85,7 +86,7 @@ c:column schema:domainIncludes c:SheetCell .
 c:columns schema:domainIncludes c:Desktop , c:Grid , c:Sheet .
 c:compactAs schema:domainIncludes c:Segmented .
 c:content schema:domainIncludes c:AccordionItem , c:Card , c:Dialog , c:DockPanel , c:Drawer , c:Field , c:Link , c:LinkedCard , c:Popover , c:Tab .
-c:controls schema:domainIncludes c:Breadcrumbs , c:Checkbox , c:Chips , c:Choice , c:Chooser , c:Combobox , c:CommandPalette , c:DateField , c:FileDrop , c:LiveIndicator , c:MonthGrid , c:Outline , c:RadioGroup , c:SearchField , c:Segmented , c:Selector , c:Setter , c:Switch , c:TagInput , c:TermCard , c:TermMembers , c:TermOverview , c:TermTree , c:TimeField , c:Toggle , c:ToggleSwitch , c:Typeahead , c:Unsetter , file:Receiver , sem:Component .
+c:controls schema:domainIncludes c:Breadcrumbs , c:Checkbox , c:Chips , c:Choice , c:Chooser , c:Combobox , c:CommandPalette , c:DateField , c:FileDrop , c:LiveIndicator , c:MonthGrid , c:Outline , c:RadioGroup , c:SearchField , c:Segmented , c:Selector , c:Setter , c:Switch , c:TagInput , c:TermCard , c:TermMembers , c:TermOverview , c:TermTree , c:TimeField , c:Toggle , c:ToggleSwitch , c:Tree , c:Typeahead , c:Unsetter , file:Receiver , sem:Component .
 c:count schema:domainIncludes c:Link .
 c:countLabel schema:domainIncludes c:Chips , c:Link , c:Segmented .
 c:countQuery schema:domainIncludes c:Chips .
@@ -94,11 +95,12 @@ c:currentPage schema:domainIncludes c:Link .
 c:cursor schema:domainIncludes c:RdfEditor .
 c:cursorMode schema:domainIncludes c:RdfEditor .
 c:customAs schema:domainIncludes c:Combobox , c:TagInput .
-c:dataset schema:domainIncludes c:GanttChart .
+c:dataset schema:domainIncludes c:Chips , c:FindingList , c:GanttChart , c:RowChart .
 c:decorative schema:domainIncludes c:Emblem .
 c:dependencyVariable schema:domainIncludes c:GanttChart .
 c:depth schema:domainIncludes c:RdfProperty , c:RdfTerm .
 c:detail schema:domainIncludes c:TypeaheadOption .
+c:detailProperty schema:domainIncludes c:Tree .
 c:diff schema:domainIncludes c:RdfEditor , c:RdfProperty , c:RdfTerm .
 c:disabled schema:domainIncludes c:Button , c:Checkbox , c:Choice , c:Chooser , c:CodeInput , c:DateField , c:FileDrop , c:IconButton , c:LiveIndicator , c:Menu , c:MenuItem , c:Pressable , c:RadioGroup , c:SearchField , c:Setter , c:Slider , c:TagInput , c:TextArea , c:TextEntry , c:TextField , c:TimeField , c:ToggleSwitch , c:Typeahead , c:Unsetter , clip:Copier , sem:Component .
 c:dismissible schema:domainIncludes c:Dialog , c:Drawer , c:Toast .
@@ -123,19 +125,19 @@ c:facetVariable schema:domainIncludes c:BarChart , c:BoxPlot , c:Heatmap , c:His
 c:fields schema:domainIncludes c:DescriptionList , c:Metrics .
 c:first schema:domainIncludes c:AreaPoint , c:BarPoint , c:BoxPoint , c:ColumnPoint , c:HeatCell , c:LinePoint , c:ScatterPoint , c:SlicePoint .
 c:firstDayOfWeek schema:domainIncludes c:DateField , c:MonthGrid .
-c:flagLabel schema:domainIncludes c:Heatmap .
+c:flagLabel schema:domainIncludes c:Heatmap , c:RowChart .
 c:flagProperty schema:domainIncludes c:Outline .
-c:flagVariable schema:domainIncludes c:SeriesChart .
+c:flagVariable schema:domainIncludes c:RowChart , c:SeriesChart .
 c:flagged schema:domainIncludes c:HeatCell .
 c:focused schema:domainIncludes c:RdfDropRow .
 c:foldedQuery schema:domainIncludes c:BlockEditor , c:CommandPalette , c:Typeahead .
-c:followUpdates schema:domainIncludes c:QueryWorkbench .
+c:followUpdates schema:domainIncludes c:QueryView , c:QueryWorkbench .
 c:footer schema:domainIncludes c:DockPanel .
 c:graphNodeIn schema:domainIncludes c:GraphNode .
 c:gridFocus schema:domainIncludes c:MonthGrid .
 c:groupSize schema:domainIncludes c:CodeInput .
 c:hasStep schema:domainIncludes c:Breadcrumbs .
-c:height schema:domainIncludes c:Canvas , c:DockPanel , c:Palette , c:Picture , c:Resizable , c:Skeleton , c:Window .
+c:height schema:domainIncludes c:Canvas , c:DockPanel , c:Frame , c:Palette , c:Picture , c:Resizable , c:Skeleton , c:Window .
 c:help schema:domainIncludes c:AccordionItem , c:Alert , c:Checkbox , c:CodeInput , c:DateField , c:Dialog , c:Drawer , c:EmptyState , c:Field , c:FileDrop , c:Popover , c:RadioGroup , c:Slider , c:Specimen , c:Stat , c:TextArea , c:TextField , c:TimeField , c:Toast , c:ToggleSwitch , c:Typeahead , c:TypeaheadOption , sem:Component .
 c:hidden schema:domainIncludes sem:Component .
 c:hiddenSeries schema:domainIncludes c:BoxPlot , c:Histogram , c:SeriesChart .
@@ -143,7 +145,7 @@ c:high schema:domainIncludes c:AreaPoint , c:BoxPoint , c:ChartPoint , c:ColumnP
 c:hosts schema:domainIncludes c:Desktop , c:ToastRegion .
 c:href schema:domainIncludes c:AppBar , c:Card , c:GanttTask , c:Link , c:MenuItem .
 c:hrefVariable schema:domainIncludes c:GanttChart .
-c:icon schema:domainIncludes blk:Callout , blk:TextBlock , c:Alert , c:Badge , c:EmptyState , c:FileDrop , c:IconButton , c:Menu , c:MenuItem , c:Tag , c:Toast , c:TypeaheadOption , clip:Copier .
+c:icon schema:domainIncludes blk:Callout , blk:TextBlock , c:Alert , c:Badge , c:EmptyState , c:FileDrop , c:IconButton , c:Menu , c:MenuItem , c:Tag , c:Toast , c:Toggle , c:TypeaheadOption , clip:Copier .
 c:image schema:domainIncludes c:Avatar , c:Picture .
 c:inChart schema:domainIncludes c:AreaPoint , c:BarCategory , c:BarPoint , c:BoxPoint , c:ChartPoint , c:ChartSeries , c:ColumnPoint , c:GanttTask , c:HeatCell , c:LinePoint , c:ScatterPoint , c:SlicePoint .
 c:inEditor schema:domainIncludes c:RdfProperty , c:RdfTerm .
@@ -176,7 +178,7 @@ c:lineStringTo schema:domainIncludes c:EditorLine .
 c:lineText schema:domainIncludes c:EditorLine .
 c:listCell schema:domainIncludes c:RdfDropRow .
 c:lists schema:domainIncludes c:CommandPalette , c:RdfEditor , c:TermTree .
-c:logScale schema:domainIncludes c:AxisChart , c:SeriesChart .
+c:logScale schema:domainIncludes c:AxisChart , c:RowChart , c:SeriesChart .
 c:logo schema:domainIncludes c:AppBar , c:Button , c:Link .
 c:loops schema:domainIncludes c:Gallery , c:Lightbox .
 c:low schema:domainIncludes c:AreaPoint , c:BoxPoint , c:ChartPoint , c:ColumnPoint , c:ScatterPoint , c:SlicePoint .
@@ -209,7 +211,7 @@ c:nextValue schema:domainIncludes c:AreaPoint , c:BoxPoint , c:ChartPoint , c:Co
 c:nextX schema:domainIncludes c:LinePoint .
 c:note schema:domainIncludes c:Card , c:Toggle , c:Walkthrough , sem:Component .
 c:noteProperty schema:domainIncludes c:InverseFacet , c:Outline .
-c:of schema:domainIncludes c:BlockEditor , c:BoardCard , c:BodyViewer , c:Breadcrumbs , c:ByteCell , c:CalendarEntry , c:CanvasItem , c:ChangeEntry , c:ChangeLog , c:ChangeSummary , c:ClassDoc , c:ComponentHistory , c:DescriptionList , c:FileItem , c:GridRow , c:HexView , c:HorizonList , c:ImageBrowser , c:ImageView , c:JsonTree , c:Legend , c:Lightbox , c:ListItem , c:Message , c:Metrics , c:MigrationView , c:OutlineItem , c:QueryResultView , c:ResultGraph , c:ResultTable , c:ResultTurtle , c:RunQueryButton , c:ShapeField , c:ShapeForm , c:SourceBack , c:SourceView , c:StallReport , c:StreamMembers , c:StreamStats , c:Swatches , c:Taskbar , c:TermBranch , c:TermCard , c:Timeline , c:TimelineItem , c:Tree , c:TreeItem , c:TriplesView , c:TypeaheadOption .
+c:of schema:domainIncludes c:BlockEditor , c:BoardCard , c:BodyViewer , c:Breadcrumbs , c:ByteCell , c:CalendarEntry , c:CanvasItem , c:ChangeEntry , c:ChangeLog , c:ChangeSummary , c:ClassDoc , c:ComponentHistory , c:DescriptionList , c:FileItem , c:GridRow , c:HexView , c:HorizonList , c:ImageBrowser , c:ImageView , c:JsonTree , c:Legend , c:Lightbox , c:ListItem , c:Message , c:Metrics , c:MigrationView , c:OutlineItem , c:QueryResultView , c:QueryView , c:ResultGraph , c:ResultTable , c:ResultTurtle , c:RunQueryButton , c:ShapeField , c:ShapeForm , c:SourceBack , c:SourceView , c:StallReport , c:StreamMembers , c:StreamStats , c:Swatches , c:Taskbar , c:TermBranch , c:TermCard , c:Timeline , c:TimelineItem , c:Tree , c:TreeItem , c:TriplesView , c:TypeaheadOption .
 c:onSecondaryAxis schema:domainIncludes c:AreaPoint , c:BarPoint , c:BoxPoint , c:ChartPoint , c:ChartSeries , c:ColumnPoint , c:LinePoint , c:ScatterPoint , c:SlicePoint .
 c:open schema:domainIncludes c:CommandPalette , c:Dialog , c:Drawer , c:Lightbox , c:Menu , c:Overlay , c:Palette , c:Popover , c:Toast , c:Window .
 c:opens schema:domainIncludes c:Button , key:Command .
@@ -225,7 +227,7 @@ c:placeholder schema:domainIncludes c:CommandPalette , c:DateField , c:SearchFie
 c:predicateTerm schema:domainIncludes c:RdfDropRow , c:RdfProperty , c:RdfTerm .
 c:pressed schema:domainIncludes c:IconButton , c:Pressable .
 c:previewDate schema:domainIncludes c:MonthGrid .
-c:property schema:domainIncludes c:Board , c:Breadcrumbs , c:Checkbox , c:Chips , c:Choice , c:Chooser , c:Combobox , c:DateField , c:FileDrop , c:LiveIndicator , c:MonthGrid , c:Outline , c:RadioGroup , c:SearchField , c:Segmented , c:Selector , c:Setter , c:Switch , c:TagInput , c:TermCard , c:TermMembers , c:TermOverview , c:TermTree , c:TimeField , c:Toggle , c:ToggleSwitch , c:Typeahead , c:Unsetter , file:Receiver , sem:Component .
+c:property schema:domainIncludes c:Board , c:Breadcrumbs , c:Checkbox , c:Chips , c:Choice , c:Chooser , c:Combobox , c:DateField , c:FileDrop , c:LiveIndicator , c:MonthGrid , c:Outline , c:RadioGroup , c:SearchField , c:Segmented , c:Selector , c:Setter , c:Switch , c:TagInput , c:TermCard , c:TermMembers , c:TermOverview , c:TermTree , c:TimeField , c:Toggle , c:ToggleSwitch , c:Tree , c:Typeahead , c:Unsetter , file:Receiver , sem:Component .
 c:q1 schema:domainIncludes c:AreaPoint , c:BoxPoint , c:ChartPoint , c:ColumnPoint , c:ScatterPoint , c:SlicePoint .
 c:q3 schema:domainIncludes c:AreaPoint , c:BoxPoint , c:ChartPoint , c:ColumnPoint , c:ScatterPoint , c:SlicePoint .
 c:queries schema:domainIncludes c:QueryView .
@@ -235,13 +237,14 @@ c:refX1 schema:domainIncludes c:AxisChart .
 c:refX2 schema:domainIncludes c:AxisChart .
 c:refY1 schema:domainIncludes c:AxisChart .
 c:refY2 schema:domainIncludes c:AxisChart .
-c:referenceLine schema:domainIncludes c:SeriesChart .
+c:referenceLine schema:domainIncludes c:RowChart , c:SeriesChart .
 c:removable schema:domainIncludes c:Board , c:Tag .
 c:row schema:domainIncludes c:SheetCell .
 c:rows schema:domainIncludes c:TextArea .
 c:scale schema:domainIncludes c:GanttChart , c:TimeAxis .
 c:searchKey schema:domainIncludes c:TypeaheadOption .
 c:secondaryScale schema:domainIncludes c:AxisChart .
+c:secondaryUnit schema:domainIncludes c:RowChart .
 c:selectedTerm schema:domainIncludes c:ResultGraph , c:Walkthrough .
 c:selects schema:domainIncludes c:Sheet .
 c:series schema:domainIncludes c:AreaPoint , c:BarPoint , c:BoxPoint , c:ChartPoint , c:ColumnPoint , c:HeatCell , c:LinePoint , c:ScatterPoint , c:SlicePoint .
@@ -260,7 +263,7 @@ c:sortBy schema:domainIncludes c:List , c:Outline .
 c:sortColumn schema:domainIncludes c:DataGrid , c:Table .
 c:sortDescending schema:domainIncludes c:DataGrid , c:Table .
 c:sortable schema:domainIncludes c:Column .
-c:stacked schema:domainIncludes c:SeriesChart .
+c:stacked schema:domainIncludes c:RowChart , c:SeriesChart .
 c:start schema:domainIncludes c:GanttTask , c:TimeAxis .
 c:startDate schema:domainIncludes c:GanttTask .
 c:startProperty schema:domainIncludes c:Calendar .
@@ -321,15 +324,15 @@ c:valueScale schema:domainIncludes c:AxisChart , c:Sparkline .
 c:valueVariable schema:domainIncludes c:BoxPlot , c:Histogram , c:RowChart , c:SeriesChart .
 c:via schema:domainIncludes c:BodyViewer , c:DescriptionList , c:HexView , c:ImageView , c:JsonTree .
 c:view schema:domainIncludes c:AxisChart , c:BarChart , c:BoxPlot , c:GanttChart , c:Heatmap , c:Histogram , c:PieChart , c:RowChart , c:SeriesChart , c:Sparkline .
-c:width schema:domainIncludes blk:Cell , c:Canvas , c:DockPanel , c:Palette , c:Picture , c:Resizable , c:Skeleton , c:Window .
+c:width schema:domainIncludes blk:Cell , c:Canvas , c:DockPanel , c:Frame , c:Palette , c:Picture , c:Resizable , c:Skeleton , c:Window .
 c:windowState schema:domainIncludes c:Maximizable , c:Minimizable , c:Palette , c:Restorable , c:Window .
 c:windowsOn schema:domainIncludes c:Tabs .
-c:x schema:domainIncludes c:AreaPoint , c:BoxPoint , c:CanvasItem , c:ChartPoint , c:ColumnPoint , c:Draggable , c:Palette , c:ScatterPoint , c:SlicePoint , c:Taskbar , c:Window .
+c:x schema:domainIncludes c:AreaPoint , c:BoxPoint , c:CanvasItem , c:ChartPoint , c:ColumnPoint , c:Draggable , c:Frame , c:Palette , c:ScatterPoint , c:SlicePoint , c:Taskbar , c:Window .
 c:xAt schema:domainIncludes c:LinePoint .
 c:xLabel schema:domainIncludes c:RowChart .
 c:xScale schema:domainIncludes c:AxisChart .
 c:xVariable schema:domainIncludes c:RowChart , c:SeriesChart .
-c:y schema:domainIncludes c:CanvasItem , c:Draggable , c:Palette , c:Taskbar , c:Window .
+c:y schema:domainIncludes c:CanvasItem , c:Draggable , c:Frame , c:Palette , c:Taskbar , c:Window .
 c:z schema:domainIncludes c:Palette , c:Raisable , c:Window .
 c:zoomed schema:domainIncludes c:Lightbox .
 dep:case schema:domainIncludes sem:Component .
@@ -401,6 +404,7 @@ sem:orderKey schema:domainIncludes c:TreeItem .
 sem:slug schema:domainIncludes c:TermKind , c:TermRole .
 sem:symbol schema:domainIncludes c:TermKind .
 st:busy schema:domainIncludes sem:Component .
+sty:elevation schema:domainIncludes c:Surface .
 sty:emphasis schema:domainIncludes sem:Component .
 sty:intent schema:domainIncludes sem:Component .
 sty:size schema:domainIncludes sem:Component .
