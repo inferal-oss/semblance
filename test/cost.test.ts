@@ -24,8 +24,8 @@ describe.each(COST_STORES)('interaction cost (%s)', (kind) => {
       h.events(250)
     })
     expect(grew).toEqual([])
-    // It counts work, not time; on a loaded machine its two rounds of every interaction take two minutes.
-  }, 180_000)
+    // It counts work, not time; on a loaded machine Oxigraph's rounds take over three minutes.
+  }, 600_000)
 })
 
 describe('fields over one node', () => {
