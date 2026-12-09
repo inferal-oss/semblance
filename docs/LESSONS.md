@@ -126,6 +126,25 @@ Read this file before starting work (AGENTS.md, "Self-improvement").
     patch as its own; test a detector on an idle page shown, hidden and throttled, as well as on a
     blocked one.
   - Check: `test/stall-idle.test.ts`. Learned on #664.
+- **A check that falls back to "everything" hides how often it falls back.** The build's page
+  graphs gave ten pages (spreadsheet, calendar, dashboard, files, the layout and feedback groups…)
+  no index entry at all, because a rule read outside its trace (a diagram's links read untraced, a
+  link into a node from another graph). The byte-for-byte check failed and the page quietly
+  loaded every graph, which went unnoticed until the memory walk. Adding every untraced read to
+  every page instead made the sets a third larger (todo: 90 → 133 graphs).
+  - Do: count the fallbacks and look at each one. Try the narrow answer first and the broader one only
+    when the narrow one fails the check (`pageGraphs` in `src/node/site.ts`: the traces, then the
+    reads the trace missed).
+  - Check: `test/page-graphs.test.ts`. Learned on #553.
+- **A loop of pages that only awaits promises keeps every store alive.** `test/setup.ts` holds each
+  store in a `WeakRef`, and a WeakRef keeps its target until the job that made it ends. A `beforeAll`
+  that rendered forty pages awaited nothing but promises, so it was one job: with a GC forced after
+  every page, 60 stores were still alive after eight pages, and the worker died at 4 GB. One
+  `setTimeout(0)` between pages brought it down to one store.
+  - Do: in a test that loops over pages or mounts, await a macrotask (`setTimeout(r, 0)`) between
+    iterations. A worker that runs out of heap in such a loop (#548's deferred-graphs) is checked
+    for this first.
+  - Check: `test/page-graphs.test.ts` (`turn`). Learned on #553.
 
 - **Targeted runs left out the tests that read what a change touched from afar.** Five failures of
   the full suite on main came from merges whose own runs were green: #564 wrote zero-length paths

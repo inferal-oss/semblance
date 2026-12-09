@@ -8,7 +8,7 @@ import type { Quad } from '@rdfjs/types'
 import { Parser } from 'n3'
 import type { Engine } from '../engine/engine.ts'
 import { superclasses } from '../engine/rules.ts'
-import { NS, RDF_TYPE } from '../ns.ts'
+import { NS, RDF_TYPE, RDFS_SUBCLASS } from '../ns.ts'
 import type { GraphStore } from '../store/types.ts'
 import { PAGE_GRAPHS_META, type PageGraphsIndex } from '../web/takeover.ts'
 
@@ -17,7 +17,23 @@ export interface GraphIndex {
   readonly names: readonly string[]
   readonly bySubject: ReadonlyMap<string, ReadonlySet<string>>
   readonly byStatement: ReadonlyMap<string, ReadonlySet<string>>
+  /** The graphs that name a node as an object (a link to it, a rule's class, a shape's target). */
+  readonly byObject: ReadonlyMap<string, ReadonlySet<string>>
+  /** The graphs that name a node as the object of a predicate, by object and predicate. */
+  readonly byObjectStatement: ReadonlyMap<string, ReadonlySet<string>>
+  /** The classes: what is a class (owl:Class, rdfs:Class) or has an instance, with its direct superclasses. */
+  readonly classes: ReadonlyMap<string, ReadonlySet<string>>
+  /**
+   * The graphs that declare what the app stores in the browser (docs/RETENTION.md §8.11): a
+   * per:Policy, a nav:Dimension carried by a per: scope, a file kept (file:keptIn).
+   */
+  readonly declaring: ReadonlySet<string>
 }
+
+const CLASS_TYPES = new Set([NS.owl + 'Class', NS.rdfs + 'Class'])
+
+/** A pattern a rule read outside its trace: subject, predicate, object (IRIs, or undefined). */
+export type AuditedRead = readonly [string | undefined, string | undefined, string | undefined]
 
 /** Index named Turtle graphs (name -> text) by the subjects and predicates they state. */
 export function graphIndex(graphs: Record<string, string>): GraphIndex {
@@ -28,14 +44,33 @@ export function graphIndex(graphs: Record<string, string>): GraphIndex {
     if (!s) m.set(k, (s = new Set()))
     s.add(name)
   }
+  const byObject = new Map<string, Set<string>>()
+  const byObjectStatement = new Map<string, Set<string>>()
+  const declaring = new Set<string>()
+  const classes = new Map<string, Set<string>>()
+  const classOf = (c: string) => {
+    let s = classes.get(c)
+    if (!s) classes.set(c, (s = new Set()))
+    return s
+  }
   for (const [name, text] of Object.entries(graphs)) {
     for (const q of new Parser().parse(text) as Quad[]) {
+      const p = q.predicate.value
+      if ((p === RDF_TYPE && q.object.value === NS.per + 'Policy') || (p === NS.nav + 'carriedBy' && q.object.value.startsWith(NS.per)) || p === NS.file + 'keptIn') declaring.add(name)
+      if (q.object.termType === 'NamedNode') {
+        // (What a style rule applies to is read by the stylesheet's compiler, which has every graph.)
+        if (!q.predicate.value.startsWith(NS.sty)) add(byObject, q.object.value, name)
+        add(byObjectStatement, q.object.value + ' ' + p, name)
+        if (q.predicate.value === RDF_TYPE) classOf(q.object.value)
+      }
       if (q.subject.termType !== 'NamedNode') continue
       add(bySubject, q.subject.value, name)
       add(byStatement, q.subject.value + ' ' + q.predicate.value, name)
+      if (q.predicate.value === RDF_TYPE && CLASS_TYPES.has(q.object.value)) classOf(q.subject.value)
+      if (q.predicate.value === RDFS_SUBCLASS && q.object.termType === 'NamedNode') classOf(q.subject.value).add(q.object.value), classOf(q.object.value)
     }
   }
-  return { names: Object.keys(graphs), bySubject, byStatement }
+  return { names: Object.keys(graphs), bySubject, byStatement, byObject, byObjectStatement, classes, declaring }
 }
 
 /**
@@ -46,9 +81,15 @@ export function graphIndex(graphs: Record<string, string>): GraphIndex {
  * (sem:always: a translated label on any page of the site): the check against the full render says
  * whether the page needs them.
  */
-export function neededGraphs(index: GraphIndex, engine: Engine, store: GraphStore, always: Iterable<string> = []): string[] {
+export function neededGraphs(index: GraphIndex, engine: Engine, store: GraphStore, always: Iterable<string> = [], audited: Iterable<AuditedRead> = []): string[] {
   const need = new Set(always)
   const subjects = new Set<string>()
+  // What a rule read that its trace does not record (src/engine/context.ts auditReads): by its
+  // subject, or by its object (a link into a node from another graph).
+  for (const [s, p, o] of audited) {
+    if (s !== undefined) for (const n of (p === undefined ? index.bySubject.get(s) : index.byStatement.get(s + ' ' + p)) ?? []) need.add(n)
+    else if (o !== undefined) for (const n of (p === undefined ? index.byObject.get(o) : index.byObjectStatement.get(o + ' ' + p)) ?? []) need.add(n)
+  }
   for (const { subject, focus, predicates } of engine.tracedReads()) {
     if (focus === engine.agent.value) continue
     if (predicates.has('*')) subjects.add(subject)
@@ -80,24 +121,69 @@ export function neededGraphs(index: GraphIndex, engine: Engine, store: GraphStor
   return index.names.filter((n) => need.has(n))
 }
 
+/**
+ * What a client that has only some of the graphs needs for a node it places on a page that its
+ * graphs did not render (a dialog opened, a tab chosen, a window shown, a link's target): by node,
+ * the graphs it takes in at once (src/web/page-graphs.ts), so what it shows is what a client with
+ * every graph shows.
+ *
+ * - A class: the graphs that state it or one of its superclasses, and the framework's graphs that
+ *   name it (`framework`: its renderings, its shapes, the layers' rules for it). The client asks for
+ *   it when it places an instance of a class none of its graphs state.
+ * - A node described in a graph other than the graphs that name it (a page's content, named by the
+ *   app's switch; a text's translations): the graphs that state it. The client asks for it when it
+ *   places a node none of its graphs state.
+ */
+export function placedGraphs(index: GraphIndex, framework: (name: string) => boolean): Record<string, string[]> {
+  const out: Record<string, string[]> = {}
+  const order = (need: Set<string>) => index.names.filter((n) => need.has(n))
+  for (const [c] of index.classes) {
+    const need = new Set<string>()
+    for (const n of index.byObject.get(c) ?? []) if (framework(n)) need.add(n)
+    const seen = new Set<string>()
+    const todo = [c]
+    while (todo.length) {
+      const k = todo.pop()!
+      if (seen.has(k)) continue
+      seen.add(k)
+      for (const n of index.bySubject.get(k) ?? []) need.add(n)
+      todo.push(...(index.classes.get(k) ?? []))
+    }
+    if (need.size) out[c] = order(need)
+  }
+  for (const [node, described] of index.bySubject) {
+    if (out[node]) continue
+    const named = index.byObject.get(node)
+    if (named && [...named].some((n) => !described.has(n))) out[node] = order(new Set(described))
+  }
+  return out
+}
+
 /** The <meta> naming a page's graphs. */
 export function pageGraphsMeta(names: readonly string[]): string {
   return `<meta name="${PAGE_GRAPHS_META}" content="${names.join(' ').replace(/&/g, '&amp;').replace(/"/g, '&quot;')}">`
 }
 
-/** The graphs each page names (by its address), as the build writes them in one file (PAGE_GRAPHS_INDEX). */
-export function encodePageGraphs(pages: Record<string, readonly string[]>): PageGraphsIndex {
-  const graphs = [...new Set(Object.values(pages).flat())].sort()
+/**
+ * The graphs each page names (by its address), and what a node placed later needs (placedGraphs), as
+ * the build writes them in one file (PAGE_GRAPHS_INDEX).
+ */
+export function encodePageGraphs(pages: Record<string, readonly string[]>, placed: Record<string, readonly string[]> = {}, declaring: readonly string[] = []): PageGraphsIndex {
+  const graphs = [...new Set([...Object.values(pages).flat(), ...Object.values(placed).flat(), ...declaring])].sort()
   const at = new Map(graphs.map((g, i) => [g, i]))
   const sets: string[] = []
   const known = new Map<string, number>()
-  const out: Record<string, number> = {}
-  for (const [path, names] of Object.entries(pages).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))) {
+  const encode = (names: readonly string[]) => {
     const bits = new Array<number>(Math.ceil(graphs.length / 4)).fill(0)
     for (const n of names) bits[at.get(n)! >> 2]! |= 1 << (at.get(n)! & 3)
     const set = bits.map((b) => b.toString(16)).join('')
     if (!known.has(set)) known.set(set, sets.push(set) - 1)
-    out[path] = known.get(set)!
+    return known.get(set)!
   }
-  return { graphs, sets, pages: out }
+  const byKey = (a: [string, unknown], b: [string, unknown]) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0)
+  const out: Record<string, number> = {}
+  for (const [path, names] of Object.entries(pages).sort(byKey)) out[path] = encode(names)
+  const nodes: Record<string, number> = {}
+  for (const [node, names] of Object.entries(placed).sort(byKey)) nodes[node] = encode(names)
+  return { graphs, sets, pages: out, ...(Object.keys(nodes).length && { nodes }), ...(declaring.length && { declaring: encode(declaring) }) }
 }

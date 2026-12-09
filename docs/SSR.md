@@ -359,42 +359,56 @@ loads those, takes the page over, and loads the rest in idle time (`Site.pageGra
   output or a class of one. Reads made for the viewer (every term's label in its languages, kept
   whether or not a page shows it) are not counted.
 - **The build checks them.** The page rendered from only those graphs must be the page rendered
-  from all of them, byte for byte; otherwise it names none, and its client loads everything. A page
-  rendered in place after another (a Reference term) names none either.
+  from all of them, byte for byte. When it is not, the build tries once more with what the rules
+  read outside their traces too (a diagram's links among its terms, read untraced so a change of
+  state does not lay it out again; a link into a node from another graph); when that fails as well,
+  the page names none, and its client loads everything. A live example's styles are compiled against
+  the whole site's stylesheet in both renders, as the client has it. A page rendered in place after
+  another (a Reference term) names none either.
 - **The page names them** in `<meta name="semblance-graphs">`: `ontology/<file>` for the
   framework's files, the site's own names (`demo/gallery/inputs.ttl`) for the rest. Each graph is
   a chunk of its own in the client build; with the plugin's `preload`, the page preloads those it
   names.
-- **The client loads the rest** once it is interactive (`sem:ready`), in idle time: fetched, read
-  as many files per idle period as fit in it, then taken in through the runtime in several changes
-  (`sliceAddition`, `src/slices.ts`): what defines rules first, as one change (the engine reads its
-  rules again once), then the rest a slice per idle period, each slice whole descriptions (a subject
-  with every blank node it reaches). Their rules join the running engine and are evaluated for what
-  is shown, their reactions the bus, their remembered state is restored
-  (`Persistence.restoreAdded`). Once the last has arrived (`runtime.arriving(false)`), what was
-  evaluated before may have read what they add without declaring it (a class's slug), so it is
-  evaluated again (`runtime.reread()`), a few foci of a rule at a time in idle time (`warm`), what is
-  hidden when it is shown; a run on request and a window are defined again. A page reached by a click, before or after
-  they arrive, is the page loaded directly (`test/deferred-graphs.test.ts`).
-- **A page reached before they arrive gets its own first.** The build writes what each page names
-  in one file beside the pages (`semblance-graphs.json`, `PAGE_GRAPHS_INDEX`: each distinct set of
-  graphs as bits, and each page's set). Once the visitor moves to another page, the client reads the
-  files that page names first, and `arrive` takes their triples in as one change, before another
-  idle period; the rest follows a slice per idle period as before. All of it at once was a task of
-  a second after such a click, 4.3 to 4.8 s at 4× CPU (#420); now the longest is under 200 ms, about
-  0.7 s at 4×. A page the index does not name (one rendered in place, a Reference term) gets the
-  rest a few slices per task, without waiting for idle periods. The index is 10 KB, 2 KB gzipped. The live examples build once the ontology's text is fetched (they
-  need the whole ontology, in stores of their own). A test takes pages over with only their graphs
-  and loads the rest, sliced, without a change (`test/ssr.test.ts`). Every engine reads each rule's
-  query once (what it watches, whether its output is attributable), so a sandbox or a reload of the
-  rules does not parse again what the page's engine parsed.
+- **The client loads the rest when something shown needs it**, not all of it after the first page
+  (`src/web/page-graphs.ts`, docs/RETENTION.md §6.5). The build writes one file beside the pages
+  (`semblance-graphs.json`, `PAGE_GRAPHS_INDEX`): each distinct set of graphs as bits, each page's
+  set, what each node a rule places needs (its class's graphs, and the graphs a node named across
+  graphs is described in), and the graphs that declare stored state. After the first page the
+  client loads those declaring graphs, so remembered state is restored as before. Then, after every
+  change, it loads what the address now names (every graph when the index does not name it: a
+  page rendered in place, a Reference term), what each newly placed node needs, and every graph
+  while something shown declares `ret:needs ret:AllGraphs` (the command palette, the Reference, the
+  components' Data group, whose specimens query the whole ontology). Graphs are taken in through the runtime in several changes
+  (`sliceAddition`, `src/slices.ts`): what defines rules first, as one change, then a slice at a
+  time, those the page shown needs first. Their rules join the running engine and are evaluated for
+  what is shown, their reactions the bus, their remembered state is restored
+  (`Persistence.restoreAdded`). Once the last of them has arrived (`runtime.arriving(false)`), what
+  was evaluated before may have read what they add without declaring it (a class's slug), so it is
+  evaluated again (`runtime.reread()`), a few foci of a rule at a time in idle time (`warm`). A page
+  reached by a click is the page loaded directly, and loads only what it needs
+  (`test/page-graphs.test.ts`, `test/deferred-graphs.test.ts`).
+- **What reads the whole app declares it.** A component that lists across the app (a search, an
+  index of every page, a palette of every command) reads graphs no page names, and with only the
+  graphs pages name it would show part of its list. Declare it on the class, or on the node:
+  `ex:SiteSearch ret:needs ret:AllGraphs .` Every graph is loaded while one is shown.
+- **What it costs.** The index is 119 KB, 16 KB gzipped (1,507 nodes placed, 220 pages). After
+  the first page and idle warming, the site uses 187 MB (JS 80 + WebAssembly 107, after a
+  collection) where loading every graph used 261; a walk of every example twice ends at 244 MB
+  (169 + 75), the second pass no higher than the first (#553). The live examples build once the
+  ontology's text is fetched (they need the whole ontology, in stores of their own). Every engine
+  reads each rule's query once (what it watches, whether its output is attributable), so a sandbox
+  or a reload of the rules does not parse again what the page's engine parsed.
+- **Where it runs.** The site's host (`demo/main.ts`) drives `PageGraphs`; `mount()` loads every
+  graph it is given. A host of its own that serves a site's pages with their graphs wires the same
+  class: the graphs by name, how to fetch and read one, the address, and whether a node is shown.
 
 On semblance.dev a page names about 80 of the site's 189 graphs: 60% of the bytes. The shell reads
 much of the rest itself (the taskbar lists every window, the theme menu every theme, the command
 palette every command). On a throttled phone (Slow 4G, CPU slowed 4×, HTTP/2), the landing page is
 interactive at 9.1 s instead of 9.8 s, an example's page at 9.3 s instead of 10.1 s, with the
 first paint unchanged (1.8 s): it sends 1,085 KiB instead of 1,252 before it is interactive. The
-rest follows in idle time, in slices (it was one task of about 2 s there, 0.4 s on a laptop). With preloads, the graphs arrive earlier (interactive at 8.4 s) but
+rest followed in idle time, in slices (it was one task of about 2 s there, 0.4 s on a laptop); since
+#553 it follows only as pages need it. With preloads, the graphs arrive earlier (interactive at 8.4 s) but
 share the network with the stylesheet: the first paint waited until 4.5 s. Finer pieces than whole
 files (a theme's name apart from its styles) would leave more for later.
 

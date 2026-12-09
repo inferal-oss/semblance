@@ -6,6 +6,7 @@
 @prefix key: <https://semblance.dev/ns/keyboard#> .
 @prefix nav: <https://semblance.dev/ns/navigation#> .
 @prefix l10n: <https://semblance.dev/ns/l10n#> .
+@prefix ret: <https://semblance.dev/ns/retention#> .
 @prefix owl: <http://www.w3.org/2002/07/owl#> .
 @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
 @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
@@ -63,6 +64,9 @@ option: a command or component gets the event its key would give it, a place is 
 key:Command that c:opens it (mod+k), closed by Escape, the ✕ or the scrim; the focus comes back to where
 it was. Also: c:label (its accessible name), c:placeholder, c:recentLimit."""@en ;
     sem:slug "command-palette" .
+# It lists every command, shortcut and place of the app, wherever they are described: open, it needs
+# every graph (a client that loads graphs as pages need them takes the rest in first; RETENTION.md §6.5).
+c:CommandPalette ret:needs ret:AllGraphs .
 
 c:PaletteSource a owl:Class ;
     rdfs:label "Palette source"@en , "Джерело палітри"@uk , "Palettenquelle"@de , "مصدر اللوحة"@ar ;

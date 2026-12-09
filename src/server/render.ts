@@ -61,6 +61,11 @@ export interface RenderOptions {
   onRefused?: (e: Error) => void
   /** A component library that draws hosted components (as mount's `hosts`): their server markup, which the client hydrates. */
   hosts?: HostRenderer
+  /**
+   * The site's stylesheet, which a live example's styles leave out, when the store has only part of
+   * the site's graphs and the client takes the whole stylesheet (by default the store's own).
+   */
+  siteCss?: () => string
 }
 
 export interface Rendered {
@@ -199,7 +204,7 @@ export function project(opts: RenderOptions, languages: string[], errors: Error[
     const compiled = opts.styles === false ? undefined : compileStyles(store, { policy: opts.policy, onRefused })
     const css = box && compiled !== undefined ? [trustedCss, scopedCss(compiled, trustedCss, boxSelector(box))].filter(Boolean).join('\n\n') : compiled
     let siteCss = box ? undefined : css
-    const html = serializeRoot(runtime, projection, root, { ...opts, siteCss: () => (siteCss ??= box ? trustedCss : compileStyles(store)) })
+    const html = serializeRoot(runtime, projection, root, { ...opts, siteCss: opts.siteCss ?? (() => (siteCss ??= box ? trustedCss : compileStyles(store))) })
     return { html, css, errors, runtime, projection, ...(box && { box }), ...(over && { exceeded: over.message }) }
   } catch (e) {
     runtime.dispose()

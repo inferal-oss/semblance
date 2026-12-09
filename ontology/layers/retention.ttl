@@ -295,6 +295,24 @@ ret:AnnouncePressure a beh:Reaction ;
     ann:retention beh:AnnouncementRetention ;
     sem:function "retention:pressure-warned" .
 
+# --- graphs a page needs --------------------------------------------------------------------------------
+
+# A page rendered beforehand names the graphs its first render read, and its client loads those and no
+# more (docs/RETENTION.md §6.5). What the visitor goes on to see brings in what it needs before it is
+# shown: another page, what the build's index names for it; a node placed that the loaded graphs do not
+# describe, what the index says it needs. What reads more than it shows declares it here: a node, or
+# every instance of a class, needs those graphs while it is shown (the command palette lists every
+# command and place of the app; a reference reads every term).
+ret:needs a owl:ObjectProperty ; rdfs:range ret:Graphs ;
+    rdfs:label "Needs"@en , "Потребує"@uk , "Benötigt"@de , "يحتاج"@ar ;
+    rdfs:comment "On a node, or a class for each of its instances: the graphs it reads while it is shown, beyond those its own content needs; a client that loads graphs as pages need them takes these in before showing it."@en .
+ret:Graphs a owl:Class ;
+    rdfs:label "Graphs"@en , "Графи"@uk , "Graphen"@de , "رسوم بيانية"@ar ;
+    rdfs:comment "Graphs of the app a node may need (ret:needs)."@en .
+ret:AllGraphs a ret:Graphs ;
+    rdfs:label "All graphs"@en , "Усі графи"@uk , "Alle Graphen"@de , "كل الرسوم البيانية"@ar ;
+    rdfs:comment "Every graph the app can load: what reads across the whole app (every command, place or term) needs it."@en .
+
 # --- the streams' policies -------------------------------------------------------------------------------
 
 # The change log keeps its 200 most recent members, and the 1,000 most recent of those that recorded an

@@ -128,6 +128,24 @@ export function formatLocale(languages: readonly string[]): string {
 }
 const formatLocales = new Map<string, string>()
 
+/** What a rule read, traced or not: a triple pattern, its subject and object as IRIs where they are. */
+export type ReadAudit = (subject: string | undefined, predicate: string | undefined, object: string | undefined) => void
+let audit: ReadAudit | undefined
+/**
+ * Hear the patterns a function rule matches while `run` runs that its trace does not record (read
+ * in `untraced`, or by a pattern with no IRI subject): with the trace, what a page reads at all, for a
+ * build that finds the graphs it needs (src/server/page-graphs.ts). Not for a running app.
+ */
+export async function auditReads<T>(hear: ReadAudit, run: () => Promise<T>): Promise<T> {
+  const before = audit
+  audit = hear
+  try {
+    return await run()
+  } finally {
+    audit = before
+  }
+}
+
 /** `graphs` is the rule's view: input graphs, then the engine's derived graph (last). */
 export function createContext(store: GraphStore, graphs: Quad_Graph[], modality: string, languages: string[] = []): RuleContext {
   const graph = graphs[graphs.length - 1] as NamedNode
@@ -147,6 +165,11 @@ export function createContext(store: GraphStore, graphs: Quad_Graph[], modality:
   let declared: string | undefined
   const prefixes = () => (declared ??= prefixesFor(store))
   const match = (s: Term | string | null, p: Term | string | null, o: Term | string | null) => {
+    // (What the trace records is heard there, with whom it was read for.)
+    if (audit && (!ctx.trace || !(typeof s === 'string' || s?.termType === 'NamedNode'))) {
+      const iri = (t: Term | string | null) => (typeof t === 'string' ? t : t?.termType === 'NamedNode' ? t.value : undefined)
+      audit(iri(s), iri(p), iri(o))
+    }
     const trace = ctx.trace
     if (trace) {
       const subject = typeof s === 'string' ? s : s?.termType === 'NamedNode' ? s.value : undefined

@@ -16,7 +16,9 @@ import { configureFetching, type GraphStore } from '../store/types.ts'
 import { appOntology, loadStore, loadStoreOf, loadStoreWithOntology, ontologyFiles } from './load.ts'
 import type { Subset } from '../subset.ts'
 import { PAGE_GRAPHS_INDEX } from '../web/takeover.ts'
-import { encodePageGraphs, graphIndex, neededGraphs, pageGraphsMeta, type GraphIndex } from '../server/page-graphs.ts'
+import { type AuditedRead, encodePageGraphs, graphIndex, neededGraphs, pageGraphsMeta, placedGraphs, type GraphIndex } from '../server/page-graphs.ts'
+import { auditReads } from '../engine/context.ts'
+import { compileStyles } from '../style/compile.ts'
 
 export interface RenderSiteOptions {
   /** One self-contained file (where we are goes in the fragment; Site.setup decides how). */
@@ -69,11 +71,11 @@ export async function siteStore(site: Site, opts: RenderSiteOptions & { graphs?:
 const sandboxesOf = (site: Site) => ({ load: (...turtle: string[]) => loadStore(site.store ?? 'wat', ...turtle) })
 
 /** Render one address of a site, as its client's first render of it. */
-export async function renderSite(site: Site, url: string, opts: RenderSiteOptions & { graphs?: ReadonlySet<string>; prefer?: 'sparql' | 'function' } = {}): Promise<Rendered & { attributes: Record<string, string> }> {
+export async function renderSite(site: Site, url: string, opts: RenderSiteOptions & { graphs?: ReadonlySet<string>; prefer?: 'sparql' | 'function'; siteCss?: () => string } = {}): Promise<Rendered & { attributes: Record<string, string> }> {
   const store = await siteStore(site, opts)
   let rendered: Rendered | undefined
   try {
-    rendered = await renderToString({ store, root: site.root, url, prepare: site.prepare, layers: site.layers?.(store), prefer: opts.prefer ?? site.prefer, functions: site.functions, styles: opts.styles, sandboxes: sandboxesOf(site), hosts: site.hosts })
+    rendered = await renderToString({ store, root: site.root, url, prepare: site.prepare, layers: site.layers?.(store), prefer: opts.prefer ?? site.prefer, functions: site.functions, styles: opts.styles, sandboxes: sandboxesOf(site), hosts: site.hosts, siteCss: opts.siteCss })
     const attributes = site.documentAttributes?.(store) ?? {}
     return { ...rendered, attributes }
   } catch (e) {
@@ -114,23 +116,40 @@ async function siteGraphIndex(site: Site): Promise<GraphIndex> {
 /**
  * The graphs a page of a site needs for its first render (Site.pageGraphs), or undefined when it
  * needs all of them: those its render with function rules read (neededGraphs), when the page
- * rendered with only those is `html`, the page rendered with all of them.
+ * rendered with only those is `html`, the page rendered with all of them. When it is not, the
+ * patterns the rules read outside their traces are added (a diagram's links among its terms, read
+ * untraced so a change of state does not lay it out again; a link into a node from another graph),
+ * and the page is checked again.
  */
 export async function pageGraphs(site: Site, url: string, html: string, opts: RenderSiteOptions = {}): Promise<string[] | undefined> {
   const index = await siteGraphIndex(site)
-  const traced = await renderSite(site, url, { ...opts, styles: false, prefer: 'function' })
-  let need: string[]
+  const audited = new Map<string, AuditedRead>()
+  const traced = await auditReads(
+    (s, p, o) => void audited.set(`${s} ${p} ${o}`, [s, p, o]),
+    () => renderSite(site, url, { ...opts, styles: false, prefer: 'function' }),
+  )
+  let tries: string[][]
+  // A live example's styles leave out the site's: the whole stylesheet, as the client has it, not the
+  // part the page's own graphs compile to.
+  let siteCss: string | undefined
   try {
+    if (html.includes('data-sem-sandbox-styles')) siteCss = compileStyles(traced.runtime.store)
     // The safety layer always: live examples read their policy from it (src/sandbox.ts), outside any rule.
     // A site that ships its subset loads it whole, first.
-    need = neededGraphs(index, traced.projection.engine, traced.runtime.store, [...(site.subset ? [] : ['ontology/core.ttl', 'ontology/layers/safety.ttl']), ...(site.pageGraphs?.always ?? [])])
+    const always = [...(site.subset ? [] : ['ontology/core.ttl', 'ontology/layers/safety.ttl']), ...(site.pageGraphs?.always ?? [])]
+    const traces = neededGraphs(index, traced.projection.engine, traced.runtime.store, always)
+    const all = neededGraphs(index, traced.projection.engine, traced.runtime.store, always, audited.values())
+    tries = all.length === traces.length ? [traces] : [traces, all]
   } finally {
     traced.runtime.dispose()
   }
-  if (need.length === index.names.length) return undefined
-  const only = await renderSite(site, url, { ...opts, styles: false, graphs: new Set(need) })
-  only.runtime.dispose()
-  return only.html === html ? need : undefined
+  for (const need of tries) {
+    if (need.length === index.names.length) return undefined
+    const only = await renderSite(site, url, { ...opts, styles: false, graphs: new Set(need), ...(siteCss !== undefined && { siteCss: () => siteCss! }) })
+    only.runtime.dispose()
+    if (only.html === html) return need
+  }
+  return undefined
 }
 
 /** The addresses of a site to render beforehand: its location's paths (routesOf), as Site.routes changes them. */
@@ -253,7 +272,14 @@ export async function buildSite(opts: BuildOptions): Promise<{ pages: number; ms
   if (css !== undefined && !opts.single) writeFileSync(join(opts.outDir, 'semblance.css'), css)
   // What each page names, in one file: a client that moves to another page before it has every
   // graph takes in what that page needs first (demo/main.ts, src/slices.ts arrive).
-  if (site.pageGraphs && !opts.single) writeFileSync(join(opts.outDir, PAGE_GRAPHS_INDEX), JSON.stringify(encodePageGraphs(Object.assign({}, ...results.map((r) => r.graphs)))))
+  // And what a node placed later needs (an overlay opened, a tab chosen): the client takes that in
+  // before it shows it.
+  if (site.pageGraphs && !opts.single) {
+    const index = await siteGraphIndex(site)
+    const placed = placedGraphs(index, (n) => n.startsWith('ontology/'))
+    const declaring = index.names.filter((n) => index.declaring.has(n))
+    writeFileSync(join(opts.outDir, PAGE_GRAPHS_INDEX), JSON.stringify(encodePageGraphs(Object.assign({}, ...results.map((r) => r.graphs)), placed, declaring)))
+  }
   const ms = performance.now() - t0
   log(`semblance: ${routes.length} page${routes.length === 1 ? "" : "s"}, ${(bytes / 1024).toFixed(0)} KiB of HTML, in ${(ms / 1000).toFixed(1)} s`)
   return { pages: routes.length, ms, bytes }

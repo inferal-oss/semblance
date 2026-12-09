@@ -24,7 +24,8 @@ export interface Site {
   /**
    * Record in each page the graphs its client needs to render it first (`ontology/<file>` and the
    * names `graphs` gives), checked against the page rendered with all of them (src/server/page-graphs.ts):
-   * its client loads those, takes the page over, and loads the rest in idle time.
+   * its client loads those, takes the page over, and loads the rest as what is shown needs it
+   * (src/web/page-graphs.ts; what reads the whole app declares `ret:needs ret:AllGraphs`).
    */
   pageGraphs?: {
     /** The graphs every page's client loads first anyway (bundled with it). */
