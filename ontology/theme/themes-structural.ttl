@@ -1739,7 +1739,7 @@ sty:Doodle a sty:Theme ; sem:slug "doodle" ; sem:order 9 ; sem:symbol "✎" ;
     sty:declares [ sty:property "background" ; sty:raw "linear-gradient(#8a6d00, #8a6d00) 2px 2px / 6px 6px no-repeat, linear-gradient(#fff9c4, #fff9c4) 3px 3px / 4px 4px no-repeat, linear-gradient(135deg, #fff9c4, #f3c300)" ] .
 [] a sty:StyleRule ; sty:when sty:Tracker ;
     sty:part ":is([data-sem-c=window], [data-sem-c=palette]) .sem-window-grip:not(:where([data-sem-theme=tracker] [data-sem-theme]:not([data-sem-theme=tracker]), [data-sem-theme=tracker] [data-sem-theme]:not([data-sem-theme=tracker]) *))" ;
-    sty:declares [ sty:property "right" ; sty:raw "2px" ] ,
+    sty:declares [ sty:property "right" ; sty:raw "2px" ; sty:physical "a resize grip in the bottom right corner: the gesture sizes the right and bottom edges" ] ,
                  [ sty:property "bottom" ; sty:raw "2px" ] .
 
 # Tabs lean: slanted sides, the chosen one in front.
@@ -1753,8 +1753,8 @@ sty:Doodle a sty:Theme ; sem:slug "doodle" ; sem:order 9 ; sem:symbol "✎" ;
 # The Deskbar: on the desktop, the taskbar is a column of entries at the top right.
 [] a sty:StyleRule ; sty:when sty:Tracker ;
     sty:part "[data-sem-c=desktop] > [data-sem-c=taskbar]:not([data-sem-edge]):not(:where([data-sem-theme=tracker] [data-sem-theme]:not([data-sem-theme=tracker]), [data-sem-theme=tracker] [data-sem-theme]:not([data-sem-theme=tracker]) *))" ;
-    sty:declares [ sty:property "left" ; sty:raw "auto" ] ,
-                 [ sty:property "right" ; sty:raw "12px" ] ,
+    sty:declares [ sty:property "left" ; sty:raw "auto" ; sty:physical "resets the taskbar's centring (left: 50%), a physical side" ] ,
+                 [ sty:property "inset-inline-end" ; sty:raw "12px" ] ,
                  [ sty:property "top" ; sty:raw "76px" ] ,
                  [ sty:property "inset-block-end" ; sty:raw "auto" ] ,
                  [ sty:property "translate" ; sty:raw "none" ] ,
@@ -2389,8 +2389,8 @@ sty:Doodle a sty:Theme ; sem:slug "doodle" ; sem:order 9 ; sem:symbol "✎" ;
 # The taskbar on the desktop runs along the bottom of the screen.
 [] a sty:StyleRule ; sty:when sty:Classic ;
     sty:part "[data-sem-c=desktop] > [data-sem-c=taskbar]:not([data-sem-edge]):not(:where([data-sem-theme=classic] [data-sem-theme]:not([data-sem-theme=classic]), [data-sem-theme=classic] [data-sem-theme]:not([data-sem-theme=classic]) *))" ;
-    sty:declares [ sty:property "left" ; sty:raw "0" ] ,
-                 [ sty:property "right" ; sty:raw "0" ] ,
+    sty:declares [ sty:property "left" ; sty:raw "0" ; sty:physical "with right: 0, spans the width and resets the taskbar's centring (left: 50%)" ] ,
+                 [ sty:property "right" ; sty:raw "0" ; sty:physical "with left: 0, spans the width: the same in either direction" ] ,
                  [ sty:property "translate" ; sty:raw "none" ] ,
                  [ sty:property "max-width" ; sty:raw "none" ] ,
                  [ sty:property "inset-block-end" ; sty:raw "0" ] ,
@@ -2563,7 +2563,7 @@ sty:Doodle a sty:Theme ; sem:slug "doodle" ; sem:order 9 ; sem:symbol "✎" ;
     sty:part "[data-sem-c=toggle-switch] .sem-thumb:not(:where([data-sem-theme=doodle] [data-sem-theme]:not([data-sem-theme=doodle]), [data-sem-theme=doodle] [data-sem-theme]:not([data-sem-theme=doodle]) *))" ;
     sty:declares [ sty:property "background" ; sty:raw "var(--ink)" ] ,
                  [ sty:property "top" ; sty:raw "1px" ] ,
-                 [ sty:property "left" ; sty:raw "1px" ] ,
+                 [ sty:property "inset-inline-start" ; sty:raw "1px" ] ,
                  [ sty:property "border-radius" ; sty:raw "var(--wob-o)" ] ,
                  [ sty:property "box-shadow" ; sty:raw "none" ] .
 [] a sty:StyleRule ; sty:when sty:Doodle ;
@@ -2740,7 +2740,7 @@ sty:Doodle a sty:Theme ; sem:slug "doodle" ; sem:order 9 ; sem:symbol "✎" ;
     sty:declares [ sty:property "content" ; sty:raw "\"\"" ] ,
                  [ sty:property "position" ; sty:raw "absolute" ] ,
                  [ sty:property "top" ; sty:raw "-13px" ] ,
-                 [ sty:property "left" ; sty:raw "50%" ] ,
+                 [ sty:property "left" ; sty:raw "50%" ; sty:physical "centred on the left edge with a translation of -50%: the same place in either direction" ] ,
                  [ sty:property "width" ; sty:raw "96px" ] ,
                  [ sty:property "height" ; sty:raw "26px" ] ,
                  [ sty:property "translate" ; sty:raw "-50% 0" ] ,
@@ -2806,7 +2806,7 @@ sty:Doodle a sty:Theme ; sem:slug "doodle" ; sem:order 9 ; sem:symbol "✎" ;
                  [ sty:property "rotate" ; sty:raw "0.6deg" ] .
 [] a sty:StyleRule ; sty:when sty:Doodle ;
     sty:part ":is([data-sem-c=window], [data-sem-c=palette]) .sem-window-grip:not(:where([data-sem-theme=doodle] [data-sem-theme]:not([data-sem-theme=doodle]), [data-sem-theme=doodle] [data-sem-theme]:not([data-sem-theme=doodle]) *))" ;
-    sty:declares [ sty:property "right" ; sty:raw "4px" ] ,
+    sty:declares [ sty:property "right" ; sty:raw "4px" ; sty:physical "a resize grip in the bottom right corner: the gesture sizes the right and bottom edges" ] ,
                  [ sty:property "bottom" ; sty:raw "4px" ] .
 
 # Bars: a pencil line under the app bar, a dashed one over the status bar; the taskbar is a strip of tape.
@@ -3077,16 +3077,16 @@ sty:Doodle a sty:Theme ; sem:slug "doodle" ; sem:order 9 ; sem:symbol "✎" ;
     sty:declares [ sty:property "width" ; sty:raw "12px" ] ,
                  [ sty:property "height" ; sty:raw "12px" ] ,
                  [ sty:property "top" ; sty:raw "3px" ] ,
-                 [ sty:property "left" ; sty:raw "3px" ] ,
+                 [ sty:property "inset-inline-start" ; sty:raw "3px" ] ,
                  [ sty:property "background" ; sty:raw "var(--fl-knob)" ] ,
                  [ sty:property "box-shadow" ; sty:raw "none" ] ,
-                 [ sty:property "transition" ; sty:raw "transform var(--sem-duration) var(--sem-spring), width var(--sem-duration-fast) var(--sem-ease), height var(--sem-duration-fast) var(--sem-ease), top var(--sem-duration-fast) var(--sem-ease), left var(--sem-duration-fast) var(--sem-ease)" ] .
+                 [ sty:property "transition" ; sty:raw "transform var(--sem-duration) var(--sem-spring), width var(--sem-duration-fast) var(--sem-ease), height var(--sem-duration-fast) var(--sem-ease), top var(--sem-duration-fast) var(--sem-ease), inset-inline-start var(--sem-duration-fast) var(--sem-ease)" ] .
 [] a sty:StyleRule ; sty:when sty:Fluent ;
     sty:part "[data-sem-c=toggle-switch] > button:not(:disabled):hover .sem-thumb:not(:where([data-sem-theme=fluent] [data-sem-theme]:not([data-sem-theme=fluent]), [data-sem-theme=fluent] [data-sem-theme]:not([data-sem-theme=fluent]) *))" ;
     sty:declares [ sty:property "width" ; sty:raw "14px" ] ,
                  [ sty:property "height" ; sty:raw "14px" ] ,
                  [ sty:property "top" ; sty:raw "2px" ] ,
-                 [ sty:property "left" ; sty:raw "2px" ] .
+                 [ sty:property "inset-inline-start" ; sty:raw "2px" ] .
 [] a sty:StyleRule ; sty:when sty:Fluent ;
     sty:part "[data-sem-c=toggle-switch] > button:not(:disabled):hover .sem-track:not(:where([data-sem-theme=fluent] [data-sem-theme]:not([data-sem-theme=fluent]), [data-sem-theme=fluent] [data-sem-theme]:not([data-sem-theme=fluent]) *))" ;
     sty:declares [ sty:property "background" ; sty:raw "var(--fl-subtle-hover)" ] .
@@ -3101,6 +3101,9 @@ sty:Doodle a sty:Theme ; sem:slug "doodle" ; sem:order 9 ; sem:symbol "✎" ;
     sty:part "[data-sem-c=toggle-switch] > button[aria-checked=true] .sem-thumb:not(:where([data-sem-theme=fluent] [data-sem-theme]:not([data-sem-theme=fluent]), [data-sem-theme=fluent] [data-sem-theme]:not([data-sem-theme=fluent]) *))" ;
     sty:declares [ sty:property "background" ; sty:raw "var(--tone-on-solid, var(--sem-accent-contrast))" ] ,
                  [ sty:property "transform" ; sty:raw "translateX(20px)" ] .
+[] a sty:StyleRule ; sty:when sty:Fluent ;
+    sty:part "[data-sem-c=toggle-switch] > button[aria-checked=true] .sem-thumb:dir(rtl):not(:where([data-sem-theme=fluent] [data-sem-theme]:not([data-sem-theme=fluent]), [data-sem-theme=fluent] [data-sem-theme]:not([data-sem-theme=fluent]) *))" ;
+    sty:declares [ sty:property "transform" ; sty:raw "translateX(-20px)" ] .
 
 # Sliders: a four-pixel rail, the accent part filled; the thumb is a ring around an accent dot that grows on hover.
 [] a sty:StyleRule ; sty:when sty:Fluent ;
@@ -3171,7 +3174,7 @@ sty:Doodle a sty:Theme ; sem:slug "doodle" ; sem:order 9 ; sem:symbol "✎" ;
     sty:part ":is([data-sem-c=segmented], [data-sem-c=theme-switcher]) button[aria-pressed=true]:not(:where([data-sem-theme=fluent] [data-sem-theme]:not([data-sem-theme=fluent]), [data-sem-theme=fluent] [data-sem-theme]:not([data-sem-theme=fluent]) *))::after" ;
     sty:declares [ sty:property "content" ; sty:raw "\"\"" ] ,
                  [ sty:property "position" ; sty:raw "absolute" ] ,
-                 [ sty:property "left" ; sty:raw "50%" ] ,
+                 [ sty:property "left" ; sty:raw "50%" ; sty:physical "centred on the left edge with a translation of -50%: the same place in either direction" ] ,
                  [ sty:property "bottom" ; sty:raw "1px" ] ,
                  [ sty:property "width" ; sty:raw "16px" ] ,
                  [ sty:property "height" ; sty:raw "3px" ] ,
@@ -3210,7 +3213,7 @@ sty:Doodle a sty:Theme ; sem:slug "doodle" ; sem:order 9 ; sem:symbol "✎" ;
     sty:part "[data-sem-c=tabs] [role=tab][aria-selected=true]:not(:where([data-sem-theme=fluent] [data-sem-theme]:not([data-sem-theme=fluent]), [data-sem-theme=fluent] [data-sem-theme]:not([data-sem-theme=fluent]) *))::after" ;
     sty:declares [ sty:property "content" ; sty:raw "\"\"" ] ,
                  [ sty:property "position" ; sty:raw "absolute" ] ,
-                 [ sty:property "left" ; sty:raw "50%" ] ,
+                 [ sty:property "left" ; sty:raw "50%" ; sty:physical "centred on the left edge with a translation of -50%: the same place in either direction" ] ,
                  [ sty:property "bottom" ; sty:raw "1px" ] ,
                  [ sty:property "width" ; sty:raw "16px" ] ,
                  [ sty:property "height" ; sty:raw "3px" ] ,
@@ -3246,7 +3249,7 @@ sty:Doodle a sty:Theme ; sem:slug "doodle" ; sem:order 9 ; sem:symbol "✎" ;
     sty:part ":is([data-sem-c=nav-list] button[aria-pressed=true], [data-sem-c=nav-link][aria-current=page]):not(:where([data-sem-theme=fluent] [data-sem-theme]:not([data-sem-theme=fluent]), [data-sem-theme=fluent] [data-sem-theme]:not([data-sem-theme=fluent]) *))::before" ;
     sty:declares [ sty:property "content" ; sty:raw "\"\"" ] ,
                  [ sty:property "position" ; sty:raw "absolute" ] ,
-                 [ sty:property "left" ; sty:raw "0" ] ,
+                 [ sty:property "inset-inline-start" ; sty:raw "0" ] ,
                  [ sty:property "top" ; sty:raw "50%" ] ,
                  [ sty:property "width" ; sty:raw "3px" ] ,
                  [ sty:property "height" ; sty:raw "16px" ] ,
@@ -3262,7 +3265,7 @@ sty:Doodle a sty:Theme ; sem:slug "doodle" ; sem:order 9 ; sem:symbol "✎" ;
     sty:part ":is([data-sem-c=tree] [aria-selected=\"true\"], [data-sem-c=rdf-editor] [aria-current=\"true\"]) > .sem-row:not(:where([data-sem-theme=fluent] [data-sem-theme]:not([data-sem-theme=fluent]), [data-sem-theme=fluent] [data-sem-theme]:not([data-sem-theme=fluent]) *))::before" ;
     sty:declares [ sty:property "content" ; sty:raw "\"\"" ] ,
                  [ sty:property "position" ; sty:raw "absolute" ] ,
-                 [ sty:property "left" ; sty:raw "0" ] ,
+                 [ sty:property "inset-inline-start" ; sty:raw "0" ] ,
                  [ sty:property "top" ; sty:raw "50%" ] ,
                  [ sty:property "width" ; sty:raw "3px" ] ,
                  [ sty:property "height" ; sty:raw "16px" ] ,
@@ -3423,8 +3426,8 @@ sty:Doodle a sty:Theme ; sem:slug "doodle" ; sem:order 9 ; sem:symbol "✎" ;
                  [ sty:property "justify-content" ; sty:raw "center" ] .
 [] a sty:StyleRule ; sty:when sty:Fluent ;
     sty:part "[data-sem-c=desktop] > [data-sem-c=taskbar]:not([data-sem-edge]):not(:where([data-sem-theme=fluent] [data-sem-theme]:not([data-sem-theme=fluent]), [data-sem-theme=fluent] [data-sem-theme]:not([data-sem-theme=fluent]) *))" ;
-    sty:declares [ sty:property "left" ; sty:raw "0" ] ,
-                 [ sty:property "right" ; sty:raw "0" ] ,
+    sty:declares [ sty:property "left" ; sty:raw "0" ; sty:physical "with right: 0, spans the width and resets the taskbar's centring (left: 50%)" ] ,
+                 [ sty:property "right" ; sty:raw "0" ; sty:physical "with left: 0, spans the width: the same in either direction" ] ,
                  [ sty:property "translate" ; sty:raw "none" ] ,
                  [ sty:property "max-width" ; sty:raw "none" ] ,
                  [ sty:property "inset-block-end" ; sty:raw "0" ] ,
@@ -3463,7 +3466,7 @@ sty:Doodle a sty:Theme ; sem:slug "doodle" ; sem:order 9 ; sem:symbol "✎" ;
     sty:part "[data-sem-c=taskbar] .sem-task:not(:where([data-sem-theme=fluent] [data-sem-theme]:not([data-sem-theme=fluent]), [data-sem-theme=fluent] [data-sem-theme]:not([data-sem-theme=fluent]) *))::after" ;
     sty:declares [ sty:property "content" ; sty:raw "\"\"" ] ,
                  [ sty:property "position" ; sty:raw "absolute" ] ,
-                 [ sty:property "left" ; sty:raw "50%" ] ,
+                 [ sty:property "left" ; sty:raw "50%" ; sty:physical "centred on the left edge with a translation of -50%: the same place in either direction" ] ,
                  [ sty:property "bottom" ; sty:raw "2px" ] ,
                  [ sty:property "width" ; sty:raw "6px" ] ,
                  [ sty:property "height" ; sty:raw "3px" ] ,

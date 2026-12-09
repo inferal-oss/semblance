@@ -107,20 +107,20 @@
     sty:declares [ sty:property "content" ; sty:raw "''" ],
                  [ sty:property "position" ; sty:raw "absolute" ],
                  [ sty:property "inset-block-end" ; sty:raw "0" ],
-                 [ sty:property "left" ; sty:raw "0" ],
+                 [ sty:property "left" ; sty:raw "0" ; sty:physical "the diagram runs left to right in every language (direction: ltr), as a hex dump does" ],
                  [ sty:property "block-size" ; sty:raw "8px" ],
-                 [ sty:property "border-left" ; sty:raw "1px solid var(--sem-border-strong)" ] .
+                 [ sty:property "border-left" ; sty:raw "1px solid var(--sem-border-strong)" ; sty:physical "the diagram runs left to right in every language (direction: ltr), as a hex dump does" ] .
 [] a sty:StyleRule ; sty:appliesTo c:ByteLayout ; sty:state "[data-byte-wrap=true]" ; sty:part "> [role=figure] > [role=list] > * > .ruler:has(> .end)::after" ;
-    sty:declares [ sty:property "left" ; sty:raw "auto" ],
-                 [ sty:property "right" ; sty:raw "-1px" ] .
+    sty:declares [ sty:property "left" ; sty:raw "auto" ; sty:physical "the diagram runs left to right in every language (direction: ltr), as a hex dump does" ],
+                 [ sty:property "right" ; sty:raw "-1px" ; sty:physical "the diagram runs left to right in every language (direction: ltr), as a hex dump does" ] .
 [] a sty:StyleRule ; sty:appliesTo c:ByteLayout ; sty:state "[data-byte-wrap=true]" ; sty:part "> [role=figure] > [role=list] > * > .ruler > :is(.offset, .end)" ;
     sty:declares [ sty:property "position" ; sty:raw "absolute" ],
                  [ sty:property "inset-block-end" ; sty:raw "10px" ],
-                 [ sty:property "left" ; sty:raw "0" ],
+                 [ sty:property "left" ; sty:raw "0" ; sty:physical "the diagram runs left to right in every language (direction: ltr), as a hex dump does" ],
                  [ sty:property "translate" ; sty:raw "-50% 0" ],
                  [ sty:property "white-space" ; sty:raw "nowrap" ] .
 [] a sty:StyleRule ; sty:appliesTo c:ByteLayout ; sty:state "[data-byte-wrap=true]" ; sty:part "> [role=figure] > [role=list] > * > .ruler > .end" ;
-    sty:declares [ sty:property "left" ; sty:raw "100%" ] .
+    sty:declares [ sty:property "left" ; sty:raw "100%" ; sty:physical "the diagram runs left to right in every language (direction: ltr), as a hex dump does" ] .
 [] a sty:StyleRule ; sty:appliesTo c:ByteLayout ; sty:state "[data-byte-wrap=true]" ; sty:part "> [role=figure] > [role=list] > * > .ruler > .card-offset" ;
     sty:declares [ sty:property "display" ; sty:raw "none" ] .
 # The box: the label and the encoding and size, wrapping in it; adjacent boxes share their border.
@@ -152,7 +152,7 @@
 [] a sty:StyleRule ; sty:appliesTo c:ByteLayout ; sty:state "[data-byte-wrap=true]" ; sty:part "> [role=figure] > [role=list] > * > .bar > .used" ;
     sty:declares [ sty:property "position" ; sty:raw "absolute" ],
                  [ sty:property "inset-block-end" ; sty:raw "0" ],
-                 [ sty:property "left" ; sty:raw "calc(var(--at) / var(--of) * 100%)" ],
+                 [ sty:property "left" ; sty:raw "calc(var(--at) / var(--of) * 100%)" ; sty:physical "the diagram runs left to right in every language (direction: ltr), as a hex dump does" ],
                  [ sty:property "width" ; sty:raw "max(2px, min(var(--span), var(--of) - var(--at)) / var(--of) * 100%)" ],
                  [ sty:property "block-size" ; sty:raw "5px" ],
                  [ sty:property "background" ; sty:raw "var(--sem-accent-9)" ] .
@@ -160,7 +160,7 @@
 [] a sty:StyleRule ; sty:appliesTo c:ByteLayout ; sty:state "[data-byte-wrap=true]" ; sty:part "> [role=figure] > [role=list] > * > .bar > .continuation" ;
     sty:declares [ sty:property "position" ; sty:raw "absolute" ],
                  [ sty:property "inset-block-start" ; sty:raw "2px" ],
-                 [ sty:property "right" ; sty:raw "6px" ],
+                 [ sty:property "right" ; sty:raw "6px" ; sty:physical "the diagram runs left to right in every language (direction: ltr), as a hex dump does" ],
                  [ sty:property "inline-size" ; sty:raw "12px" ],
                  [ sty:property "block-size" ; sty:raw "7px" ],
                  [ sty:property "background" ; sty:raw "linear-gradient(to bottom right, transparent calc(50% - .8px), var(--sem-muted) 0 calc(50% + .8px), transparent 0) 0 0 / 6px 7px repeat-x" ] .
@@ -181,9 +181,9 @@
                  [ sty:property "block-size" ; sty:raw "7px" ],
                  [ sty:property "border-block-end" ; sty:raw "1.2px solid var(--sem-accent-9)" ] .
 [] a sty:StyleRule ; sty:appliesTo c:ByteLayout ; sty:state "[data-byte-wrap=true]" ; sty:part "> [role=figure] > [role=list] > * > .brackets > .start::before" ;
-    sty:declares [ sty:property "border-left" ; sty:raw "1.2px solid var(--sem-accent-9)" ] .
+    sty:declares [ sty:property "border-left" ; sty:raw "1.2px solid var(--sem-accent-9)" ; sty:physical "the diagram runs left to right in every language (direction: ltr), as a hex dump does" ] .
 [] a sty:StyleRule ; sty:appliesTo c:ByteLayout ; sty:state "[data-byte-wrap=true]" ; sty:part "> [role=figure] > [role=list] > * > .brackets > .end::before" ;
-    sty:declares [ sty:property "border-right" ; sty:raw "1.2px solid var(--sem-accent-9)" ] .
+    sty:declares [ sty:property "border-right" ; sty:raw "1.2px solid var(--sem-accent-9)" ; sty:physical "the diagram runs left to right in every language (direction: ltr), as a hex dump does" ] .
 [] a sty:StyleRule ; sty:appliesTo c:ByteLayout ; sty:state "[data-byte-wrap=true]" ; sty:part "> [role=figure] > [role=list] > * > .brackets > .bracket > .annotation" ;
     sty:declares [ sty:property "display" ; sty:raw "block" ],
                  [ sty:property "padding" ; sty:raw "3px 4px 0" ],

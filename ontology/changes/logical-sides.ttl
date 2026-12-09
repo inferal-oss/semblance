@@ -1,0 +1,35 @@
+@prefix chg: <https://semblance.dev/ns/change#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix change: <https://semblance.dev/change/> .
+@prefix c: <https://semblance.dev/ns/component#> .
+@prefix sem: <https://semblance.dev/ns/core#> .
+
+# What changed for whoever has to move with it: AGENTS.md, "When a component changes".
+
+change:logical-sides a chg:Change ;
+    rdfs:label "Component styles mirror in a right-to-left page"@en ;
+    chg:issue <https://github.com/inferal-oss/semblance/issues/616> ;
+    chg:motivation """Fifty-seven declarations in the theme files named a physical side (left, right, border-left,
+padding-right, …). In a right-to-left page (Arabic) they stayed where they were: a c:Blockquote's bar
+stood on the left, a c:Flippable's flip control covered the start of a specimen's title, an on
+c:ToggleSwitch's thumb went to the right, and the start of a c:Stepper's connector, a c:TimelineItem's
+rail and a c:Sheet's cell borders faced the wrong way.""" ;
+    chg:substance """Each such declaration is now a logical property (inset-inline-start/end, margin-inline-*,
+padding-inline-*, border-inline-*, border-start-start-radius, …), which is the same in a left-to-right
+page and mirrors in a right-to-left one, or keeps its physical side and says why with the new
+sty:physical property (a string): a c:ByteLayout diagram reads left to right, a glyph drawn with two
+borders and rotated, a centring with left: 50%, a resize grip, a reset of an earlier physical value.
+An on c:ToggleSwitch's thumb moves to the end of its track (translateX negated under :dir(rtl)), in
+every theme including Fluent. test/rtl-sides.test.ts fails on a physical side without sty:physical.
+
+In a left-to-right page nothing moves. The affected components are c:Typeahead, c:AccordionItem,
+c:Flippable, c:Chips, c:ProjectionView, c:Frame, c:Desktop, c:Specimen, c:StatusBar, c:Blockquote,
+c:ToggleSwitch, c:TimelineItem, c:Stepper, c:Popover, c:SplitView, c:DockPanel, c:ByteLayout,
+c:Canvas, c:Sheet and c:SheetCell, and the shared component styles (sem:Component).""" ;
+    chg:forwardGuide """Nothing to change in the graph. A theme or stylesheet of your own that overrode one of these
+declarations with a physical property (padding-right over the old padding-right) now sets a second
+side in a right-to-left page; override the logical property instead. A style rule of your own that
+names a physical side on purpose can carry sty:physical with the reason.""" ;
+    chg:backwardGuide """Nothing to change in the graph; drop sty:physical from rules of your own (it is ignored when
+unknown). Going back, these components keep their left-to-right sides in a right-to-left page.""" ;
+    chg:affects sem:Component , c:Typeahead , c:AccordionItem , c:Flippable , c:Chips , c:ProjectionView , c:Frame , c:Desktop , c:Specimen , c:StatusBar , c:Blockquote , c:ToggleSwitch , c:TimelineItem , c:Stepper , c:Popover , c:SplitView , c:DockPanel , c:ByteLayout , c:Canvas , c:Sheet , c:SheetCell .

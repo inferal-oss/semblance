@@ -29,13 +29,13 @@
 [] a sty:StyleRule ; sty:appliesTo c:Specimen ; sty:part "> header" ;
     sty:declares [ sty:property "display" ; sty:raw "grid" ] ,
                  [ sty:property "gap" ; sty:token tok:space-1 ] ,
-                 [ sty:property "padding-right" ; sty:raw "88px" ] .
+                 [ sty:property "padding-inline-end" ; sty:raw "88px" ] .
 # On a phone only the title keeps clear of the flip control in the corner; the text below it
 # takes the card's width.
 [] a sty:StyleRule ; sty:appliesTo c:Specimen ; sty:part "> header" ; sty:atWidth sty:CompactWidth ;
-    sty:declares [ sty:property "padding-right" ; sty:raw "0" ] .
+    sty:declares [ sty:property "padding-inline-end" ; sty:raw "0" ] .
 [] a sty:StyleRule ; sty:appliesTo c:Specimen ; sty:part "> header h3" ; sty:atWidth sty:CompactWidth ;
-    sty:declares [ sty:property "padding-right" ; sty:raw "88px" ] .
+    sty:declares [ sty:property "padding-inline-end" ; sty:raw "88px" ] .
 [] a sty:StyleRule ; sty:appliesTo c:Specimen ; sty:part "> header h3" ;
     sty:declares [ sty:property "margin" ; sty:raw "0" ] ,
                  [ sty:property "font-size" ; sty:token tok:text-lg ] ,
@@ -261,7 +261,7 @@ sty:Raised rdfs:label "Raised"@en , "Піднята"@uk , "Erhöht"@de , "مرت
 [] a sty:StyleRule ; sty:appliesTo c:StatusBar ; sty:part "> .sem-fold .sem-chevron" ;
     sty:declares [ sty:property "width" ; sty:raw "6px" ] ,
                  [ sty:property "height" ; sty:raw "6px" ] ,
-                 [ sty:property "border-right" ; sty:raw "1.5px solid currentColor" ] ,
+                 [ sty:property "border-right" ; sty:raw "1.5px solid currentColor" ; sty:physical "part of a glyph drawn with borders and rotated: it points the same way in either direction" ] ,
                  [ sty:property "border-bottom" ; sty:raw "1.5px solid currentColor" ] ,
                  [ sty:property "transform" ; sty:raw "rotate(45deg) translate(-1px, -1px)" ] ,
                  [ sty:property "transition" ; sty:raw "transform var(--sem-motion)" ] .

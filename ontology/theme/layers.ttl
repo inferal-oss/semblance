@@ -191,7 +191,7 @@
 [] a sty:StyleRule ; sty:appliesTo c:Specimen ; sty:part "> .sem-docs .sem-chevron" ;
     sty:declares [ sty:property "width" ; sty:raw "7px" ] ,
                  [ sty:property "height" ; sty:raw "7px" ] ,
-                 [ sty:property "border-right" ; sty:raw "1.5px solid currentColor" ] ,
+                 [ sty:property "border-right" ; sty:raw "1.5px solid currentColor" ; sty:physical "part of a glyph drawn with borders and rotated: it points the same way in either direction" ] ,
                  [ sty:property "border-bottom" ; sty:raw "1.5px solid currentColor" ] ,
                  [ sty:property "transform" ; sty:raw "rotate(-45deg)" ] ,
                  [ sty:property "transition" ; sty:raw "transform var(--sem-motion)" ] .
@@ -399,7 +399,7 @@
 # Its tooltip opens from the inline end (the toggle sits at an end edge), and below it while full
 # screen, where the toggle is at the top of the screen.
 [] a sty:StyleRule ; sty:part ".sem-fullscreen-toggle[data-sem-tooltip]::after" ;
-    sty:declares [ sty:property "left" ; sty:raw "auto" ] ,
+    sty:declares [ sty:property "left" ; sty:raw "auto" ; sty:physical "resets the tooltip's centring (left: 50%), a physical side" ] ,
                  [ sty:property "inset-inline-end" ; sty:raw "0" ] ,
                  [ sty:property "transform" ; sty:raw "none" ] .
 [] a sty:StyleRule ; sty:part ":is(:fullscreen, [data-sem-fullscreen=maximized], [data-sem-fullscreen=viewport]) .sem-fullscreen-toggle[data-sem-tooltip]::after" ;

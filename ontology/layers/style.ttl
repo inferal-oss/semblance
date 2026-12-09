@@ -154,6 +154,12 @@ sty:property a owl:DatatypeProperty .
 sty:token a owl:ObjectProperty .
 sty:tokens a owl:ObjectProperty .
 sty:raw a owl:DatatypeProperty ; rdfs:comment "Literal CSS value (escape hatch)."@en .
+sty:physical a owl:DatatypeProperty ;
+    rdfs:comment """On a declaration of a physical side (left, right, margin-left, border-right, ...): why it is
+meant to be that side in either direction - a diagram that runs left to right in every language, a box
+centred on its left edge, a glyph drawn with borders, the reset of a physical side another rule sets.
+Every other side is a logical property (inset-inline-start, margin-inline-end, border-inline-start, ...),
+so a right-to-left page mirrors it; test/rtl-sides.test.ts checks."""@en .
 
 # --- Width classes ----------------------------------------------------------------------
 # Most layout adapts intrinsically - rows that wrap, tracks with minmax(min(100%, ...)), content

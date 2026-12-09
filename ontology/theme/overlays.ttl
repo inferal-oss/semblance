@@ -154,7 +154,7 @@
     sty:declares [ sty:property "width" ; sty:raw "6px" ] ,
                  [ sty:property "height" ; sty:raw "6px" ] ,
                  [ sty:property "margin-top" ; sty:raw "-3px" ] ,
-                 [ sty:property "border-right" ; sty:raw "1.5px solid currentColor" ] ,
+                 [ sty:property "border-right" ; sty:raw "1.5px solid currentColor" ; sty:physical "part of a glyph drawn with borders and rotated: it points the same way in either direction" ] ,
                  [ sty:property "border-bottom" ; sty:raw "1.5px solid currentColor" ] ,
                  [ sty:property "color" ; sty:token tok:muted ] ,
                  [ sty:property "transform" ; sty:raw "rotate(45deg)" ] ,

@@ -264,7 +264,7 @@
 [] a sty:StyleRule ; sty:appliesTo c:TimelineItem ; sty:state "::before" ;
     sty:declares [ sty:property "content" ; sty:raw "''" ] ,
                  [ sty:property "position" ; sty:raw "absolute" ] ,
-                 [ sty:property "left" ; sty:raw "9px" ] ,
+                 [ sty:property "inset-inline-start" ; sty:raw "9px" ] ,
                  [ sty:property "top" ; sty:raw "16px" ] ,
                  [ sty:property "bottom" ; sty:raw "-2px" ] ,
                  [ sty:property "width" ; sty:raw "2px" ] ,

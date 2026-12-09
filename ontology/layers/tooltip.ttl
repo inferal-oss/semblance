@@ -82,7 +82,7 @@ tok:tooltip-fg a sty:Token ; sty:scale sty:Color ; sem:slug "tooltip-fg" ; sty:v
     sty:declares [ sty:property "content" ; sty:raw "attr(data-sem-tooltip)" ] ,
                  [ sty:property "position" ; sty:raw "absolute" ] ,
                  [ sty:property "z-index" ; sty:raw "60" ] ,
-                 [ sty:property "left" ; sty:raw "50%" ] ,
+                 [ sty:property "left" ; sty:raw "50%" ; sty:physical "centred on the left edge with a translation of -50%: the same place in either direction" ] ,
                  [ sty:property "bottom" ; sty:raw "calc(100% + 8px)" ] ,
                  [ sty:property "transform" ; sty:raw "translateX(-50%)" ] .
 
