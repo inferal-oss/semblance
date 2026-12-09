@@ -235,11 +235,22 @@ export type Interaction = (() => void) | { show: () => void; act: () => void }
  * changed nothing in its first round is listed too (`name: did nothing`).
  */
 export function grownCost(interactions: Record<string, Interaction>, measure: (action: () => void) => Cost, grow: () => void): string[] {
-  const parts = (i: Interaction) => (typeof i === 'function' ? { show: undefined, act: i } : i)
+  // An action that throws says which interaction it was.
+  const named = (name: string, f: () => void) => () => {
+    try {
+      f()
+    } catch (e) {
+      throw new Error(`${name}: ${(e as Error).message}`, { cause: e })
+    }
+  }
+  const parts = (i: Interaction, name: string) => {
+    const { show, act } = typeof i === 'function' ? { show: undefined, act: i } : i
+    return { show: show && named(name, show), act: named(name, act) }
+  }
   const run = () =>
     Object.fromEntries(
       Object.entries(interactions).map(([name, i]) => {
-        const { show, act } = parts(i)
+        const { show, act } = parts(i, name)
         show?.()
         act()
         act()
@@ -248,8 +259,8 @@ export function grownCost(interactions: Record<string, Interaction>, measure: (a
     )
   // A round of them all first: one interaction shows what another then keeps up to date (a tab
   // opened once is maintained after), so both measured rounds start from the same state.
-  for (const i of Object.values(interactions)) {
-    const { show, act } = parts(i)
+  for (const [name, i] of Object.entries(interactions)) {
+    const { show, act } = parts(i, name)
     show?.()
     act()
   }
