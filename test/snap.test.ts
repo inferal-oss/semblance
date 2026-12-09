@@ -35,7 +35,8 @@ function fixture({ fallback = false } = {}) {
   }
   if (!fallback) Object.assign(win, { onscrollend: null })
   const track = {
-    children: [] as Item[], scrollLeft: 0, current: null as Item | null,
+    children: [] as Item[], scrollLeft: 0, current: null as Item | null, isConnected: true,
+    matches(selector: string) { return selector === '[data-sem-snap]' },
     querySelector() { return this.current },
     closest(selector: string) { return selector === '[data-zoomed]' && zoomed ? {} : null },
     hasAttribute(name: string) { return name === 'data-sem-snap' },

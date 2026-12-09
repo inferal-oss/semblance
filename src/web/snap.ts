@@ -7,7 +7,9 @@
 //     one, so the one it shows must not slide in from a neighbour's place);
 //   - reports where a scroll or a swipe came to rest: a "sem-snap" DOM event on the item nearest the
 //     middle of the track, which the bus records as an unrecorded c:Snapped, so it becomes current.
-// It never writes the graph itself, and it does nothing while the page has no snap track.
+// It never writes the graph itself, and it does nothing while the page has no snap track. It finds
+// tracks as they are added, not by searching the page after every change (#608).
+import { found } from './found.ts'
 
 export interface SnapHost {
   /** Bring every track's current item into view now (it also runs by itself when the DOM changes). */
@@ -28,6 +30,7 @@ export function attachSnaps(host: HTMLElement): SnapHost {
   const left = new WeakMap<Element, number>()
   const settling = new Map<Element, ReturnType<typeof setTimeout>>()
   let frame = 0
+  const tracks = found<HTMLElement>(host, '[data-sem-snap]')
 
   const reduced = (el: Element) => {
     const pref = el.closest('[data-sem-motion]')?.getAttribute('data-sem-motion')
@@ -47,7 +50,7 @@ export function attachSnaps(host: HTMLElement): SnapHost {
   function update() {
     frame = 0
     if (disposed) return
-    for (const track of host.querySelectorAll<HTMLElement>('[data-sem-snap]')) {
+    for (const track of tracks.live()) {
       const next = stateOf(track), previous = rendered.get(track)
       const rekeyed = !previous || !sameChildren(previous.children, next.children)
       rendered.set(track, next)
@@ -99,8 +102,11 @@ export function attachSnaps(host: HTMLElement): SnapHost {
   // Scroll events do not bubble: listen in the capture phase.
   host.addEventListener('scroll', onScroll, true)
   host.addEventListener('scrollend', onScroll, true)
-  const observer = new win.MutationObserver(schedule)
-  observer.observe(host, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-sem-current'] })
+  const observer = new win.MutationObserver((records) => {
+    tracks.take(records)
+    schedule()
+  })
+  observer.observe(host, { subtree: true, childList: true, attributes: true, attributeFilter: ['data-sem-current', 'data-sem-snap'] })
   win.addEventListener('resize', schedule)
   schedule()
 

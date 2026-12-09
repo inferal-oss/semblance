@@ -59,13 +59,16 @@ export function shortcutLabels(combo: string): [string, string] {
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type=hidden]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
 
 /**
- * Tab and Shift+Tab stay inside the topmost open modal dialog ([aria-modal=true] under `host`): past
- * its last control to its first, and back. A focus outside it is brought in. Returns whether it moved
- * the focus (the caller then prevents the browser's own move).
+ * Tab and Shift+Tab stay inside the topmost open modal dialog ([aria-modal=true]): past its last
+ * control to its first, and back. A focus outside it is brought in. Returns whether it moved the
+ * focus (the caller then prevents the browser's own move). `modals` are the elements that may be
+ * one, in document order (a renderer's marked('aria-modal'), #608), or an element to search under:
+ * only the trapping dialog is searched for its controls.
  */
-export function trapTab(e: KeyboardEvent, host: Element): boolean {
+export function trapTab(e: KeyboardEvent, modals: Element | (() => Iterable<Element>)): boolean {
   if (e.key !== 'Tab' || e.ctrlKey || e.metaKey || e.altKey) return false
-  const modal = [...host.querySelectorAll('[aria-modal=true]')].filter((m) => !m.closest('[hidden], [inert]')).at(-1)
+  const candidates = typeof modals === 'function' ? modals() : modals.querySelectorAll('[aria-modal=true]')
+  const modal = [...candidates].filter((m) => m.getAttribute('aria-modal') === 'true' && !m.closest('[hidden], [inert]')).at(-1)
   if (!modal) return false
   const parts = ([...modal.querySelectorAll(FOCUSABLE)] as HTMLElement[]).filter((el) => !el.closest('[hidden], [inert]') && (el.getClientRects?.().length ?? 1) > 0)
   const active = deepActive(modal.ownerDocument)

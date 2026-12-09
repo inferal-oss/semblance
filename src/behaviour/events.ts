@@ -847,7 +847,7 @@ export class EventBus {
       const k = e as KeyboardEvent
       if (!k.key || consumed.has(k) || ['Shift', 'Control', 'Alt', 'Meta'].includes(k.key)) return
       // An open modal dialog keeps the focus: Tab goes round inside it.
-      if (trapTab(k, renderer.host)) return k.preventDefault()
+      if (trapTab(k, () => renderer.marked('aria-modal'))) return k.preventDefault()
       // Keys in slot content are the mounted projection's own (its bus navigates it).
       const origin = originOf(k) as Element | null
       if (origin && renderer.host.contains(origin) && !renderer.inSlot(origin) && (sizeByKey(k, renderer) || moveByKey(k, renderer) || navigate(k))) return k.preventDefault()
