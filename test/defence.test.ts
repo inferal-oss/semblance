@@ -34,11 +34,11 @@ WHERE { $this a ex:Grow . BIND(IRI(CONCAT(STR($this), "/~root")) AS ?root) BIND(
 ex:it a ex:Grow .
 `
 
-async function ssr(pol: SafetyPolicy) {
-  const store = loadStore('wat', completeSource(runaway))
+async function ssr(pol: SafetyPolicy, text = runaway, root = EX + 'it') {
+  const store = loadStore('wat', completeSource(text))
   const refused: Error[] = []
   try {
-    const r = await renderToString({ store, root: EX + 'it', policy: pol, trusted: ontology, onRefused: (e) => refused.push(e) })
+    const r = await renderToString({ store, root, policy: pol, trusted: ontology, onRefused: (e) => refused.push(e) })
     r.runtime.dispose()
     return { ...r, refused }
   } finally {
@@ -54,6 +54,19 @@ describe('work budgets of an authored graph', () => {
     expect(over[0]!.message).toMatch(/took more than 300 rule evaluations/)
     expect(r.exceeded).toBe(over[0]!.message)
     expect(r.html).toContain('data-sem-c="ex-grow"')
+  })
+
+  it('count the authored graph’s own rules, not the framework’s', async () => {
+    // The framework's rules do the same work for any authored graph (the viewer's texts, where we
+    // are: hundreds of evaluations of l10n:Terms alone), so they are not the authored graph's (#630).
+    const heading = `@prefix ex: <${EX}> .\nex:it a c:Heading ; c:level 1 ; c:label "Grown" .\n`
+    const framework = await ssr({ ...policy, budgetMs: Infinity, maxEvaluations: 0 }, heading)
+    expect(framework.exceeded).toBeUndefined()
+    expect(framework.refused).toEqual([])
+    expect(framework.html).toContain('Grown')
+    // A framework rule the graph defines otherwise is its own.
+    const changed = await ssr({ ...policy, budgetMs: Infinity, maxEvaluations: 0 }, heading + 'c:HeadingOnScreen-sparql rdfs:comment "Read differently." .\n')
+    expect(changed.exceeded).toMatch(/took more than 0 rule evaluations/)
   })
 
   it('stop it at the output budget (derived triples)', async () => {

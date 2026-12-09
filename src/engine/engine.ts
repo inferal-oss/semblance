@@ -5,7 +5,7 @@ import { type Delta, mint, mintedUnder, owningFocus, quadKey, termKey } from '..
 import { QueryInterrupted, storeFailure, type GraphStore } from '../store/types.ts'
 import { createContext, type FnRule, formatLocale, LANGUAGE, languageChain, type RuleContext } from './context.ts'
 import { matchesRead, type ReadPattern } from '../sparql-reads.ts'
-import { loadRules, type Rule, type Selection, selectRules, superclasses } from './rules.ts'
+import { loadRules, type Rule, ruleDefinition, type Selection, selectRules, superclasses } from './rules.ts'
 import type { Watchdog } from './watchdog.ts'
 import { Parked } from './parked.ts'
 import { ExactIndex, ruleDepsCached } from './exact.ts'
@@ -387,6 +387,21 @@ export class Engine {
    * turn's budget.
    */
   maxDerived = Infinity
+  /**
+   * The rules of the trusted store an authored projection's policy was read from
+   * (SafetyPolicy.trustedRules): an evaluation of one this store defines the same is the
+   * framework's work, not counted against the turn's evaluation budget (Watchdog.maxEvaluations),
+   * which bounds the authored graph's own rules. Absent: every evaluation counts.
+   */
+  trustedRules?: ReadonlyMap<string, string>
+  /** Whether a rule's evaluations count against the evaluation budget (by rule, as trustedRules says). */
+  private counted = new WeakMap<Rule, boolean>()
+  private counts(rule: Rule): boolean {
+    if (!this.trustedRules) return true
+    let c = this.counted.get(rule)
+    if (c === undefined) this.counted.set(rule, (c = this.trustedRules.get(rule.iri) !== ruleDefinition(this.store, rule.iri)))
+    return c
+  }
   /** Whether the output is over maxDerived (blamed on the turn when it binds). */
   private overOutput(wd: Watchdog): boolean {
     return this.stats.derivedAdded - this.stats.derivedRemoved > this.maxDerived && wd.bounded && wd.over('output')
@@ -2093,7 +2108,7 @@ export class Engine {
       }
       this.stats.ruleRuns += live.length
       for (const focus of foci) this.commit(rule, focus, this.isInstance(focus, rule) ? (groups.get(focus) ?? []) : [])
-      if (wd) wd.evaluated(live.length)
+      if (wd) wd.evaluated(live.length, this.counts(rule))
       return
     }
     // Several members of a focus of a member-wise rule whose output is minted under its member: one query per focus.
@@ -2109,7 +2124,7 @@ export class Engine {
       this.stats.ruleRuns += live.length
       const evaluated = new Set(live)
       for (const key of foci) this.commit(rule, key, evaluated.has(key) ? (groups.get(key) ?? []) : [])
-      if (wd) wd.evaluated(live.length)
+      if (wd) wd.evaluated(live.length, this.counts(rule))
       return
     }
     if (!wd) {
@@ -2134,7 +2149,7 @@ export class Engine {
         continue
       }
       this.commit(rule, focus, quads)
-      if (wd.check() || this.overOutput(wd)) left = { foci: new Set(), interrupted: false }
+      if (wd.check(this.counts(rule)) || this.overOutput(wd)) left = { foci: new Set(), interrupted: false }
     }
     return left?.foci.size ? left : undefined
   }

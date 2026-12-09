@@ -4,6 +4,7 @@
 // every string it writes from the graph (src/style/compile.ts). What is refused is reported, never
 // dropped silently.
 import { EXT, H, NS, RDF_TYPE } from './ns.ts'
+import { ruleDefinitions } from './engine/rules.ts'
 import { parseDuration } from './rdf.ts'
 import type { GraphStore } from './store/types.ts'
 
@@ -74,10 +75,20 @@ export interface SafetyPolicy {
   properties: ReadonlySet<string>
   /** Work budgets (unbounded when absent): a turn's time in ms, its rule evaluations, the derived triples a projection holds. */
   budgetMs?: number
+  /**
+   * Evaluations of the authored graph's own rules: those it brings, or defines otherwise than
+   * `trustedRules` has them. The framework's rules (and the app's own) are bounded by time and output.
+   */
   maxEvaluations?: number
   maxDerived?: number
   /** The longest string the policy checks; a longer one is refused unread. */
   maxLength?: number
+  /**
+   * The rules of the trusted store the policy was read from, by IRI, each with its definition
+   * there (ruleDefinition): an evaluation of one defined the same in the authored store is the
+   * framework's work, not counted against maxEvaluations. Absent: every evaluation counts.
+   */
+  trustedRules?: ReadonlyMap<string, string>
 }
 
 /**
@@ -107,6 +118,7 @@ export function readPolicy(store: GraphStore, iri: string = SAFETY.Authored): Sa
     maxEvaluations: number(SAFETY.maxEvaluations),
     maxDerived: number(SAFETY.maxDerived),
     maxLength: number(SAFETY.maxLength),
+    trustedRules: ruleDefinitions(store),
     elements,
     attributes: new Set(values(SAFETY.attribute)),
     prefixes: lower(SAFETY.attributePrefix),

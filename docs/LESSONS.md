@@ -96,6 +96,16 @@ Read this file before starting work (AGENTS.md, "Self-improvement").
     its own branch only after the run reports.
   - Learned on #624.
 
+- **A budget counted work that was not the party's it bounds, so a change elsewhere spent it.**
+  #589 made `l10n:Terms` member-wise (one evaluation per translated node of the ontology, 285); the
+  authored graph's evaluation budget counted them, and a runaway authored rule stopped at 300
+  rendered nothing. The engine's tests passed: `test/defence.test.ts` was not among the files run.
+  - Do: a budget counts only the work of what it bounds (here the authored graph's own rules,
+    `SafetyPolicy.trustedRules`), with a test that the rest stays out of it. A change to how rules
+    are evaluated (member-wise, bulk, maintained) runs the budget and cost tests too (`defence`,
+    `*-budget`, `*-cost`).
+  - Learned on #630.
+
 ## Ontology and vocabulary
 
 - **The translation check read only Turtle labels.** 45 English literals in SPARQL rules and their
