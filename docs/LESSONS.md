@@ -169,6 +169,16 @@ Read this file before starting work (AGENTS.md, "Self-improvement").
     installed Chrome; its heap snapshots work on Chrome 159.
   - Learned on #554.
 
+- **An exact cost count moved, and the merge that moved it is one of thirty.** The shell's toggle read
+  8 more triples after growth. Bisecting the merges would have taken a build and a queued slow test
+  for each one. The cause was #607's template router, walking a parameter left free
+  (`?collection ?via <item>`) through the item's change-log history.
+  - Do: wrap `store.match` in a scratch test and key each read by its pattern and a few stack frames.
+    Diff the measured step before and after growth. One run names the caller, and the history
+    names the merge. A query parsed from a template's text has its `iv:parameter`s free: route or
+    analyse it per instance, with them put in, or it reaches more than any instance does.
+  - Learned on #670.
+
 ## Ontology and vocabulary
 
 - **The translation check read only Turtle labels.** 45 English literals in SPARQL rules and their

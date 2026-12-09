@@ -70,3 +70,46 @@ describe.each(COST_STORES)('a tick visits the views its change reaches (%s)', (k
     expect(large.input.steps).toBe(large.elsewhere.steps)
   }, 120_000)
 })
+
+// A template with parameters (iv:parameter, as a c:DataGrid's window views: `$collection $via ?m`)
+// is routed by each instance with its parameters put in, never by its text with them free: from a
+// changed member ?m, `?collection ?via ?m` would read every triple that points at it, and a member's
+// history grows them (the change log's statements about it, #670).
+function members(kind: StoreKind, history: number) {
+  const ttl = [
+    `@prefix v: <${V}> . @prefix iv: <https://semblance.dev/ns/view#> . @prefix sem: <https://semblance.dev/ns/core#> . @prefix c: <https://semblance.dev/ns/component#> .`,
+    `@prefix sh: <http://www.w3.org/ns/shacl#> . @prefix xsd: <http://www.w3.org/2001/XMLSchema#> . v:prefixes sh:declare [ sh:prefix "v" ; sh:namespace "${V}"^^xsd:anyURI ] .`,
+    `v:pVia a iv:Parameter ; iv:variable "via" ; iv:property v:via .`,
+    `v:pValue a iv:Parameter ; iv:variable "value" ; iv:property v:value .`,
+    `v:members a iv:View ; iv:perReferrer c:valueQuery ; iv:materialize iv:Graph ; iv:parameter v:pVia , v:pValue ;`,
+    `  sem:select """SELECT ?m ?n WHERE { $this v:of ?list . ?list $via ?m . ?m $value ?n }""" .`,
+    `v:list v:item v:a , v:b .  v:a v:n 1 .  v:b v:n 2 .`,
+    `v:c0 c:valueQuery v:members ; v:of v:list ; v:via v:item ; v:value v:n .`,
+  ]
+  // What points at v:a and grows with its history (records about it).
+  for (let i = 0; i < history; i++) ttl.push(`v:r${i} v:about v:a .`)
+  const store = loadStore(kind, ttl.join('\n'))
+  const runtime = new Runtime(store)
+  runtime.views.shown = () => true
+  runtime.views.start('sparql')
+  const calls = countStore(store)
+  const f = store.factory
+  const nn = (s: string) => f.namedNode(V + s)
+  const int = (n: number) => f.literal(String(n), f.namedNode(NS.xsd + 'integer'))
+  const set = (n: number) => runtime.apply({ add: [f.quad(nn('a'), nn('n'), int(n))], remove: store.match(nn('a'), nn('n'), null) })
+  for (let i = 0; i < 3; i++) set(10 + i)
+  const before = { ...calls }
+  set(42)
+  const rows = (runtime.views.view(runtime.views.instanceOf(V + 'members', V + 'c0'))?.rows() ?? []).map((r) => r.get('n')!.value).sort()
+  return { read: calls.read - before.read, reads: calls.reads - before.reads, rows }
+}
+
+describe.each(COST_STORES)('a template with parameters (%s)', (kind) => {
+  it('routes a change to a member at the same cost however much points at the member', () => {
+    const small = members(kind, 2)
+    const large = members(kind, 200)
+    for (const r of [small, large]) expect(r.rows).toEqual(['2', '42'])
+    expect(large.read).toBe(small.read)
+    expect(large.reads).toBe(small.reads)
+  }, 120_000)
+})
