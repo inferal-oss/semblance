@@ -17,7 +17,7 @@ derive) and §28 (views on their own, without the framework: [VIEWS.md](VIEWS.md
 | what | where | commits |
 |---|---|---|
 | **Phase 0, groundwork.** Z-sets and term interning; one tick per `apply`, `Runtime.transaction(fn)` for several changes as one consolidated tick; `Runtime.advance()` (a tick time alone causes); a reaction's delta and its change-log append are one transaction; strict mode, comparing every view with Oxigraph from scratch after every tick. | `src/view/zset.ts`, `terms.ts`, `src/runtime.ts`, `src/behaviour/events.ts` | e32a8bf |
-| **Phase 1, aggregates over streams.** A recognizer (behind `ViewCompiler`) for aggregates over LDES members (`COUNT`, `SUM`, `AVG`, `MIN`, `MAX`, `DISTINCT`, as SELECT or CONSTRUCT); member partitions cached until the member retires or changes; incremental `GROUP BY`; a sink writing to `urn:semblance:views`, an input graph of every projection; function views as twins; anything else falls back to recompute with its reason (`iv:fallback`). | `src/view/recognize.ts`, `runtime.ts`, `aggregate.ts`, `functions.ts`, `ontology/layers/view.ttl` | e32a8bf |
+| **Phase 1, aggregates over streams.** A recognizer (behind `ViewCompiler`) for aggregates over LDES members (`COUNT`, `SUM`, `AVG`, `MIN`, `MAX`, `DISTINCT`, as SELECT or CONSTRUCT); member partitions cached until the member retires or changes; incremental `GROUP BY`; a sink writing to `urn:semblance:views`, an input graph of every projection; function views as twins; anything else falls back to recompute with its reason (`iv:fallback`). | `src/view/recognize.ts` (since replaced by the parser, `sparql.ts` and `compile.ts`, phase 2), `runtime.ts`, `aggregate.ts`, `functions.ts`, `ontology/layers/view.ttl` | e32a8bf |
 | **What uses it.** The Activity tool (`c:StreamStats`) and count badges (`c:CountBadge`) read maintained views instead of aggregating the change log: a todo toggle with Activity shown costs the same at a log bound of 200 or 2,000 (1.0 ms with function rules, 4-6 ms with SPARQL rules; before, 8.3 / 52.4 ms and 10.9 / 284.6 ms). `test/view-cost.test.ts` requires equal work counters at both bounds. | `ontology/components/stream-stats.ttl`, `toolbar.ttl` | e32a8bf |
 | **Sliding windows** (ahead of phase 4, because the example needs one): `iv:SlidingWindow` with `iv:range` and `iv:timeBy`, one timer for the next expiry, on an injectable clock shared with the event bus. | `src/view/runtime.ts` | e32a8bf |
 | **Demand.** `iv:whileShown` (a component or a class, its subclasses' instances included): a hidden view does nothing per tick and is rebuilt when shown. | `src/runtime.ts` (`views.shown`) | e32a8bf |
@@ -424,7 +424,15 @@ row and the new one (two rows, or one if the group appeared or vanished).
 - **COUNT, SUM, AVG** are invertible: add on +w, subtract on −w. AVG is (sum,
   count). SPARQL's numeric type promotion (integer + decimal → decimal) is
   tracked per group as the widest type seen, with a count per type so that
-  retractions can narrow it again.
+  retractions can narrow it again. The sum is exact while its values are:
+  integers and decimals add as one BigInt scaled by 10^18 (an `xsd:decimal`'s
+  precision in Semblance's engines and Oxigraph), so adding 0.1 and 0.2 and
+  removing 0.1 leaves exactly 0.2, and 10^16 + 1 − 10^16 is 1; floats and
+  doubles add apart, as a double. AVG of integers and decimals divides as
+  evaluation does, to 18 fraction digits, cut toward zero (`src/view/exact.ts`).
+  From-scratch comparison (§12) reads integers and decimals exactly, by value,
+  and floats and doubles to 12 digits (their sums depend on the order of
+  addition).
 - **Errors**: a non-numeric value makes SUM an error, and the aggregate unbound.
   Keep a per-group error count; the output is unbound while it is positive.
 - **MIN, MAX** are not invertible: removing the minimum needs the next one. Keep
@@ -1370,7 +1378,8 @@ What exists (`src/view/`, `ontology/layers/view.ttl`):
   In a tick, views step first, then projections process the input and the views' output
   together, then suspended views that are shown again are rebuilt, then input listeners hear.
   `Runtime.advance()` is a tick with no input (a window's timer).
-- **The compiler** (`recognize.ts`, behind `ViewCompiler`): a recognizer for aggregates over
+- **The compiler** (`recognize.ts`, behind `ViewCompiler`; replaced in phase 2 by the parser,
+  `sparql.ts`, and the compiler, `compile.ts`, §21): a recognizer for aggregates over
   LDES members, `SELECT … (AGG(…) AS ?x) WHERE { … <stream> tree:member ?m … } GROUP BY …` and
   `CONSTRUCT { … } WHERE { { that SELECT } BIND(…)… }`, with COUNT, SUM, AVG, MIN, MAX and
   DISTINCT. Anything else compiles to a recompute plan with its reason (`iv:fallback`).

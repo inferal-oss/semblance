@@ -3,8 +3,11 @@
 // MIN, MAX and SAMPLE keep the group's values in an ordered multiset (a treap: O(log n) per
 // change; SAMPLE is the least value, which SPARQL allows); DISTINCT and GROUP_CONCAT keep values
 // with weights, and GROUP_CONCAT joins them in term order (SPARQL leaves the order to the store).
+// SUM and AVG are exact while their values are: integers and decimals add as scaled BigInts
+// (exact.ts), so a retraction returns exactly what was there; only float and double add as doubles.
 import type { Term } from '@rdfjs/types'
 import type { Factory } from '../store/types.ts'
+import { decimalText, exactNumber, SCALE } from './exact.ts'
 import { OrderedMultiset } from './ordered.ts'
 import type { Aggregate } from './plan.ts'
 import type { Terms } from './terms.ts'
@@ -17,6 +20,9 @@ const TYPE = [XSD + 'integer', XSD + 'decimal', XSD + 'float', XSD + 'double']
 interface Acc {
   /** COUNT: rows counted. SUM/AVG: numeric values summed. */
   n: number
+  /** SUM/AVG: the integer and decimal values' sum, exact (scaled by 10^18). */
+  exact: bigint
+  /** SUM/AVG: the float and double values' sum. */
   sum: number
   /** Unbound or non-numeric values (SUM, AVG: the result is an error, i.e. unbound). */
   errors: number
@@ -41,7 +47,7 @@ export function newGroup(terms: Terms, ids: number[], aggregates: readonly Aggre
     rows: 0,
     accs: aggregates.map((a) => {
       const ordered = a.fn === 'MIN' || a.fn === 'MAX' || a.fn === 'SAMPLE'
-      return { n: 0, sum: 0, errors: 0, types: [0, 0, 0, 0], values: (a.distinct && !ordered) || a.fn === 'GROUP_CONCAT' ? new Map() : undefined, sorted: ordered ? new OrderedMultiset(order) : undefined }
+      return { n: 0, exact: 0n, sum: 0, errors: 0, types: [0, 0, 0, 0], values: (a.distinct && !ordered) || a.fn === 'GROUP_CONCAT' ? new Map() : undefined, sorted: ordered ? new OrderedMultiset(order) : undefined }
     }),
   }
 }
@@ -117,28 +123,38 @@ function numeric(terms: Terms, a: Aggregate, acc: Acc, value: number, w: number)
     return
   }
   acc.n += w
-  acc.sum += w * n
+  const exact = terms.exact(value)
+  if (exact !== undefined) acc.exact += w === 1 ? exact : w === -1 ? -exact : BigInt(w) * exact
+  else acc.sum += w * n
   const t = terms.term(value) as { datatype: { value: string } }
   acc.types[RANK[t.datatype.value] ?? 0]! += w
 }
 
-const fmt = (n: number, type: string) => (type === TYPE[0] ? String(Math.round(n)) : String(n))
+/** The sum at the widest rank present: integer and decimal exactly, float and double as a double. */
+function total(acc: Acc, rank: number): string | number {
+  if (rank === 0) return (acc.exact / SCALE).toString()
+  if (rank === 1) return decimalText(acc.exact)
+  return exactNumber(acc.exact) + acc.sum
+}
 
 /** The aggregate's current value as a term (undefined: unbound). */
 export function result(f: Factory, terms: Terms, a: Aggregate, acc: Acc): Term | undefined {
-  const lit = (n: number, type: string) => f.literal(fmt(n, type), f.namedNode(type))
+  const lit = (n: number | string, type: string) => f.literal(String(n), f.namedNode(type))
   switch (a.fn) {
     case 'COUNT':
       return lit(acc.values && a.slot !== '*' ? acc.values.size : acc.n, TYPE[0]!)
     case 'SUM': {
       if (acc.errors > 0) return undefined
-      return lit(acc.sum, TYPE[widest(acc)]!)
+      const r = widest(acc)
+      return lit(total(acc, r), TYPE[r]!)
     }
     case 'AVG': {
       if (acc.errors > 0) return undefined
       if (acc.n === 0) return lit(0, TYPE[0]!)
       const r = widest(acc)
-      return lit(acc.sum / acc.n, TYPE[Math.max(1, r)]!)
+      // Integers and decimals divide as xsd:decimal does in evaluation: 18 fraction digits, cut toward zero.
+      if (r <= 1) return lit(decimalText(acc.exact / BigInt(acc.n)), TYPE[1]!)
+      return lit((total(acc, r) as number) / acc.n, TYPE[r]!)
     }
     case 'MIN':
     case 'SAMPLE':

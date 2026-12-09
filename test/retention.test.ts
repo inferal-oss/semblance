@@ -254,6 +254,38 @@ describe('the change log, bounded and offloaded', () => {
     expect(x.inMemory + x.offloaded + x.pending + x.dropped).toBe(40 + 2)
   })
 
+  it('recalls for an undo while a newer offload trims the chunks it is reading: nothing is lost track of or counted twice (#604)', async () => {
+    const h = mounted('sparql', 3, 6)
+    const f = h.f
+    const policy = f.namedNode(NS.beh + 'UndoRetention')
+    for (const q of h.store.match(policy, f.namedNode(RET + 'storageAmount'), null)) h.store.delete(q)
+    h.store.add(f.quad(policy, f.namedNode(RET + 'storageAmount'), f.literal('8', f.namedNode(NS.xsd + 'integer'))))
+    for (let i = 0; i < 20; i++) h.bus.emit(NS.beh + 'Click', EX + 'inc')
+    await h.settle()
+    const stream = h.runtime.retention.get(BEH.ChangeLog)!
+    const chunks = () => (stream as unknown as { chunks: { key: string; count: number }[] }).chunks
+    expect(stream.stored(policy.value)).toBe(8)
+    // Reading a chunk waits until let go: the recall the undo starts is under way meanwhile.
+    let release!: () => void
+    const gate = new Promise<void>((r) => (release = r))
+    let reading = 0
+    const get = h.backend.get
+    h.backend.get = async (k: string) => (reading++, await gate, get(k))
+    h.bus.emit(NS.beh + 'Click', EX + 'undo')
+    for (let i = 0; i < 3; i++) await new Promise((r) => setTimeout(r, 0))
+    expect(reading).toBeGreaterThan(0)
+    // The next actions push undoable members out: written, then the oldest chunks trimmed - the ones being read.
+    for (let i = 0; i < 12; i++) h.bus.emit(NS.beh + 'Click', EX + 'inc')
+    await h.runtime.retention.flush()
+    release()
+    await h.settle()
+    // The index of chunks and storage agree, and what is offloaded is what is stored.
+    const keys = (await h.backend.keys('')).filter((k) => k.includes(`|${policy.value}|`)).sort()
+    expect(chunks().filter((c) => c.key.includes(`|${policy.value}|`)).map((c) => c.key).sort()).toEqual(keys)
+    expect(h.horizon().offloaded).toBe(stream.stored())
+    expect(stream.stored(policy.value)).toBeLessThanOrEqual(8)
+  })
+
   it('sweeps what pages that have closed offloaded, once every graph has loaded, and leaves an open page\'s', async () => {
     const h = mounted(undefined, undefined, undefined, false)
     // Two earlier pages of this browser: one still open (another tab), one closed.

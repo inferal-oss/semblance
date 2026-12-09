@@ -1,7 +1,10 @@
-# Proposal: remembering state, ontologically
+# Remembering state, ontologically
 
-Status: **proposal**, not implemented. Covers what to remember, where, under
-whose control, and how to audit it, all as graph data.
+Status: **implemented** (`ontology/layers/persistence.ttl`, `src/persistence.ts`;
+the site's own policies are in `demo/app.ttl`), but for `per:Pod`, which is not
+built. Covers what to remember, where, under whose control, and how to audit
+it, all as graph data. Written first as the proposal; the decisions it asked
+for are at the end.
 
 ## The idea in one paragraph
 
@@ -20,7 +23,7 @@ change log records what was remembered and why.
 | term | meaning |
 |---|---|
 | `per:Policy` | Something to remember. |
-| `per:scope` | `per:Session` (sessionStorage: this tab, until closed), `per:Device` (localStorage: this browser profile), `per:Database` (IndexedDB: larger, structured), `per:Pod` (later: a Solid pod / server, shared across devices). |
+| `per:scope` | `per:Session` (sessionStorage: this tab, until closed), `per:Device` (localStorage: this browser profile), `per:Database` (IndexedDB: larger, structured), `per:Pod` (not built: a Solid pod / server, shared across devices). |
 | `per:acrossTabs` | `xsd:boolean`, default false. In a scope other tabs share (`per:Device`): a tab already open takes what another tab stores under the policy, as one change, when it is stored. Without it an open tab keeps its own until it is reloaded. |
 | `per:enabled` | `xsd:boolean`. Default true. Graph state, so a switch can control it. |
 | `per:subject` + `per:properties` | The simple form: these properties of this node. Restoring brings back these and nothing else that storage holds. |
@@ -136,11 +139,11 @@ storage). It also has a back side, like every view.
   (two apps on one origin give each its own `prefix`). `sweep: false` turns it
   off. See docs/RETENTION.md §8.11.
 
-## Open questions for you
+## Decided
 
-1. Default scope when unspecified: `per:Session` is my choice (least
-   surprising; nothing survives closing the tab without asking).
-2. Should remembering the change log be on by default in the demo (audit
-   across reloads), or opt-in via a switch?
-3. `per:Pod` (Solid) is natural here: the stored form is already RDF. Do you
-   want that path designed now, or later?
+1. A policy without `per:scope` is `per:Session`: nothing survives closing the
+   tab without asking.
+2. Remembering the change log is opt-in: the site's `ui:rememberChangeLog` is
+   `per:enabled false`, with a switch to turn it on.
+3. `per:Pod` (Solid) fits, since the stored form is already RDF, but it is not
+   designed or built yet.

@@ -1,6 +1,7 @@
 import type { Term } from '@rdfjs/types'
 import { termKey } from '../rdf.ts'
 import { numericInput } from '../numeric.ts'
+import { exactValue } from './exact.ts'
 export { NUMERIC } from '../numeric.ts'
 
 /**
@@ -16,6 +17,7 @@ export class Terms {
   private readonly refs: number[] = [0]
   private readonly free: number[] = []
   private readonly numbers = new Map<number, number | undefined>()
+  private readonly exacts = new Map<number, bigint | undefined>()
   /** Ids interned since the last sweep (the only ones that can be unretained). */
   private fresh: number[] = []
 
@@ -54,6 +56,7 @@ export class Terms {
     this.terms[id] = undefined
     this.keys[id] = ''
     this.numbers.delete(id)
+    this.exacts.delete(id)
     this.free.push(id)
   }
 
@@ -73,6 +76,15 @@ export class Terms {
     const input = t?.termType === 'Literal' ? numericInput(t.value, t.datatype.value) : undefined
     const v = input?.valid && !Number.isNaN(input.value) ? input.value : undefined
     this.numbers.set(id, v)
+    return v
+  }
+
+  /** An integer or decimal literal's exact value, scaled by 10^18 (`exact.ts`), else undefined (cached per id). */
+  exact(id: number): bigint | undefined {
+    if (this.exacts.has(id)) return this.exacts.get(id)
+    const t = this.terms[id]
+    const v = t?.termType === 'Literal' ? exactValue(t.value, t.datatype.value) : undefined
+    this.exacts.set(id, v)
     return v
   }
 
