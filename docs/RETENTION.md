@@ -674,7 +674,12 @@ SPARQL does the counting, so nothing is copied out of it. Each measurement repla
 - `ret:ClassUsage`: the classes with the most instances, in every graph (`ret:class`, `ret:name` its
   prefixed name, `ret:instances`; `ret:usageLimit` of them, default 25);
 - `ret:StructureUsage`: the entries of each host structure by name (`screen.engine.refs`,
-  `text.index.nodes`, `views.refs`, and the runtime's and store's where they report a `footprint()`).
+  `text.index.nodes`, `views.refs`, and the runtime's and store's where they report a `footprint()`),
+  and `ret:bytes` where the footprint estimates them (`<name>Bytes`: the engine's refs, outputs,
+  links, readers, types and parked work; the index's nodes, attribute nodes, kept order and
+  precedence edges). The estimate counts the containers as V8 lays them out with pointer compression,
+  not the strings they point to (`src/small.ts`); on the walk of the examples it is within 1% of what
+  V8 measures (#554).
 
 `ret:measuredAt` says when. An app's own view reads them like any other triples.
 
@@ -721,8 +726,8 @@ The site's Tools window (⌘.) has a **Memory** tab, which is a view of the same
 - Evict hidden views, Offload history, Compact engine memory and Measure usage, which are
   `c:Setter`s writing `ret:request`;
 - every stream's horizon, with Show older;
-- what the last measurement found: tables by graph, by class and by host structure (`c:Table`s over
-  the `ret:Usage` nodes).
+- what the last measurement found: tables by graph, by class and by host structure, the last with
+  the estimated bytes of each, largest first (`c:Table`s over the `ret:Usage` nodes).
 - remembered state the browser refused to store (`per:unsaved`), which stays the earlier copy until
   a later write succeeds.
 
