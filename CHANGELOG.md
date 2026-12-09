@@ -9,6 +9,11 @@ and from `semblance changes`.
 
 ## Unreleased
 
+- Constant cost is checked on every store: the cost harness (`test/cost-harness.ts`) runs the
+  interaction cost test on WAT, Rust and Oxigraph, and counts the engines' batched reads
+  (`matchBatch`) and prepared rule evaluation (`constructFor`) with `match`, `select` and
+  `construct`, calls as well as rows (#617).
+
 ## 0.1.0 (unreleased)
 
 Engine ABI: 4.
