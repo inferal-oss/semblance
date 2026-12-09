@@ -357,6 +357,7 @@ c:Blockquote a sem:Term .
 c:Board a sem:Term .
 c:BoardCard a sem:Term .
 c:BoardKey a sem:Term .
+c:BoardLaneCounts a sem:Term .
 c:BodyViewer a sem:Term .
 c:BottomEdge a sem:Term .
 c:BoxPlot a sem:Term .
@@ -1138,6 +1139,8 @@ c:labelFrom a sem:Term .
 c:labelPart a sem:Term .
 c:labelPlacement a sem:Term .
 c:labelVariable a sem:Term .
+c:lane a sem:Term .
+c:laneCount a sem:Term .
 c:language a sem:Term .
 c:lastByteIndex a sem:Term .
 c:layer a sem:Term .

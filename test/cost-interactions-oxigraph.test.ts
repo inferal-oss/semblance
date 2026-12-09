@@ -12,10 +12,8 @@ describe('interaction cost across the site (oxigraph)', () => {
     expect(grownCost(pick(interactions, (name) => !BOARD.includes(name)), h.measure, grow)).toEqual([])
   }, 900_000)
 
-  // As on the engines (#651), where test/cost-interactions.test.ts checks it. Skipped here: each
-  // move re-renders the whole board, which on Oxigraph makes the case take six minutes to fail.
-  // With #651 fixed it runs again, with the board's 200 cards as on the engines.
-  it.skip('is the same for a card moved, removed and undone as the board grows (#651)', () => {
+  // As on the engines (#651), with the board's 200 cards.
+  it('is the same for a card moved, removed and undone as the board grows (#651)', () => {
     const h = costHarness('oxigraph')
     h.events(250)
     const { interactions, grow } = siteInteractions(h)

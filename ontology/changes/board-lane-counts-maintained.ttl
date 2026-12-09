@@ -1,0 +1,28 @@
+@prefix chg: <https://semblance.dev/ns/change#> .
+@prefix mig: <https://semblance.dev/ns/migration#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix change: <https://semblance.dev/change/> .
+@prefix c: <https://semblance.dev/ns/component#> .
+@prefix sem: <https://semblance.dev/ns/core#> .
+
+# What changed for whoever has to move with it: AGENTS.md, "When a component changes".
+
+change:board-lane-counts-maintained a chg:Change ;
+    rdfs:label "A board's lane counts are a maintained view"@en ;
+    chg:issue <https://github.com/inferal-oss/semblance/issues/651> ;
+    chg:motivation """A board's rendering counted the cards of every lane each time it ran, and it ran on every
+move, removal or drag of a card (it followed c:card): a card's move cost the size of the board, two hundred
+cards in another lane made each move read some twelve hundred quads more, and on Oxigraph a board's interactions
+took minutes.""" ;
+    chg:substance """The counts are the maintained view c:BoardLaneCounts (an iv:View, maintained while a c:Board is
+shown): per board and lane, <board> c:laneCount <board>/~lane-count-<lane, URI-encoded>, which has c:lane (the lane)
+and c:count (its cards). A card is counted where its value of the board's c:property puts it when it arrives or
+moves, and uncounted where it was. The SPARQL renderings (screen and text) read the counts there, and c:BoardRendering
+follows c:laneCount in place of c:card. What a board renders is the same: the lanes, their counts, "n / max" and the
+warning tone of a full lane. The function twin counts the cards itself, as before.""" ;
+    chg:forwardGuide """Nothing to move for a board in an app. A rendering of your own that counted a board's cards can
+read c:laneCount instead (`$board c:laneCount ?row . ?row c:lane ?lane ; c:count ?n`). A runtime that runs no
+maintained views has no counts: its SPARQL rendering shows every lane at 0; prefer the function rules there.""" ;
+    chg:backwardGuide """Going back, c:laneCount, c:lane and c:BoardLaneCounts go: a rendering that read them reads no
+count. The board counts its cards on every run again.""" ;
+    chg:affects c:Board .

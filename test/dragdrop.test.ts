@@ -345,8 +345,12 @@ describe('drag and drop', () => {
     s.shell.flush()
     expect(s.labels('dndBacklog')).toHaveLength(304)
     const big = round()
-    expect(big.over).toEqual(small.over)
-    expect(big.across).toEqual(small.across)
+    // The same work, and no more read: past eight items a path through the list is walked back from
+    // what changed rather than forward through every item (#651), which reads a little less, not the same.
+    for (const k of ['over', 'across'] as const) {
+      expect({ ...big[k], read: 0 }).toEqual({ ...small[k], read: 0 })
+      expect(big[k].read).toBeLessThanOrEqual(small[k].read)
+    }
     // Per move: the hovered list's marks, the lifted task's status, and the tooltip layer re-reading what changed under them.
     expect(small.over.ruleRuns).toBeLessThanOrEqual(12)
     // A drop: the task's place and view, the toast, and every list's reception taken down (the
