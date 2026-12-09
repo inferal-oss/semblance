@@ -5,7 +5,7 @@ import type { NamedNode } from '@rdfjs/types'
 import type { FnRule } from '../engine/context.ts'
 import type { ReactionFn } from '../behaviour/events.ts'
 import { H, NS, RDF_TYPE, SEM, XSD_BOOLEAN, XSD_INTEGER } from '../ns.ts'
-import { named, RDFS_LABEL, str, text } from './util.ts'
+import { named, RDFS_LABEL, say, str, text } from './util.ts'
 
 const sem = NS.sem
 const c = NS.c
@@ -71,11 +71,11 @@ const stallReport: FnRule = (ctx, focus) => {
   const stall = ctx.object(wd, WD.stall)
   const n = Number(str(ctx.object(wd, WD.outOfDate)))
   const stale = Number.isFinite(n) && n > 0 ? n : undefined
-  const say = (s: string, fallback: string) => text(ctx, ctx.nn(s), RDFS_LABEL) ?? fallback
+  const labelOr = (s: string, fallback: string) => text(ctx, ctx.nn(s), RDFS_LABEL) ?? fallback
   const parts: NamedNode[] = []
   const root = o.node('root')
   if (!named(stall) && stale === undefined) {
-    const empty = text(ctx, focus, c + 'emptyText') ?? say(WD.NoStallPhrase, 'Nothing has stalled.')
+    const empty = text(ctx, focus, c + 'emptyText') ?? say(ctx, WD.NoStallPhrase)
     const p = o.el('empty', 'P', { class: 'sem-empty' }, [o.text('empty-text', empty)])
     o.t(p, SEM.orderKey, '0')
     parts.push(p)
@@ -87,8 +87,8 @@ const stallReport: FnRule = (ctx, focus) => {
       o.attr(root, 'data-sem-state', str(ctx.object(state, SEM.slug)) ?? '')
       const words = [
         text(ctx, state, RDFS_LABEL) ?? '',
-        `${str(value(WD.done)) ?? '0'} ${say(WD.done, 'done')}`,
-        `${str(value(WD.pending)) ?? '0'} ${say(WD.pending, 'waiting')}`,
+        `${str(value(WD.done)) ?? '0'} ${say(ctx, WD.done)}`,
+        `${str(value(WD.pending)) ?? '0'} ${say(ctx, WD.pending)}`,
         `${str(value(WD.spentMs)) ?? '0'} ms`,
       ].join(' · ')
       const p = o.el('summary', 'P', { class: 'sem-summary' }, [o.text('summary-text', words)])
@@ -102,14 +102,14 @@ const stallReport: FnRule = (ctx, focus) => {
       o.t(progress, RDF_TYPE, ctx.nn(c + 'Progress'))
         .t(progress, c + 'value', done)
         .t(progress, c + 'max', ctx.f.literal(String(Number(done.value) + Number(pending.value)), ctx.nn(XSD_INTEGER)))
-        .t(progress, c + 'label', say(WD.Continuing, 'Continuing'))
+        .t(progress, c + 'label', say(ctx, WD.Continuing))
         .t(progress, c + 'active', ctx.f.literal('true', ctx.nn(XSD_BOOLEAN)))
         .t(progress, SEM.orderKey, '3')
       parts.push(progress)
     }
     const facts: NamedNode[] = []
     const fact = (local: string, key: string, property: string, value: NamedNode[]) => {
-      const dt = o.el(`fact-${local}-dt`, 'Dt', {}, [o.text(`fact-${local}-dt-text`, say(property, local))])
+      const dt = o.el(`fact-${local}-dt`, 'Dt', {}, [o.text(`fact-${local}-dt-text`, labelOr(property, local))])
       const dd = o.el(`fact-${local}-dd`, 'Dd')
       for (const v of value) o.t(dd, H.hasChild, v)
       const f = o.el(`fact-${local}`, 'Div', { class: 'sem-fact' }, [dt, dd])
@@ -146,7 +146,7 @@ const stallReport: FnRule = (ctx, focus) => {
     }
   }
   if (stale !== undefined) {
-    const p = o.el('stale', 'P', { class: 'sem-stale' }, [o.text('stale-text', `${stale} ${say(WD.outOfDate, 'out of date')}`)])
+    const p = o.el('stale', 'P', { class: 'sem-stale' }, [o.text('stale-text', `${stale} ${say(ctx, WD.outOfDate)}`)])
     o.t(p, SEM.orderKey, '4')
     parts.push(p)
   }

@@ -10,7 +10,7 @@ import { emitTokens, section, topNode } from './turtle.ts'
 import { maintainedRows } from '../view/rows.ts'
 import { cpCompare } from '../turtle.ts'
 import { TUPLE } from '../render/order-key.ts'
-import { RDFS_COMMENT, RDFS_LABEL, isTrue, labelOf, named, nodes, num, str, text, declaredPrefixes } from './util.ts'
+import { RDFS_COMMENT, RDFS_LABEL, isTrue, labelOf, named, nodes, num, say, str, text, declaredPrefixes } from './util.ts'
 import { hitToggles } from './actions.ts'
 import { md5 } from './data.ts'
 import { editorLanguage } from './editor.ts'
@@ -94,13 +94,6 @@ const RDFS = NS.rdfs
 const RDF = NS.rdf
 
 // --- shared helpers ---------------------------------------------------------------------------
-
-/** A phrase (c:Phrase) in the viewer's language, with {name} placeholders filled. */
-function say(ctx: RuleContext, iri: string, fallback: string, values: Record<string, string | number> = {}): string {
-  let s = text(ctx, ctx.nn(iri), RDFS_LABEL) ?? fallback
-  for (const [k, v] of Object.entries(values)) s = s.replaceAll(`{${k}}`, typeof v === 'number' ? formatNumber(ctx, v) : v)
-  return s
-}
 
 function formatNumber(ctx: RuleContext, n: number): string {
   try {
@@ -233,13 +226,13 @@ function readRun(ctx: RuleContext, focus: NamedNode, limit = Infinity): Run {
 
 /** What a result view shows instead of results: a sentence, or the error as a c:Alert. */
 function notice(ctx: RuleContext, o: Out, result: Outcome): NamedNode[] | undefined {
-  if (result.kind === 'none') return [o.el('empty', 'P', { class: 'sem-empty' }, [o.text('empty-text', say(ctx, P.notRun, 'Run a query, or pick a sample, to see its results here.'))])]
-  if (result.kind === 'nosparql') return [o.el('empty', 'P', { class: 'sem-empty' }, [o.text('empty-text', say(ctx, P.noSparql, 'Queries need SPARQL.'))])]
-  if (result.kind === 'unbound') return [o.el('empty', 'P', { class: 'sem-empty' }, [o.text('empty-text', text(ctx, o.focus, NS.c + 'emptyText') ?? say(ctx, P.notRun, 'Run a query, or pick a sample, to see its results here.'))])]
+  if (result.kind === 'none') return [o.el('empty', 'P', { class: 'sem-empty' }, [o.text('empty-text', say(ctx, P.notRun))])]
+  if (result.kind === 'nosparql') return [o.el('empty', 'P', { class: 'sem-empty' }, [o.text('empty-text', say(ctx, P.noSparql))])]
+  if (result.kind === 'unbound') return [o.el('empty', 'P', { class: 'sem-empty' }, [o.text('empty-text', text(ctx, o.focus, NS.c + 'emptyText') ?? say(ctx, P.notRun))])]
   if (result.kind === 'error') {
     const alert = o.node('error')
     o.t(alert, RDF_TYPE, ctx.nn(W.Alert))
-    o.t(alert, C.label, say(ctx, P.failed, 'The query failed'))
+    o.t(alert, C.label, say(ctx, P.failed))
     o.t(alert, NS.c + 'help', result.message)
     o.t(alert, STY.tone, ctx.nn(NS.sty + 'Danger'))
     return [alert]
@@ -499,7 +492,7 @@ const editor: FnRule = (ctx, focus) => {
   if (ctx.modality === MOD.Text) {
     const lines = value.split('\n').map((l, i) => o.el(`line${i}`, 'Div', {}, [o.text(`line${i}-text`, `${String(i + 1).padStart(3)} │ ${l}`)]))
     const parts = [o.el('head', 'Div', {}, [o.text('head-text', `${label}:`)]), ...lines]
-    if (open) parts.push(o.el('suggestions', 'Div', {}, [o.text('suggestions-text', `    ${say(ctx, P.suggestions, 'Suggestions')}: ${open.items.map((s, i) => (i === active ? `[${s.completion}]` : s.completion)).join('  ')}`)]))
+    if (open) parts.push(o.el('suggestions', 'Div', {}, [o.text('suggestions-text', `    ${say(ctx, P.suggestions)}: ${open.items.map((s, i) => (i === active ? `[${s.completion}]` : s.completion)).join('  ')}`)]))
     o.renders(o.el('root', 'Div', {}, parts))
     return o.quads
   }
@@ -545,7 +538,7 @@ const editor: FnRule = (ctx, focus) => {
     // Placed by line, column and the width of the line numbers (the editor grows with its text, so it never scrolls vertically).
     const style = `--line: ${open.line}; --col: ${open.column}; --digits: ${String(lineCount).length}`
     list = o.el('suggestions', 'Ul', { id: listId, class: 'sem-suggestions', style }, options)
-    o.attr(list, 'role', 'listbox').attr(list, 'aria-label', say(ctx, P.suggestions, 'Suggestions'))
+    o.attr(list, 'role', 'listbox').attr(list, 'aria-label', say(ctx, P.suggestions))
     o.t(list, W.suggestionsOf, focus)
     o.t(list, W.replaceFrom, int(ctx, open.from))
     o.t(list, W.replaceTo, int(ctx, open.to))
@@ -553,7 +546,7 @@ const editor: FnRule = (ctx, focus) => {
   }
   const code = o.el('code', 'Div', { class: 'sem-code' }, [gutter, o.el('text', 'Div', { class: 'sem-text' }, area)])
   const scroll = o.el('scroll', 'Div', { class: 'sem-scroll' }, [code])
-  const hint = o.el('hint', 'P', { id: hintId, class: 'sem-hint' }, [o.text('hint-text', say(ctx, P.editorKeys, 'Tab or Enter accepts a suggestion · Esc closes'))])
+  const hint = o.el('hint', 'P', { id: hintId, class: 'sem-hint' }, [o.text('hint-text', say(ctx, P.editorKeys))])
   o.renders(o.el('root', 'Div', {}, [scroll, ...(list ? [list] : []), hint]))
   return o.quads
 }
@@ -575,16 +568,16 @@ const workbench: FnRule = (ctx, focus) => {
     const construct = nonEmpty(str(ctx.object(q, SEM.construct)))
     return construct ? (queryForm(construct) ?? 'CONSTRUCT') : (queryForm(str(ctx.object(q, SEM.select)) ?? '') ?? 'SELECT')
   }
-  const status = run ? (named(current) ? say(ctx, P.ranSample, 'Results of: {name}', { name: labelOf(ctx, current) }) : say(ctx, P.ranQuery, 'Results of your query')) : undefined
+  const status = run ? (named(current) ? say(ctx, P.ranSample, { name: labelOf(ctx, current) }) : say(ctx, P.ranQuery)) : undefined
   // While its results follow updates, a live indicator says so (pressing it stops following).
-  const live = isTrue(ctx.object(focus, W.followUpdates)) ? say(ctx, P.following, 'Live') : undefined
+  const live = isTrue(ctx.object(focus, W.followUpdates)) ? say(ctx, P.following) : undefined
 
   if (ctx.modality === MOD.Text) {
     const list = samples.map((s, i) => `${s === current ? '•' : ' '} ${i + 1}. ${labelOf(ctx, s)} (${form(s)})`).join('\n')
     o.renders(
       o.el('root', 'Div', {}, [
         o.el('title', 'Div', {}, [o.text('title-text', `── ${label} ──`)]),
-        o.el('samples', 'Div', {}, [o.text('samples-text', `${say(ctx, P.samples, 'Sample queries')}:\n${list}`)]),
+        o.el('samples', 'Div', {}, [o.text('samples-text', `${say(ctx, P.samples)}:\n${list}`)]),
         ...actions,
         ...(named(editorNode) ? [editorNode] : []),
         ...(status ? [o.el('status', 'Div', {}, [o.text('status-text', `${status} · ${form(query!)}${live ? ` · ${live}` : ''}`)])] : []),
@@ -611,7 +604,7 @@ const workbench: FnRule = (ctx, focus) => {
   const list = o.el('sample-list', 'Div', { class: 'sem-sample-list' }, buttons)
   o.attr(list, 'role', 'group').attr(list, 'aria-labelledby', titleId)
   const aside = o.el('samples', 'Div', { class: 'sem-samples' }, [
-    o.el('samples-title', 'H3', { id: titleId }, [o.text('samples-title-text', say(ctx, P.samples, 'Sample queries'))]),
+    o.el('samples-title', 'H3', { id: titleId }, [o.text('samples-title-text', say(ctx, P.samples))]),
     list,
   ])
   const toolbar = o.el('toolbar', 'Div', { class: 'sem-toolbar' }, [
@@ -669,7 +662,7 @@ const shownTerm = (ctx: RuleContext, t: Term | undefined, label: string | undefi
   !t ? '' : t.termType === 'NamedNode' ? shownIri(ctx, t.value) : t.termType === 'BlankNode' ? (label ?? '_:' + t.value) : t.value
 
 /** A phrase with its count, written with thousands separators as the SPARQL writes it. */
-const sayCount = (ctx: RuleContext, iri: string, fallback: string, n: number) => say(ctx, iri, fallback, { n: n.toLocaleString('en-US') })
+const sayCount = (ctx: RuleContext, iri: string, n: number) => say(ctx, iri, { n: n.toLocaleString('en-US') })
 
 /** A column's header: ?variable, or for a CONSTRUCT's triples what it holds (rdf:subject …), by its label. */
 const header = (ctx: RuleContext, run: Extract<Run, { kind: 'rows' }>, v: string) =>
@@ -700,7 +693,7 @@ function cell(ctx: RuleContext, o: Out, id: string, t: Term | undefined, label: 
 function runNotice(ctx: RuleContext, o: Out, run: Run): NamedNode | undefined {
   const shown = notice(ctx, o, run as Outcome)
   if (shown) return o.el('root', 'Div', {}, shown)
-  if (run.kind === 'ask') return o.el('root', 'Div', {}, [summary(o, say(ctx, P.answer, 'Answer: {v}', { v: String(run.answer) }))])
+  if (run.kind === 'ask') return o.el('root', 'Div', {}, [summary(o, say(ctx, P.answer, { v: String(run.answer) }))])
   return undefined
 }
 
@@ -714,9 +707,9 @@ const table: FnRule = (ctx, focus) => {
     o.renders(shownNotice!)
     return o.quads
   }
-  const count = sayCount(ctx, run.triples ? P.triples : P.rows, run.triples ? 'Triples: {n}' : 'Rows: {n}', run.total)
+  const count = sayCount(ctx, run.triples ? P.triples : P.rows, run.total)
   if (!run.total) {
-    o.renders(o.el('root', 'Div', {}, [summary(o, count), o.el('empty', 'P', { class: 'sem-empty' }, [o.text('empty-text', say(ctx, P.noResults, 'No results.'))])]))
+    o.renders(o.el('root', 'Div', {}, [summary(o, count), o.el('empty', 'P', { class: 'sem-empty' }, [o.text('empty-text', say(ctx, P.noResults))])]))
     return o.quads
   }
   // Each cell says which column it is in (c:column), as each row which row (c:row).
@@ -736,7 +729,7 @@ const table: FnRule = (ctx, focus) => {
   )
   const shown = Math.min(run.total, limit)
   const parts = [summaryBar(ctx, o, count), o.el('scroll', 'Div', { class: 'sem-scroll' }, [o.el('table', 'Table', {}, [head, body])])]
-  if (run.total > shown) parts.push(o.el('more', 'P', { class: 'sem-more' }, [o.text('more-text', sayCount(ctx, P.more, '+{n} more', run.total - shown))]))
+  if (run.total > shown) parts.push(o.el('more', 'P', { class: 'sem-more' }, [o.text('more-text', sayCount(ctx, P.more, run.total - shown))]))
   o.renders(o.el('root', 'Div', {}, parts))
   return o.quads
 }
@@ -751,10 +744,10 @@ const tableText: FnRule = (ctx, focus) => {
     o.renders(shownNotice!)
     return o.quads
   }
-  const count = sayCount(ctx, run.triples ? P.triples : P.rows, run.triples ? 'Triples: {n}' : 'Rows: {n}', run.total)
+  const count = sayCount(ctx, run.triples ? P.triples : P.rows, run.total)
   const lines = run.rows.map((r) => r.cells.map((t, i) => cut(shownTerm(ctx, t, r.labels[i]), 32)).join('  ·  '))
   const shownLines = Math.min(run.total, limit, 20)
-  if (run.total > shownLines) lines.push(sayCount(ctx, P.more, '+{n} more', run.total - shownLines))
+  if (run.total > shownLines) lines.push(sayCount(ctx, P.more, run.total - shownLines))
   o.renders(o.el('root', 'Div', {}, [o.text('lines', [count, run.columns.map((v) => header(ctx, run, v)).join('  ·  '), ...lines].join('\n'))]))
   return o.quads
 }
@@ -1193,14 +1186,14 @@ const graphview: FnRule = (ctx, focus) => {
   }
   const model = graphModel(ctx, focus, ctx.modality !== MOD.Text)
   if (!model?.allEdges.length) {
-    o.renders(o.el('root', 'Div', {}, [o.el('empty', 'P', { class: 'sem-empty' }, [o.text('empty-text', say(ctx, P.noGraph, 'Nothing to draw: the results link no nodes.'))])]))
+    o.renders(o.el('root', 'Div', {}, [o.el('empty', 'P', { class: 'sem-empty' }, [o.text('empty-text', say(ctx, P.noGraph))])]))
     return o.quads
   }
   const { all, allEdges, kept, edges } = model
   const hidden = all.size - kept.length
   const locale = formatLocale(ctx.languages)
-  const size = say(ctx, P.graphSize, 'Nodes: {n} · edges: {m}', { n: intlNumber(all.size, locale), m: intlNumber(allEdges.length, locale) })
-  const more = hidden > 0 ? say(ctx, P.more, '+{n} more', { n: intlNumber(hidden, locale) }) : undefined
+  const size = say(ctx, P.graphSize, { n: intlNumber(all.size, locale), m: intlNumber(allEdges.length, locale) })
+  const more = hidden > 0 ? say(ctx, P.more, { n: intlNumber(hidden, locale) }) : undefined
 
   if (ctx.modality === MOD.Text) {
     const lines = edges.slice(0, 30).map((e) => `${all.get(e.from)!.label} —${e.label}→ ${all.get(e.to)!.label}`)
@@ -1303,7 +1296,7 @@ const graphSelection: FnRule = (ctx, focus) => {
   const selected = term && nodes.find((n) => ctx.objects(n, W.term).some((t) => t.equals(term)))
   for (const n of nodes) o.attr(n, 'aria-pressed', String(n === selected))
   if (!selected) {
-    o.children(details, [o.text('selection-text', say(ctx, P.graphHint, 'Select a node to highlight its connections: click it, or press Enter on it.'))])
+    o.children(details, [o.text('selection-text', say(ctx, P.graphHint))])
     return o.quads
   }
   const raw = num(ctx, focus, W.neighbourhood, 1)
@@ -1329,10 +1322,10 @@ const graphSelection: FnRule = (ctx, focus) => {
   const name = str(ctx.object(o.node(selected.value.slice(focus.value.length + 2) + '-a-aria-label'), H.attributeValue)) ?? ''
   const line =
     count === 1
-      ? say(ctx, P.graphSelectionOne, '{name} — 1 connection', { name })
-      : say(ctx, P.graphSelection, '{name} — {n} connections', { name, n: count })
+      ? say(ctx, P.graphSelectionOne, { name })
+      : say(ctx, P.graphSelection, { name, n: formatNumber(ctx, count) })
   const clear = o.el('selection-clear', 'Button', { type: 'button', class: 'sem-clear' }, [o.text('selection-clear-text', '✕')])
-  o.attr(clear, 'aria-label', say(ctx, P.clearSelection, 'Clear the selection')).attr(clear, 'data-sem-escape', '')
+  o.attr(clear, 'aria-label', say(ctx, P.clearSelection)).attr(clear, 'data-sem-escape', '')
   o.children(details, [o.text('selection-text', line), clear])
   return o.quads
 }
@@ -1352,9 +1345,9 @@ const turtleview: FnRule = (ctx, focus) => {
     return o.quads
   }
   if (run.kind !== 'rows' && run.kind !== 'ask') return []
-  const line = run.kind === 'ask' ? say(ctx, P.answer, 'Answer: {v}', { v: String(run.answer) }) : run.triples ? sayCount(ctx, P.triples, 'Triples: {n}', run.total) : sayCount(ctx, P.rows, 'Rows: {n}', run.total)
+  const line = run.kind === 'ask' ? say(ctx, P.answer, { v: String(run.answer) }) : run.triples ? sayCount(ctx, P.triples, run.total) : sayCount(ctx, P.rows, run.total)
   if (run.kind === 'rows' && run.triples && !run.total) {
-    o.renders(o.el('root', 'Div', {}, [summary(o, line), o.el('empty', 'P', { class: 'sem-empty' }, [o.text('empty-text', say(ctx, P.noResults, 'No results.'))])]))
+    o.renders(o.el('root', 'Div', {}, [summary(o, line), o.el('empty', 'P', { class: 'sem-empty' }, [o.text('empty-text', say(ctx, P.noResults))])]))
     return o.quads
   }
   const code = o.el('code', 'Pre', { class: 'sem-turtle language-turtle' })
@@ -1374,7 +1367,7 @@ const turtlePrint: FnRule = (ctx, focus) => {
   const o = ctx.out(focus)
   const triples = run.kind === 'rows' && run.triples
   const limit = limitOf(ctx, focus, triples ? 400 : 50)
-  section(ctx, o, 0, run.kind === 'rows' && !run.triples ? say(ctx, P.resultSet, 'The bindings, as a SPARQL result set') : undefined)
+  section(ctx, o, 0, run.kind === 'rows' && !run.triples ? say(ctx, P.resultSet) : undefined)
   if (triples) {
     const shown = run.rows.filter((r) => r.index <= limit)
     const pointed = new Set(shown.flatMap((r) => (r.cells[2]?.termType === 'BlankNode' ? [r.cells[2].value] : [])))
@@ -1389,7 +1382,7 @@ const turtlePrint: FnRule = (ctx, focus) => {
   if (hidden > 0)
     emitTokens(ctx, o, focus, [
       { iri: focus.value + '/~tm-0', key: TUPLE + 'n2' + TUPLE + 'n0', kind: 'space', text: '\n' },
-      { iri: focus.value + '/~tm-1', key: TUPLE + 'n2' + TUPLE + 'n1', kind: 'comment', text: '# ' + sayCount(ctx, P.more, '+{n} more', hidden) },
+      { iri: focus.value + '/~tm-1', key: TUPLE + 'n2' + TUPLE + 'n1', kind: 'comment', text: '# ' + sayCount(ctx, P.more, hidden) },
     ])
   return o.quads
 }

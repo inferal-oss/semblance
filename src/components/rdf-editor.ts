@@ -8,7 +8,7 @@ import { H, MOD, NS, VAL, RDF_FIRST, RDF_NIL, RDF_REST, RDF_TYPE, SEM, XSD_BOOLE
 import { el, marked, md5 } from './data.ts'
 import { maintainedRows } from '../view/rows.ts'
 import { compact } from './reference.ts'
-import { named, rdfList, RDFS_LABEL, str, text } from './util.ts'
+import { named, rdfList, RDFS_LABEL, say, str, text } from './util.ts'
 
 const C = NS.c
 const RDF_REIFIES = NS.rdf + 'reifies'
@@ -412,34 +412,35 @@ function wouldBreak(ctx: RuleContext, ts: Term, np: Term, o: Term): string[] {
     if (!ctx.object(ps, SH + 'path')?.equals(np)) continue
     const said = ctx.objects(ps, SH + 'message').find((m) => m.termType === 'Literal' && m.language === '') ??
       ctx.objects(ps, SH + 'message').find((m) => m.termType === 'Literal' && m.language.toLowerCase().split('-')[0] === 'en')
-    const fail = (fallback: string) => out.push(said?.value ?? `${local(np.value)}: ${fallback}`)
+    // The shapes layer's default messages, in the viewer's language.
+    const fail = (phrase: string, values: Record<string, string | number> = {}) => out.push(said?.value ?? `${local(np.value)}: ${say(ctx, NS.val + phrase, values)}`)
     for (const q of ctx.match(ps, null, null)) {
       const param = q.object
       switch (q.predicate.value) {
         case SH + 'datatype':
-          if (!(o.termType === 'Literal' && o.datatype.equals(param))) fail(`expected ${local(param.value)}`)
+          if (!(o.termType === 'Literal' && o.datatype.equals(param))) fail('ExpectedDatatypePhrase', { datatype: local(param.value) })
           break
         case SH + 'class':
-          if (!instanceOf(ctx, o, param.value)) fail(`expected a ${local(param.value)}`)
+          if (!instanceOf(ctx, o, param.value)) fail('ExpectedClassPhrase', { class: local(param.value) })
           break
         case SH + 'nodeKind':
           if ((param.value === SH + 'IRI' && o.termType !== 'NamedNode') || (param.value === SH + 'Literal' && o.termType !== 'Literal'))
-            fail(param.value === SH + 'IRI' ? 'expected an IRI' : 'expected a literal')
+            fail(param.value === SH + 'IRI' ? 'ExpectedIriPhrase' : 'ExpectedLiteralPhrase')
           break
         case SH + 'in':
-          if (!rdfList(ctx, param).some((v) => v.equals(o))) fail('not an allowed value')
+          if (!rdfList(ctx, param).some((v) => v.equals(o))) fail('NotAnAllowedValuePhrase')
           break
         case SH + 'maxCount':
-          if (!ctx.match(ts, np.value, o).length && ctx.match(ts, np.value, null).length + 1 > Number(param.value)) fail(`at most ${param.value} values`)
+          if (!ctx.match(ts, np.value, o).length && ctx.match(ts, np.value, null).length + 1 > Number(param.value)) fail('AtMostValuesPhrase', { n: param.value })
           break
         case SH + 'pattern':
-          if (!new RegExp(param.value).test(o.value)) fail('does not match the expected format')
+          if (!new RegExp(param.value).test(o.value)) fail('NoMatchPhrase')
           break
         case SH + 'minLength':
-          if ([...o.value].length < Number(param.value)) fail(`at least ${param.value} characters`)
+          if ([...o.value].length < Number(param.value)) fail('AtLeastCharactersPhrase', { n: param.value })
           break
         case SH + 'maxLength':
-          if ([...o.value].length > Number(param.value)) fail(`at most ${param.value} characters`)
+          if ([...o.value].length > Number(param.value)) fail('AtMostCharactersPhrase', { n: param.value })
           break
       }
     }
@@ -463,7 +464,7 @@ const objections: FnRule = (ctx, focus) => {
       if (!(tc && dc && listRowOf(dragged) === listRowOf(focus))) {
         const objection = o.node('objection')
         o.t(objection, RDF_TYPE, ctx.nn(DND + 'Objection')).t(objection, DND + 'receptacle', focus).t(objection, DND + 'against', drag)
-          .t(objection, DND + 'reason', dc ? 'a list member moves within its list' : "only this list's members go here")
+          .t(objection, DND + 'reason', say(ctx, NS.c + (dc ? 'RdfListMemberMovesPhrase' : 'RdfListMembersOnlyPhrase')))
       }
       continue
     }

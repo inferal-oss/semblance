@@ -410,7 +410,7 @@ WHERE {
   OPTIONAL {{ FILTER(!BOUND(?labelPicked) && !BOUND(?labelOnly) && !BOUND(?namePicked)) $this rdfs:label ?nameOnly FILTER(isLiteral(?nameOnly)) }}
   BIND(COALESCE(STR(COALESCE(?labelPicked, ?labelOnly, ?namePicked, ?nameOnly)), REPLACE(STR($this), "^.*[#/]", "")) AS ?label)
   OPTIONAL {{ ?suggestionsAt l10n:of c:SuggestionsPhrase ; l10n:name ?sp0 }} OPTIONAL {{ FILTER(!BOUND(?sp0)) c:SuggestionsPhrase rdfs:label ?sp1 }}
-  BIND(COALESCE(STR(COALESCE(?sp0, ?sp1)), "Suggestions") AS ?suggestionsPhrase)
+  BIND(STR(COALESCE(?sp0, ?sp1)) AS ?suggestionsPhrase)
   OPTIONAL {{ $this c:suggested ?sg . ?sg c:replaceFrom ?from ; c:replaceTo ?to ; c:suggestionLine ?sgLine ; c:suggestionColumn ?sgColumn }}
   OPTIONAL {{ SELECT (COUNT(?anyItem) AS ?count0) WHERE {{ $this c:suggested ?csg . ?csg c:suggestionItem ?anyItem }} }}
   BIND(COALESCE(?count0, 0) AS ?count)
@@ -423,7 +423,7 @@ WHERE {
   BIND(xsd:integer(ROUND(COALESCE(xsd:double(?caret0), STRLEN(?value)))) AS ?caret1)
   BIND(IF(?caret1 < 0, 0, IF(?caret1 > STRLEN(?value), STRLEN(?value), ?caret1)) AS ?caret)
   OPTIONAL { ?keysAt l10n:of c:EditorKeysPhrase ; l10n:name ?kp0 } OPTIONAL { FILTER(!BOUND(?kp0)) c:EditorKeysPhrase rdfs:label ?kp1 }
-  BIND(COALESCE(STR(COALESCE(?kp0, ?kp1)), "Tab or Enter accepts a suggestion · Esc closes") AS ?keysPhrase)
+  BIND(STR(COALESCE(?kp0, ?kp1)) AS ?keysPhrase)
   OPTIONAL { $this c:language ?language0 }
   BIND(REPLACE(LCASE(STR(COALESCE(?language0, IF(EXISTS { $this a c:QueryEditor }, "sparql", "text")))), " +", "-") AS ?language)
   # The line numbers: 1 to the line count.
@@ -530,7 +530,7 @@ WHERE {
   OPTIONAL {{ FILTER(!BOUND(?labelPicked) && !BOUND(?labelOnly) && !BOUND(?namePicked)) $this rdfs:label ?nameOnly FILTER(isLiteral(?nameOnly)) }}
   BIND(COALESCE(STR(COALESCE(?labelPicked, ?labelOnly, ?namePicked, ?nameOnly)), REPLACE(STR($this), "^.*[#/]", "")) AS ?label)
   OPTIONAL {{ ?suggestionsAt l10n:of c:SuggestionsPhrase ; l10n:name ?sp0 }} OPTIONAL {{ FILTER(!BOUND(?sp0)) c:SuggestionsPhrase rdfs:label ?sp1 }}
-  BIND(COALESCE(STR(COALESCE(?sp0, ?sp1)), "Suggestions") AS ?suggestionsPhrase)
+  BIND(STR(COALESCE(?sp0, ?sp1)) AS ?suggestionsPhrase)
   OPTIONAL {{ $this c:suggested ?sg . ?sg c:replaceFrom ?from ; c:replaceTo ?to ; c:suggestionLine ?sgLine ; c:suggestionColumn ?sgColumn }}
   OPTIONAL {{ SELECT (COUNT(?anyItem) AS ?count0) WHERE {{ $this c:suggested ?csg . ?csg c:suggestionItem ?anyItem }} }}
   BIND(COALESCE(?count0, 0) AS ?count)
@@ -762,10 +762,15 @@ c:EditorKeysPhrase a c:Phrase ;
                "Tab oder Enter übernimmt einen Vorschlag · Esc schließt"@de , "Tab أو Enter لقبول الاقتراح · Esc للإغلاق"@ar .
 
 c:CodeEditorShape a sh:NodeShape ; sh:targetClass c:CodeEditor ;
-    sh:property [ sh:path c:label ; sh:minCount 1 ; sh:message "An editor needs an accessible name (c:label)." ] ,
+    sh:property c:CodeEditorShape-label ,
                 [ sh:path c:value ; sh:maxCount 1 ; sh:datatype xsd:string ] ,
                 [ sh:path c:caret ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 0 ] ,
                 [ sh:path c:activeSuggestion ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 0 ] ,
                 [ sh:path c:suggesting ; sh:maxCount 1 ; sh:datatype xsd:boolean ] ,
                 [ sh:path c:language ; sh:maxCount 1 ] ,
                 [ sh:path c:original ; sh:maxCount 1 ; sh:datatype xsd:string ] .
+c:CodeEditorShape-label a sh:PropertyShape ; sh:path c:label ; sh:minCount 1 ;
+    sh:message "An editor needs an accessible name (c:label)." ,
+        "Редактор потребує доступної назви (c:label)."@uk ,
+        "Ein Editor braucht einen zugänglichen Namen (c:label)."@de ,
+        "يحتاج المحرر إلى اسم يسهل الوصول إليه (c:label)."@ar .

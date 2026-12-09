@@ -5,6 +5,7 @@ import { toHTML } from '../src/render/serialize.ts'
 import { showGrids } from './grid-harness.ts'
 import { mountShell } from './harness.ts'
 import { expectSameRendering, implementationGaps } from './implementations.ts'
+import { setup, SCREEN_LAYERS } from './helpers.ts'
 
 const UI = 'https://semblance.dev/demo#'
 const c = NS.c
@@ -166,5 +167,25 @@ describe('the inspection parts as text', () => {
     same('sorted by size')
     apply(UI + 'net-grid', c + 'followTail', (g) => g.literal('false', g.namedNode(NS.xsd + 'boolean')))
     same('pinned')
+  })
+})
+
+describe('data grid in the viewer\'s language', () => {
+  // An empty grid says so, and what it matches, in Ukrainian: the same HTML on both rule kinds.
+  const X = 'https://example.org/grid-uk#'
+  const graph = `@prefix c: <${NS.c}> . @prefix x: <${X}> . @prefix ldes: <https://w3id.org/ldes#> .
+    x:log a ldes:EventStream ; ldes:sequencePath x:seq .
+    x:g1 a c:GridColumn ; c:label "W" ; c:cellProperty x:weight .
+    x:grid a c:DataGrid ; c:label "G" ; c:collection x:log ; c:pageSize 8 ; c:gridColumns ( x:g1 ) ; c:shows x:g1 .`
+  it('renders "no rows" and its footer translated, SPARQL and function alike', () => {
+    const html = (['sparql', 'function'] as const).map((prefer) => {
+      const { runtime, screen } = setup('oxigraph', { modality: MOD.Screen, layers: SCREEN_LAYERS, prefer, languages: ['uk'] }, 1, [graph])
+      const text = runtime.project({ modality: MOD.Text, prefer, languages: ['uk'], name: 'text' })
+      return [toHTML(screen.index, X + 'grid'), toHTML(text.index, X + 'grid')]
+    })
+    expect(html[0]).toEqual(html[1])
+    expect(html[0]![0]).toContain('Немає рядків.')
+    expect(html[0]![0]).toContain('Збігів: 0 · нічого не показано')
+    expect(html[0]![1]).toContain('Немає рядків.')
   })
 })

@@ -55,6 +55,19 @@ val:invalidEntry a owl:DatatypeProperty ;
 val:full a owl:DatatypeProperty ;
     rdfs:comment "Derived: the property a field edits holds as many values as its shape's sh:maxCount allows. The value is the shape's sh:message."@en .
 
+# The default messages, when a shape gives none (sh:message).
+val:RequiredPhrase a c:Phrase ; rdfs:label "Required."@en , "Обов’язково."@uk , "Erforderlich."@de , "مطلوب."@ar .
+val:MinLengthPhrase a c:Phrase ; rdfs:label "At least {n} characters."@en , "Символів щонайменше: {n}."@uk , "Mindestens {n} Zeichen."@de , "{n} أحرف على الأقل."@ar .
+val:MaxLengthPhrase a c:Phrase ; rdfs:label "At most {n} characters."@en , "Символів щонайбільше: {n}."@uk , "Höchstens {n} Zeichen."@de , "{n} أحرف على الأكثر."@ar .
+val:PatternPhrase a c:Phrase ; rdfs:label "Does not match the expected format."@en , "Не відповідає очікуваному формату."@uk , "Entspricht nicht dem erwarteten Format."@de , "لا يطابق التنسيق المتوقع."@ar .
+val:WholeNumberPhrase a c:Phrase ; rdfs:label "A whole number."@en , "Ціле число."@uk , "Eine ganze Zahl."@de , "عدد صحيح."@ar .
+val:NumberPhrase a c:Phrase ; rdfs:label "A number."@en , "Число."@uk , "Eine Zahl."@de , "رقم."@ar .
+val:AtLeastPhrase a c:Phrase ; rdfs:label "At least {n}."@en , "Щонайменше {n}."@uk , "Mindestens {n}."@de , "{n} على الأقل."@ar .
+val:AtMostPhrase a c:Phrase ; rdfs:label "At most {n}."@en , "Щонайбільше {n}."@uk , "Höchstens {n}."@de , "{n} على الأكثر."@ar .
+val:NotAllowedPhrase a c:Phrase ; rdfs:label "Not one of the allowed values."@en , "Немає серед дозволених значень."@uk , "Keiner der zulässigen Werte."@de , "ليست من القيم المسموح بها."@ar .
+val:OutOfOrderPhrase a c:Phrase ; rdfs:label "Out of order."@en , "Не в тому порядку."@uk , "Falsche Reihenfolge."@de , "الترتيب غير صحيح."@ar .
+val:InvalidPatternPhrase a c:Phrase ; rdfs:label "Invalid pattern in shape: {pattern}"@en , "Неправильний шаблон у формі: {pattern}"@uk , "Ungültiges Muster in der Form: {pattern}"@de , "نمط غير صالح في الشكل: {pattern}"@ar .
+
 val:Check a sem:Rendering ;
     sem:requires val:validates , val:requires , l10n:datePattern ;
     rdfs:comment "Checks fields against their shapes and gates buttons on them."@en ;
@@ -100,19 +113,37 @@ WHERE {
   OPTIONAL { FILTER(!BOUND(?pickmsgp)) ?l10nAt_anymsgp l10n:of ?shape ; l10n:message ?anymsgp } OPTIONAL { FILTER(!BOUND(?pickmsgp)) ?shape sh:message ?anymsgp FILTER(isLiteral(?anymsgp)) FILTER(NOT EXISTS { ?l10nAt l10n:of ?shape ; l10n:message ?l10nPick }) }
   BIND(STR(COALESCE(?pickmsgp, ?anymsgp)) AS ?messagep)
   } } }
+    OPTIONAL { ?requiredWpAt l10n:of val:RequiredPhrase ; l10n:name ?requiredWp0 } OPTIONAL { val:RequiredPhrase rdfs:label ?requiredWp1 FILTER(LANGMATCHES(LANG(?requiredWp1), "en")) }
+    BIND(STR(COALESCE(?requiredWp0, ?requiredWp1)) AS ?requiredWp)
+    OPTIONAL { ?minLenWpAt l10n:of val:MinLengthPhrase ; l10n:name ?minLenWp0 } OPTIONAL { val:MinLengthPhrase rdfs:label ?minLenWp1 FILTER(LANGMATCHES(LANG(?minLenWp1), "en")) }
+    BIND(STR(COALESCE(?minLenWp0, ?minLenWp1)) AS ?minLenWp)
+    OPTIONAL { ?maxLenWpAt l10n:of val:MaxLengthPhrase ; l10n:name ?maxLenWp0 } OPTIONAL { val:MaxLengthPhrase rdfs:label ?maxLenWp1 FILTER(LANGMATCHES(LANG(?maxLenWp1), "en")) }
+    BIND(STR(COALESCE(?maxLenWp0, ?maxLenWp1)) AS ?maxLenWp)
+    OPTIONAL { ?formatWpAt l10n:of val:PatternPhrase ; l10n:name ?formatWp0 } OPTIONAL { val:PatternPhrase rdfs:label ?formatWp1 FILTER(LANGMATCHES(LANG(?formatWp1), "en")) }
+    BIND(STR(COALESCE(?formatWp0, ?formatWp1)) AS ?formatWp)
+    OPTIONAL { ?wholeWpAt l10n:of val:WholeNumberPhrase ; l10n:name ?wholeWp0 } OPTIONAL { val:WholeNumberPhrase rdfs:label ?wholeWp1 FILTER(LANGMATCHES(LANG(?wholeWp1), "en")) }
+    BIND(STR(COALESCE(?wholeWp0, ?wholeWp1)) AS ?wholeWp)
+    OPTIONAL { ?numberWpAt l10n:of val:NumberPhrase ; l10n:name ?numberWp0 } OPTIONAL { val:NumberPhrase rdfs:label ?numberWp1 FILTER(LANGMATCHES(LANG(?numberWp1), "en")) }
+    BIND(STR(COALESCE(?numberWp0, ?numberWp1)) AS ?numberWp)
+    OPTIONAL { ?atLeastWpAt l10n:of val:AtLeastPhrase ; l10n:name ?atLeastWp0 } OPTIONAL { val:AtLeastPhrase rdfs:label ?atLeastWp1 FILTER(LANGMATCHES(LANG(?atLeastWp1), "en")) }
+    BIND(STR(COALESCE(?atLeastWp0, ?atLeastWp1)) AS ?atLeastWp)
+    OPTIONAL { ?atMostWpAt l10n:of val:AtMostPhrase ; l10n:name ?atMostWp0 } OPTIONAL { val:AtMostPhrase rdfs:label ?atMostWp1 FILTER(LANGMATCHES(LANG(?atMostWp1), "en")) }
+    BIND(STR(COALESCE(?atMostWp0, ?atMostWp1)) AS ?atMostWp)
+    OPTIONAL { ?notAllowedWpAt l10n:of val:NotAllowedPhrase ; l10n:name ?notAllowedWp0 } OPTIONAL { val:NotAllowedPhrase rdfs:label ?notAllowedWp1 FILTER(LANGMATCHES(LANG(?notAllowedWp1), "en")) }
+    BIND(STR(COALESCE(?notAllowedWp0, ?notAllowedWp1)) AS ?notAllowedWp)
     BIND(xsd:double(REPLACE(?value, "^\\\\s+|\\\\s+$", "")) AS ?xp)
     BIND(?datatypep = xsd:integer || ?datatypep = xsd:decimal AS ?numericp)
     BIND(IF(!BOUND(?value) || ?value = "" || (COALESCE(xsd:double(?minCountp), 0) > 0 && REGEX(?value, "^[\\\\t\\\\n\\\\r    -     　]*$")),
-           IF(COALESCE(xsd:double(?minCountp), 0) > 0, COALESCE(?messagep, "Required."), ?none),
-         IF(BOUND(?minLengthp) && STRLEN(?value) < xsd:double(?minLengthp), COALESCE(?messagep, CONCAT("At least ", STR(?minLengthp), " characters.")),
-         IF(BOUND(?maxLengthp) && STRLEN(?value) > xsd:double(?maxLengthp), COALESCE(?messagep, CONCAT("At most ", STR(?maxLengthp), " characters.")),
-         IF(BOUND(?patternp) && !REGEX(?value, STR(?patternp), COALESCE(STR(?flagsp), "")), COALESCE(?messagep, "Does not match the expected format."),
+           IF(COALESCE(xsd:double(?minCountp), 0) > 0, COALESCE(?messagep, ?requiredWp), ?none),
+         IF(BOUND(?minLengthp) && STRLEN(?value) < xsd:double(?minLengthp), COALESCE(?messagep, CONCAT(STRBEFORE(?minLenWp, "{n}"), STR(?minLengthp), STRAFTER(?minLenWp, "{n}"))),
+         IF(BOUND(?maxLengthp) && STRLEN(?value) > xsd:double(?maxLengthp), COALESCE(?messagep, CONCAT(STRBEFORE(?maxLenWp, "{n}"), STR(?maxLengthp), STRAFTER(?maxLenWp, "{n}"))),
+         IF(BOUND(?patternp) && !REGEX(?value, STR(?patternp), COALESCE(STR(?flagsp), "")), COALESCE(?messagep, ?formatWp),
          IF(COALESCE(?numericp, false) && (!BOUND(?xp) || !REGEX(?value, IF(?datatypep = xsd:integer, "^[ \\\\t\\\\r\\\\n]*[-+]?[0-9]+[ \\\\t\\\\r\\\\n]*$", "^[ \\\\t\\\\r\\\\n]*[-+]?([0-9]+([.][0-9]*)?|[.][0-9]+)[ \\\\t\\\\r\\\\n]*$"))),
-            COALESCE(?messagep, IF(?datatypep = xsd:integer, "A whole number.", "A number.")),
-         IF(BOUND(?minp) && !COALESCE(?xp >= xsd:double(?minp), false), COALESCE(?messagep, CONCAT("At least ", STR(?minp), ".")),
-         IF(BOUND(?maxp) && !COALESCE(?xp <= xsd:double(?maxp), false), COALESCE(?messagep, CONCAT("At most ", STR(?maxp), ".")),
+            COALESCE(?messagep, IF(?datatypep = xsd:integer, ?wholeWp, ?numberWp)),
+         IF(BOUND(?minp) && !COALESCE(?xp >= xsd:double(?minp), false), COALESCE(?messagep, CONCAT(STRBEFORE(?atLeastWp, "{n}"), STR(?minp), STRAFTER(?atLeastWp, "{n}"))),
+         IF(BOUND(?maxp) && !COALESCE(?xp <= xsd:double(?maxp), false), COALESCE(?messagep, CONCAT(STRBEFORE(?atMostWp, "{n}"), STR(?maxp), STRAFTER(?atMostWp, "{n}"))),
          IF(EXISTS { ?shape sh:in ?listp } && NOT EXISTS { ?shape (sh:in/rdf:first|sh:in/rdf:rest+/rdf:first) ?allowedp FILTER(STR(?allowedp) = ?value) },
-            COALESCE(?messagep, "Not one of the allowed values."), ?none)))))))) AS ?plainProblem)
+            COALESCE(?messagep, ?notAllowedWp), ?none)))))))) AS ?plainProblem)
     FILTER(BOUND(?plainProblem))
   } ORDER BY STR(?shape) LIMIT 1 }
   OPTIONAL { $this c:value ?shownValue }
@@ -131,7 +162,9 @@ WHERE {
   OPTIONAL { FILTER(!BOUND(?pickom)) ?l10nAt_anyom l10n:of ?shape ; l10n:message ?anyom } OPTIONAL { FILTER(!BOUND(?pickom)) ?shape sh:message ?anyom FILTER(isLiteral(?anyom)) FILTER(NOT EXISTS { ?l10nAt l10n:of ?shape ; l10n:message ?l10nPick }) }
   BIND(STR(COALESCE(?pickom, ?anyom)) AS ?overMessage)
   } } }
-    BIND(COALESCE(?overMessage, CONCAT("At most ", STR(?over), ".")) AS ?tooMany)
+    OPTIONAL { ?overWordAt l10n:of val:AtMostPhrase ; l10n:name ?overWord0 } OPTIONAL { val:AtMostPhrase rdfs:label ?overWord1 FILTER(LANGMATCHES(LANG(?overWord1), "en")) }
+    BIND(STR(COALESCE(?overWord0, ?overWord1)) AS ?overWord)
+    BIND(COALESCE(?overMessage, CONCAT(STRBEFORE(?overWord, "{n}"), STR(?over), STRAFTER(?overWord, "{n}"))) AS ?tooMany)
     FILTER(BOUND(?tooMany))
   } ORDER BY STR(?shape) LIMIT 1 }
   OPTIONAL { SELECT ?atCapacity WHERE {
@@ -142,7 +175,9 @@ WHERE {
   OPTIONAL { FILTER(!BOUND(?pickcm)) ?l10nAt_anycm l10n:of ?shape ; l10n:message ?anycm } OPTIONAL { FILTER(!BOUND(?pickcm)) ?shape sh:message ?anycm FILTER(isLiteral(?anycm)) FILTER(NOT EXISTS { ?l10nAt l10n:of ?shape ; l10n:message ?l10nPick }) }
   BIND(STR(COALESCE(?pickcm, ?anycm)) AS ?capMessage)
   } } }
-    BIND(COALESCE(?capMessage, CONCAT("At most ", STR(?cap), ".")) AS ?atCapacity)
+    OPTIONAL { ?capWordAt l10n:of val:AtMostPhrase ; l10n:name ?capWord0 } OPTIONAL { val:AtMostPhrase rdfs:label ?capWord1 FILTER(LANGMATCHES(LANG(?capWord1), "en")) }
+    BIND(STR(COALESCE(?capWord0, ?capWord1)) AS ?capWord)
+    BIND(COALESCE(?capMessage, CONCAT(STRBEFORE(?capWord, "{n}"), STR(?cap), STRAFTER(?capWord, "{n}"))) AS ?atCapacity)
     FILTER(BOUND(?atCapacity))
   } ORDER BY STR(?shape) LIMIT 1 }
   OPTIONAL { SELECT ?entryProblem WHERE {
@@ -162,19 +197,37 @@ WHERE {
   OPTIONAL { FILTER(!BOUND(?pickmsge)) ?l10nAt_anymsge l10n:of ?shape ; l10n:message ?anymsge } OPTIONAL { FILTER(!BOUND(?pickmsge)) ?shape sh:message ?anymsge FILTER(isLiteral(?anymsge)) FILTER(NOT EXISTS { ?l10nAt l10n:of ?shape ; l10n:message ?l10nPick }) }
   BIND(STR(COALESCE(?pickmsge, ?anymsge)) AS ?messagee)
   } } }
+    OPTIONAL { ?requiredWeAt l10n:of val:RequiredPhrase ; l10n:name ?requiredWe0 } OPTIONAL { val:RequiredPhrase rdfs:label ?requiredWe1 FILTER(LANGMATCHES(LANG(?requiredWe1), "en")) }
+    BIND(STR(COALESCE(?requiredWe0, ?requiredWe1)) AS ?requiredWe)
+    OPTIONAL { ?minLenWeAt l10n:of val:MinLengthPhrase ; l10n:name ?minLenWe0 } OPTIONAL { val:MinLengthPhrase rdfs:label ?minLenWe1 FILTER(LANGMATCHES(LANG(?minLenWe1), "en")) }
+    BIND(STR(COALESCE(?minLenWe0, ?minLenWe1)) AS ?minLenWe)
+    OPTIONAL { ?maxLenWeAt l10n:of val:MaxLengthPhrase ; l10n:name ?maxLenWe0 } OPTIONAL { val:MaxLengthPhrase rdfs:label ?maxLenWe1 FILTER(LANGMATCHES(LANG(?maxLenWe1), "en")) }
+    BIND(STR(COALESCE(?maxLenWe0, ?maxLenWe1)) AS ?maxLenWe)
+    OPTIONAL { ?formatWeAt l10n:of val:PatternPhrase ; l10n:name ?formatWe0 } OPTIONAL { val:PatternPhrase rdfs:label ?formatWe1 FILTER(LANGMATCHES(LANG(?formatWe1), "en")) }
+    BIND(STR(COALESCE(?formatWe0, ?formatWe1)) AS ?formatWe)
+    OPTIONAL { ?wholeWeAt l10n:of val:WholeNumberPhrase ; l10n:name ?wholeWe0 } OPTIONAL { val:WholeNumberPhrase rdfs:label ?wholeWe1 FILTER(LANGMATCHES(LANG(?wholeWe1), "en")) }
+    BIND(STR(COALESCE(?wholeWe0, ?wholeWe1)) AS ?wholeWe)
+    OPTIONAL { ?numberWeAt l10n:of val:NumberPhrase ; l10n:name ?numberWe0 } OPTIONAL { val:NumberPhrase rdfs:label ?numberWe1 FILTER(LANGMATCHES(LANG(?numberWe1), "en")) }
+    BIND(STR(COALESCE(?numberWe0, ?numberWe1)) AS ?numberWe)
+    OPTIONAL { ?atLeastWeAt l10n:of val:AtLeastPhrase ; l10n:name ?atLeastWe0 } OPTIONAL { val:AtLeastPhrase rdfs:label ?atLeastWe1 FILTER(LANGMATCHES(LANG(?atLeastWe1), "en")) }
+    BIND(STR(COALESCE(?atLeastWe0, ?atLeastWe1)) AS ?atLeastWe)
+    OPTIONAL { ?atMostWeAt l10n:of val:AtMostPhrase ; l10n:name ?atMostWe0 } OPTIONAL { val:AtMostPhrase rdfs:label ?atMostWe1 FILTER(LANGMATCHES(LANG(?atMostWe1), "en")) }
+    BIND(STR(COALESCE(?atMostWe0, ?atMostWe1)) AS ?atMostWe)
+    OPTIONAL { ?notAllowedWeAt l10n:of val:NotAllowedPhrase ; l10n:name ?notAllowedWe0 } OPTIONAL { val:NotAllowedPhrase rdfs:label ?notAllowedWe1 FILTER(LANGMATCHES(LANG(?notAllowedWe1), "en")) }
+    BIND(STR(COALESCE(?notAllowedWe0, ?notAllowedWe1)) AS ?notAllowedWe)
     BIND(xsd:double(REPLACE(?typed, "^\\\\s+|\\\\s+$", "")) AS ?xe)
     BIND(?datatypee = xsd:integer || ?datatypee = xsd:decimal AS ?numerice)
     BIND(IF(!BOUND(?typed) || ?typed = "",
-           IF(COALESCE(xsd:double(?minCounte), 0) > 0, COALESCE(?messagee, "Required."), ?none),
-         IF(BOUND(?minLengthe) && STRLEN(?typed) < xsd:double(?minLengthe), COALESCE(?messagee, CONCAT("At least ", STR(?minLengthe), " characters.")),
-         IF(BOUND(?maxLengthe) && STRLEN(?typed) > xsd:double(?maxLengthe), COALESCE(?messagee, CONCAT("At most ", STR(?maxLengthe), " characters.")),
-         IF(BOUND(?patterne) && !REGEX(?typed, STR(?patterne), COALESCE(STR(?flagse), "")), COALESCE(?messagee, "Does not match the expected format."),
+           IF(COALESCE(xsd:double(?minCounte), 0) > 0, COALESCE(?messagee, ?requiredWe), ?none),
+         IF(BOUND(?minLengthe) && STRLEN(?typed) < xsd:double(?minLengthe), COALESCE(?messagee, CONCAT(STRBEFORE(?minLenWe, "{n}"), STR(?minLengthe), STRAFTER(?minLenWe, "{n}"))),
+         IF(BOUND(?maxLengthe) && STRLEN(?typed) > xsd:double(?maxLengthe), COALESCE(?messagee, CONCAT(STRBEFORE(?maxLenWe, "{n}"), STR(?maxLengthe), STRAFTER(?maxLenWe, "{n}"))),
+         IF(BOUND(?patterne) && !REGEX(?typed, STR(?patterne), COALESCE(STR(?flagse), "")), COALESCE(?messagee, ?formatWe),
          IF(COALESCE(?numerice, false) && (!BOUND(?xe) || !REGEX(?typed, IF(?datatypee = xsd:integer, "^[ \\\\t\\\\r\\\\n]*[-+]?[0-9]+[ \\\\t\\\\r\\\\n]*$", "^[ \\\\t\\\\r\\\\n]*[-+]?([0-9]+([.][0-9]*)?|[.][0-9]+)[ \\\\t\\\\r\\\\n]*$"))),
-            COALESCE(?messagee, IF(?datatypee = xsd:integer, "A whole number.", "A number.")),
-         IF(BOUND(?mine) && !COALESCE(?xe >= xsd:double(?mine), false), COALESCE(?messagee, CONCAT("At least ", STR(?mine), ".")),
-         IF(BOUND(?maxe) && !COALESCE(?xe <= xsd:double(?maxe), false), COALESCE(?messagee, CONCAT("At most ", STR(?maxe), ".")),
+            COALESCE(?messagee, IF(?datatypee = xsd:integer, ?wholeWe, ?numberWe)),
+         IF(BOUND(?mine) && !COALESCE(?xe >= xsd:double(?mine), false), COALESCE(?messagee, CONCAT(STRBEFORE(?atLeastWe, "{n}"), STR(?mine), STRAFTER(?atLeastWe, "{n}"))),
+         IF(BOUND(?maxe) && !COALESCE(?xe <= xsd:double(?maxe), false), COALESCE(?messagee, CONCAT(STRBEFORE(?atMostWe, "{n}"), STR(?maxe), STRAFTER(?atMostWe, "{n}"))),
          IF(EXISTS { ?shape sh:in ?liste } && NOT EXISTS { ?shape (sh:in/rdf:first|sh:in/rdf:rest+/rdf:first) ?allowede FILTER(STR(?allowede) = ?typed) },
-            COALESCE(?messagee, "Not one of the allowed values."), ?none)))))))) AS ?entryProblem)
+            COALESCE(?messagee, ?notAllowedWe), ?none)))))))) AS ?entryProblem)
     FILTER(BOUND(?entryProblem))
   } ORDER BY STR(?shape) LIMIT 1 }
   # A dated field (the localization layer derived its date pattern) over a date or time property
@@ -256,10 +309,10 @@ WHERE {
   BIND(BOUND(?kind) && ((?kind = "date" && BOUND(?badDate)) || (?kind = "time" && BOUND(?badTime))) AS ?unreadable)
   BIND(IF(?kind = "date", c:InvalidDatePhrase, c:InvalidTimePhrase) AS ?unreadablePhrase)
   OPTIONAL { FILTER(?unreadable) ?pickurAt l10n:of ?unreadablePhrase ; l10n:name ?pickur }
-  OPTIONAL { FILTER(?unreadable && !BOUND(?pickur)) ?l10nAt_anyur l10n:of ?unreadablePhrase ; l10n:name ?anyur } OPTIONAL { FILTER(?unreadable && !BOUND(?pickur)) ?unreadablePhrase rdfs:label ?anyur FILTER(isLiteral(?anyur)) FILTER(NOT EXISTS { ?l10nAt l10n:of ?unreadablePhrase ; l10n:name ?l10nPick }) }
+  OPTIONAL { FILTER(?unreadable && !BOUND(?pickur)) ?unreadablePhrase rdfs:label ?anyur FILTER(LANGMATCHES(LANG(?anyur), "en")) }
   BIND(IF(?kind = "date", l10n:dateHint, l10n:timeHint) AS ?hintP)
   OPTIONAL { FILTER(?unreadable) $this ?hintP ?hint0 }
-  BIND(STR(COALESCE(?pickur, ?anyur, "Not a valid {}.")) AS ?unreadableText)
+  BIND(STR(COALESCE(?pickur, ?anyur)) AS ?unreadableText)
   BIND(IF(CONTAINS(?unreadableText, "{}"), CONCAT(STRBEFORE(?unreadableText, "{}"), COALESCE(STR(?hint0), ""), STRAFTER(?unreadableText, "{}")), ?unreadableText) AS ?unreadableMessage)
   OPTIONAL { SELECT ?boundProblem WHERE {
     $this c:controls ?boundTarget ; c:property ?boundProperty . FILTER(isIRI(?boundTarget))
@@ -275,9 +328,15 @@ WHERE {
   OPTIONAL { FILTER(!BOUND(?pickmsgb)) ?l10nAt_anymsgb l10n:of ?shape ; l10n:message ?anymsgb } OPTIONAL { FILTER(!BOUND(?pickmsgb)) ?shape sh:message ?anymsgb FILTER(isLiteral(?anymsgb)) FILTER(NOT EXISTS { ?l10nAt l10n:of ?shape ; l10n:message ?l10nPick }) }
   BIND(STR(COALESCE(?pickmsgb, ?anymsgb)) AS ?messageb)
   } } }
-    BIND(IF(BOUND(?minb) && STR(?held) < STR(?minb), COALESCE(?messageb, CONCAT("At least ", STR(?minb), ".")),
-         IF(BOUND(?maxb) && STR(?held) > STR(?maxb), COALESCE(?messageb, CONCAT("At most ", STR(?maxb), ".")),
-         IF(BOUND(?before) && EXISTS { ?shape sh:lessThanOrEquals ?before . ?boundTarget ?before ?later FILTER(STR(?held) > STR(?later)) }, COALESCE(?messageb, "Out of order."), ?none))) AS ?boundProblem)
+    OPTIONAL { ?atLeastWbAt l10n:of val:AtLeastPhrase ; l10n:name ?atLeastWb0 } OPTIONAL { val:AtLeastPhrase rdfs:label ?atLeastWb1 FILTER(LANGMATCHES(LANG(?atLeastWb1), "en")) }
+    BIND(STR(COALESCE(?atLeastWb0, ?atLeastWb1)) AS ?atLeastWb)
+    OPTIONAL { ?atMostWbAt l10n:of val:AtMostPhrase ; l10n:name ?atMostWb0 } OPTIONAL { val:AtMostPhrase rdfs:label ?atMostWb1 FILTER(LANGMATCHES(LANG(?atMostWb1), "en")) }
+    BIND(STR(COALESCE(?atMostWb0, ?atMostWb1)) AS ?atMostWb)
+    OPTIONAL { ?orderWbAt l10n:of val:OutOfOrderPhrase ; l10n:name ?orderWb0 } OPTIONAL { val:OutOfOrderPhrase rdfs:label ?orderWb1 FILTER(LANGMATCHES(LANG(?orderWb1), "en")) }
+    BIND(STR(COALESCE(?orderWb0, ?orderWb1)) AS ?orderWb)
+    BIND(IF(BOUND(?minb) && STR(?held) < STR(?minb), COALESCE(?messageb, CONCAT(STRBEFORE(?atLeastWb, "{n}"), STR(?minb), STRAFTER(?atLeastWb, "{n}"))),
+         IF(BOUND(?maxb) && STR(?held) > STR(?maxb), COALESCE(?messageb, CONCAT(STRBEFORE(?atMostWb, "{n}"), STR(?maxb), STRAFTER(?atMostWb, "{n}"))),
+         IF(BOUND(?before) && EXISTS { ?shape sh:lessThanOrEquals ?before . ?boundTarget ?before ?later FILTER(STR(?held) > STR(?later)) }, COALESCE(?messageb, ?orderWb), ?none))) AS ?boundProblem)
     FILTER(BOUND(?boundProblem))
   } ORDER BY STR(?shape) LIMIT 1 }
   BIND(IF(?unreadable, ?unreadableMessage, IF(BOUND(?kind), ?boundProblem, ?none)) AS ?datedProblem)

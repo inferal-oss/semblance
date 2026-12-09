@@ -40,6 +40,9 @@ c:logScale a owl:DatatypeProperty ; rdfs:range xsd:boolean .
 c:referenceLine a owl:DatatypeProperty ; rdfs:comment "Name of a reference to draw (\"linear\" = proportional growth)."@en .
 
 c:Chart a owl:Class ; rdfs:subClassOf sem:Component .
+# What a chart says instead of itself without a view, or with one that is not maintained ({name} is the view).
+c:NoViewPhrase a c:Phrase ; rdfs:label "No view."@en , "Немає вигляду."@uk , "Keine Ansicht."@de , "لا يوجد عرض."@ar .
+c:NotMaintainedViewPhrase a c:Phrase ; rdfs:label "{name} is not a maintained view (iv:View, iv:materialize iv:Graph)."@en , "{name} не є підтримуваним виглядом (iv:View, iv:materialize iv:Graph)."@uk , "{name} ist keine gepflegte Ansicht (iv:View, iv:materialize iv:Graph)."@de , "{name} ليس عرضًا مُحدَّثًا تلقائيًا (iv:View, iv:materialize iv:Graph)."@ar .
 c:RowChart a owl:Class ; rdfs:subClassOf c:Chart ;
     rdfs:comment "A chart of a view's rows in long form: a value (c:valueVariable) of a series (c:seriesVariable) for a category (c:categoryVariable), faceted by c:facetVariable. Its Text modality is a line per row."@en .
 
@@ -91,8 +94,11 @@ WHERE {
   } }
   OPTIONAL { ?emptyAt l10n:of $this ; l10n:emptyText ?e0 }
   OPTIONAL { FILTER(!BOUND(?e0)) $this c:emptyText ?e1 FILTER(isLiteral(?e1)) }
-  BIND(IF(!BOUND(?v), "No view.",
-       IF(BOUND(?viewLabel), CONCAT(?viewLabel, " is not a maintained view (iv:View, iv:materialize iv:Graph)."),
+  OPTIONAL { ?noViewAt l10n:of c:NoViewPhrase ; l10n:name ?noView0 } OPTIONAL { c:NoViewPhrase rdfs:label ?noView1 FILTER(LANGMATCHES(LANG(?noView1), "en")) }
+  OPTIONAL { ?unkeptAt l10n:of c:NotMaintainedViewPhrase ; l10n:name ?unkept0 } OPTIONAL { c:NotMaintainedViewPhrase rdfs:label ?unkept1 FILTER(LANGMATCHES(LANG(?unkept1), "en")) }
+  BIND(STR(COALESCE(?unkept0, ?unkept1)) AS ?unkept)
+  BIND(IF(!BOUND(?v), STR(COALESCE(?noView0, ?noView1)),
+       IF(BOUND(?viewLabel), CONCAT(STRBEFORE(?unkept, "{name}"), ?viewLabel, STRAFTER(?unkept, "{name}")),
        IF(NOT EXISTS { ?v rs:solution ?anyRow }, STR(COALESCE(?e0, ?e1)), ?unset))) AS ?message)
   LATERAL {
   {
@@ -246,8 +252,11 @@ WHERE {
   } }
   OPTIONAL { ?emptyAt l10n:of $this ; l10n:emptyText ?e0 }
   OPTIONAL { FILTER(!BOUND(?e0)) $this c:emptyText ?e1 FILTER(isLiteral(?e1)) }
-  BIND(IF(!BOUND(?v), "No view.",
-       IF(BOUND(?viewLabel), CONCAT(?viewLabel, " is not a maintained view (iv:View, iv:materialize iv:Graph)."),
+  OPTIONAL { ?noViewAt l10n:of c:NoViewPhrase ; l10n:name ?noView0 } OPTIONAL { c:NoViewPhrase rdfs:label ?noView1 FILTER(LANGMATCHES(LANG(?noView1), "en")) }
+  OPTIONAL { ?unkeptAt l10n:of c:NotMaintainedViewPhrase ; l10n:name ?unkept0 } OPTIONAL { c:NotMaintainedViewPhrase rdfs:label ?unkept1 FILTER(LANGMATCHES(LANG(?unkept1), "en")) }
+  BIND(STR(COALESCE(?unkept0, ?unkept1)) AS ?unkept)
+  BIND(IF(!BOUND(?v), STR(COALESCE(?noView0, ?noView1)),
+       IF(BOUND(?viewLabel), CONCAT(STRBEFORE(?unkept, "{name}"), ?viewLabel, STRAFTER(?unkept, "{name}")),
        IF(NOT EXISTS { ?v rs:solution ?anyRow }, STR(COALESCE(?e0, ?e1)), ?unset))) AS ?message)
   LATERAL {
   {
@@ -462,8 +471,11 @@ WHERE {
   } }
   OPTIONAL { ?emptyAt l10n:of $this ; l10n:emptyText ?e0 }
   OPTIONAL { FILTER(!BOUND(?e0)) $this c:emptyText ?e1 FILTER(isLiteral(?e1)) }
-  BIND(IF(!BOUND(?v), "No view.",
-       IF(BOUND(?viewLabel), CONCAT(?viewLabel, " is not a maintained view (iv:View, iv:materialize iv:Graph)."),
+  OPTIONAL { ?noViewAt l10n:of c:NoViewPhrase ; l10n:name ?noView0 } OPTIONAL { c:NoViewPhrase rdfs:label ?noView1 FILTER(LANGMATCHES(LANG(?noView1), "en")) }
+  OPTIONAL { ?unkeptAt l10n:of c:NotMaintainedViewPhrase ; l10n:name ?unkept0 } OPTIONAL { c:NotMaintainedViewPhrase rdfs:label ?unkept1 FILTER(LANGMATCHES(LANG(?unkept1), "en")) }
+  BIND(STR(COALESCE(?unkept0, ?unkept1)) AS ?unkept)
+  BIND(IF(!BOUND(?v), STR(COALESCE(?noView0, ?noView1)),
+       IF(BOUND(?viewLabel), CONCAT(STRBEFORE(?unkept, "{name}"), ?viewLabel, STRAFTER(?unkept, "{name}")),
        IF(NOT EXISTS { ?v rs:solution ?anyRow }, STR(COALESCE(?e0, ?e1)), ?unset))) AS ?message)
   LATERAL {
   {
@@ -1213,8 +1225,11 @@ WHERE {
   { SELECT (COUNT(DISTINCT ?xa) AS ?xn) WHERE { OPTIONAL { ?pa a c:ChartPoint ; c:inChart $this ; c:xAt ?xa } } }
   OPTIONAL { ?needsAt l10n:of c:ChartNeedsTwoPhrase ; l10n:name ?needs0 } OPTIONAL { FILTER(!BOUND(?needs0)) c:ChartNeedsTwoPhrase rdfs:label ?needs1 }
   BIND(BOUND(?minCats) && ?xn < ?minCats AS ?short)
-  BIND(IF(!BOUND(?v), "No view.",
-       IF(BOUND(?viewLabel), CONCAT(?viewLabel, " is not a maintained view (iv:View, iv:materialize iv:Graph)."),
+  OPTIONAL { ?noViewAt l10n:of c:NoViewPhrase ; l10n:name ?noView0 } OPTIONAL { c:NoViewPhrase rdfs:label ?noView1 FILTER(LANGMATCHES(LANG(?noView1), "en")) }
+  OPTIONAL { ?unkeptAt l10n:of c:NotMaintainedViewPhrase ; l10n:name ?unkept0 } OPTIONAL { c:NotMaintainedViewPhrase rdfs:label ?unkept1 FILTER(LANGMATCHES(LANG(?unkept1), "en")) }
+  BIND(STR(COALESCE(?unkept0, ?unkept1)) AS ?unkept)
+  BIND(IF(!BOUND(?v), STR(COALESCE(?noView0, ?noView1)),
+       IF(BOUND(?viewLabel), CONCAT(STRBEFORE(?unkept, "{name}"), ?viewLabel, STRAFTER(?unkept, "{name}")),
        IF(?short, STR(COALESCE(?e0, ?e1, ?needs0, ?needs1)),
        IF(NOT EXISTS { ?v rs:solution ?anyRow }, STR(COALESCE(?e0, ?e1)), ?unset)))) AS ?message)
   LATERAL {
@@ -1765,8 +1780,11 @@ WHERE {
   } }
   OPTIONAL { ?emptyAt l10n:of $this ; l10n:emptyText ?e0 }
   OPTIONAL { FILTER(!BOUND(?e0)) $this c:emptyText ?e1 FILTER(isLiteral(?e1)) }
-  BIND(IF(!BOUND(?v), "No view.",
-       IF(BOUND(?viewLabel), CONCAT(?viewLabel, " is not a maintained view (iv:View, iv:materialize iv:Graph)."),
+  OPTIONAL { ?noViewAt l10n:of c:NoViewPhrase ; l10n:name ?noView0 } OPTIONAL { c:NoViewPhrase rdfs:label ?noView1 FILTER(LANGMATCHES(LANG(?noView1), "en")) }
+  OPTIONAL { ?unkeptAt l10n:of c:NotMaintainedViewPhrase ; l10n:name ?unkept0 } OPTIONAL { c:NotMaintainedViewPhrase rdfs:label ?unkept1 FILTER(LANGMATCHES(LANG(?unkept1), "en")) }
+  BIND(STR(COALESCE(?unkept0, ?unkept1)) AS ?unkept)
+  BIND(IF(!BOUND(?v), STR(COALESCE(?noView0, ?noView1)),
+       IF(BOUND(?viewLabel), CONCAT(STRBEFORE(?unkept, "{name}"), ?viewLabel, STRAFTER(?unkept, "{name}")),
        IF(NOT EXISTS { ?v rs:solution ?anyRow }, STR(COALESCE(?e0, ?e1)), ?unset))) AS ?message)
   LATERAL {
   {
@@ -2135,8 +2153,11 @@ WHERE {
   } }
   OPTIONAL { ?emptyAt l10n:of $this ; l10n:emptyText ?e0 }
   OPTIONAL { FILTER(!BOUND(?e0)) $this c:emptyText ?e1 FILTER(isLiteral(?e1)) }
-  BIND(IF(!BOUND(?v), "No view.",
-       IF(BOUND(?viewLabel), CONCAT(?viewLabel, " is not a maintained view (iv:View, iv:materialize iv:Graph)."),
+  OPTIONAL { ?noViewAt l10n:of c:NoViewPhrase ; l10n:name ?noView0 } OPTIONAL { c:NoViewPhrase rdfs:label ?noView1 FILTER(LANGMATCHES(LANG(?noView1), "en")) }
+  OPTIONAL { ?unkeptAt l10n:of c:NotMaintainedViewPhrase ; l10n:name ?unkept0 } OPTIONAL { c:NotMaintainedViewPhrase rdfs:label ?unkept1 FILTER(LANGMATCHES(LANG(?unkept1), "en")) }
+  BIND(STR(COALESCE(?unkept0, ?unkept1)) AS ?unkept)
+  BIND(IF(!BOUND(?v), STR(COALESCE(?noView0, ?noView1)),
+       IF(BOUND(?viewLabel), CONCAT(STRBEFORE(?unkept, "{name}"), ?viewLabel, STRAFTER(?unkept, "{name}")),
        IF(NOT EXISTS { ?v rs:solution ?anyRow }, STR(COALESCE(?e0, ?e1)), ?unset))) AS ?message)
   LATERAL {
   {
@@ -2275,8 +2296,11 @@ WHERE {
   } }
   OPTIONAL { ?emptyAt l10n:of $this ; l10n:emptyText ?e0 }
   OPTIONAL { FILTER(!BOUND(?e0)) $this c:emptyText ?e1 FILTER(isLiteral(?e1)) }
-  BIND(IF(!BOUND(?v), "No view.",
-       IF(BOUND(?viewLabel), CONCAT(?viewLabel, " is not a maintained view (iv:View, iv:materialize iv:Graph)."),
+  OPTIONAL { ?noViewAt l10n:of c:NoViewPhrase ; l10n:name ?noView0 } OPTIONAL { c:NoViewPhrase rdfs:label ?noView1 FILTER(LANGMATCHES(LANG(?noView1), "en")) }
+  OPTIONAL { ?unkeptAt l10n:of c:NotMaintainedViewPhrase ; l10n:name ?unkept0 } OPTIONAL { c:NotMaintainedViewPhrase rdfs:label ?unkept1 FILTER(LANGMATCHES(LANG(?unkept1), "en")) }
+  BIND(STR(COALESCE(?unkept0, ?unkept1)) AS ?unkept)
+  BIND(IF(!BOUND(?v), STR(COALESCE(?noView0, ?noView1)),
+       IF(BOUND(?viewLabel), CONCAT(STRBEFORE(?unkept, "{name}"), ?viewLabel, STRAFTER(?unkept, "{name}")),
        IF(NOT EXISTS { ?v rs:solution ?anyRow }, STR(COALESCE(?e0, ?e1)), ?unset))) AS ?message)
   LATERAL {
   {
@@ -2930,8 +2954,11 @@ WHERE {
     OPTIONAL { ?noRowsNode l10n:label ?noRows0 }
     OPTIONAL { c:GanttNoRowsPhrase rdfs:label ?noRows1 FILTER(langMatches(lang(?noRows1), "en")) }
     BIND(STR(COALESCE(?noRows0, ?noRows1)) AS ?noRows)
-  BIND(IF(!BOUND(?v), "No view.",
-       IF(BOUND(?viewLabel), CONCAT(?viewLabel, " is not a maintained view (iv:View, iv:materialize iv:Graph)."),
+  OPTIONAL { ?noViewAt l10n:of c:NoViewPhrase ; l10n:name ?noView0 } OPTIONAL { c:NoViewPhrase rdfs:label ?noView1 FILTER(LANGMATCHES(LANG(?noView1), "en")) }
+  OPTIONAL { ?unkeptAt l10n:of c:NotMaintainedViewPhrase ; l10n:name ?unkept0 } OPTIONAL { c:NotMaintainedViewPhrase rdfs:label ?unkept1 FILTER(LANGMATCHES(LANG(?unkept1), "en")) }
+  BIND(STR(COALESCE(?unkept0, ?unkept1)) AS ?unkept)
+  BIND(IF(!BOUND(?v), STR(COALESCE(?noView0, ?noView1)),
+       IF(BOUND(?viewLabel), CONCAT(STRBEFORE(?unkept, "{name}"), ?viewLabel, STRAFTER(?unkept, "{name}")),
        IF(NOT EXISTS { ?v rs:solution ?anyRow }, STR(COALESCE(?e0, ?e1, ?noRows)), ?unset))) AS ?message)
   LATERAL {
   {
@@ -3017,8 +3044,11 @@ WHERE {
     OPTIONAL { ?noRowsNode l10n:label ?noRows0 }
     OPTIONAL { c:GanttNoRowsPhrase rdfs:label ?noRows1 FILTER(langMatches(lang(?noRows1), "en")) }
     BIND(STR(COALESCE(?noRows0, ?noRows1)) AS ?noRows)
-  BIND(IF(!BOUND(?v), "No view.",
-       IF(BOUND(?viewLabel), CONCAT(?viewLabel, " is not a maintained view (iv:View, iv:materialize iv:Graph)."),
+  OPTIONAL { ?noViewAt l10n:of c:NoViewPhrase ; l10n:name ?noView0 } OPTIONAL { c:NoViewPhrase rdfs:label ?noView1 FILTER(LANGMATCHES(LANG(?noView1), "en")) }
+  OPTIONAL { ?unkeptAt l10n:of c:NotMaintainedViewPhrase ; l10n:name ?unkept0 } OPTIONAL { c:NotMaintainedViewPhrase rdfs:label ?unkept1 FILTER(LANGMATCHES(LANG(?unkept1), "en")) }
+  BIND(STR(COALESCE(?unkept0, ?unkept1)) AS ?unkept)
+  BIND(IF(!BOUND(?v), STR(COALESCE(?noView0, ?noView1)),
+       IF(BOUND(?viewLabel), CONCAT(STRBEFORE(?unkept, "{name}"), ?viewLabel, STRAFTER(?unkept, "{name}")),
        IF(NOT EXISTS { ?v rs:solution ?anyRow }, STR(COALESCE(?e0, ?e1, ?noRows)), ?unset))) AS ?message)
   LATERAL {
   {
@@ -3202,6 +3232,8 @@ c:FindingList a owl:Class ;
 the findings they write, grouped by judgement, each with its verdict (label and sem:symbol)."""@en ;
     sem:slug "finding-list" .
 c:judgementClass a owl:ObjectProperty .
+c:NoFindingsPhrase a c:Phrase ; rdfs:label "No findings yet."@en , "Поки що немає висновків."@uk , "Noch keine Befunde."@de , "لا توجد نتائج بعد."@ar .
+c:JudgementNotViewPhrase a c:Phrase ; rdfs:label "{name} is not a maintained view (iv:View)."@en , "{name} не є підтримуваним виглядом (iv:View)."@uk , "{name} ist keine gepflegte Ansicht (iv:View)."@de , "{name} ليس عرضًا مُحدَّثًا تلقائيًا (iv:View)."@ar .
 # Each judgement is a maintained view (iv:View), so its findings are in the views graph: the list reads
 # them there, by their perf:judgement; a judgement that is not one is named in a message instead.
 c:FindingListRendering a sem:Rendering ; sem:targets c:FindingList ; sem:modality mod:Screen ; sem:stratum 0 ;
@@ -3231,7 +3263,8 @@ WHERE {
     OPTIONAL { ?emptyAt l10n:of $this ; l10n:emptyText ?e0 }
     OPTIONAL { FILTER(!BOUND(?e0)) $this c:emptyText ?e1 FILTER(isLiteral(?e1)) }
     BIND(?root AS ?el) BIND(?root AS ?shownRoot) BIND(rdfhtml:P AS ?tag) BIND("sem-empty" AS ?cls)
-    BIND(IRI(CONCAT(?me, "/~empty")) AS ?textNode) BIND(STR(COALESCE(?e0, ?e1, "No findings yet.")) AS ?data)
+    BIND(IRI(CONCAT(?me, "/~empty")) AS ?textNode) OPTIONAL { ?noFindingsAt l10n:of c:NoFindingsPhrase ; l10n:name ?noFindings0 } OPTIONAL { c:NoFindingsPhrase rdfs:label ?noFindings1 FILTER(LANGMATCHES(LANG(?noFindings1), "en")) }
+    BIND(STR(COALESCE(?e0, ?e1, ?noFindings0, ?noFindings1)) AS ?data)
   } UNION {
     FILTER(?any)
     BIND(?root AS ?el) BIND(?root AS ?shownRoot) BIND(rdfhtml:Div AS ?tag)
@@ -3257,7 +3290,9 @@ WHERE {
     BIND(COALESCE(?key0, ?sectionKey) AS ?key)
     BIND(IF(?part = "error", "sem-empty", ?unset) AS ?cls)
     BIND(IF(?part = "heading", IRI(CONCAT(?jid, "-h-t")), IF(?part = "error", IRI(CONCAT(?jid, "-error-t")), ?unset)) AS ?textNode)
-    BIND(IF(?part = "heading", ?jLabel, IF(?part = "error", CONCAT(?jLabel, " is not a maintained view (iv:View)."), ?unset)) AS ?data)
+    OPTIONAL { ?unviewAt l10n:of c:JudgementNotViewPhrase ; l10n:name ?unview0 } OPTIONAL { c:JudgementNotViewPhrase rdfs:label ?unview1 FILTER(LANGMATCHES(LANG(?unview1), "en")) }
+    BIND(STR(COALESCE(?unview0, ?unview1)) AS ?unview)
+    BIND(IF(?part = "heading", ?jLabel, IF(?part = "error", CONCAT(STRBEFORE(?unview, "{name}"), ?jLabel, STRAFTER(?unview, "{name}")), ?unset)) AS ?data)
   } UNION {
     # A finding: its verdict (symbol and label) and its text, by sem:sortKey (numbers as numbers),
     # then text.

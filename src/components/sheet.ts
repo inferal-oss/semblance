@@ -5,7 +5,7 @@ import type { ReactionFn } from '../behaviour/events.ts'
 import type { FnRule, RuleContext } from '../engine/context.ts'
 import { C, H, MOD, NS, SEM, STY, XSD_BOOLEAN } from '../ns.ts'
 import { numberText } from '../rdf.ts'
-import { RDFS_LABEL, named, str, picked } from './util.ts'
+import { named, say, str, picked } from './util.ts'
 
 const S = {
   cell: NS.c + 'cell',
@@ -44,7 +44,7 @@ const grid: FnRule = (ctx, focus) => {
   const columns = int(ctx, focus, S.columns)
   if (!Number.isFinite(columns)) return []
   const o = ctx.out(focus)
-  const label = (picked(ctx, focus, C.label) ?? ctx.objects(focus, C.label).find((t) => t.termType === 'Literal')?.value) ?? 'Sheet'
+  const label = (picked(ctx, focus, C.label) ?? ctx.objects(focus, C.label).find((t) => t.termType === 'Literal')?.value) ?? say(ctx, NS.c + 'SheetPhrase')
   const cells = ctx.objects(focus, S.cell).filter(named)
   const placed = cells.map((cell) => ({ cell, r: int(ctx, cell, S.row), c: int(ctx, cell, S.column) })).filter((x) => Number.isFinite(x.r) && Number.isFinite(x.c))
   const rows = [...new Set(placed.map((x) => x.r))]
@@ -65,14 +65,13 @@ const grid: FnRule = (ctx, focus) => {
   const parts = [o.el('bar', 'P', { class: 'sem-sheet-bar' }), o.el('scroll', 'Div', { class: 'sem-sheet-scroll' }, [gridEl]), status]
   if (ctx.modality === MOD.Screen) {
     // The controls above the grid: a row, a column (up to Z).
-    const en = (phrase: string, fallback: string) => ctx.objects(ctx.nn(NS.c + phrase), RDFS_LABEL).find((t) => t.termType === 'Literal' && /^en\b/.test(t.language))?.value ?? fallback
     const button = (local: string, label: string, p: string) => {
       const b = o.node(local)
       o.t(b, NS.rdf + 'type', ctx.nn(NS.c + 'Button')).t(b, C.label, label).t(b, p, focus).t(b, STY.size, ctx.nn(NS.sty + 'Small')).t(b, STY.emphasis, ctx.nn(NS.sty + 'Soft'))
       return b
     }
-    const addRow = button('add-row', en('AddRowPhrase', 'Add a row'), S.addsRowTo)
-    const addColumn = button('add-column', en('AddColumnPhrase', 'Add a column'), S.addsColumnTo)
+    const addRow = button('add-row', say(ctx, NS.c + 'AddRowPhrase'), S.addsRowTo)
+    const addColumn = button('add-column', say(ctx, NS.c + 'AddColumnPhrase'), S.addsColumnTo)
     if (columns >= 26) o.t(addColumn, NS.c + 'disabled', ctx.f.literal('true', ctx.nn(XSD_BOOLEAN)))
     parts.unshift(o.el('tools', 'Div', { class: 'sem-sheet-tools' }, [addRow, addColumn]))
   }
@@ -151,7 +150,7 @@ const focusRule: FnRule = (ctx, focus) => {
   const chosen = ctx.object(focus, S.selectedCell)
   const sel = named(chosen) && cells.has(chosen.value) ? chosen : undefined
   // The formula bar.
-  let bar = 'Select a cell to see its formula, what it reads and what reads it.'
+  let bar = say(ctx, NS.c + 'SheetSelectCellPhrase')
   if (sel) {
     const held = ctx.object(sel, C.value)
     const value = held && numberText(held)
@@ -163,7 +162,7 @@ const focusRule: FnRule = (ctx, focus) => {
   const formulas = [...cells].filter((x) => ctx.object(ctx.nn(x), S.formulaText) || ctx.object(ctx.nn(x), S.valueQuery)).length
   const recalculated = ctx.objects(focus, S.recalculated).filter(named)
   const tick = str(ctx.object(focus, S.tick))
-  let status = tick !== undefined ? `The last change recalculated ${new Set(recalculated.map((t) => t.value)).size} of ${formulas} formulas.` : `${formulas} formulas. Change a number: only the formulas that read it recalculate.`
+  let status = tick !== undefined ? say(ctx, NS.c + 'SheetRecalculatedPhrase', { n: new Set(recalculated.map((t) => t.value)).size, total: formulas }) : say(ctx, NS.c + 'SheetFormulasPhrase', { n: formulas })
   // A range of more than one cell: its edges on its cells, and it summed up under the sheet.
   const range = [...new Map(ctx.objects(focus, S.selects).filter(named).map((x) => [x.value, { x, r: int(ctx, x, S.row), c: int(ctx, x, S.column) }])).values()]
   if (range.length > 1) {
@@ -173,8 +172,8 @@ const focusRule: FnRule = (ctx, focus) => {
     const values = range.flatMap(({ x }) => ctx.objects(x, C.value).map(numberText))
     const numbers = values.filter((v) => NUMBER.test(v)).map(decimal)
     const sum = numbers.reduce((a, b) => a + b, 0n)
-    const stats = numbers.length ? `  ·  Sum ${printed(sum)}  ·  Average ${printed(hundredths(sum, BigInt(numbers.length)))}` : ''
-    status = `${nameOf(r0, c0)}:${nameOf(r1, c1)}${stats}  ·  Count ${values.length}`
+    const stats = numbers.length ? `  ·  ${say(ctx, NS.c + 'SheetSumPhrase', { n: printed(sum) })}  ·  ${say(ctx, NS.c + 'SheetAveragePhrase', { n: printed(hundredths(sum, BigInt(numbers.length))) })}` : ''
+    status = `${nameOf(r0, c0)}:${nameOf(r1, c1)}${stats}  ·  ${say(ctx, NS.c + 'SheetCountPhrase', { n: values.length })}`
     for (const { x, r, c } of range) {
       const sides = [r === r0 && 'top', r === r1 && 'bottom', c === c0 && 'start', c === c1 && 'end'].filter(Boolean).join(' ')
       o.attr(ctx.nn(x.value + '/~root'), 'data-sem-range', sides || 'inside', `range-${localName(x.value)}`)

@@ -8,7 +8,7 @@ import { formatLocale } from '../engine/context.ts'
 import { mint, type Delta } from '../rdf.ts'
 import { BEH, C, DND, FILE, H, L10N, MOD, NS, ORD, RDF_TYPE, RDFS_SUBCLASS, SEM, VAL, XSD_BOOLEAN, XSD_INTEGER } from '../ns.ts'
 import { md5Key } from './data.ts'
-import { isTrue, named, RDFS_LABEL, str, text, rdfList, picked } from './util.ts'
+import { isTrue, named, RDFS_LABEL, say, str, text, rdfList, picked } from './util.ts'
 
 const SH = NS.sh
 const FILE_DROP = NS.c + 'FileDrop'
@@ -534,7 +534,7 @@ const storeRoom: FnRule = (ctx, focus) => {
             for (const limit of ctx.objects(ps, bound)) {
               const l = Number(limit.value)
               if (!Number.isFinite(l) || !over(l)) continue
-              const said = plain(ctx, ps, SH + 'message') ?? plain(ctx, shape, SH + 'message') ?? 'There is no room left to keep it.'
+              const said = plain(ctx, ps, SH + 'message') ?? plain(ctx, shape, SH + 'message') ?? say(ctx, NS.file + 'NoRoomLeftPhrase')
               if (reason === undefined || said < reason) reason = said
             }
           }

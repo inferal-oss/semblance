@@ -6,9 +6,9 @@ import type { FnRule, Out, RuleContext } from '../engine/context.ts'
 import { BEH, C, DND, H, MOD, NS, RDF_FIRST, RDF_NIL, RDF_REST, RDF_TYPE, RDFS_SUBCLASS, SEM, XSD_BOOLEAN, XSD_INTEGER } from '../ns.ts'
 import { mint, type Delta } from '../rdf.ts'
 import { el, md5 } from './data.ts'
-import { FB, hitMarks, phrase } from './feedback.ts'
+import { FB, hitMarks } from './feedback.ts'
 import { gridTracks } from './layout.ts'
-import { encodeForUri, named, RDFS_LABEL, str, text } from './util.ts'
+import { encodeForUri, named, RDFS_LABEL, say, str, text } from './util.ts'
 
 const c = NS.c
 /** Frame vocabulary (window.ttl) not in ns.ts. */
@@ -117,7 +117,7 @@ function stateOf(ctx: RuleContext, frame: Term) {
   return { state, edgeNode, edge: maximized ? undefined : edge, minimized, maximized }
 }
 
-const titleOf = (ctx: RuleContext, frame: Term) => text(ctx, frame, C.title) ?? text(ctx, frame, C.label) ?? 'Window'
+const titleOf = (ctx: RuleContext, frame: Term) => text(ctx, frame, C.title) ?? text(ctx, frame, C.label) ?? say(ctx, c + 'WindowPhrase')
 
 /** The tab a window was minted from (c:Tabs records it), if any. */
 function originTab(ctx: RuleContext, frame: Term): Term | undefined {
@@ -170,15 +170,15 @@ export const frame: FnRule = (ctx, focus) => {
     return b
   }
   const controls: NamedNode[] = []
-  if (tab) controls.push(control('dock', '⇲', `${phrase(ctx, WIN.ReturnToTab, 'Return to its tab')}: ${title}`, C.docks))
-  if (caps.has(WIN.Minimizable)) controls.push(control('minimize', '–', `${phrase(ctx, WIN.Minimize, 'Minimize')} ${title}`, WIN.minimizes))
+  if (tab) controls.push(control('dock', '⇲', `${say(ctx, WIN.ReturnToTab)}: ${title}`, C.docks))
+  if (caps.has(WIN.Minimizable)) controls.push(control('minimize', '–', `${say(ctx, WIN.Minimize)} ${title}`, WIN.minimizes))
   if (caps.has(WIN.Maximizable)) {
-    if (maximized) controls.push(control('restore', '❐', `${phrase(ctx, WIN.Restore, 'Restore')} ${title}`, WIN.restores))
-    else controls.push(control('maximize', '□', `${phrase(ctx, WIN.Maximize, 'Maximize')} ${title}`, WIN.maximizes))
+    if (maximized) controls.push(control('restore', '❐', `${say(ctx, WIN.Restore)} ${title}`, WIN.restores))
+    else controls.push(control('maximize', '□', `${say(ctx, WIN.Maximize)} ${title}`, WIN.maximizes))
   }
-  if (edge && caps.has(WIN.Dockable)) controls.push(control('undock', '◳', `${phrase(ctx, WIN.Undock, 'Float')} ${title}`, WIN.undocks))
+  if (edge && caps.has(WIN.Dockable)) controls.push(control('undock', '◳', `${say(ctx, WIN.Undock)} ${title}`, WIN.undocks))
   // A window minted from a tab closes back into it; any other frame is an overlay that closes.
-  controls.push(control('close', '✕', `${phrase(ctx, FB.Close, 'Close')} ${title}`, tab ? C.docks : FB.closes))
+  controls.push(control('close', '✕', `${say(ctx, FB.Close)} ${title}`, tab ? C.docks : FB.closes))
 
   const bar = o.el('bar', 'Header', { class: 'sem-window-bar' }, [o.el('title', 'Strong', {}, [o.text('title-text', title)]), ...controls])
   if (caps.has(WIN.Draggable) && !maximized && !tiled) o.attr(bar, 'data-sem-gesture', 'move')
@@ -230,7 +230,7 @@ const DOCK_MIN = 240
  */
 export function dockHandle(ctx: RuleContext, o: Out, focus: NamedNode, edge: string, size: number, min: number, max: number, name: string | undefined, controls: NamedNode): NamedNode {
   const across = edge === 'start' || edge === 'end'
-  const command = phrase(ctx, WIN.Resize, 'Resize')
+  const command = say(ctx, WIN.Resize)
   const handle = el(o, 'handle', 'Div', {
     class: 'sem-dock-handle',
     tabIndex: '0',
@@ -355,7 +355,7 @@ export const taskbar: FnRule = (ctx, focus) => {
         .sort(byIri)
     : []
   const top = desktop ? ctx.object(desktop, WIN.topmost)?.value : undefined
-  const label = text(ctx, focus, C.label) ?? phrase(ctx, WIN.Windows, 'Windows')
+  const label = text(ctx, focus, C.label) ?? say(ctx, WIN.Windows)
   const entries = frames.map((w) => {
     const s = stateOf(ctx, w)
     const symbol = (s.minimized || s.maximized ? symbolOf(ctx, s.state) : s.edge ? symbolOf(ctx, s.edgeNode) : undefined) ?? '▭'
@@ -389,9 +389,9 @@ export const taskbar: FnRule = (ctx, focus) => {
     const grip = o.el('grip', 'Span', { class: 'sem-grip', tabindex: '0', role: 'button' })
     o.attr(grip, 'data-sem-gesture', 'move')
       .attr(grip, 'data-sem-move-size', 'content')
-      .attr(grip, 'aria-label', `${phrase(ctx, WIN.Move, 'Move')} ${label}`)
+      .attr(grip, 'aria-label', `${say(ctx, WIN.Move)} ${label}`)
       .attr(grip, 'aria-keyshortcuts', 'ArrowUp ArrowDown ArrowLeft ArrowRight')
-    o.tip(grip, phrase(ctx, WIN.MoveHint, 'Drag, or use the arrow keys; at an edge it docks'))
+    o.tip(grip, say(ctx, WIN.MoveHint))
     parts.unshift(grip)
   }
   const x = ctx.object(focus, C.x)

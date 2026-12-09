@@ -4,7 +4,7 @@ import type { NamedNode } from '@rdfjs/types'
 import type { FnRule } from '../engine/context.ts'
 import { C, H, MOD, NS, RDF_TYPE, SEM } from '../ns.ts'
 import { el } from './data.ts'
-import { encodeForUri, RDFS_LABEL, isTrue, named, picked, str, text } from './util.ts'
+import { encodeForUri, RDFS_LABEL, isTrue, named, picked, say, str, text } from './util.ts'
 
 const AS = NS.as
 const C_MESSAGE = NS.c + 'Message'
@@ -21,7 +21,7 @@ const messageList: FnRule = (ctx, focus) => {
     o.renders(o.el('root', 'Div'))
     return o.quads
   }
-  const root = el(o, 'root', 'Ol', { role: 'log', 'aria-label': text(ctx, focus, C.label) ?? 'Messages' })
+  const root = el(o, 'root', 'Ol', { role: 'log', 'aria-label': text(ctx, focus, C.label) ?? say(ctx, NS.c + 'MessagesPhrase') })
   o.renders(root)
   return o.quads
 }
@@ -58,7 +58,7 @@ function sortableTime(t: string | undefined): string {
 /** The author's name, as the SPARQL rule finds it: c:label (in the viewer's language when translated, else untagged), then rdfs:label, then the IRI's local name. */
 function authorOf(ctx: Parameters<FnRule>[0], message: NamedNode) {
   const person = ctx.object(message, AS + 'attributedTo')
-  if (!named(person)) return { person, name: 'Someone', image: undefined }
+  if (!named(person)) return { person, name: say(ctx, NS.c + 'SomeonePhrase'), image: undefined }
   const untagged = (p: string) => ctx.objects(person, p).find((t) => t.termType === 'Literal' && !t.language)?.value
   const name = picked(ctx, person, C.label) ?? untagged(C.label) ?? picked(ctx, person, RDFS_LABEL) ?? untagged(RDFS_LABEL) ?? person.value.replace(/^.*[#/]/, '')
   return { person, name, image: str(ctx.object(person, C_IMAGE)) }
@@ -77,7 +77,7 @@ const message: FnRule = (ctx, focus) => {
   const { person, name, image } = authorOf(ctx, item)
   const o = ctx.out(focus)
   if (ctx.modality === MOD.Text) {
-    const line = pending ? `  ${name} is typing…` : `  ${published !== undefined ? `[${published.slice(11, 16)}] ` : ''}${name}:${content !== undefined ? ` ${content}` : ''}`
+    const line = pending ? `  ${say(ctx, NS.c + 'NameIsTypingPhrase', { name })}` : `  ${published !== undefined ? `[${published.slice(11, 16)}] ` : ''}${name}:${content !== undefined ? ` ${content}` : ''}`
     o.renders(o.el('root', 'Div', {}, [o.text('text', line), ...(!pending && content === undefined && rich ? [rich] : [])]))
     return o.quads
   }
@@ -95,7 +95,7 @@ const message: FnRule = (ctx, focus) => {
   const body = pending
     ? el(o, 'typing', 'P', { class: 'sem-typing' }, [
         el(o, 'dots', 'Span', { class: 'sem-dots', 'aria-hidden': 'true' }, [1, 2, 3].map((k) => o.el(`dot-${k}`, 'Span'))),
-        el(o, 'typing-say', 'Span', { class: 'sem-visually-hidden' }, [o.text('typing-say-text', 'is typing…')]),
+        el(o, 'typing-say', 'Span', { class: 'sem-visually-hidden' }, [o.text('typing-say-text', say(ctx, NS.c + 'IsTypingPhrase'))]),
       ])
     : rich ? el(o, 'body', 'Div', { class: 'sem-message-body' }, [rich])
       : el(o, 'body', 'P', { class: 'sem-message-body' }, [o.text('body-text', content!)])

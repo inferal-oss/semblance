@@ -72,12 +72,12 @@ Read this file before starting work (AGENTS.md, "Self-improvement").
   reaction or a build worker that threw left a half-applied tick, a stopped scheduler or a hung build.
   - Do: for code that runs authored rules, reactions, timers or workers, a test makes one throw and
     then checks that a later change leaves the store and the DOM as a fresh mount would.
-  - Check: fault injection in `test/harness.ts` (#624). Learned on #597, #598, #599, #602.
+  - Check: `test/faults.test.ts` (the faults in `test/harness.ts`). Learned on #597, #598, #599, #602.
 
 - **A combination the docs call supported had no test, and was broken.** Server rendering with
   `isolate: 'shadow'` ignored every event.
   - Do: a claim of support in the docs comes with a test of it, in the same change.
-  - Check: a test per supported combination (#624). Learned on #601.
+  - Check: `test/combinations.test.ts`, over docs/SSR.md's table. Learned on #601.
 
 - **Cost was measured on a store that is no longer the default.** The cost tests ran on Oxigraph
   with counters that miss WAT's read paths, and the only bench record predated WAT.
@@ -89,6 +89,23 @@ Read this file before starting work (AGENTS.md, "Self-improvement").
   - Do: trust `test/sparql-coverage.test.ts` for rule 2; read the sample as a pointer.
   - Learned on #618.
 
+- **A queued test run reads the files as they are when it starts, not when it was queued.** A run
+  waited half an hour in the queue; meanwhile the worktree switched branches, and it ran the other
+  branch's files: new test files missing, failures that looked like the change's.
+  - Do: while a run waits or runs, leave the worktree's files alone; set work aside in a commit on
+    its own branch only after the run reports.
+  - Learned on #624.
+
+- **A budget counted work that was not the party's it bounds, so a change elsewhere spent it.**
+  #589 made `l10n:Terms` member-wise (one evaluation per translated node of the ontology, 285); the
+  authored graph's evaluation budget counted them, and a runaway authored rule stopped at 300
+  rendered nothing. The engine's tests passed: `test/defence.test.ts` was not among the files run.
+  - Do: a budget counts only the work of what it bounds (here the authored graph's own rules,
+    `SafetyPolicy.trustedRules`), with a test that the rest stays out of it. A change to how rules
+    are evaluated (member-wise, bulk, maintained) runs the budget and cost tests too (`defence`,
+    `*-budget`, `*-cost`).
+  - Learned on #630.
+
 ## Ontology and vocabulary
 
 - **The translation check read only Turtle labels.** 45 English literals in SPARQL rules and their
@@ -99,7 +116,7 @@ Read this file before starting work (AGENTS.md, "Self-improvement").
 - **One term declared in several files drifts.** Terms were declared in up to three files, with
   different comments; shared properties carried one component's narrow `rdfs:domain`.
   - Do: declare a term once; shared properties live in `ontology/components/common.ttl`.
-  - Check: `test/vocabulary.test.ts` (#611). Learned on #611.
+  - Check: the vocabulary test #611 adds. Learned on #611.
 
 - **A component class without a group failed the reference test on `main`.**
   - Do: give every new `c:` component class a `sem:group` (or list it as a part in the test).
@@ -115,12 +132,12 @@ Read this file before starting work (AGENTS.md, "Self-improvement").
 - **One fact stated in several places drifted apart.** The engine ABI was 3 in CHANGELOG, 2 in
   AGENTS.md and #8, 4 in the code; docs/IVM.md named a file that no longer existed.
   - Do: state a changing fact once, where the code defines it, and point to it from prose.
-  - Check: CHANGELOG states `ABI_VERSION`; named paths and scripts exist (#624). Learned on #596, #615.
+  - Check: `test/facts.test.ts`. Learned on #596, #615.
 
 - **The pack check passed what a consumer cannot run.** `semblance build --single` imported a
   devDependency, and `./views`' types promised `addEngine` in Node, where it is not exported.
   - Do: check what runs from the packed tarball, not what the manifest lists.
-  - Check: runtime dependencies and per-condition types in `scripts/pack-check.ts` (#624). Learned on #605.
+  - Check: `npm run pack:check` (`scripts/package-graph.ts`). Learned on #605.
 
 ## Environment
 

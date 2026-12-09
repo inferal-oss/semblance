@@ -537,11 +537,31 @@ WHERE {
 # --- shape ---------------------------------------------------------------------------------------------------
 
 c:LiveExampleShape a sh:NodeShape ; sh:targetClass c:LiveExample ;
-    sh:property [ sh:path c:sources ; sh:minCount 1 ; sh:maxCount 1 ; sh:message "A live example needs its sources (c:sources, a list of editors)." ] ,
-                [ sh:path c:exampleRoot ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ; sh:message "A live example shows one resource of its graph (c:exampleRoot)." ] ,
+    sh:property c:LiveExampleShape-sources ,
+                c:LiveExampleShape-exampleRoot ,
                 [ sh:path c:selectedSource ; sh:maxCount 1 ; sh:class c:CodeEditor ] ,
-                [ sh:path c:storeSource ; sh:maxCount 1 ; sh:class c:CodeEditor ; sh:message "A live example has at most one store (c:storeSource, one of its sources)." ] ,
+                c:LiveExampleShape-storeSource ,
                 [ sh:path c:textPreview ; sh:maxCount 1 ; sh:datatype xsd:boolean ] ,
                 [ sh:path c:showSources ; sh:maxCount 1 ; sh:datatype xsd:boolean ] ,
                 [ sh:path c:textHeading ; sh:maxCount 1 ; sh:class c:Phrase ] ,
-                [ sh:path c:dataPreview ; sh:maxCount 1 ; sh:message "A live example shows at most one data query (c:dataPreview, a CONSTRUCT)." ] .
+                c:LiveExampleShape-dataPreview .
+c:LiveExampleShape-sources a sh:PropertyShape ; sh:path c:sources ; sh:minCount 1 ; sh:maxCount 1 ;
+    sh:message "A live example needs its sources (c:sources, a list of editors)." ,
+        "Живому прикладу потрібні його джерела (c:sources, список редакторів)."@uk ,
+        "Ein Live-Beispiel braucht seine Quellen (c:sources, eine Liste von Editoren)."@de ,
+        "يحتاج المثال الحي إلى مصادره (c:sources، قائمة من المحررات)."@ar .
+c:LiveExampleShape-exampleRoot a sh:PropertyShape ; sh:path c:exampleRoot ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ;
+    sh:message "A live example shows one resource of its graph (c:exampleRoot)." ,
+        "Живий приклад показує один ресурс свого графа (c:exampleRoot)."@uk ,
+        "Ein Live-Beispiel zeigt eine Ressource seines Graphen (c:exampleRoot)."@de ,
+        "يعرض المثال الحي موردًا واحدًا من رسمه البياني (c:exampleRoot)."@ar .
+c:LiveExampleShape-storeSource a sh:PropertyShape ; sh:path c:storeSource ; sh:maxCount 1 ; sh:class c:CodeEditor ;
+    sh:message "A live example has at most one store (c:storeSource, one of its sources)." ,
+        "Живий приклад має щонайбільше одне сховище (c:storeSource, одне з його джерел)."@uk ,
+        "Ein Live-Beispiel hat höchstens einen Speicher (c:storeSource, eine seiner Quellen)."@de ,
+        "للمثال الحي مخزن واحد على الأكثر (c:storeSource، أحد مصادره)."@ar .
+c:LiveExampleShape-dataPreview a sh:PropertyShape ; sh:path c:dataPreview ; sh:maxCount 1 ;
+    sh:message "A live example shows at most one data query (c:dataPreview, a CONSTRUCT)." ,
+        "Живий приклад показує щонайбільше один запит даних (c:dataPreview, CONSTRUCT)."@uk ,
+        "Ein Live-Beispiel zeigt höchstens eine Datenabfrage (c:dataPreview, ein CONSTRUCT)."@de ,
+        "يعرض المثال الحي استعلام بيانات واحدًا على الأكثر (c:dataPreview، من نوع CONSTRUCT)."@ar .

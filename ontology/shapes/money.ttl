@@ -6,7 +6,15 @@
 # component shapes layer like ontology/shapes/components.ttl.
 
 c:MoneyShape a sh:NodeShape ; sh:targetClass c:Money ;
-    sh:property [ sh:path c:value ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:decimal ;
-                  sh:message "Money is one amount (c:value, an xsd:decimal)." ] ,
-                [ sh:path c:currency ; sh:maxCount 1 ; sh:pattern "^[A-Z]{3}$" ;
-                  sh:message "A currency is an ISO 4217 code, like \"EUR\"." ] .
+    sh:property c:MoneyShape-value ,
+                c:MoneyShape-currency .
+c:MoneyShape-value a sh:PropertyShape ; sh:path c:value ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:decimal ;
+    sh:message "Money is one amount (c:value, an xsd:decimal)." ,
+        "Гроші — це одна сума (c:value, xsd:decimal)."@uk ,
+        "Geld ist ein Betrag (c:value, ein xsd:decimal)."@de ,
+        "المال مبلغ واحد (c:value، من نوع xsd:decimal)."@ar .
+c:MoneyShape-currency a sh:PropertyShape ; sh:path c:currency ; sh:maxCount 1 ; sh:pattern "^[A-Z]{3}$" ;
+    sh:message "A currency is an ISO 4217 code, like \"EUR\"." ,
+        "Валюта — це код ISO 4217, як-от \"EUR\"."@uk ,
+        "Eine Währung ist ein ISO-4217-Code, etwa \"EUR\"."@de ,
+        "العملة رمز ISO 4217، مثل \"EUR\"."@ar .

@@ -4,17 +4,36 @@
 
 # A desktop that tiles takes c:Grid's parameters (c:columns, c:minWidth; see c:tileLayout).
 c:DesktopShape a sh:NodeShape ; sh:targetClass c:Desktop ;
-    sh:property [ sh:path c:tileLayout ; sh:maxCount 1 ; sh:class c:DesktopLayout ;
-                  sh:message "A desktop has at most one layout." ] ,
-                [ sh:path c:columns ; sh:maxCount 1 ; sh:datatype xsd:integer ;
-                  sh:minInclusive 1 ; sh:maxInclusive 24 ;
-                  sh:message "A tiling desktop has 1 to 24 columns at most." ] ,
-                [ sh:path c:minWidth ; sh:maxCount 1 ; sh:pattern "^[0-9]+([.][0-9]+)?(px|rem|em|ch|vw|%)$" ;
-                  sh:message "A tile's least width is a CSS length (\"320px\", \"20rem\")." ] .
+    sh:property c:DesktopShape-tileLayout ,
+                c:DesktopShape-columns ,
+                c:DesktopShape-minWidth .
+c:DesktopShape-tileLayout a sh:PropertyShape ; sh:path c:tileLayout ; sh:maxCount 1 ; sh:class c:DesktopLayout ;
+    sh:message "A desktop has at most one layout." ,
+        "Робочий стіл має щонайбільше одне компонування."@uk ,
+        "Ein Desktop hat höchstens ein Layout."@de ,
+        "لسطح المكتب تخطيط واحد على الأكثر."@ar .
+c:DesktopShape-columns a sh:PropertyShape ; sh:path c:columns ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 1 ; sh:maxInclusive 24 ;
+    sh:message "A tiling desktop has 1 to 24 columns at most." ,
+        "Плитковий робочий стіл має від 1 до 24 стовпців."@uk ,
+        "Ein gekachelter Desktop hat höchstens 1 bis 24 Spalten."@de ,
+        "لسطح المكتب المبلّط من 1 إلى 24 عمودًا على الأكثر."@ar .
+c:DesktopShape-minWidth a sh:PropertyShape ; sh:path c:minWidth ; sh:maxCount 1 ; sh:pattern "^[0-9]+([.][0-9]+)?(px|rem|em|ch|vw|%)$" ;
+    sh:message "A tile's least width is a CSS length (\"320px\", \"20rem\")." ,
+        "Найменша ширина плитки — довжина CSS (\"320px\", \"20rem\")."@uk ,
+        "Die kleinste Breite einer Kachel ist eine CSS-Länge (\"320px\", \"20rem\")."@de ,
+        "أصغر عرض للبلاطة طول CSS (\"320px\"، \"20rem\")."@ar .
 
 # What a docked frame's free edge may size it to (c:DockResizable).
 c:DockResizableShape a sh:NodeShape ; sh:targetClass c:DockResizable ;
-    sh:property [ sh:path c:minSize ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 0 ; sh:lessThanOrEquals c:maxSize ;
-                  sh:message "A docked size's least (c:minSize) is a whole number of px, no more than its most (c:maxSize)." ] ,
-                [ sh:path c:maxSize ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 1 ;
-                  sh:message "A docked size's most (c:maxSize) is a whole number of px." ] .
+    sh:property c:DockResizableShape-minSize ,
+                c:DockResizableShape-maxSize .
+c:DockResizableShape-minSize a sh:PropertyShape ; sh:path c:minSize ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 0 ; sh:lessThanOrEquals c:maxSize ;
+    sh:message "A docked size's least (c:minSize) is a whole number of px, no more than its most (c:maxSize)." ,
+        "Найменший розмір пристикування (c:minSize) — ціле число px, не більше за найбільший (c:maxSize)."@uk ,
+        "Die kleinste angedockte Größe (c:minSize) ist eine ganze Zahl in px, nicht größer als die größte (c:maxSize)."@de ,
+        "أصغر حجم للتثبيت (c:minSize) عدد صحيح من px، لا يزيد عن أكبره (c:maxSize)."@ar .
+c:DockResizableShape-maxSize a sh:PropertyShape ; sh:path c:maxSize ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 1 ;
+    sh:message "A docked size's most (c:maxSize) is a whole number of px." ,
+        "Найбільший розмір пристикування (c:maxSize) — ціле число px."@uk ,
+        "Die größte angedockte Größe (c:maxSize) ist eine ganze Zahl in px."@de ,
+        "أكبر حجم للتثبيت (c:maxSize) عدد صحيح من px."@ar .

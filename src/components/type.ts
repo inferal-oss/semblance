@@ -4,7 +4,7 @@ import type { ReactionFn } from '../behaviour/events.ts'
 import type { FnRule, Out, RuleContext } from '../engine/context.ts'
 import { C, MOD, NS } from '../ns.ts'
 import { isColored, matchCode } from '../sparql-tokens.ts'
-import { isTrue, labelOf, named, num, rdfList, str, text } from './util.ts'
+import { isTrue, labelOf, named, num, rdfList, say, str, text } from './util.ts'
 
 const C_LINK = NS.c + 'Link'
 const C_INLINE = NS.c + 'inline'
@@ -72,7 +72,7 @@ const link: FnRule = (ctx, focus) => {
   const logo = ctx.object(focus, C.logo)
   const parts = [...(named(logo) ? [logo] : []), body ?? o.text('label', label)]
   // The hint is the class's, in the viewer's language (c:externalHint on c:Link).
-  const hint = external ? ` (${ctx.memo('type:external-hint:' + ctx.languages.join(','), () => text(ctx, ctx.nn(C_LINK), C_EXTERNAL_HINT)) ?? 'opens in a new tab'})` : ''
+  const hint = external ? ` (${ctx.memo('type:external-hint:' + ctx.languages.join(','), () => text(ctx, ctx.nn(C_LINK), C_EXTERNAL_HINT)) ?? ''})` : ''
   // The figure (99+ past 99) is shown; the number and c:countLabel, in the viewer's language, are said.
   const said = n > 0 ? `, ${n}${(s => s !== undefined ? ' ' + s : '')(text(ctx, focus, C_COUNT_LABEL))}` : ''
   if (n > 0) {
@@ -97,12 +97,13 @@ const link: FnRule = (ctx, focus) => {
   return o.quads
 }
 
-/** Spoken names of modifier glyphs, for a combination's title. */
+/** The phrases (c:<Name>KeyPhrase) that speak key glyphs, for a combination's title. */
 const KEY_NAMES: Record<string, string> = {
   '⌘': 'Command', '⇧': 'Shift', '⌥': 'Option', '⌃': 'Control', '↵': 'Enter', '⏎': 'Return', '⌫': 'Backspace',
   '⌦': 'Delete', '⎋': 'Escape', '⇥': 'Tab', '↑': 'Up', '↓': 'Down', '←': 'Left', '→': 'Right', '␣': 'Space',
 }
-const spoken = (key: string) => [...key].map((ch) => KEY_NAMES[ch] ?? ch).join(KEY_NAMES[key[0] ?? ''] ? ' ' : '')
+const spoken = (ctx: RuleContext, key: string) =>
+  [...key].map((ch) => (KEY_NAMES[ch] ? say(ctx, NS.c + KEY_NAMES[ch] + 'KeyPhrase') : ch)).join(KEY_NAMES[key[0] ?? ''] ? ' ' : '')
 
 const kbd: FnRule = (ctx, focus) => {
   const keys = rdfList(ctx, ctx.object(focus, C_KEYS)).map((k) => k.value)
@@ -114,11 +115,11 @@ const kbd: FnRule = (ctx, focus) => {
     return o.quads
   }
   if (!keys.length) {
-    o.renders(o.el('root', 'Kbd', { title: /[⌘⇧⌥⌃↵⏎⌫⌦⎋⇥]/.test(label!) ? spoken(label!) : undefined }, [o.text('label', label!)]))
+    o.renders(o.el('root', 'Kbd', { title: /[⌘⇧⌥⌃↵⏎⌫⌦⎋⇥]/.test(label!) ? spoken(ctx, label!) : undefined }, [o.text('label', label!)]))
     return o.quads
   }
   const caps = keys.map((k, i) => o.el(`key-${i}`, 'Kbd', {}, [o.text(`key-${i}-text`, k)]))
-  o.renders(o.el('root', 'Kbd', { title: keys.map(spoken).join(' + ') }, caps))
+  o.renders(o.el('root', 'Kbd', { title: keys.map((k) => spoken(ctx, k)).join(' + ') }, caps))
   return o.quads
 }
 

@@ -453,7 +453,7 @@ WHERE {
     OPTIONAL { ?parts c:height ?h0 }
     BIND(COALESCE(?h0, 8) AS ?height)
     OPTIONAL { ?diagramWordsAt l10n:of c:DiagramPhrase ; l10n:name ?diagramWords0 } OPTIONAL { FILTER(!BOUND(?diagramWords0)) c:DiagramPhrase rdfs:label ?diagramWords1 FILTER(isLiteral(?diagramWords1)) }
-  BIND(STR(COALESCE(?diagramWords0, ?diagramWords1, "A diagram of the graph this explains: what the steps mention, and how it is linked")) AS ?diagramWords)
+  BIND(STR(COALESCE(?diagramWords0, ?diagramWords1)) AS ?diagramWords)
     VALUES ?an { "viewBox" "role" "aria-label" "aria-describedby" "class" } BIND(IF(?an = "viewBox", CONCAT("0 0 520 ", STR(IF(?height > 120, ?height, 120))), IF(?an = "role", "img", IF(?an = "aria-label", ?diagramWords, IF(?an = "aria-describedby", CONCAT(?me, "/~diagram-text"), IF(?an = "class", "sem-plot", ?unset))))) AS ?av) FILTER(BOUND(?av)) BIND(IRI(CONCAT(?me, "/~", "plot", "-a-", ?an)) AS ?attr)
   } UNION {
     # Its own full-screen toggles (fs:Fullscreenable): fill the window, full screen.
@@ -461,7 +461,7 @@ WHERE {
     BIND(IF(?k = 0, fs:ViewportCommand, fs:ToggleCommand) AS ?command)
     LATERAL { OPTIONAL { ?commandAt l10n:of ?command ; l10n:name ?command0 } }
     LATERAL { OPTIONAL { FILTER(!BOUND(?command0)) ?command rdfs:label ?command1 FILTER(isLiteral(?command1)) } }
-    BIND(STR(COALESCE(?command0, ?command1, IF(?k = 0, "Fill the window", "Full screen"))) AS ?tip)
+    BIND(STR(COALESCE(?command0, ?command1)) AS ?tip)
     BIND(IRI(CONCAT(?me, "/~", ?local)) AS ?el) BIND(rdfhtml:Button AS ?tag) BIND("button" AS ?type) BIND("sem-fullscreen-toggle" AS ?cls) BIND(?k AS ?key)
     BIND(IRI(CONCAT(?me, "/~fullscreen-toggles")) AS ?parent) BIND($this AS ?toggles)
     VALUES ?an { "data-sem-kind" "aria-label" }
@@ -501,9 +501,9 @@ WHERE {
     BIND(COALESCE(?mlabel, ?mcompact) AS ?mName)
     BIND(EXISTS { ?mention c:to ?anyTo } AS ?toPage)
     OPTIONAL { ?linkWordsAt l10n:of c:MentionLinkPhrase ; l10n:name ?linkWords0 } OPTIONAL { FILTER(!BOUND(?linkWords0)) c:MentionLinkPhrase rdfs:label ?linkWords1 FILTER(isLiteral(?linkWords1)) }
-  BIND(STR(COALESCE(?linkWords0, ?linkWords1, "{name}, in the diagram; opens its page")) AS ?linkWords)
+  BIND(STR(COALESCE(?linkWords0, ?linkWords1)) AS ?linkWords)
     OPTIONAL { ?hintWordsAt l10n:of c:MentionHintPhrase ; l10n:name ?hintWords0 } OPTIONAL { FILTER(!BOUND(?hintWords0)) c:MentionHintPhrase rdfs:label ?hintWords1 FILTER(isLiteral(?hintWords1)) }
-  BIND(STR(COALESCE(?hintWords0, ?hintWords1, "{name}, in the diagram; activate to see its Turtle in the source")) AS ?hintWords)
+  BIND(STR(COALESCE(?hintWords0, ?hintWords1)) AS ?hintWords)
     BIND(IRI(CONCAT(STR(?mention), "/~root")) AS ?el)
     BIND("aria-description" AS ?an)
     BIND(IF(?toPage, ?linkWords, ?hintWords) AS ?words)

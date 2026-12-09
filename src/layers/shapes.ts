@@ -6,7 +6,7 @@ import { formatLocale } from '../engine/context.ts'
 import { sortKey } from '../../rdf-engine/host/intl.ts'
 import { TUPLE } from '../render/order-key.ts'
 import { H, MOD, NS, RDF_TYPE, RDFS_SUBCLASS, SEM, VAL } from '../ns.ts'
-import { labelOf, named, rdfList, str, text } from '../components/util.ts'
+import { labelOf, named, RDFS_LABEL, rdfList, say, str, text } from '../components/util.ts'
 import { mint } from '../rdf.ts'
 import { md5Key } from '../components/data.ts'
 
@@ -54,12 +54,25 @@ const doubleInput = (value: string) => {
 
 const datatypeOf = (t: Term) => (t.termType === 'Literal' ? (t.language ? NS.rdf + 'langString' : t.datatype.value) : undefined)
 
+type Values = Record<string, string | number>
+
+/** A phrase's English label with its placeholders filled (the first of each), as say() fills the viewer's. */
+function english(ctx: RuleContext, iri: string, values: Values = {}): string {
+  let s = ctx.objects(ctx.nn(iri), RDFS_LABEL).find((t) => t.termType === 'Literal' && t.language.toLowerCase().split('-')[0] === 'en')?.value ?? ''
+  for (const [k, v] of Object.entries(values)) s = s.replace(`{${k}}`, () => String(v))
+  return s
+}
+
+/** A default message: in the viewer's language (`said`), and in English (`fallback`, which keys the result). */
+const phrased = (ctx: RuleContext, iri: string, values: Values = {}) => ({ said: say(ctx, iri, values), fallback: english(ctx, iri, values) })
+const V = (local: string) => NS.val + local
+
 interface Violation {
   /** The property shape's path; empty for a node shape's own constraint. */
   path: string
   shape: Term
   message: string
-  /** The constraint (its sh: local name) and the default message, which key the result. */
+  /** The constraint (its sh: local name) and the default message in English, which key the result. */
   kind: string
   fallback: string
   value?: Term
@@ -72,19 +85,21 @@ function checkProperty(ctx: RuleContext, focus: NamedNode, ps: Term): Violation[
   const values = ctx.objects(focus, path.value)
   const out: Violation[] = []
   const short = path.value.replace(/^.*[#/]/, '')
-  const fail = (kind: string, fallback: string, value?: Term) =>
-    out.push({ path: path.value, shape: ps, value, kind, fallback, message: text(ctx, ps, SH + 'message') ?? `${short}: ${fallback}` })
+  const fail = (kind: string, phrase: string, values: Values, value?: Term) => {
+    const { said, fallback } = phrased(ctx, phrase, values)
+    out.push({ path: path.value, shape: ps, value, kind, fallback, message: text(ctx, ps, SH + 'message') ?? `${short}: ${said}` })
+  }
   const n = (p: string) => {
     const v = str(ctx.object(ps, SH + p))
     return v === undefined ? undefined : doubleInput(v)
   }
   const min = n('minCount')
-  if (min !== undefined && values.length < min) fail('minCount', min === 1 ? 'required' : `at least ${min} values`)
+  if (min !== undefined && values.length < min) fail('minCount', min === 1 ? NS.c + 'RdfRequiredPhrase' : V('AtLeastValuesPhrase'), { n: min })
   const max = n('maxCount')
-  if (max !== undefined && values.length > max) fail('maxCount', max === 1 ? 'one value only' : `at most ${max} values`)
+  if (max !== undefined && values.length > max) fail('maxCount', V(max === 1 ? 'OneValueOnlyPhrase' : 'AtMostValuesPhrase'), { n: max })
   if (str(ctx.object(ps, SH + 'uniqueLang')) === 'true') {
     const tags = values.map((v) => (v.termType === 'Literal' ? v.language.toLowerCase() : '')).filter((tag) => tag !== '')
-    for (const tag of new Set(tags.filter((tag, i) => tags.indexOf(tag) !== i))) fail('uniqueLang', `more than one value in "${tag}"`)
+    for (const tag of new Set(tags.filter((tag, i) => tags.indexOf(tag) !== i))) fail('uniqueLang', V('OneValuePerLanguagePhrase'), { lang: tag })
   }
   const datatype = str(ctx.object(ps, SH + 'datatype'))
   const cls = str(ctx.object(ps, SH + 'class'))
@@ -96,18 +111,18 @@ function checkProperty(ctx: RuleContext, focus: NamedNode, ps: Term): Violation[
       const dt = datatypeOf(v)
       const numericValid = dt !== undefined && (!NUMERIC_FAMILIES.has(dt) || numericInput(v.value, dt).valid)
       const ok = numericValid && (dt === datatype || (datatype === XSD + 'string' && dt === XSD + 'string') || (NUMERIC.has(datatype) && dt !== undefined && NUMERIC.has(dt) && (datatype !== XSD + 'integer' || Number.isInteger(doubleInput(v.value)))))
-      if (!ok) fail('datatype', `expected ${datatype.replace(XSD, 'xsd:')}`, v)
+      if (!ok) fail('datatype', V('ExpectedDatatypePhrase'), { datatype: datatype.replace(XSD, 'xsd:') }, v)
     }
-    if (cls && !instanceOf(ctx, v, cls)) fail('class', `expected a ${cls.replace(/^.*[#/]/, '')}`, v)
-    if (kind === SH + 'IRI' && v.termType !== 'NamedNode') fail('nodeKind', 'expected an IRI', v)
-    if (kind === SH + 'Literal' && v.termType !== 'Literal') fail('nodeKind', 'expected a literal', v)
-    if (allowed && !rdfList(ctx, allowed).some((a) => a.equals(v))) fail('in', 'not an allowed value', v)
+    if (cls && !instanceOf(ctx, v, cls)) fail('class', V('ExpectedClassPhrase'), { class: cls.replace(/^.*[#/]/, '') }, v)
+    if (kind === SH + 'IRI' && v.termType !== 'NamedNode') fail('nodeKind', V('ExpectedIriPhrase'), {}, v)
+    if (kind === SH + 'Literal' && v.termType !== 'Literal') fail('nodeKind', V('ExpectedLiteralPhrase'), {}, v)
+    if (allowed && !rdfList(ctx, allowed).some((a) => a.equals(v))) fail('in', V('NotAnAllowedValuePhrase'), {}, v)
     if (v.termType === 'Literal') {
       const x = doubleInput(v.value)
       const lo = n('minInclusive')
       const hi = n('maxInclusive')
-      if (lo !== undefined && !(x >= lo)) fail('minInclusive', `at least ${lo}`, v)
-      if (hi !== undefined && !(x <= hi)) fail('maxInclusive', `at most ${hi}`, v)
+      if (lo !== undefined && !(x >= lo)) fail('minInclusive', V('AtLeastValuePhrase'), { n: lo }, v)
+      if (hi !== undefined && !(x <= hi)) fail('maxInclusive', V('AtMostValuePhrase'), { n: hi }, v)
       const minLength = n('minLength')
       const maxLength = n('maxLength')
       if (minLength !== undefined || maxLength !== undefined) {
@@ -120,15 +135,15 @@ function checkProperty(ctx: RuleContext, focus: NamedNode, ps: Term): Violation[
           if (length >= needed) break
           length++
         }
-        if (minLength !== undefined && length < minLength) fail('minLength', `at least ${minLength} characters`, v)
-        if (maxLength !== undefined && length > maxLength) fail('maxLength', `at most ${maxLength} characters`, v)
+        if (minLength !== undefined && length < minLength) fail('minLength', V('AtLeastCharactersPhrase'), { n: minLength }, v)
+        if (maxLength !== undefined && length > maxLength) fail('maxLength', V('AtMostCharactersPhrase'), { n: maxLength }, v)
       }
       if (pattern !== undefined) {
         let re: RegExp | undefined
         try {
           re = new RegExp(pattern, str(ctx.object(ps, SH + 'flags')) ?? '')
         } catch {}
-        if (re && !re.test(v.value)) fail('pattern', 'does not match the expected format', v)
+        if (re && !re.test(v.value)) fail('pattern', V('NoMatchPhrase'), {}, v)
       }
     }
   }
@@ -136,7 +151,7 @@ function checkProperty(ctx: RuleContext, focus: NamedNode, ps: Term): Violation[
   const other = ctx.object(ps, SH + 'lessThanOrEquals')
   if (named(other)) {
     const bounds = ctx.objects(focus, other.value)
-    for (const v of values) for (const b of bounds) if (!(doubleInput(v.value) <= doubleInput(b.value))) fail('lessThanOrEquals', `more than ${other.value.replace(/^.*[#/]/, '')} (${b.value})`, v)
+    for (const v of values) for (const b of bounds) if (!(doubleInput(v.value) <= doubleInput(b.value))) fail('lessThanOrEquals', V('MoreThanPhrase'), { property: other.value.replace(/^.*[#/]/, ''), limit: b.value }, v)
   }
   return out
 }
@@ -158,10 +173,10 @@ function holds(ctx: RuleContext, focus: NamedNode, member: Term): boolean {
 /** The violations of the node shape's sh:or lists: the ones none of whose alternatives holds. */
 function checkOr(ctx: RuleContext, focus: NamedNode, shape: NamedNode): Violation[] {
   const lists = ctx.untraced(() => ctx.objects(shape, SH + 'or'))
-  const fallback = 'no alternative holds'
-  return lists
-    .filter((list) => !ctx.untraced(() => rdfList(ctx, list)).some((m) => holds(ctx, focus, m)))
-    .map(() => ({ path: '', shape, value: focus, kind: 'or', fallback, message: text(ctx, shape, SH + 'message') ?? `${shape.value.replace(/^.*[#/]/, '')}: ${fallback}` }))
+  const failing = lists.filter((list) => !ctx.untraced(() => rdfList(ctx, list)).some((m) => holds(ctx, focus, m)))
+  if (!failing.length) return []
+  const { said, fallback } = phrased(ctx, V('NoAlternativePhrase'))
+  return failing.map(() => ({ path: '', shape, value: focus, kind: 'or', fallback, message: text(ctx, shape, SH + 'message') ?? `${shape.value.replace(/^.*[#/]/, '')}: ${said}` }))
 }
 
 const validate: FnRule = (ctx, component, member) => {
@@ -203,7 +218,7 @@ const mark: FnRule = (ctx, focus) => {
   const root = ctx.nn(mint(focus.value, 'root'))
   const messages = results.map((r) => str(ctx.object(r, SH + 'resultMessage'))).filter((m): m is string => !!m).sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
   o.attr(root, 'data-sem-shape-invalid', String(messages.length))
-  o.t(root, SEM.tooltip, `Shape violation: ${messages.join(' · ')}`)
+  o.t(root, SEM.tooltip, say(ctx, V('ShapeViolationPhrase'), { messages: messages.join(' · ') }))
   return o.quads
 }
 
@@ -227,10 +242,10 @@ const report: FnRule = (ctx, focus) => {
     return o.quads
   }
   if (!results.length) {
-    o.renders(o.el('root', 'P', { class: 'sem-ok' }, [o.text('ok', text(ctx, focus, NS.c + 'emptyText') ?? 'Every component conforms to its shapes.')]))
+    o.renders(o.el('root', 'P', { class: 'sem-ok' }, [o.text('ok', text(ctx, focus, NS.c + 'emptyText') ?? say(ctx, NS.c + 'ShapesConformPhrase'))]))
     return o.quads
   }
-  const root = o.el('root', 'Ul', { 'aria-label': text(ctx, focus, NS.c + 'label') ?? 'Shape violations' })
+  const root = o.el('root', 'Ul', { 'aria-label': text(ctx, focus, NS.c + 'label') ?? say(ctx, NS.c + 'ShapeViolationsPhrase') })
   for (const x of results) {
     // Its component's class: the first of its types by IRI.
     const type = ctx.objects(x.node!, RDF_TYPE).filter(named).sort((p, q) => (p.value < q.value ? -1 : p.value > q.value ? 1 : 0))[0]

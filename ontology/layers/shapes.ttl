@@ -33,6 +33,26 @@ val:ShapesLayer a sem:Layer ; rdfs:label "shapes"@en , "форми"@uk , "Formen
 val:violation a owl:ObjectProperty ; rdfs:range sh:ValidationResult ;
     rdfs:comment "Derived: a SHACL result about this component."@en .
 
+# The default messages of a result, when its shape gives none (sh:message): after the path's local
+# name ("label: at least 2 values"). A result is keyed by the English one, so it keeps its IRI in
+# every language. "required" is c:RdfRequiredPhrase.
+val:OneValueOnlyPhrase a c:Phrase ; rdfs:label "one value only"@en , "лише одне значення"@uk , "nur ein Wert"@de , "قيمة واحدة فقط"@ar .
+val:AtLeastValuesPhrase a c:Phrase ; rdfs:label "at least {n} values"@en , "значень щонайменше: {n}"@uk , "mindestens {n} Werte"@de , "{n} قيم على الأقل"@ar .
+val:AtMostValuesPhrase a c:Phrase ; rdfs:label "at most {n} values"@en , "значень щонайбільше: {n}"@uk , "höchstens {n} Werte"@de , "{n} قيم على الأكثر"@ar .
+val:OneValuePerLanguagePhrase a c:Phrase ; rdfs:label "more than one value in \"{lang}\""@en , "більше одного значення мовою \"{lang}\""@uk , "mehr als ein Wert in \"{lang}\""@de , "أكثر من قيمة واحدة باللغة \"{lang}\""@ar .
+val:ExpectedDatatypePhrase a c:Phrase ; rdfs:label "expected {datatype}"@en , "очікується {datatype}"@uk , "erwartet: {datatype}"@de , "المتوقع {datatype}"@ar .
+val:ExpectedClassPhrase a c:Phrase ; rdfs:label "expected a {class}"@en , "очікується {class}"@uk , "erwartet: {class}"@de , "المتوقع {class}"@ar .
+val:ExpectedIriPhrase a c:Phrase ; rdfs:label "expected an IRI"@en , "очікується IRI"@uk , "erwartet: eine IRI"@de , "المتوقع IRI"@ar .
+val:ExpectedLiteralPhrase a c:Phrase ; rdfs:label "expected a literal"@en , "очікується літерал"@uk , "erwartet: ein Literal"@de , "المتوقع قيمة حرفية"@ar .
+val:NotAnAllowedValuePhrase a c:Phrase ; rdfs:label "not an allowed value"@en , "недозволене значення"@uk , "kein zulässiger Wert"@de , "قيمة غير مسموح بها"@ar .
+val:AtLeastValuePhrase a c:Phrase ; rdfs:label "at least {n}"@en , "щонайменше {n}"@uk , "mindestens {n}"@de , "{n} على الأقل"@ar .
+val:AtMostValuePhrase a c:Phrase ; rdfs:label "at most {n}"@en , "щонайбільше {n}"@uk , "höchstens {n}"@de , "{n} على الأكثر"@ar .
+val:AtLeastCharactersPhrase a c:Phrase ; rdfs:label "at least {n} characters"@en , "символів щонайменше: {n}"@uk , "mindestens {n} Zeichen"@de , "{n} أحرف على الأقل"@ar .
+val:AtMostCharactersPhrase a c:Phrase ; rdfs:label "at most {n} characters"@en , "символів щонайбільше: {n}"@uk , "höchstens {n} Zeichen"@de , "{n} أحرف على الأكثر"@ar .
+val:NoMatchPhrase a c:Phrase ; rdfs:label "does not match the expected format"@en , "не відповідає очікуваному формату"@uk , "entspricht nicht dem erwarteten Format"@de , "لا يطابق التنسيق المتوقع"@ar .
+val:MoreThanPhrase a c:Phrase ; rdfs:label "more than {property} ({limit})"@en , "більше ніж {property} ({limit})"@uk , "mehr als {property} ({limit})"@de , "أكثر من {property} ({limit})"@ar .
+val:NoAlternativePhrase a c:Phrase ; rdfs:label "no alternative holds"@en , "жодна з альтернатив не виконується"@uk , "keine Alternative trifft zu"@de , "لا يتحقق أي بديل"@ar .
+
 val:Shapes a sem:Rendering ;
     sem:targets sem:Component ;
     sem:layer val:ShapesLayer ;
@@ -78,7 +98,7 @@ WHERE {
       BIND(xsd:double(STR(?param)) AS ?bound)
       FILTER(?bound = 1 && IF(?constraint = sh:minCount, NOT EXISTS { ?focus ?path ?any },
                               ?constraint = sh:maxCount && EXISTS { ?focus ?path ?one, ?other FILTER(?one != ?other) }))
-      BIND(IF(?constraint = sh:minCount, "required", "one value only") AS ?fallback)
+      BIND(IF(?constraint = sh:minCount, c:RdfRequiredPhrase, val:OneValueOnlyPhrase) AS ?phrase)
     } UNION {
       {
         BIND(xsd:double(STR(?param)) AS ?bound)
@@ -86,13 +106,15 @@ WHERE {
       }
       LATERAL { OPTIONAL { SELECT ?focus ?path (COUNT(?x) AS ?n) WHERE { ?focus ?path ?x } GROUP BY ?focus ?path } }
       FILTER(IF(?constraint = sh:minCount, COALESCE(?n, 0) < ?bound, COALESCE(?n, 0) > ?bound))
-      BIND(IF(?constraint = sh:minCount, CONCAT("at least ", STR(?param), " values"), CONCAT("at most ", STR(?param), " values")) AS ?fallback)
+      BIND(IF(?constraint = sh:minCount, val:AtLeastValuesPhrase, val:AtMostValuesPhrase) AS ?phrase)
+      BIND("{n}" AS ?slot1) BIND(STR(?param) AS ?arg1)
     } UNION {
       # Two values in one language: one result per language, as SHACL says (untagged values are not in one).
       FILTER(?constraint = sh:uniqueLang && STR(?param) = "true")
       ?focus ?path ?inLanguage , ?alsoInLanguage .
       FILTER(LANG(?inLanguage) != "" && ?inLanguage != ?alsoInLanguage && LCASE(LANG(?inLanguage)) = LCASE(LANG(?alsoInLanguage)))
-      BIND(CONCAT("more than one value in \\"", LCASE(LANG(?inLanguage)), "\\"") AS ?fallback)
+      BIND(val:OneValuePerLanguagePhrase AS ?phrase)
+      BIND("{lang}" AS ?slot1) BIND(LCASE(LANG(?inLanguage)) AS ?arg1)
     } UNION {
       FILTER(?constraint NOT IN (sh:minCount, sh:maxCount, sh:uniqueLang, sh:lessThanOrEquals, sh:or))
       ?focus ?path ?value .
@@ -139,43 +161,56 @@ WHERE {
                                   IF(?constraint = sh:minLength, STRLEN(STR(?value)) < xsd:double(STR(?param)),
                                   IF(?constraint = sh:maxLength, STRLEN(STR(?value)) > xsd:double(STR(?param)),
                                      !REGEX(STR(?value), STR(?param), COALESCE(STR(?flags), "")))))))))))
-      BIND(IF(?constraint = sh:datatype, CONCAT("expected ", IF(CONTAINS(STR(?param), STR(xsd:)),
-                CONCAT(STRBEFORE(STR(?param), STR(xsd:)), "xsd:", STRAFTER(STR(?param), STR(xsd:))), STR(?param))),
-           IF(?constraint = sh:class, CONCAT("expected a ", REPLACE(STR(?param), ?localName, "")),
-           IF(?constraint = sh:nodeKind, IF(?param = sh:IRI, "expected an IRI", "expected a literal"),
-           IF(?constraint = sh:in, "not an allowed value",
-           IF(?constraint = sh:minInclusive, CONCAT("at least ", STR(?param)),
-           IF(?constraint = sh:maxInclusive, CONCAT("at most ", STR(?param)),
-           IF(?constraint = sh:minLength, CONCAT("at least ", STR(?param), " characters"),
-           IF(?constraint = sh:maxLength, CONCAT("at most ", STR(?param), " characters"),
-              "does not match the expected format")))))))) AS ?fallback)
+      BIND(IF(?constraint = sh:datatype, val:ExpectedDatatypePhrase,
+           IF(?constraint = sh:class, val:ExpectedClassPhrase,
+           IF(?constraint = sh:nodeKind, IF(?param = sh:IRI, val:ExpectedIriPhrase, val:ExpectedLiteralPhrase),
+           IF(?constraint = sh:in, val:NotAnAllowedValuePhrase,
+           IF(?constraint = sh:minInclusive, val:AtLeastValuePhrase,
+           IF(?constraint = sh:maxInclusive, val:AtMostValuePhrase,
+           IF(?constraint = sh:minLength, val:AtLeastCharactersPhrase,
+           IF(?constraint = sh:maxLength, val:AtMostCharactersPhrase,
+              val:NoMatchPhrase)))))))) AS ?phrase)
+      BIND(IF(?constraint = sh:datatype, "{datatype}", IF(?constraint = sh:class, "{class}", "{n}")) AS ?slot1)
+      BIND(IF(?constraint = sh:datatype, IF(CONTAINS(STR(?param), STR(xsd:)),
+                CONCAT(STRBEFORE(STR(?param), STR(xsd:)), "xsd:", STRAFTER(STR(?param), STR(xsd:))), STR(?param)),
+           IF(?constraint = sh:class, REPLACE(STR(?param), ?localName, ""), STR(?param))) AS ?arg1)
     } UNION {
       FILTER(?constraint = sh:lessThanOrEquals && isIRI(?param))
       ?focus ?path ?value ; ?param ?limit .
       FILTER(!COALESCE(xsd:double(STR(?value)) <= xsd:double(STR(?limit)), false))
-      BIND(CONCAT("more than ", REPLACE(STR(?param), ?localName, ""), " (", STR(?limit), ")") AS ?fallback)
+      BIND(val:MoreThanPhrase AS ?phrase)
+      BIND("{property}" AS ?slot1) BIND(REPLACE(STR(?param), ?localName, "") AS ?arg1)
+      BIND("{limit}" AS ?slot2) BIND(STR(?limit) AS ?arg2)
     } UNION {
       # sh:or: no alternative holds. An alternative is a property shape read as needing a value
       # along its path (a property, or [ sh:inversePath p ]), of the sh:class of its
       # sh:qualifiedValueShape if it has one: sh:minCount 1, or sh:qualifiedMinCount 1. The ones
       # that hold are counted in a LATERAL sub-select (a NOT EXISTS may be planned without the
-      # outer bindings, from rdf:rest* over every node).
+      # outer bindings, from rdf:rest* over every node). Not ?member: that is $member, bound by the engine.
       FILTER(?constraint = sh:or)
-      LATERAL { OPTIONAL { SELECT ?param ?focus (COUNT(?member) AS ?holding) WHERE {
-        ?param rdf:rest*/rdf:first ?member .
-        { ?member sh:path ?memberPath FILTER(isIRI(?memberPath)) ?focus ?memberPath ?held }
-        UNION { ?member sh:path/sh:inversePath ?inverse FILTER(isIRI(?inverse)) ?held ?inverse ?focus }
-        OPTIONAL { ?member sh:qualifiedValueShape/sh:class ?qualifiedClass }
+      LATERAL { OPTIONAL { SELECT ?param ?focus (COUNT(?alternative) AS ?holding) WHERE {
+        ?param rdf:rest*/rdf:first ?alternative .
+        { ?alternative sh:path ?alternativePath FILTER(isIRI(?alternativePath)) ?focus ?alternativePath ?held }
+        UNION { ?alternative sh:path/sh:inversePath ?inverse FILTER(isIRI(?inverse)) ?held ?inverse ?focus }
+        OPTIONAL { ?alternative sh:qualifiedValueShape/sh:class ?qualifiedClass }
         FILTER(!BOUND(?qualifiedClass) || EXISTS { ?held (a|a/rdfs:subClassOf+) ?qualifiedClass })
       } GROUP BY ?param ?focus } }
       FILTER(COALESCE(?holding, 0) = 0)
       BIND(?focus AS ?value)
-      BIND("no alternative holds" AS ?fallback)
+      BIND(val:NoAlternativePhrase AS ?phrase)
     }
   }
   LATERAL { OPTIONAL { SELECT ?ps ?custom WHERE { ?ps sh:message ?custom FILTER(NOT EXISTS { ?l10nAt l10n:of ?ps ; l10n:message ?l10nPick } || EXISTS { ?l10nAt l10n:of ?ps ; l10n:message ?l10nPick FILTER(STR(?l10nPick) = STR(?custom)) }) }
                        ORDER BY (lang(?custom) != "") (!langMatches(lang(?custom), "en")) LIMIT 1 } }
-  BIND(STR(COALESCE(?custom, CONCAT(REPLACE(STR(COALESCE(?path, ?shape)), ?localName, ""), ": ", ?fallback))) AS ?message)
+  # The default message in the viewer's language (?said) and in English (?fallback, which keys the result).
+  OPTIONAL { ?saidAt l10n:of ?phrase ; l10n:name ?said0 } OPTIONAL { ?phrase rdfs:label ?english0 FILTER(LANGMATCHES(LANG(?english0), "en")) }
+  BIND(STR(COALESCE(?said0, ?english0)) AS ?saidPattern)
+  BIND(IF(BOUND(?slot1) && CONTAINS(?saidPattern, ?slot1), CONCAT(STRBEFORE(?saidPattern, ?slot1), ?arg1, STRAFTER(?saidPattern, ?slot1)), ?saidPattern) AS ?said1)
+  BIND(IF(BOUND(?slot2) && CONTAINS(?said1, ?slot2), CONCAT(STRBEFORE(?said1, ?slot2), ?arg2, STRAFTER(?said1, ?slot2)), ?said1) AS ?said)
+  BIND(STR(?english0) AS ?englishPattern)
+  BIND(IF(BOUND(?slot1) && CONTAINS(?englishPattern, ?slot1), CONCAT(STRBEFORE(?englishPattern, ?slot1), ?arg1, STRAFTER(?englishPattern, ?slot1)), ?englishPattern) AS ?english1)
+  BIND(IF(BOUND(?slot2) && CONTAINS(?english1, ?slot2), CONCAT(STRBEFORE(?english1, ?slot2), ?arg2, STRAFTER(?english1, ?slot2)), ?english1) AS ?fallback)
+  BIND(STR(COALESCE(?custom, CONCAT(REPLACE(STR(COALESCE(?path, ?shape)), ?localName, ""), ": ", ?said))) AS ?message)
   BIND(IF(isIRI(?ps), ?ps, ?shape) AS ?source)
   BIND(IRI(CONCAT(STR($this), "/~shape-", SUBSTR(MD5(CONCAT(IF(sameTerm(?focus, $this), "", CONCAT(STR(?focus), " ")), COALESCE(STR(?path), ""), " ", STR(?source), " ", STRAFTER(STR(?constraint), "#"), " ",
        ?fallback, " ", COALESCE(STR(?value), ""))), 1, 8))) AS ?result)
@@ -208,6 +243,7 @@ val:ShapeMarks a sem:Rendering ;
     sem:stratum 12 ;
     sem:watches val:violation .
 val:ShapeMarks-fn a sem:Rule ; sem:implements val:ShapeMarks ; sem:function "shapes:mark" .
+val:ShapeViolationPhrase a c:Phrase ; rdfs:label "Shape violation: {messages}"@en , "Порушення форми: {messages}"@uk , "Formverletzung: {messages}"@de , "مخالفة للشكل: {messages}"@ar .
 # The messages in code point order (GROUP_CONCAT over an ordered sub-select).
 val:ShapeMarks-sparql a sem:Rule ;
     sem:implements val:ShapeMarks ;
@@ -226,7 +262,9 @@ WHERE {
       ORDER BY ?message }
   } GROUP BY ?self } }
   BIND(STR(COALESCE(?c, 0)) AS ?n)
-  BIND(CONCAT("Shape violation: ", COALESCE(?all, "")) AS ?tip)
+  OPTIONAL { ?tipWordAt l10n:of val:ShapeViolationPhrase ; l10n:name ?tipWord0 } OPTIONAL { val:ShapeViolationPhrase rdfs:label ?tipWord1 FILTER(LANGMATCHES(LANG(?tipWord1), "en")) }
+  BIND(STR(COALESCE(?tipWord0, ?tipWord1)) AS ?tipWord)
+  BIND(CONCAT(STRBEFORE(?tipWord, "{messages}"), COALESCE(?all, ""), STRAFTER(?tipWord, "{messages}")) AS ?tip)
   BIND(IRI(CONCAT(STR($this), "/~root")) AS ?root)
   BIND(IRI(CONCAT(STR($this), "/~root-data-sem-shape-invalid")) AS ?count)
 }""" .
@@ -241,6 +279,8 @@ c:ShapeReport a owl:Class ;
 c:ShapeReportRendering a sem:Rendering ; sem:targets c:ShapeReport ; sem:stratum 0 ;
     sem:watchesAnywhere sh:focusNode , sh:resultMessage , sh:resultPath .
 c:ShapeReportRendering-fn a sem:Rule ; sem:implements c:ShapeReportRendering ; sem:function "shape-report" .
+c:ShapesConformPhrase a c:Phrase ; rdfs:label "Every component conforms to its shapes."@en , "Кожен компонент відповідає своїм формам."@uk , "Jede Komponente entspricht ihren Formen."@de , "كل مكوّن يطابق أشكاله."@ar .
+c:ShapeViolationsPhrase a c:Phrase ; rdfs:label "Shape violations"@en , "Порушення форм"@uk , "Formverletzungen"@de , "مخالفات الأشكال"@ar .
 c:ShapeReportRendering-sparql-screen a sem:Rule ;
     sem:implements c:ShapeReportRendering ;
     sem:modality mod:Screen ;
@@ -270,9 +310,11 @@ WHERE {
   BIND(IF(?some, rdfhtml:Ul, rdfhtml:P) AS ?rootType)
   BIND(IF(?some, ?none, "sem-ok") AS ?okClass)
   BIND(IF(?some, ?none, IRI(CONCAT(STR($this), "/~ok"))) AS ?ok)
-  BIND(IF(?some, ?none, COALESCE(STR(?pickedEmpty), STR(?onlyEmpty), "Every component conforms to its shapes.")) AS ?emptyText)
+  OPTIONAL { ?conformsAt l10n:of c:ShapesConformPhrase ; l10n:name ?conforms0 } OPTIONAL { c:ShapesConformPhrase rdfs:label ?conforms1 FILTER(LANGMATCHES(LANG(?conforms1), "en")) }
+  OPTIONAL { ?violationsAt l10n:of c:ShapeViolationsPhrase ; l10n:name ?violations0 } OPTIONAL { c:ShapeViolationsPhrase rdfs:label ?violations1 FILTER(LANGMATCHES(LANG(?violations1), "en")) }
+  BIND(IF(?some, ?none, COALESCE(STR(?pickedEmpty), STR(?onlyEmpty), STR(?conforms0), STR(?conforms1))) AS ?emptyText)
   BIND(IF(?some, IRI(CONCAT(STR($this), "/~root-aria-label")), ?none) AS ?aria)
-  BIND(COALESCE(STR(?pickedLabel), STR(?onlyLabel), "Shape violations") AS ?ariaLabel)
+  BIND(COALESCE(STR(?pickedLabel), STR(?onlyLabel), STR(?violations0), STR(?violations1)) AS ?ariaLabel)
   OPTIONAL {
     ?result a sh:ValidationResult ; sh:focusNode ?node . FILTER(isIRI(?node))
     ?viewer l10n:formatLocale ?locale .

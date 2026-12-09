@@ -358,8 +358,8 @@ WHERE {
     OPTIONAL { ?violated sh:message ?own FILTER(lang(?own) = "") FILTER(NOT EXISTS { ?l10nAt l10n:of ?violated ; l10n:message ?l10nPick }) }
     OPTIONAL { ?generalAt l10n:of ?shape ; l10n:message ?general }
     OPTIONAL { ?shape sh:message ?general FILTER(lang(?general) = "") FILTER(NOT EXISTS { ?l10nAt l10n:of ?shape ; l10n:message ?l10nPick }) }
-    OPTIONAL { ?unfitAt l10n:of dnd:UnfitPhrase ; l10n:name ?unfit0 }
-    BIND(STR(COALESCE(?own, ?general, ?unfit0, "It does not belong here.")) AS ?said)
+    OPTIONAL { ?unfitAt l10n:of dnd:UnfitPhrase ; l10n:name ?unfit0 } OPTIONAL { dnd:UnfitPhrase rdfs:label ?unfit1 FILTER(LANGMATCHES(LANG(?unfit1), "en")) }
+    BIND(STR(COALESCE(?own, ?general, ?unfit0, ?unfit1)) AS ?said)
   } GROUP BY ?this ?x ?r } }
   # How many members the receptacle has, whether this is one already, and its capacity.
   LATERAL { OPTIONAL { SELECT ?this ?r (COUNT(?o) AS ?pointing) WHERE { $this dnd:memberOf ?m . ?o ?m ?r } GROUP BY ?this ?r } }
@@ -371,8 +371,8 @@ WHERE {
     OPTIONAL { ?ps sh:message ?own FILTER(lang(?own) = "") FILTER(NOT EXISTS { ?l10nAt l10n:of ?ps ; l10n:message ?l10nPick }) }
     OPTIONAL { ?generalAt l10n:of ?capacity ; l10n:message ?general }
     OPTIONAL { ?capacity sh:message ?general FILTER(lang(?general) = "") FILTER(NOT EXISTS { ?l10nAt l10n:of ?capacity ; l10n:message ?l10nPick }) }
-    OPTIONAL { ?noRoomAt l10n:of dnd:NoRoomPhrase ; l10n:name ?noRoom0 }
-    BIND(STR(COALESCE(?own, ?general, ?noRoom0, "There is no room for it here.")) AS ?said)
+    OPTIONAL { ?noRoomAt l10n:of dnd:NoRoomPhrase ; l10n:name ?noRoom0 } OPTIONAL { dnd:NoRoomPhrase rdfs:label ?noRoom1 FILTER(LANGMATCHES(LANG(?noRoom1), "en")) }
+    BIND(STR(COALESCE(?own, ?general, ?noRoom0, ?noRoom1)) AS ?said)
   } GROUP BY ?this ?r } }
   # A target that is a field over its membership property: that shape's sh:maxCount too.
   LATERAL { OPTIONAL { SELECT ?this (MIN(?fieldBound) AS ?fieldMax) (MIN(?fieldSaid) AS ?fieldFull) WHERE {
@@ -380,8 +380,8 @@ WHERE {
     { $this dnd:members ?fm . ?field sh:path ?fm } UNION { $this dnd:memberOf ?fm . ?field sh:path/sh:inversePath ?fm }
     OPTIONAL { ?fieldOwnAt l10n:of ?field ; l10n:message ?fieldOwn }
     OPTIONAL { ?field sh:message ?fieldOwn FILTER(lang(?fieldOwn) = "") FILTER(NOT EXISTS { ?l10nAt l10n:of ?field ; l10n:message ?l10nPick }) }
-    OPTIONAL { ?fieldNoRoomAt l10n:of dnd:NoRoomPhrase ; l10n:name ?fieldNoRoom }
-    BIND(STR(COALESCE(?fieldOwn, ?fieldNoRoom, "There is no room for it here.")) AS ?fieldSaid)
+    OPTIONAL { ?fieldNoRoomAt l10n:of dnd:NoRoomPhrase ; l10n:name ?fieldNoRoom } OPTIONAL { dnd:NoRoomPhrase rdfs:label ?fieldNoRoom1 FILTER(LANGMATCHES(LANG(?fieldNoRoom1), "en")) }
+    BIND(STR(COALESCE(?fieldOwn, ?fieldNoRoom, ?fieldNoRoom1)) AS ?fieldSaid)
   } GROUP BY ?this } }
   # How many it carries at once.
   LATERAL { OPTIONAL { ?drag dnd:count ?declaredCount } }

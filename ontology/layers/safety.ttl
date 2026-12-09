@@ -92,7 +92,7 @@ safe:refusedProperty a owl:DatatypeProperty ; rdfs:domain safe:Policy ;
 safe:budget a owl:DatatypeProperty ; rdfs:domain safe:Policy ; rdfs:range xsd:duration ;
     rdfs:comment "How long a turn of authored content may run (the watchdog's budget, src/engine/watchdog.ts)."@en .
 safe:maxEvaluations a owl:DatatypeProperty ; rdfs:domain safe:Policy ; rdfs:range xsd:integer ;
-    rdfs:comment "How many rule evaluations (a rule for a focus) a turn of authored content may make: deterministic, unlike the time budget, so a server renders the same at any load."@en .
+    rdfs:comment "How many evaluations of its own rules (a rule for a focus) a turn of authored content may make: deterministic, unlike the time budget, so a server renders the same at any load. The rules of the trusted store the policy was read from, as it defines them, are bounded by the time and output budgets."@en .
 safe:maxDerived a owl:DatatypeProperty ; rdfs:domain safe:Policy ; rdfs:range xsd:integer ;
     rdfs:comment "How many derived triples an authored projection may hold (its output size): over it, each turn stops at its first check."@en .
 safe:maxLength a owl:DatatypeProperty ; rdfs:domain safe:Policy ; rdfs:range xsd:integer ;

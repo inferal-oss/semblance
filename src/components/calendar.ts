@@ -6,7 +6,7 @@ import type { FnRule, RuleContext } from '../engine/context.ts'
 import type { Delta } from '../rdf.ts'
 import { C, DND, H, L10N, MOD, NS, RDF_TYPE, SEM, STY } from '../ns.ts'
 import { messageOf } from '../layers/dragdrop.ts'
-import { named, RDFS_LABEL, str, text, plainLabel, encodeForUri } from './util.ts'
+import { named, RDFS_LABEL, say, str, text, plainLabel, encodeForUri } from './util.ts'
 
 const c = (local: string) => NS.c + local
 const SH = NS.sh
@@ -96,7 +96,7 @@ function exclusive(ctx: RuleContext) {
       shape: q.subject,
       cls,
       by: q.object,
-      message: messageOf(ctx, q.subject) ?? text(ctx, ctx.nn(NS.c + 'OverlapPhrase'), RDFS_LABEL) ?? 'It would overlap another booking.',
+      message: messageOf(ctx, q.subject) ?? say(ctx, NS.c + 'OverlapPhrase'),
     })),
   )
 }

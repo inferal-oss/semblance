@@ -191,6 +191,7 @@ c:MoveHint a c:Phrase ; rdfs:label "Drag, or use the arrow keys; at an edge it d
 c:ResizeCommand a c:Phrase ; rdfs:label "Resize"@en , "Змінити розмір"@uk , "Größe ändern"@de , "تغيير الحجم"@ar .
 c:UndockCommand a c:Phrase ; rdfs:label "Float"@en , "Відкріпити"@uk , "Lösen"@de , "فك التثبيت"@ar .
 c:ReturnToTabCommand a c:Phrase ; rdfs:label "Return to its tab"@en , "Повернути у вкладку"@uk , "Zurück in den Tab"@de , "إرجاع إلى علامة التبويب"@ar .
+c:WindowPhrase a c:Phrase ; rdfs:label "Window"@en , "Вікно"@uk , "Fenster"@de , "نافذة"@ar .
 c:WindowsRegion a c:Phrase ; rdfs:label "Windows"@en , "Вікна"@uk , "Fenster"@de , "النوافذ"@ar .
 c:TearOffCue a c:Phrase ; rdfs:label "Release to open in a window"@en , "Відпустіть, щоб відкрити у вікні"@uk ,
     "Loslassen, um es in einem Fenster zu öffnen"@de , "أفلِت لفتحها في نافذة"@ar .
@@ -321,20 +322,21 @@ WHERE {
   OPTIONAL { FILTER(!BOUND(?pickl)) ?picklAt l10n:of $this ; l10n:label ?picklT }
   OPTIONAL { FILTER(!BOUND(?pickl) && !BOUND(?picklT)) { $this l10n:label ?anyl } UNION { ?l10nAt_anyl l10n:of $this ; l10n:label ?anyl } } OPTIONAL { FILTER(!BOUND(?pickl) && !BOUND(?picklT)) $this c:label ?anyl FILTER(isLiteral(?anyl)) FILTER(NOT EXISTS { $this l10n:label ?l10nPick } && NOT EXISTS { ?l10nAt l10n:of $this ; l10n:label ?l10nPick }) }
   BIND(STR(COALESCE(?pickl, ?picklT, ?anyl)) AS ?ownLabel)
-  BIND(COALESCE(?ownTitle, ?ownLabel, "Window") AS ?title)
+  OPTIONAL { ?windowWordAt l10n:of c:WindowPhrase ; l10n:name ?windowWord0 } OPTIONAL { c:WindowPhrase rdfs:label ?windowWord1 FILTER(LANGMATCHES(LANG(?windowWord1), "en")) }
+  BIND(COALESCE(?ownTitle, ?ownLabel, STR(COALESCE(?windowWord0, ?windowWord1))) AS ?title)
   BIND(IRI(CONCAT(STR($this), "/~root")) AS ?root)
   {
     # The frame itself (or, closed, its empty hidden root).
     BIND("frame" AS ?part)
   } UNION {
     # Its controls, in order: dock (a window from a tab), minimize, maximize or restore, undock, close.
-    VALUES (?controlName ?glyph ?phraseNode ?fallback ?controlKey ?separator) {
-      ("dock" "\u21F2" c:ReturnToTabCommand "Return to its tab" "1" ": ")
-      ("minimize" "\u2013" c:MinimizeCommand "Minimize" "2" " ")
-      ("restore" "\u2750" c:RestoreCommand "Restore" "3" " ")
-      ("maximize" "\u25A1" c:MaximizeCommand "Maximize" "3" " ")
-      ("undock" "\u25F3" c:UndockCommand "Float" "4" " ")
-      ("close" "\u2715" c:CloseCommand "Close" "5" " ")
+    VALUES (?controlName ?glyph ?phraseNode ?controlKey ?separator) {
+      ("dock" "\u21F2" c:ReturnToTabCommand "1" ": ")
+      ("minimize" "\u2013" c:MinimizeCommand "2" " ")
+      ("restore" "\u2750" c:RestoreCommand "3" " ")
+      ("maximize" "\u25A1" c:MaximizeCommand "3" " ")
+      ("undock" "\u25F3" c:UndockCommand "4" " ")
+      ("close" "\u2715" c:CloseCommand "5" " ")
     }
     LATERAL { OPTIONAL { SELECT ?phraseNode ?phrase WHERE {
   
@@ -351,7 +353,7 @@ WHERE {
     || (?controlName = "maximize" && ?maximizable && !?maximized)
     || (?controlName = "undock" && BOUND(?edge) && ?dockable)
     || ?controlName = "close")
-  BIND(CONCAT(COALESCE(?phrase, ?fallback), ?separator, ?title) AS ?controlLabel)
+  BIND(CONCAT(?phrase, ?separator, ?title) AS ?controlLabel)
   BIND(IF(BOUND(?controlName), IRI(CONCAT(STR($this), "/~", ?controlName)), ?none) AS ?control)
   BIND(IF(BOUND(?controlName), IRI(CONCAT(STR($this), "/~bar")), ?none) AS ?barNode)
   BIND(IF(BOUND(?controlName), IRI(CONCAT(STR($this), "/~", ?controlName, "-data-sem-control")), ?none) AS ?controlAttr)
@@ -421,7 +423,7 @@ WHERE {
   BIND(STR(?dockMax) AS ?maxText)
   OPTIONAL { ?resizeAt l10n:of c:ResizeCommand ; l10n:name ?resizePick }
   OPTIONAL { FILTER(!BOUND(?resizePick)) c:ResizeCommand rdfs:label ?resizeOnly }
-  BIND(CONCAT(STR(COALESCE(?resizePick, ?resizeOnly, "Resize")), ": ", ?title) AS ?resizeLabel)
+  BIND(CONCAT(STR(COALESCE(?resizePick, ?resizeOnly)), ": ", ?title) AS ?resizeLabel)
   BIND(IF(?handled, IRI(CONCAT(STR($this), "/~handle-role")), ?none) AS ?hRole)
   BIND(IF(?handled, IRI(CONCAT(STR($this), "/~handle-aria-orientation")), ?none) AS ?hOrientation)
   BIND(IF(?handled, IRI(CONCAT(STR($this), "/~handle-aria-valuenow")), ?none) AS ?hNow)
@@ -473,7 +475,8 @@ WHERE {
   OPTIONAL { FILTER(!BOUND(?pickl)) ?picklAt l10n:of $this ; l10n:label ?picklT }
   OPTIONAL { FILTER(!BOUND(?pickl) && !BOUND(?picklT)) { $this l10n:label ?anyl } UNION { ?l10nAt_anyl l10n:of $this ; l10n:label ?anyl } } OPTIONAL { FILTER(!BOUND(?pickl) && !BOUND(?picklT)) $this c:label ?anyl FILTER(isLiteral(?anyl)) FILTER(NOT EXISTS { $this l10n:label ?l10nPick } && NOT EXISTS { ?l10nAt l10n:of $this ; l10n:label ?l10nPick }) }
   BIND(STR(COALESCE(?pickl, ?picklT, ?anyl)) AS ?ownLabel)
-  BIND(COALESCE(?ownTitle, ?ownLabel, "Window") AS ?title)
+  OPTIONAL { ?windowWordAt l10n:of c:WindowPhrase ; l10n:name ?windowWord0 } OPTIONAL { c:WindowPhrase rdfs:label ?windowWord1 FILTER(LANGMATCHES(LANG(?windowWord1), "en")) }
+  BIND(COALESCE(?ownTitle, ?ownLabel, STR(COALESCE(?windowWord0, ?windowWord1))) AS ?title)
   OPTIONAL { $this c:windowState ?symbolState . ?symbolState sem:symbol ?stateSymbol }
   OPTIONAL { $this c:attachedTo ?symbolEdge . ?symbolEdge sem:symbol ?edgeSymbol }
   BIND(IF(?maximized, ?stateSymbol, IF(BOUND(?edge), ?edgeSymbol, ?none)) AS ?mark)
@@ -556,20 +559,21 @@ WHERE {
   OPTIONAL { FILTER(!BOUND(?pickl)) ?picklAt l10n:of $this ; l10n:label ?picklT }
   OPTIONAL { FILTER(!BOUND(?pickl) && !BOUND(?picklT)) { $this l10n:label ?anyl } UNION { ?l10nAt_anyl l10n:of $this ; l10n:label ?anyl } } OPTIONAL { FILTER(!BOUND(?pickl) && !BOUND(?picklT)) $this c:label ?anyl FILTER(isLiteral(?anyl)) FILTER(NOT EXISTS { $this l10n:label ?l10nPick } && NOT EXISTS { ?l10nAt l10n:of $this ; l10n:label ?l10nPick }) }
   BIND(STR(COALESCE(?pickl, ?picklT, ?anyl)) AS ?ownLabel)
-  BIND(COALESCE(?ownTitle, ?ownLabel, "Window") AS ?title)
+  OPTIONAL { ?windowWordAt l10n:of c:WindowPhrase ; l10n:name ?windowWord0 } OPTIONAL { c:WindowPhrase rdfs:label ?windowWord1 FILTER(LANGMATCHES(LANG(?windowWord1), "en")) }
+  BIND(COALESCE(?ownTitle, ?ownLabel, STR(COALESCE(?windowWord0, ?windowWord1))) AS ?title)
   BIND(IRI(CONCAT(STR($this), "/~root")) AS ?root)
   {
     # The frame itself (or, closed, its empty hidden root).
     BIND("frame" AS ?part)
   } UNION {
     # Its controls, in order: dock (a window from a tab), minimize, maximize or restore, undock, close.
-    VALUES (?controlName ?glyph ?phraseNode ?fallback ?controlKey ?separator) {
-      ("dock" "\u21F2" c:ReturnToTabCommand "Return to its tab" "1" ": ")
-      ("minimize" "\u2013" c:MinimizeCommand "Minimize" "2" " ")
-      ("restore" "\u2750" c:RestoreCommand "Restore" "3" " ")
-      ("maximize" "\u25A1" c:MaximizeCommand "Maximize" "3" " ")
-      ("undock" "\u25F3" c:UndockCommand "Float" "4" " ")
-      ("close" "\u2715" c:CloseCommand "Close" "5" " ")
+    VALUES (?controlName ?glyph ?phraseNode ?controlKey ?separator) {
+      ("dock" "\u21F2" c:ReturnToTabCommand "1" ": ")
+      ("minimize" "\u2013" c:MinimizeCommand "2" " ")
+      ("restore" "\u2750" c:RestoreCommand "3" " ")
+      ("maximize" "\u25A1" c:MaximizeCommand "3" " ")
+      ("undock" "\u25F3" c:UndockCommand "4" " ")
+      ("close" "\u2715" c:CloseCommand "5" " ")
     }
     LATERAL { OPTIONAL { SELECT ?phraseNode ?phrase WHERE {
   
@@ -586,7 +590,7 @@ WHERE {
     || (?controlName = "maximize" && ?maximizable && !?maximized)
     || (?controlName = "undock" && BOUND(?edge) && ?dockable)
     || ?controlName = "close")
-  BIND(CONCAT(COALESCE(?phrase, ?fallback), ?separator, ?title) AS ?controlLabel)
+  BIND(CONCAT(?phrase, ?separator, ?title) AS ?controlLabel)
   BIND(IF(BOUND(?controlName), IRI(CONCAT(STR($this), "/~", ?controlName)), ?none) AS ?control)
   BIND(IF(BOUND(?controlName), IRI(CONCAT(STR($this), "/~bar")), ?none) AS ?barNode)
   BIND(IF(BOUND(?controlName), IRI(CONCAT(STR($this), "/~", ?controlName, "-data-sem-control")), ?none) AS ?controlAttr)
@@ -655,7 +659,7 @@ WHERE {
   BIND(STR(?dockMax) AS ?maxText)
   OPTIONAL { ?resizeAt l10n:of c:ResizeCommand ; l10n:name ?resizePick }
   OPTIONAL { FILTER(!BOUND(?resizePick)) c:ResizeCommand rdfs:label ?resizeOnly }
-  BIND(CONCAT(STR(COALESCE(?resizePick, ?resizeOnly, "Resize")), ": ", ?title) AS ?resizeLabel)
+  BIND(CONCAT(STR(COALESCE(?resizePick, ?resizeOnly)), ": ", ?title) AS ?resizeLabel)
   BIND(IF(?handled, IRI(CONCAT(STR($this), "/~handle-role")), ?none) AS ?hRole)
   BIND(IF(?handled, IRI(CONCAT(STR($this), "/~handle-aria-orientation")), ?none) AS ?hOrientation)
   BIND(IF(?handled, IRI(CONCAT(STR($this), "/~handle-aria-valuenow")), ?none) AS ?hNow)
@@ -707,7 +711,8 @@ WHERE {
   OPTIONAL { FILTER(!BOUND(?pickl)) ?picklAt l10n:of $this ; l10n:label ?picklT }
   OPTIONAL { FILTER(!BOUND(?pickl) && !BOUND(?picklT)) { $this l10n:label ?anyl } UNION { ?l10nAt_anyl l10n:of $this ; l10n:label ?anyl } } OPTIONAL { FILTER(!BOUND(?pickl) && !BOUND(?picklT)) $this c:label ?anyl FILTER(isLiteral(?anyl)) FILTER(NOT EXISTS { $this l10n:label ?l10nPick } && NOT EXISTS { ?l10nAt l10n:of $this ; l10n:label ?l10nPick }) }
   BIND(STR(COALESCE(?pickl, ?picklT, ?anyl)) AS ?ownLabel)
-  BIND(COALESCE(?ownTitle, ?ownLabel, "Window") AS ?title)
+  OPTIONAL { ?windowWordAt l10n:of c:WindowPhrase ; l10n:name ?windowWord0 } OPTIONAL { c:WindowPhrase rdfs:label ?windowWord1 FILTER(LANGMATCHES(LANG(?windowWord1), "en")) }
+  BIND(COALESCE(?ownTitle, ?ownLabel, STR(COALESCE(?windowWord0, ?windowWord1))) AS ?title)
   OPTIONAL { $this c:windowState ?symbolState . ?symbolState sem:symbol ?stateSymbol }
   OPTIONAL { $this c:attachedTo ?symbolEdge . ?symbolEdge sem:symbol ?edgeSymbol }
   BIND(IF(?maximized, ?stateSymbol, IF(BOUND(?edge), ?edgeSymbol, ?none)) AS ?mark)
@@ -1085,7 +1090,7 @@ WHERE {
   OPTIONAL { ?pickpAt l10n:of c:WindowsRegion ; l10n:name ?pickp }
   OPTIONAL { FILTER(!BOUND(?pickp)) ?l10nAt_anyp l10n:of c:WindowsRegion ; l10n:name ?anyp } OPTIONAL { FILTER(!BOUND(?pickp)) c:WindowsRegion rdfs:label ?anyp FILTER(isLiteral(?anyp)) FILTER(NOT EXISTS { ?l10nAt l10n:of c:WindowsRegion ; l10n:name ?l10nPick }) }
   BIND(STR(COALESCE(?pickp, ?anyp)) AS ?phrase)
-  BIND(COALESCE(?ownLabel, ?phrase, "Windows") AS ?label)
+  BIND(COALESCE(?ownLabel, ?phrase) AS ?label)
   BIND(IRI(CONCAT(STR($this), "/~root")) AS ?root)
   BIND(IRI(CONCAT(STR($this), "/~root-role")) AS ?roleAttr)
   BIND(IRI(CONCAT(STR($this), "/~root-aria-label")) AS ?nameAttr)
@@ -1112,8 +1117,8 @@ WHERE {
   OPTIONAL { ?pickhAt l10n:of c:MoveHint ; l10n:name ?pickh }
   OPTIONAL { FILTER(!BOUND(?pickh)) ?l10nAt_anyh l10n:of c:MoveHint ; l10n:name ?anyh } OPTIONAL { FILTER(!BOUND(?pickh)) c:MoveHint rdfs:label ?anyh FILTER(isLiteral(?anyh)) FILTER(NOT EXISTS { ?l10nAt l10n:of c:MoveHint ; l10n:name ?l10nPick }) }
   BIND(STR(COALESCE(?pickh, ?anyh)) AS ?hintPhrase)
-  BIND(CONCAT(COALESCE(?movePhrase, "Move"), " ", ?label) AS ?moveLabel)
-  BIND(COALESCE(?hintPhrase, "Drag, or use the arrow keys; at an edge it docks") AS ?moveHint)
+  BIND(CONCAT(?movePhrase, " ", ?label) AS ?moveLabel)
+  BIND(?hintPhrase AS ?moveHint)
   OPTIONAL { $this c:x ?xRaw }
   OPTIONAL { $this c:y ?yRaw }
   BIND(!BOUND(?edgeSlug) && ?draggable && BOUND(?xRaw) && BOUND(?yRaw) AS ?placed)
@@ -1148,7 +1153,8 @@ WHERE {
   OPTIONAL { FILTER(!BOUND(?pickl) && !BOUND(?picklT)) { ?w l10n:label ?anyl } UNION { ?l10nAt_anyl l10n:of ?w ; l10n:label ?anyl } } OPTIONAL { FILTER(!BOUND(?pickl) && !BOUND(?picklT)) ?w c:label ?anyl FILTER(isLiteral(?anyl)) FILTER(NOT EXISTS { ?w l10n:label ?l10nPick } && NOT EXISTS { ?l10nAt l10n:of ?w ; l10n:label ?l10nPick }) }
   BIND(STR(COALESCE(?pickl, ?picklT, ?anyl)) AS ?wLabel)
   } } }
-      BIND(COALESCE(?wTitle, ?wLabel, "Window") AS ?title)
+      OPTIONAL { ?windowWordAt l10n:of c:WindowPhrase ; l10n:name ?windowWord0 } OPTIONAL { c:WindowPhrase rdfs:label ?windowWord1 FILTER(LANGMATCHES(LANG(?windowWord1), "en")) }
+      BIND(COALESCE(?wTitle, ?wLabel, STR(COALESCE(?windowWord0, ?windowWord1))) AS ?title)
       BIND(EXISTS { ?desktop c:topmost ?w } && !?minimized AS ?active)
       OPTIONAL { ?w c:windowState ?state . ?picksAt l10n:of ?state ; l10n:name ?picks }
   OPTIONAL { FILTER(!BOUND(?picks)) ?w c:windowState ?state . ?state rdfs:label ?anys FILTER(NOT EXISTS { ?l10nAt l10n:of ?state ; l10n:name ?l10nPick } || EXISTS { ?l10nAt l10n:of ?state ; l10n:name ?l10nPick FILTER(STR(?l10nPick) = STR(?anys)) }) FILTER(isLiteral(?anys)) }
@@ -1187,7 +1193,7 @@ WHERE {
   OPTIONAL { ?pickpAt l10n:of c:WindowsRegion ; l10n:name ?pickp }
   OPTIONAL { FILTER(!BOUND(?pickp)) ?l10nAt_anyp l10n:of c:WindowsRegion ; l10n:name ?anyp } OPTIONAL { FILTER(!BOUND(?pickp)) c:WindowsRegion rdfs:label ?anyp FILTER(isLiteral(?anyp)) FILTER(NOT EXISTS { ?l10nAt l10n:of c:WindowsRegion ; l10n:name ?l10nPick }) }
   BIND(STR(COALESCE(?pickp, ?anyp)) AS ?phrase)
-  BIND(COALESCE(?ownLabel, ?phrase, "Windows") AS ?label)
+  BIND(COALESCE(?ownLabel, ?phrase) AS ?label)
   OPTIONAL {
     SELECT (GROUP_CONCAT(?entry; separator=" ") AS ?entries) (COUNT(?entry) AS ?n) WHERE {
       { SELECT ?entry WHERE {
@@ -1217,7 +1223,8 @@ WHERE {
   OPTIONAL { FILTER(!BOUND(?pickl) && !BOUND(?picklT)) { ?w l10n:label ?anyl } UNION { ?l10nAt_anyl l10n:of ?w ; l10n:label ?anyl } } OPTIONAL { FILTER(!BOUND(?pickl) && !BOUND(?picklT)) ?w c:label ?anyl FILTER(isLiteral(?anyl)) FILTER(NOT EXISTS { ?w l10n:label ?l10nPick } && NOT EXISTS { ?l10nAt l10n:of ?w ; l10n:label ?l10nPick }) }
   BIND(STR(COALESCE(?pickl, ?picklT, ?anyl)) AS ?wLabel)
   } } }
-      BIND(COALESCE(?wTitle, ?wLabel, "Window") AS ?title)
+      OPTIONAL { ?windowWordAt l10n:of c:WindowPhrase ; l10n:name ?windowWord0 } OPTIONAL { c:WindowPhrase rdfs:label ?windowWord1 FILTER(LANGMATCHES(LANG(?windowWord1), "en")) }
+      BIND(COALESCE(?wTitle, ?wLabel, STR(COALESCE(?windowWord0, ?windowWord1))) AS ?title)
       BIND(EXISTS { ?desktop c:topmost ?w } && !?minimized AS ?active)
         BIND(CONCAT("[", ?symbol, " ", ?title, IF(?active, "*", ""), "]") AS ?entry)
       } ORDER BY STR(?w) }

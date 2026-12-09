@@ -188,8 +188,9 @@ c:Phrase a owl:Class ;
     rdfs:comment """A user-visible string a component shows of its own accord (not taken from its
 instance), such as the accessible name of a close button. Components read its rdfs:label in the
 viewer's language, so the localization layer covers them too."""@en .
-# Function rules read a phrase in the viewer's language; SPARQL rules cannot see that setting and
-# read its source text, else its English label.
+# Function rules read a phrase in the viewer's language (util.say); SPARQL rules read its twin
+# (l10n:Terms: OPTIONAL { ?at l10n:of c:XPhrase ; l10n:name ?x0 }), else its English label. A rule
+# that writes words of its own writes them in English in every language: test/phrases.test.ts finds them.
 c:CloseCommand a c:Phrase ; rdfs:label "Close"@en , "Закрити"@uk , "Schließen"@de , "إغلاق"@ar .
 c:RemoveCommand a c:Phrase ; rdfs:label "Remove"@en , "Видалити"@uk , "Entfernen"@de , "إزالة"@ar .
 c:DismissCommand a c:Phrase ; rdfs:label "Dismiss"@en , "Закрити сповіщення"@uk , "Ausblenden"@de , "تجاهل"@ar .
@@ -281,7 +282,7 @@ WHERE {
   OPTIONAL { ?removeWord0At l10n:of c:RemoveCommand ; l10n:name ?removeWord0 }
   OPTIONAL { c:RemoveCommand rdfs:label ?removeWord0 FILTER(lang(?removeWord0) = "") FILTER(NOT EXISTS { ?l10nAt l10n:of c:RemoveCommand ; l10n:name ?l10nPick }) }
     OPTIONAL { ?l10nAt_removeWord1 l10n:of c:RemoveCommand ; l10n:name ?removeWord1 } OPTIONAL { c:RemoveCommand rdfs:label ?removeWord1 FILTER(langMatches(lang(?removeWord1), "en")) FILTER(NOT EXISTS { ?l10nAt l10n:of c:RemoveCommand ; l10n:name ?l10nPick }) }
-    BIND(STR(COALESCE(?removeWord0, ?removeWord1, "Remove")) AS ?removeWord)
+    BIND(STR(COALESCE(?removeWord0, ?removeWord1)) AS ?removeWord)
     BIND(CONCAT(?removeWord, " ", ?label) AS ?removeLabelValue)
     # Not selectable: the face (icon, label) sits in the root, before the ✕.
     BIND(IF(?selectable, ?none, ?remove) AS ?labelNext)
@@ -362,7 +363,7 @@ WHERE {
   OPTIONAL { ?loading0At l10n:of c:LoadingStatus ; l10n:name ?loading0 }
   OPTIONAL { c:LoadingStatus rdfs:label ?loading0 FILTER(lang(?loading0) = "") FILTER(NOT EXISTS { ?l10nAt l10n:of c:LoadingStatus ; l10n:name ?l10nPick }) }
   OPTIONAL { ?l10nAt_loading1 l10n:of c:LoadingStatus ; l10n:name ?loading1 } OPTIONAL { c:LoadingStatus rdfs:label ?loading1 FILTER(langMatches(lang(?loading1), "en")) FILTER(NOT EXISTS { ?l10nAt l10n:of c:LoadingStatus ; l10n:name ?l10nPick }) }
-  BIND(STR(COALESCE(?loading0, ?loading1, "Loading")) AS ?loading)
+  BIND(STR(COALESCE(?loading0, ?loading1)) AS ?loading)
   BIND(STR(COALESCE(?localLabel, ?rawLabel, ?loading)) AS ?label)
   BIND(IRI(CONCAT(STR($this), "/~root")) AS ?root)
   BIND(IRI(CONCAT(STR($this), "/~root-role")) AS ?role)
@@ -387,7 +388,7 @@ WHERE {
   OPTIONAL { ?loading0At l10n:of c:LoadingStatus ; l10n:name ?loading0 }
   OPTIONAL { c:LoadingStatus rdfs:label ?loading0 FILTER(lang(?loading0) = "") FILTER(NOT EXISTS { ?l10nAt l10n:of c:LoadingStatus ; l10n:name ?l10nPick }) }
   OPTIONAL { ?l10nAt_loading1 l10n:of c:LoadingStatus ; l10n:name ?loading1 } OPTIONAL { c:LoadingStatus rdfs:label ?loading1 FILTER(langMatches(lang(?loading1), "en")) FILTER(NOT EXISTS { ?l10nAt l10n:of c:LoadingStatus ; l10n:name ?l10nPick }) }
-  BIND(STR(COALESCE(?loading0, ?loading1, "Loading")) AS ?loading)
+  BIND(STR(COALESCE(?loading0, ?loading1)) AS ?loading)
   BIND(STR(COALESCE(?localLabel, ?rawLabel, ?loading)) AS ?label)
   BIND(CONCAT("◌ ", ?label, "…") AS ?line)
   BIND(IRI(CONCAT(STR($this), "/~root")) AS ?root)
@@ -642,7 +643,7 @@ WHERE {
   OPTIONAL { ?dismiss0At l10n:of c:DismissCommand ; l10n:name ?dismiss0 }
   OPTIONAL { c:DismissCommand rdfs:label ?dismiss0 FILTER(lang(?dismiss0) = "") FILTER(NOT EXISTS { ?l10nAt l10n:of c:DismissCommand ; l10n:name ?l10nPick }) }
     OPTIONAL { ?l10nAt_dismiss1 l10n:of c:DismissCommand ; l10n:name ?dismiss1 } OPTIONAL { c:DismissCommand rdfs:label ?dismiss1 FILTER(langMatches(lang(?dismiss1), "en")) FILTER(NOT EXISTS { ?l10nAt l10n:of c:DismissCommand ; l10n:name ?l10nPick }) }
-    BIND(STR(COALESCE(?dismiss0, ?dismiss1, "Dismiss")) AS ?dismiss)
+    BIND(STR(COALESCE(?dismiss0, ?dismiss1)) AS ?dismiss)
   } UNION {
     $this a c:Toast .
     FILTER NOT EXISTS { $this c:open ?o FILTER(STR(?o) = "false") }
@@ -739,7 +740,7 @@ WHERE {
   OPTIONAL { ?notifications0At l10n:of c:NotificationsRegion ; l10n:name ?notifications0 }
   OPTIONAL { c:NotificationsRegion rdfs:label ?notifications0 FILTER(lang(?notifications0) = "") FILTER(NOT EXISTS { ?l10nAt l10n:of c:NotificationsRegion ; l10n:name ?l10nPick }) }
     OPTIONAL { ?l10nAt_notifications1 l10n:of c:NotificationsRegion ; l10n:name ?notifications1 } OPTIONAL { c:NotificationsRegion rdfs:label ?notifications1 FILTER(langMatches(lang(?notifications1), "en")) FILTER(NOT EXISTS { ?l10nAt l10n:of c:NotificationsRegion ; l10n:name ?l10nPick }) }
-    BIND(STR(COALESCE(?notifications0, ?notifications1, "Notifications")) AS ?notifications)
+    BIND(STR(COALESCE(?notifications0, ?notifications1)) AS ?notifications)
     BIND(STR(COALESCE(?localLabel, ?rawLabel, ?notifications)) AS ?label)
     BIND(IRI(CONCAT(STR($this), "/~root-aria-label")) AS ?ariaLabel)
     BIND(IRI(CONCAT(STR($this), "/~root-aria-live")) AS ?live)
