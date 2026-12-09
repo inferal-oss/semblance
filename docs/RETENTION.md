@@ -687,7 +687,7 @@ order:
    three quarters of the memory at Elevated, nine tenths at Critical. At Elevated a step starts or
    continues one a slice at a time (`store.compactStep`, 8 ms), which idle time carries on; at
    Critical it finishes now (`store.compact({ below })`). At Normal the store compacts on its own
-   in idle time (below half, once it has been quiet for 3 s: `rdf-engine/README.md`). Either way the
+   in idle time (below 0.7, once it has been quiet for 3 s: `rdf-engine/README.md`). Either way the
    effect carries a compaction in flight on in idle callbacks until it swaps, also once the page's
    idle warming has stopped, so a copy takes one quiet moment rather than a slice per measurement
    (which held both instances for a minute and more, #555). The instance it drops is freed when V8

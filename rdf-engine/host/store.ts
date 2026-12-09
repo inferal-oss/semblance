@@ -186,7 +186,7 @@ const quad = (s: Term, p: Term, o: Term, g: Term) => new TripleTerm(s, p, o, g) 
 
 /** When idle time (`maintain`) compacts the store: see EngineStore.compact. */
 export interface CompactionPolicy {
-  /** Compact when the estimate of live bytes is below this fraction of the memory (default 0.5; 0: never in idle time). */
+  /** Compact when the estimate of live bytes is below this fraction of the memory (default 0.7; 0: never in idle time). */
   below?: number
   /** Not while the memory is smaller than this many bytes: small stores are not churned (default 64 MiB). */
   floor?: number
@@ -214,7 +214,7 @@ export interface CompactionPolicy {
 /** Changes a quiet store may see over CompactionPolicy.quiet: a chunk of a copy. */
 const QUIET_CHANGES = 1024
 
-export const COMPACTION_DEFAULTS: Required<CompactionPolicy> = { below: 0.5, floor: 64 << 20, interval: 30_000, quiet: 3000, journal: 1 }
+export const COMPACTION_DEFAULTS: Required<CompactionPolicy> = { below: 0.7, floor: 64 << 20, interval: 30_000, quiet: 3000, journal: 1 }
 
 /** An instance a compaction dropped (the old one after a swap, a copy it abandoned), until the host's collector frees it. */
 interface Dropped {

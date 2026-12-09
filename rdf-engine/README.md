@@ -41,7 +41,7 @@ high-water mark, and `liveBytes()`, an estimate of what a fresh instance holding
 terms would need. `compact()` copies the store into a fresh instance, term by term (so blank nodes
 keep their labels, which a Jelly or Turtle load would replace), swaps it in and drops the old one;
 the term objects it handed out stay valid, re-tagged with their new ids, and prepared queries are
-prepared again as they run. `maintain` compacts when live state is below half the memory and the
+prepared again as they run. `maintain` compacts when live state is below 0.7 of the memory and the
 memory is above 64 MiB (`compaction: { below, floor, interval, quiet }`, `setCompaction`), not within 30 s
 of the last swap, only once the store has been quiet for 3 s (fewer than 1024 changes: a page's
 figures and clocks write a few, a page that renders writes thousands), never while a fetch or a Jelly
