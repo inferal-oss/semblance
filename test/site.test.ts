@@ -48,7 +48,7 @@ describe('the site', () => {
     expect(store.match(f.namedNode(UI + 'tools'), f.namedNode(NS.c + 'open'), null)[0]!.object.value).toBe('true')
     const tools = [...document.querySelectorAll('[data-sem-c=window]')].find((w) => w.querySelector('.sem-window-bar strong')!.textContent === 'Tools')!
     expect(tools.getAttribute('data-sem-edge')).toBe('bottom')
-    expect([...tools.querySelectorAll('[role=tab]')].map((t) => t.textContent)).toEqual(['Inspector', 'Query', 'Activity', 'Change log', 'Engine'])
+    expect([...tools.querySelectorAll('[role=tab]')].map((t) => t.textContent)).toEqual(['Inspector', 'Query', 'Activity', 'Change log', 'Memory', 'Engine'])
   })
 
   it('has a docs section per topic, the performance one live', () => {

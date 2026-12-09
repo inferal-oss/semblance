@@ -138,8 +138,14 @@ describe('around it', () => {
     const h = mountShell(5, 'oxigraph', 'sparql')
     const { document, store, fire } = h
     const f = store.factory
-    const policy = f.namedNode(NS.beh + 'ChangeLogRetention')
-    h.runtime.apply({ remove: store.match(policy, f.namedNode(NS.ldes + 'amount'), null), add: [f.quad(policy, f.namedNode(NS.ldes + 'amount'), f.literal('3', f.namedNode(NS.xsd + 'integer')))] })
+    // The log keeps its 3 most recent members; the undoable changes beyond them (a toggle is one) are
+    // kept by beh:UndoRetention, so it keeps none here: the older members retire.
+    const amount = (iri: string, n: number) => {
+      const policy = f.namedNode(NS.beh + iri)
+      h.runtime.apply({ remove: store.match(policy, f.namedNode(NS.ldes + 'amount'), null), add: [f.quad(policy, f.namedNode(NS.ldes + 'amount'), f.literal(String(n), f.namedNode(NS.xsd + 'integer')))] })
+    }
+    amount('ChangeLogRetention', 3)
+    amount('UndoRetention', 0)
     h.runtime.load(`<${V}eventsByTarget> a <${NS.iv}View> ; <${NS.sem}select> "SELECT DISTINCT ?e WHERE { ?e <${NS.beh}target> ?t }" .`)
     h.runtime.views.strict = true
     const view = h.runtime.views.view(V + 'eventsByTarget')!
