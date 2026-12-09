@@ -396,7 +396,8 @@ pos:rowSpan schema:domainIncludes sem:Component .
 pos:rows schema:domainIncludes sem:Component .
 prv:concealed schema:domainIncludes c:TextField , sem:Component .
 prv:sensitive schema:domainIncludes sem:Component .
-ret:crossed schema:domainIncludes per:Policy .
+ret:crossed schema:domainIncludes per:Policy , ret:Fragmented .
+ret:graph schema:domainIncludes ret:Fragmented .
 rnd:observes schema:domainIncludes sem:Component .
 rnd:observesSelf schema:domainIncludes sem:Component .
 sem:order schema:domainIncludes c:InverseFacet , c:PaletteSection , c:TermKind , c:TermRole .

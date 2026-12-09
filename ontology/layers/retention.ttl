@@ -20,6 +20,7 @@
 @prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
 @prefix rdfhtml: <https://ia2.dev/spec/rdf-html#> .
 @prefix ord: <https://ontology.inferal.com/modules/ordering/> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
 
 # Retention layer: what is kept, for how long, and what happens to what leaves (docs/RETENTION.md).
 #
@@ -93,7 +94,7 @@ ret:recallLimit a owl:DatatypeProperty ; rdfs:domain ldes:EventStream ; rdfs:ran
 ret:Horizon a owl:Class ;
     rdfs:label "History kept"@en , "Збережена історія"@uk , "Aufbewahrter Verlauf"@de , "السجل المحفوظ"@ar ;
     rdfs:comment "Where a retained stream's history stops: how much of it is in memory, offloaded, recalled, and no longer kept."@en .
-ret:of a owl:ObjectProperty ; rdfs:domain ret:Horizon ; rdfs:comment "The stream, or the remembered state's policy (per:Policy), the horizon is of."@en .
+ret:of a owl:ObjectProperty ; rdfs:comment "The stream, or the remembered state's policy (per:Policy), a horizon is of; the fragmented collection a fragment is of."@en .
 ret:inMemory a owl:DatatypeProperty ; rdfs:domain ret:Horizon ; rdfs:range xsd:integer ; rdfs:comment "Members in the graph."@en .
 ret:offloaded a owl:DatatypeProperty ; rdfs:domain ret:Horizon ; rdfs:range xsd:integer ; rdfs:comment "Members in the browser's storage, recallable."@en .
 ret:pending a owl:DatatypeProperty ; rdfs:domain ret:Horizon ; rdfs:range xsd:integer ;
@@ -241,9 +242,6 @@ ret:GraphUsage a owl:Class ; rdfs:subClassOf ret:Usage ; rdfs:comment "The tripl
 ret:ClassUsage a owl:Class ; rdfs:subClassOf ret:Usage ; rdfs:comment "The instances of one class (ret:class), in every graph."@en .
 ret:StructureUsage a owl:Class ; rdfs:subClassOf ret:Usage ; rdfs:comment "The entries of one host structure (ret:structure, a name such as screen.engine.refs), and the bytes they take where the structure estimates them (ret:bytes)."@en .
 ret:usageOf a owl:ObjectProperty ; rdfs:domain ret:Usage ; rdfs:range ret:MemoryBudget .
-ret:graph a owl:ObjectProperty ; rdfs:domain ret:GraphUsage ;
-    rdfs:label "Graph"@en , "Граф"@uk , "Graph"@de , "الرسم البياني"@ar ;
-    rdfs:comment "On a ret:GraphUsage: the graph whose triples it counts (ret:DefaultGraph for the default one)."@en .
 ret:DefaultGraph a owl:NamedIndividual ;
     rdfs:label "The default graph"@en , "Типовий граф"@uk , "Der Standardgraph"@de , "الرسم البياني الافتراضي"@ar ;
     rdfs:comment "ret:graph of the default graph's usage (it has no name of its own)."@en .
@@ -312,6 +310,133 @@ ret:Graphs a owl:Class ;
 ret:AllGraphs a ret:Graphs ;
     rdfs:label "All graphs"@en , "Усі графи"@uk , "Alle Graphen"@de , "كل الرسوم البيانية"@ar ;
     rdfs:comment "Every graph the app can load: what reads across the whole app (every command, place or term) needs it."@en .
+
+# --- owned data out of memory ----------------------------------------------------------------------------
+
+# A collection that may grow past what memory holds (a chat's messages, a sheet's rows) says so, once, and
+# its members leave memory and come back a fragment at a time: a run of members in the collection's order,
+# each with its closure (docs/RETENTION.md §9). Its members are in a graph of their own (ret:graph), which
+# rules read only through GRAPH, so what reads them is in their text: each rule, view and reaction that
+# reads it is classified, when it is loaded, as windowed, summary, partial or whole (src/retention/
+# readers.ts), and none of them sees part of the collection as all of it. The effect (src/retention/
+# fragments.ts) writes each fragment to the browser's storage before it leaves; those fragments are the
+# collection's persistence. A write in the input graph about a member (its subject minted under the
+# collection, <collection>/~…, or the collection's tree:member) goes to the collection's graph.
+ret:Fragmented a owl:Class ; rdfs:subClassOf tree:Collection ;
+    rdfs:comment "A collection whose members may leave memory a fragment at a time, and come back when a reader needs them. Its members are in ret:graph (the collection's own IRI by default), minted under it."@en .
+ret:graph a owl:ObjectProperty ;
+    rdfs:label "Graph"@en , "Граф"@uk , "Graph"@de , "الرسم البياني"@ar ;
+    rdfs:comment "On a ret:GraphUsage: the graph whose triples it counts (ret:DefaultGraph for the default one). On a ret:Fragmented collection: the graph its members' triples are in (the collection's IRI when not given)."@en .
+ret:fragmentBy a owl:ObjectProperty ; rdfs:domain ret:Fragmented ; rdfs:range rdf:Property ;
+    rdfs:comment "The members' order, which fragments follow: a property each member has, compared as a number when its values are numbers, else as text (an xsd:dateTime in UTC sorts as its time). Without it, the member's IRI."@en .
+ret:fragmentTriples a owl:DatatypeProperty ; rdfs:domain ret:Fragmented ; rdfs:range xsd:integer ;
+    rdfs:comment "About how many triples a fragment holds (default 2000): a fragment splits past twice this and merges with a neighbour under half of it; a member is never split."@en .
+ret:follows a owl:ObjectProperty ; rdfs:domain ret:Fragmented ; rdfs:range rdf:Property ;
+    rdfs:comment "A member's link whose target, another member, is needed with it: a window brings back the fragments of its members' targets too (one hop: a reply's quote, not the thread behind it)."@en .
+ret:summary a owl:ObjectProperty ; rdfs:domain ret:Fragmented ; rdfs:range ret:Summary ;
+    rdfs:comment "What each fragment's node says of its members, in memory or not."@en .
+ret:Summary a owl:Class ;
+    rdfs:comment "Figures of a fragment's members (ret:construct): kept on its node while it is out of memory, so totals over the collection are totals over its fragments."@en .
+ret:construct a owl:DatatypeProperty ; rdfs:domain ret:Summary ;
+    rdfs:comment "A CONSTRUCT of ?fragment's figures, grouped by ?fragment, over its members (?fragment ret:holds ?m) in the collection's graph: COUNT, SUM, MIN or MAX, so that figures over fragments combine."@en .
+ret:bestEffort a owl:DatatypeProperty ; rdfs:domain ret:Fragmented ; rdfs:range xsd:boolean ;
+    rdfs:comment "Fragments may leave to storage the browser has not made persistent, which it may clear under its own pressure: a risk the app takes for this collection. Without it, they leave only once persistent storage is granted."@en .
+ret:partial a owl:DatatypeProperty ; rdfs:range xsd:boolean ;
+    rdfs:comment "On a sem:Rendering, a sem:Rule or a beh:Reaction that reads a fragmented collection: it reads what memory holds, and says so (search in the loaded messages); it is not made to wait for the rest."@en .
+
+# The budget's share for owned data: past it, fragments no reader needs leave, least recently needed first.
+ret:keepOwned a owl:DatatypeProperty ; rdfs:domain ret:MemoryBudget ; rdfs:range xsd:integer ;
+    rdfs:label "Owned triples kept"@en , "Власних трійок зберігається"@uk , "Behaltene eigene Tripel"@de , "الثلاثيات المملوكة المحفوظة"@ar ;
+    rdfs:comment "At every level, the triples of fragmented collections memory keeps although no reader needs them: past this, the fragments needed longest ago leave (written to storage first). At Elevated memory keeps half of it, at Critical none."@en .
+
+# A fragment's node, maintained by the effect in urn:semblance:retention, in memory whatever its fragment
+# does: its range, its count, whether it is in memory, and its summary's figures.
+ret:Fragment a owl:Class ; rdfs:subClassOf tree:Node ;
+    rdfs:comment "A run of a fragmented collection's members (ret:of), from ret:first to ret:last in its order."@en .
+ret:first a owl:DatatypeProperty ; rdfs:domain ret:Fragment ; rdfs:comment "Where the fragment starts in its collection's order (ret:fragmentBy's value of its first member)."@en .
+ret:last a owl:DatatypeProperty ; rdfs:domain ret:Fragment ; rdfs:comment "Where the fragment ends in its collection's order."@en .
+ret:count a owl:DatatypeProperty ; rdfs:domain ret:Fragment ; rdfs:range xsd:integer ; rdfs:comment "How many members the fragment holds."@en .
+ret:loaded a owl:DatatypeProperty ; rdfs:domain ret:Fragment ; rdfs:range xsd:boolean ; rdfs:comment "Whether the fragment's members are in memory."@en .
+ret:holds a owl:ObjectProperty ; rdfs:domain ret:Fragment ;
+    rdfs:comment "A member of the fragment, while it is in memory (what a summary groups by)."@en .
+ret:lost a owl:DatatypeProperty ; rdfs:range xsd:boolean ;
+    rdfs:comment "On a fragment: it could not be read back from storage (cleared, or unreadable). Its node keeps its count and its last figures."@en .
+ret:unsaved a owl:DatatypeProperty ; rdfs:domain ret:Horizon ; rdfs:range xsd:integer ;
+    rdfs:comment "On a fragmented collection's horizon: members whose last change storage refused. They stay in memory; the next write tries again."@en .
+
+# A window: the members a reader is shown, always in memory. The effect brings in the fragments its range
+# covers (and the targets of their members' ret:follows links), then writes ret:shows; until then it keeps
+# what it showed, with ret:loading true. A reaction moves it (ret:endsAt) or grows it (ret:size).
+ret:Window a owl:Class ;
+    rdfs:comment "A run of a fragmented collection's members (ret:over), ret:size of them ending at ret:endsAt, in the collection's order."@en .
+ret:over a owl:ObjectProperty ; rdfs:domain ret:Window ; rdfs:range ret:Fragmented .
+ret:size a owl:DatatypeProperty ; rdfs:domain ret:Window ; rdfs:range xsd:integer ; rdfs:comment "How many members the window shows (default 50)."@en .
+ret:endsAt a owl:ObjectProperty ; rdfs:domain ret:Window ;
+    rdfs:comment "The member the window ends at, or ret:Newest (the default): the end of the collection's order."@en .
+ret:Newest a owl:NamedIndividual ; rdfs:comment "The end of a collection's order: a window that ends there follows what arrives."@en .
+ret:shows a owl:ObjectProperty ; rdfs:domain ret:Window ;
+    rdfs:comment "Written by the effect: a member the window shows, in memory. A windowed reader reaches members only through it, its focus, or a ret:follows link of one."@en .
+ret:loading a owl:DatatypeProperty ; rdfs:domain ret:Window ; rdfs:range xsd:boolean ;
+    rdfs:comment "Written by the effect: the window's fragments are on their way back from storage (it shows what it showed until they are in)."@en .
+ret:missing a owl:DatatypeProperty ; rdfs:domain ret:Window ; rdfs:range xsd:integer ;
+    rdfs:comment "Written by the effect: members in the window's range that could not be read back from storage (ret:lost fragments)."@en .
+ret:MissingPhrase a c:Phrase ;
+    rdfs:label "{n} could not be read from this browser's storage"@en , "не вдалося прочитати зі сховища браузера: {n}"@uk ,
+        "{n} konnten nicht aus dem Browserspeicher gelesen werden"@de , "تعذّرت قراءة {n} من تخزين المتصفح"@ar .
+ret:LoadingPhrase a c:Phrase ; rdfs:label "Loading…"@en , "Завантаження…"@uk , "Wird geladen…"@de , "جارٍ التحميل…"@ar .
+
+# What the effect raises on a fragmented collection, for reactions to answer: a write storage refused
+# (ret:Pressure, as on the budget: the data stays in memory, unsaved), a fragment that could not be read
+# back (ret:Lost), fragments kept in memory because the browser has not granted persistent storage
+# (ret:KeptInMemory). Each is announced once a session.
+ret:Lost a owl:Class ; rdfs:subClassOf beh:Event ;
+    rdfs:comment "Fragments of the collection could not be read back from storage: their members are not shown, and what reads all of them waits."@en .
+ret:KeptInMemory a owl:Class ; rdfs:subClassOf beh:Event ;
+    rdfs:comment "The collection's fragments stay in memory: the browser has not granted persistent storage (and the collection is not ret:bestEffort)."@en .
+ret:AnnounceUnsaved a beh:Reaction ;
+    beh:when ret:Pressure ;
+    beh:sourceClass ret:Fragmented ;
+    beh:inserts """CONSTRUCT { $this ret:crossed ret:Pressure } WHERE { FILTER NOT EXISTS { $this ret:crossed ret:Pressure } }""" ;
+    ann:announces "Not saved on this device: this browser's storage refused it. Export it, delete from it, or allow storage"@en ,
+        "Не збережено на цьому пристрої: сховище браузера відмовило. Експортуйте, видаліть частину або дозвольте сховище"@uk ,
+        "Auf diesem Gerät nicht gespeichert: der Browserspeicher hat abgelehnt. Exportieren, etwas löschen oder Speicher erlauben"@de ,
+        "لم يُحفظ على هذا الجهاز: رفض تخزين المتصفح ذلك. صدّره أو احذف منه أو اسمح بالتخزين"@ar ;
+    ann:tone sty:Warning ;
+    ann:retention beh:AnnouncementRetention ;
+    sem:function "retention:crossed-unsaved" .
+ret:AnnounceLost a beh:Reaction ;
+    beh:when ret:Lost ;
+    beh:sourceClass ret:Fragmented ;
+    beh:inserts """CONSTRUCT { $this ret:crossed ret:Lost } WHERE { FILTER NOT EXISTS { $this ret:crossed ret:Lost } }""" ;
+    ann:announces "Some of it could not be read from this browser's storage"@en , "Частину не вдалося прочитати зі сховища браузера"@uk ,
+        "Ein Teil konnte nicht aus dem Browserspeicher gelesen werden"@de , "تعذّرت قراءة جزء منه من تخزين المتصفح"@ar ;
+    ann:tone sty:Warning ;
+    ann:retention beh:AnnouncementRetention ;
+    sem:function "retention:crossed-lost" .
+ret:AnnounceKeptInMemory a beh:Reaction ;
+    beh:when ret:KeptInMemory ;
+    beh:sourceClass ret:Fragmented ;
+    beh:inserts """CONSTRUCT { $this ret:crossed ret:KeptInMemory } WHERE { FILTER NOT EXISTS { $this ret:crossed ret:KeptInMemory } }""" ;
+    ann:announces "Kept in memory: this browser has not granted persistent storage"@en , "Залишено в пам’яті: браузер не надав постійного сховища"@uk ,
+        "Im Arbeitsspeicher behalten: der Browser hat keinen dauerhaften Speicher gewährt"@de , "أُبقي في الذاكرة: لم يمنح المتصفح تخزينًا دائمًا"@ar ;
+    sem:function "retention:crossed-kept" .
+
+ret:FragmentedShape a sh:NodeShape ;
+    sh:targetClass ret:Fragmented ;
+    sh:property [ sh:path ret:graph ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ,
+                [ sh:path ret:fragmentBy ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ,
+                [ sh:path ret:fragmentTriples ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 16 ] ,
+                [ sh:path ret:follows ; sh:nodeKind sh:IRI ] ,
+                [ sh:path ret:summary ; sh:class ret:Summary ] ,
+                [ sh:path ret:bestEffort ; sh:maxCount 1 ; sh:datatype xsd:boolean ] .
+ret:SummaryShape a sh:NodeShape ;
+    sh:targetClass ret:Summary ;
+    sh:property [ sh:path ret:construct ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ] .
+ret:WindowShape a sh:NodeShape ;
+    sh:targetClass ret:Window ;
+    sh:property [ sh:path ret:over ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ,
+                [ sh:path ret:size ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 1 ] ,
+                [ sh:path ret:endsAt ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] .
 
 # --- the streams' policies -------------------------------------------------------------------------------
 
