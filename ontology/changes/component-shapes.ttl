@@ -1,0 +1,39 @@
+@prefix chg: <https://semblance.dev/ns/change#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix change: <https://semblance.dev/change/> .
+@prefix c: <https://semblance.dev/ns/component#> .
+
+# What changed for whoever has to move with it: AGENTS.md, "When a component changes".
+
+change:component-shapes a chg:Change ;
+    rdfs:label "Shapes for the components that had none"@en ;
+    chg:issue <https://github.com/inferal-oss/semblance/issues/614> ;
+    chg:motivation """About 75 component classes that people author had no SHACL shape of their own or of a superclass
+(beyond sem:Component's): a misconfigured chart, input, overlay or list rendered empty or wrong and
+nothing said why.""" ;
+    chg:substance """New node shapes, checked by the component shapes layer: one for every series chart (c:RowChart: one
+c:view, required, and the variables, labels, unit, legend, stacked, log scale, annotations), c:Histogram,
+the inputs and controls (c:Field, c:Checkbox, c:ToggleSwitch, c:TextArea, c:RadioGroup, c:Chips,
+c:Toggle, c:Switch, the c:Typeahead base), overlays (c:Overlay: c:open and c:dismissible for every
+overlay, c:Popover), feedback (c:Alert, c:Toast, c:ToastRegion, c:Tag, c:EmptyState, c:Skeleton), actions
+(c:Menu, c:ButtonGroup), disclosure (c:Accordion, c:AccordionItem), navigation (c:Breadcrumbs, c:Stepper),
+data (c:DescriptionList, c:Stat, c:Tree, c:Timeline, c:AvatarGroup), layout (c:Stack, c:Grid, c:Surface,
+c:StatusBar, c:Swatches, c:Canvas, c:Connector), type (c:Text, c:Code, c:Kbd, c:Blockquote), frames
+(c:Frame, c:Taskbar) and the views of the site's tools (c:Metrics, c:TriplesView, c:QueryView,
+c:ElementMarkup, c:Highlight, c:StreamMembers, c:StreamStats, c:DiffLine, c:DiffView, c:List, c:ChangeLog,
+c:ComponentHistory, c:ClassDoc, c:HorizonList, c:StallReport, c:FindingList). Mostly cardinalities,
+datatypes, classes and ranges; a value is required only where the rendering has nothing without it (a
+chart's c:view, a field's label and content, what a control sets, a menu's items, a connector's ends).
+A control a c:Field can wrap is named by its c:label or the field's; a c:ToggleSwitch also by its
+c:property's label; a c:Menu, c:AccordionItem or c:Popover also by rdfs:label (c:RdfsLabelShape).
+c:open and c:dismissible are checked once, by c:OverlayShape: c:DialogShape, c:LightboxShape and
+c:CommandPaletteShape no longer repeat them, and c:DrawerShape, which held only those, is gone.
+
+test/shape-coverage.test.ts lists component classes with a slug and no shape, and fails unless each is
+allowed with a reason (parts minted by their component's rule, abstract classes, components with nothing
+beyond sem:ComponentShape to say).""" ;
+    chg:forwardGuide """A graph the site's own examples resemble conforms as it is. Where the shapes layer now marks a
+component, its tooltip and the c:ShapeReport say what to add or fix: usually a label, a c:view, or a
+second value of a single-valued property.""" ;
+    chg:backwardGuide """Nothing to change in the graph; going back, these components are not checked beyond sem:ComponentShape.""" ;
+    chg:affects c:Typeahead , c:Menu , c:Accordion , c:Tree , c:ClassDoc , c:HorizonList , c:AccordionItem , c:StallReport , c:TextArea , c:Field , c:Stack , c:List , c:StreamStats , c:Chips , c:Metrics , c:Toggle , c:QueryView , c:ElementMarkup , c:Highlight , c:Switch , c:StreamMembers , c:TriplesView , c:Frame , c:Taskbar , c:RowChart , c:Histogram , c:FindingList , c:Swatches , c:Surface , c:Grid , c:StatusBar , c:Text , c:Kbd , c:Code , c:Blockquote , c:DiffView , c:DiffLine , c:ButtonGroup , c:Checkbox , c:RadioGroup , c:ToggleSwitch , c:Alert , c:Tag , c:Skeleton , c:EmptyState , c:Toast , c:ToastRegion , c:DescriptionList , c:Stat , c:AvatarGroup , c:Timeline , c:Breadcrumbs , c:Stepper , c:Overlay , c:Dialog , c:Drawer , c:Popover , c:ChangeLog , c:ComponentHistory , c:Canvas , c:Connector , c:Lightbox , c:CommandPalette .

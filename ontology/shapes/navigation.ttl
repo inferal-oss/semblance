@@ -1,0 +1,19 @@
+@prefix c: <https://semblance.dev/ns/component#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# What well-formed breadcrumbs and steppers look like (ontology/components/navigation.ttl), checked by
+# the component shapes layer.
+
+# A trail of c:items, or the path down to c:of (or to c:property of c:controls).
+c:BreadcrumbsShape a sh:NodeShape ; sh:targetClass c:Breadcrumbs ;
+    sh:property [ sh:path c:items ; sh:maxCount 1 ] ,
+                [ sh:path c:of ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ,
+                [ sh:path c:controls ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ,
+                [ sh:path c:property ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ,
+                [ sh:path c:parentProperty ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ,
+                [ sh:path c:upTo ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] .
+c:StepperShape a sh:NodeShape ; sh:targetClass c:Stepper ;
+    sh:property [ sh:path c:steps ; sh:minCount 1 ; sh:maxCount 1 ] ,
+                [ sh:path c:current ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ,
+                [ sh:path c:navigable ; sh:maxCount 1 ; sh:datatype xsd:boolean ] .

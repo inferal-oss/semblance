@@ -1,0 +1,18 @@
+@prefix c: <https://semblance.dev/ns/component#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# What well-formed menus and button groups look like (ontology/components/actions.ttl), checked by
+# the component shapes layer.
+
+c:MenuShape a sh:NodeShape ; sh:targetClass c:Menu ;
+    sh:or ( c:OwnLabelShape c:RdfsLabelShape ) ;
+    sh:message "A menu button needs a label (c:label): it says what the menu holds." ,
+        "Кнопці меню потрібна мітка (c:label): вона каже, що в меню."@uk ,
+        "Eine Menüschaltfläche braucht eine Beschriftung (c:label): Sie sagt, was das Menü enthält."@de ,
+        "يحتاج زر القائمة إلى تسمية (c:label): فهي تقول ما تحويه القائمة."@ar ;
+    sh:property [ sh:path c:items ; sh:minCount 1 ; sh:maxCount 1 ] ,
+                [ sh:path c:open ; sh:maxCount 1 ; sh:datatype xsd:boolean ] ,
+                [ sh:path c:icon ; sh:maxCount 1 ] .
+c:ButtonGroupShape a sh:NodeShape ; sh:targetClass c:ButtonGroup ;
+    sh:property [ sh:path c:children ; sh:minCount 1 ; sh:maxCount 1 ] .

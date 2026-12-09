@@ -11,7 +11,6 @@ c:CommandPaletteShape a sh:NodeShape ; sh:targetClass c:CommandPalette ;
     sh:property c:CommandPaletteShape-lists ,
                 c:CommandPaletteShape-entries ,
                 c:CommandPaletteShape-recentLimit ,
-                [ sh:path c:open ; sh:maxCount 1 ; sh:datatype xsd:boolean ] ,
                 [ sh:path c:value ; sh:maxCount 1 ] ,
                 c:CommandPaletteShape-activeOption ,
                 [ sh:path c:caret ; sh:maxCount 1 ; sh:datatype xsd:integer ] ;
