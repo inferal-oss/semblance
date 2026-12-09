@@ -97,10 +97,16 @@ type Binding = Map<string, Node>
 /** Every way a pattern matches a graph of frozen triples. */
 function match(graph: string[], pattern: Triple[]): Binding[] {
   if (!pattern.length) return []
+  // A store per match, disposed: an engine's memory is not collected, and a migration over a site
+  // matches once per query it rewrites.
   const store = createStore('wat')
-  store.loadTurtle(graph.join('\n'))
-  const rows = store.select(`SELECT * WHERE { ${pattern.map(patternTriple).join(' ')} }`, [store.factory.defaultGraph()])
-  return rows.map((r) => new Map([...r].map(([k, v]) => [k, nodeOf(v as StoreTerm)])))
+  try {
+    store.loadTurtle(graph.join('\n'))
+    const rows = store.select(`SELECT * WHERE { ${pattern.map(patternTriple).join(' ')} }`, [store.factory.defaultGraph()])
+    return rows.map((r) => new Map([...r].map(([k, v]) => [k, nodeOf(v as StoreTerm)])))
+  } finally {
+    store.dispose?.()
+  }
 }
 
 const writeNode = (n: Node, prefixes: Map<string, string>, dollars: Set<string>): string => {

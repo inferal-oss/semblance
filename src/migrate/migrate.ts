@@ -120,9 +120,14 @@ async function applyUpdate(files: SourceFile[], update: string, findings: Findin
       if (t.o.k === 'lit' && t.o.raw) raws.set(JSON.stringify([t.o.value, t.o.lang, t.o.dt === XSD_STRING ? undefined : t.o.dt]), t.o.raw)
     }
   })
-  store.loadTurtle(all.map((t) => `${ntTerm(t.s)} <${t.p}> ${ntTerm(t.o)} .`).join('\n'))
-  await store.update!(SPARQL_PREFIXES + '\n' + update)
-  const after = store.construct(SPARQL_PREFIXES + '\nCONSTRUCT { ?s ?p ?o } WHERE { ?s ?p ?o }', [store.factory.defaultGraph()]).map((q) => ({ s: fromStore(q.subject as Rdf, raws), p: q.predicate.value, o: fromStore(q.object as Rdf, raws) }))
+  let after: Triple[]
+  try {
+    store.loadTurtle(all.map((t) => `${ntTerm(t.s)} <${t.p}> ${ntTerm(t.o)} .`).join('\n'))
+    await store.update!(SPARQL_PREFIXES + '\n' + update)
+    after = store.construct(SPARQL_PREFIXES + '\nCONSTRUCT { ?s ?p ?o } WHERE { ?s ?p ?o }', [store.factory.defaultGraph()]).map((q) => ({ s: fromStore(q.subject as Rdf, raws), p: q.predicate.value, o: fromStore(q.object as Rdf, raws) }))
+  } finally {
+    store.dispose?.()
+  }
   const afterKeys = new Set(after.map(tripleKey))
   const removed = [...sources.keys()].filter((k) => !afterKeys.has(k))
   const added = after.filter((t) => !sources.has(tripleKey(t)))
@@ -440,17 +445,25 @@ const rejoin = (a: string[], b: string[]) => {
 }
 
 /**
- * What goes wrong taking some files forward across the changes and back: nothing, when every
- * change comes back. A change that states what it loses is left out; it has said so.
+ * What goes wrong taking some files across the changes and back: nothing, when every change comes
+ * back. Files written before the changes (the default) go forward and back; files already written
+ * against them (`current`, as the framework's own site is) go back and forward again, since forward
+ * would do nothing to them. A change that states what it loses is left out; it has said so.
  */
-export async function roundTrip(files: SourceFile[], changes: LoadedChange[]): Promise<string[]> {
+export async function roundTrip(files: SourceFile[], changes: LoadedChange[], options: { current?: boolean } = {}): Promise<string[]> {
   const reversible = changes.filter((c) => c.migrations.every((m) => !m.loses))
-  const there = await migrate({ files, changes: reversible, from: '0' })
-  const back = await migrate({ files: there.files, changes: reversible, direction: 'backward', applied: there.changes })
-  const graph = rejoin(canonical(files), canonical(back.files))
+  let out: SourceFile[]
+  if (options.current) {
+    const back = await migrate({ files, changes: reversible, direction: 'backward', applied: reversible.map((c) => c.iri) })
+    out = (await migrate({ files: back.files, changes: reversible, from: '0' })).files
+  } else {
+    const there = await migrate({ files, changes: reversible, from: '0' })
+    out = (await migrate({ files: there.files, changes: reversible, direction: 'backward', applied: there.changes })).files
+  }
+  const graph = rejoin(canonical(files), canonical(out))
   // A rename is its own reverse, to the byte.
   const renamesOnly = reversible.every((c) => c.migrations.every((m) => !m.forward))
-  const bytes = renamesOnly ? back.files.flatMap((f, i) => (f.text === files[i]!.text ? [] : [`${f.path}: not the same bytes`])) : []
+  const bytes = renamesOnly ? out.flatMap((f, i) => (f.text === files[i]!.text ? [] : [`${f.path}: not the same bytes`])) : []
   return [...graph, ...bytes]
 }
 
