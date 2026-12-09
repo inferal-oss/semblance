@@ -2,7 +2,8 @@
 // per language, and a property's rdfs:domain covers every class that uses it (the rest is
 // schema:domainIncludes, generated into ontology/domains.ttl by `npm run versions`).
 import type { Quad } from '@rdfjs/types'
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync, statSync } from 'node:fs'
+import { join } from 'node:path'
 import { Parser } from 'n3'
 import { describe, expect, it } from 'vitest'
 import { NS, RDF_TYPE } from '../src/ns.ts'
@@ -101,5 +102,57 @@ describe('where a property is used', () => {
       ['a', 'b', 'd', 'e', 'g', 'h'].map((l) => c + l),
     )
     expect([...thisProperties('DELETE { $this c:a ?x } INSERT { $this c:b 1 } WHERE { $this c:a ?x }', true)].sort()).toEqual([c + 'a', c + 'b'])
+  })
+})
+
+/**
+ * Properties without an rdfs:comment that no app states and no shape constrains (#615): what rules
+ * and the host derive, and the measurement vocabularies. The list only shrinks: a property apps
+ * state has a comment, and a new one comes with one.
+ */
+const UNCOMMENTED: string[] = [
+  'beh:anchorOffset', 'beh:blockVelocity', 'beh:focusOffset', 'beh:inlineVelocity', 'beh:toBottom',
+  'beh:toEnd', 'beh:toStart', 'beh:toTop', 'blk:delimiter', 'c:base', 'c:baselineEndDate',
+  'c:baselineStartDate', 'c:branchOf', 'c:categoryIndex', 'c:checkedFrom', 'c:countClass', 'c:countKey',
+  'c:cx', 'c:cy', 'c:endDate', 'c:filterText', 'c:first', 'c:flipped', 'c:fromLine', 'c:imageFrom', 'c:in',
+  'c:inEditor', 'c:inGrid', 'c:inLayout', 'c:inOutline', 'c:index', 'c:isSelected', 'c:jsonParent',
+  'c:kindOf', 'c:labelFrom', 'c:markNode', 'c:nextBase', 'c:nextValue', 'c:noteLabel', 'c:onBoard',
+  'c:onCalendar', 'c:ownOnly', 'c:r', 'c:refX1', 'c:refX2', 'c:refY1', 'c:refY2', 'c:seriesIndex',
+  'c:subject', 'c:toLine', 'c:uncertaintyEndDate', 'c:valueScale', 'c:visibleColumn', 'clip:glyph',
+  'dnd:effect', 'dnd:verdict', 'https://semblance.dev/ns/perf#configuration',
+  'https://semblance.dev/ns/perf#derivedTriples', 'https://semblance.dev/ns/perf#environment',
+  'https://semblance.dev/ns/perf#evaluation', 'https://semblance.dev/ns/perf#hasObservation',
+  'https://semblance.dev/ns/perf#items', 'https://semblance.dev/ns/perf#judgement',
+  'https://semblance.dev/ns/perf#plannedSize', 'https://semblance.dev/ns/perf#ruleRuns',
+  'https://semblance.dev/ns/perf#rules', 'https://semblance.dev/ns/perf#scenario',
+  'https://semblance.dev/ns/perf#store', 'https://semblance.dev/ns/perf#totalMs', 'iv:at', 'iv:checkedTick',
+  'iv:from', 'iv:fromBy', 'iv:kind', 'iv:operator', 'iv:property', 'iv:propertyBy', 'iv:variableBy',
+  'iv:view', 'key:orientation', 'l10n:direction', 'nav:sets', 'nav:via', 'per:lastWritten', 'per:policy',
+  'per:size', 'pos:count', 'ret:entries', 'ret:structure', 'ret:usageOf', 'sem:at', 'sem:culpritMs',
+  'sem:descending', 'sem:detectedBy', 'sem:stallState', 'sem:workKind', 'sty:name', 'sty:scale', 'sty:step',
+  'svg:tagName',
+]
+
+describe('a property', () => {
+  const comments = new Set(quads.filter((q) => q.predicate.value === NS.rdfs + 'comment').map((q) => q.subject.value))
+  const properties = new Set(quads.filter((q) => q.predicate.value === RDF_TYPE && PROPERTY_TYPES.includes(q.object.value) && q.subject.value.startsWith(FRAMEWORK)).map((q) => q.subject.value))
+  const root = new URL('..', import.meta.url).pathname
+  const turtle = (dir: string): string[] =>
+    readdirSync(join(root, dir)).flatMap((f) => {
+      const p = join(dir, f)
+      return statSync(join(root, p)).isDirectory() ? (f === 'node_modules' ? [] : turtle(p)) : p.endsWith('.ttl') ? [p] : []
+    })
+  const stated = new Set<string>()
+  for (const f of [...turtle('demo'), ...turtle('examples')]) for (const q of new Parser().parse(readFileSync(join(root, f), 'utf8'))) stated.add(q.predicate.value)
+  const constrained = new Set(quads.filter((q) => q.predicate.value === NS.sh + 'path' && q.object.termType === 'NamedNode').map((q) => q.object.value))
+
+  it('that an app states or a shape constrains has a comment', () => {
+    const missing = [...properties].filter((p) => !comments.has(p) && (stated.has(p) || constrained.has(p))).map(short).sort()
+    expect(missing).toEqual([])
+  })
+
+  it('without a comment is one of the few left, a list that only shrinks', () => {
+    const missing = [...properties].filter((p) => !comments.has(p)).map(short).sort()
+    expect(missing).toEqual(UNCOMMENTED)
   })
 })

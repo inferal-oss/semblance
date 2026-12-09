@@ -1,0 +1,18 @@
+@prefix chg: <https://semblance.dev/ns/change#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix change: <https://semblance.dev/change/> .
+@prefix c: <https://semblance.dev/ns/component#> .
+
+# What changed for whoever has to move with it: AGENTS.md, "When a component changes".
+
+change:link-rank-retired a chg:Change ;
+    rdfs:label "c:linkRank is retired"@en ;
+    chg:issue <https://github.com/inferal-oss/semblance/issues/615> ;
+    chg:motivation """c:linkRank was declared as a derived property of a c:ResultGraph's links (a link's place among
+them, by c:linkOrder), but no rule derived it and nothing read it.""" ;
+    chg:substance """c:linkRank is gone. A result graph orders its links by c:linkOrder, as it did; nothing else changed.""" ;
+    chg:forwardGuide """Nothing to move: no rule wrote c:linkRank. A query of your own that reads it found nothing; read
+c:linkOrder instead (where a link first occurs: its row's index × 1000 + its column).""" ;
+    chg:backwardGuide """Nothing to move back.""" ;
+    chg:affects c:ResultGraph ;
+    chg:retires c:linkRank .

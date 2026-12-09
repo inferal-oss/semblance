@@ -72,14 +72,14 @@ either a SPARQL CONSTRUCT (sem:construct) or a registered function (sem:function
 Rules must not emit blank nodes; they mint IRIs as <focus>/~<local> so results are
 stable across re-evaluation and DOM identity is preserved."""@en .
 
-sem:implements a owl:ObjectProperty ; rdfs:domain sem:Rule ; rdfs:range sem:Rendering .
+sem:implements a owl:ObjectProperty ; rdfs:domain sem:Rule ; rdfs:range sem:Rendering ; rdfs:comment "The rendering this rule is one implementation of; of a rendering's rules for a modality the engine runs one, by preference (SPARQL or function). Without its own sem:targets the rule takes the rendering's."@en .
 sem:targets a owl:ObjectProperty ;
     rdfs:comment "Class whose instances are the rule's focus nodes. Inherited from the implemented sem:Rendering when absent."@en .
 sem:modality a owl:ObjectProperty ;
     rdfs:comment "Modality the rule renders for; absent means every modality."@en .
 sem:stratum a owl:DatatypeProperty ; rdfs:range xsd:integer ;
     rdfs:comment "Evaluation stratum. Component instances may only be created in stratum 0; later strata (layers) decorate."@en .
-sem:layer a owl:ObjectProperty ; rdfs:range sem:Layer .
+sem:layer a owl:ObjectProperty ; rdfs:range sem:Layer ; rdfs:comment "The sem:Layer a rendering belongs to: it runs only in a projection that enables the layer (sem:enables)."@en .
 sem:construct a owl:DatatypeProperty ;
     rdfs:comment "SPARQL CONSTRUCT body. $this is substituted with the focus IRI, or with ?this for bulk evaluation, so the WHERE clause must bind $this through a triple pattern."@en .
 sem:constructFrom a owl:ObjectProperty ; rdfs:domain sem:Rule ; rdfs:range sem:Rule ;

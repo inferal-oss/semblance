@@ -216,7 +216,7 @@ the graph, so it can be restored by removing it). A tag a c:TagInput shows (c:pi
 its ✕ removes the value, by the tag input's own reaction."""@en ;
     sem:slug "tag" .
 c:removable a owl:DatatypeProperty ; rdfs:range xsd:boolean ; rdfs:comment "Whether a tag (a board's card) shows a button that removes it."@en .
-c:selectable a owl:DatatypeProperty ; rdfs:domain c:Tag ; rdfs:range xsd:boolean .
+c:selectable a owl:DatatypeProperty ; rdfs:domain c:Tag ; rdfs:range xsd:boolean ; rdfs:comment "On a c:Tag: true makes it a toggle button (aria-pressed) that flips its c:checked; default false."@en .
 c:removed a owl:DatatypeProperty ; rdfs:domain c:Tag ; rdfs:range xsd:boolean ;
     rdfs:comment "The tag was removed by the user; it renders nothing."@en .
 # c:checked (xsd:boolean) is the shared on/off value of toggles, checkboxes and selectable tags.
@@ -403,8 +403,8 @@ c:Skeleton a owl:Class ;
 announced by what it stands in for). c:shape "text" (c:lines lines, the last one shorter; the
 default), "circle" or "block"; c:width / c:height in px size circles and blocks."""@en ;
     sem:slug "skeleton" .
-c:lines a owl:DatatypeProperty ; rdfs:domain c:Skeleton ; rdfs:range xsd:integer .
-c:shape a owl:DatatypeProperty ; rdfs:domain c:Skeleton ; rdfs:range xsd:string .
+c:lines a owl:DatatypeProperty ; rdfs:domain c:Skeleton ; rdfs:range xsd:integer ; rdfs:comment "How many placeholder lines a text c:Skeleton (c:shape \"text\") shows, the last one shorter; default 3, kept between 1 and 12."@en .
+c:shape a owl:DatatypeProperty ; rdfs:domain c:Skeleton ; rdfs:range xsd:string ; rdfs:comment "A c:Skeleton's form: \"text\" (c:lines lines, the default, also for any other value), \"circle\" or \"block\" (sized by c:width and c:height)."@en .
 c:SkeletonRendering a sem:Rendering ; sem:targets c:Skeleton ; sem:stratum 0 .
 c:SkeletonRendering-fn a sem:Rule ; sem:implements c:SkeletonRendering ; sem:function "skeleton" .
 c:SkeletonRendering-sparql a sem:Rule ;
@@ -713,7 +713,7 @@ c:ToastRegion a owl:Class ;
 rdf:List, in order) and those it c:hosts (by IRI), newest last. Put it on the shell's c:Desktop so
 it is outside every page."""@en ;
     sem:slug "toast-region" .
-c:toasts a owl:ObjectProperty ; rdfs:domain c:ToastRegion ; rdfs:range rdf:List .
+c:toasts a owl:ObjectProperty ; rdfs:domain c:ToastRegion ; rdfs:range rdf:List ; rdfs:comment "The toasts a c:ToastRegion shows, in order (an rdf:List), alongside those it c:hosts; dismissing a listed toast closes it (c:open false) and leaves it in the list."@en .
 c:ToastRegionRendering a sem:Rendering ; sem:targets c:ToastRegion ; sem:stratum 0 .
 c:ToastRegionRendering-fn a sem:Rule ; sem:implements c:ToastRegionRendering ; sem:function "toast-region" .
 c:ToastRegionRendering-sparql a sem:Rule ;

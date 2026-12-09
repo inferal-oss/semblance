@@ -108,6 +108,11 @@ The first release. Node 22.12 or later; Vite 8 for the browser and the plugin.
   pagination button's page is `c:goesToPage`, a legend's series is a `c:LegendSeries` (`c:series` is
   the point's property; `semblance migrate` moves `a c:series`), and the block editor's reactions to
   Enter and to the selection are `c:SplitAtCaret` and `c:FollowSelection` (`change:overloaded-names-split`, #611).
+- The properties an app states or a shape constrains each say what they are (`rdfs:comment`, 115 added);
+  `test/vocabulary.test.ts` lists the derived ones still without one, a list that only shrinks.
+  `c:linkRank`, declared but never derived, is retired (`change:link-rank-retired`), and the
+  workbench's "Renderings missing a SPARQL or function side" compares the two sides per modality,
+  by each rule's `sem:modality` (#615).
 - Components in groups (layout, navigation, inputs, forms, data, charts, overlays, windows, feedback,
   editors and more), with SHACL shapes, their WAI-ARIA patterns and keyboard navigation; ten
   themes, among them the structural Classic, Tracker, Doodle, Cupertino and Fluent, light and dark,

@@ -37,7 +37,7 @@ c:targetCount a owl:DatatypeProperty ; rdfs:comment "On a stream: distinct compo
 c:keyCount a owl:ObjectProperty ; rdfs:comment "On a stream: a count of its members by one key (c:dimension, c:countKey, c:count)."@en .
 c:dimension a owl:DatatypeProperty ; rdfs:comment "What a key count counts by: \"kind\" (rdf:type) or \"component\" (beh:target)."@en .
 c:countKey a owl:ObjectProperty .
-c:count a owl:DatatypeProperty ; rdfs:range xsd:integer .
+c:count a owl:DatatypeProperty ; rdfs:range xsd:integer ; rdfs:comment "How many. On a c:Link: a whole number shown after its label while above zero (what waits there), spelled out for assistive technology with c:countLabel. Derived on a stream's key count (c:keyCount) and a collection's class count (c:classCount): how many members it counts."@en .
 
 c:StreamTotals a iv:View ; iv:whileShown c:StreamStats ;
     rdfs:label "stream totals"@en ;

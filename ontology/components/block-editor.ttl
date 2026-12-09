@@ -98,9 +98,9 @@ blk:BlockShortcut a owl:Class ; rdfs:subClassOf blk:Shortcut ;
 blk:InlineShortcut a owl:Class ; rdfs:subClassOf blk:Shortcut ;
     rdfs:comment """Closing a delimiter (blk:delimiter): blk:pattern matches the text before the caret, its first group what
 comes before the opening delimiter and its second what the delimiters enclose, which gets a mark of blk:makes."""@en .
-blk:trigger a owl:DatatypeProperty ; rdfs:domain blk:Shortcut .
-blk:pattern a owl:DatatypeProperty ; rdfs:domain blk:Shortcut .
-blk:makes a owl:ObjectProperty ; rdfs:domain blk:Shortcut ; rdfs:range owl:Class .
+blk:trigger a owl:DatatypeProperty ; rdfs:domain blk:Shortcut ; rdfs:comment "The character whose typing fires the shortcut, when the text before the caret matches its blk:pattern."@en .
+blk:pattern a owl:DatatypeProperty ; rdfs:domain blk:Shortcut ; rdfs:comment "An XPath regular expression the text before the caret must match, the typed blk:trigger not included. On a blk:InlineShortcut its first group is the text before the opening delimiter and its second what the delimiters enclose."@en .
+blk:makes a owl:ObjectProperty ; rdfs:domain blk:Shortcut ; rdfs:range owl:Class ; rdfs:comment "What the shortcut makes: on a blk:BlockShortcut, the block class the paragraph becomes (a list item: in a list of its blk:within); on a blk:InlineShortcut, the mark class the enclosed text gets."@en .
 blk:delimiter a owl:DatatypeProperty ; rdfs:domain blk:InlineShortcut .
 blk:whole a owl:DatatypeProperty ; rdfs:domain blk:BlockShortcut ; rdfs:range xsd:boolean ;
     rdfs:comment "True: the shortcut is the paragraph's whole text (\"---\")."@en .

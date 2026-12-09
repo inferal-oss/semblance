@@ -31,7 +31,8 @@ per:Policy a owl:Class ;
     rdfs:comment "Something to remember: which triples (per:subject + per:properties, or per:construct), where (per:scope), and whether (per:enabled)."@en .
 
 per:scope a owl:ObjectProperty ; rdfs:domain per:Policy ; rdfs:range per:Scope ;
-    rdfs:label "Where"@en , "Де"@uk , "Wo"@de , "أين"@ar .
+    rdfs:label "Where"@en , "Де"@uk , "Wo"@de , "أين"@ar ;
+    rdfs:comment "Where the policy's state is kept: per:Session (the default), per:Device or per:Database."@en .
 per:Scope a owl:Class .
 per:Session a per:Scope ; sem:order 1 ; sem:slug "session" ;
     rdfs:label "This tab"@en , "Ця вкладка"@uk , "Dieser Tab"@de , "علامة التبويب هذه"@ar ;
@@ -55,7 +56,7 @@ per:acrossTabs a owl:DatatypeProperty ; rdfs:domain per:Policy ; rdfs:range xsd:
     rdfs:label "Across tabs"@en , "Між вкладками"@uk , "Über Tabs hinweg"@de , "عبر علامات التبويب"@ar ;
     rdfs:comment "In a scope other tabs share (per:Device): a tab already open takes what another tab stores under the policy, as a change, when it is stored (default false: it keeps its own until it is reloaded)."@en .
 per:subject a owl:ObjectProperty ; rdfs:domain per:Policy ; rdfs:comment "Simple form: the node whose per:properties are remembered."@en .
-per:properties a owl:ObjectProperty ; rdfs:domain per:Policy ; rdfs:range rdf:List .
+per:properties a owl:ObjectProperty ; rdfs:domain per:Policy ; rdfs:range rdf:List ; rdfs:comment "Simple form: an rdf:List of the properties of per:subject whose values the policy remembers (a per:sensitive property's never are)."@en .
 per:construct a owl:DatatypeProperty ; rdfs:domain per:Policy ;
     rdfs:comment "General form: a SPARQL CONSTRUCT over the input and derived graphs; its result is remembered and restored into per:graph."@en .
 per:graph a owl:DatatypeProperty ; rdfs:domain per:Policy ;

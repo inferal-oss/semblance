@@ -55,7 +55,7 @@ terms; its twisty opens and closes it (c:expanded, graph state on the branch). O
 terms by local name, each with its kind's glyph, each selecting itself."""@en ;
     sem:slug "term-branch" .
 c:branchOf a owl:ObjectProperty ; rdfs:domain c:TermBranch ; rdfs:range c:TermTree .
-c:section a owl:ObjectProperty ; rdfs:domain c:TermBranch ; rdfs:range c:TermSection .
+c:section a owl:ObjectProperty ; rdfs:domain c:TermBranch ; rdfs:range c:TermSection ; rdfs:comment "Derived: the c:TermSection of its c:TermTree that a c:TermBranch belongs to, which says how the branch's terms are found (c:membersVia, c:exceptProperty)."@en .
 c:reveals a owl:DatatypeProperty ; rdfs:domain c:TermBranch ; rdfs:range xsd:boolean ;
     rdfs:comment "Derived by the tree: the branch holds the selected term, so it is open unless c:expanded says otherwise."@en .
 
@@ -396,8 +396,8 @@ c:InverseFacet a owl:Class ;
     rdfs:comment """A facet of a c:TermOverview: the terms that point at the shown term through c:facetProperty (any of them)
 (or at a node that points at it through c:through), by sem:order among facets, named by rdfs:label.
 c:noteProperty adds a value of each (after c:noteLabel); c:ownOnly keeps only our own terms."""@en .
-c:facetProperty a owl:ObjectProperty ; rdfs:domain c:InverseFacet ; rdfs:range rdf:Property .
-c:through a owl:ObjectProperty ; rdfs:domain c:InverseFacet ; rdfs:range rdf:Property .
+c:facetProperty a owl:ObjectProperty ; rdfs:domain c:InverseFacet ; rdfs:range rdf:Property ; rdfs:comment "On a c:InverseFacet: a property through which the terms it lists point at the term a c:TermOverview shows (any of the facet's values); with c:through, they point at a node that points at the term."@en .
+c:through a owl:ObjectProperty ; rdfs:domain c:InverseFacet ; rdfs:range rdf:Property ; rdfs:comment "On a c:InverseFacet: the property by which an intermediate node points at the shown term; the facet then lists the terms that point at such a node through c:facetProperty (a class's rules: they implement a rendering that targets it). Absent: they point at the term itself."@en .
 c:noteLabel a owl:DatatypeProperty ; rdfs:domain c:InverseFacet .
 c:ownOnly a owl:DatatypeProperty ; rdfs:domain c:InverseFacet ; rdfs:range xsd:boolean .
 c:GalleryFacet a c:Phrase ; sem:order 95 ;
@@ -808,7 +808,7 @@ reactions it has, and links to the gallery specimens that show it (c:Link c:to).
     # span for these parts), so cards side by side share their rows: every card's summary starts on
     # one line, its tags on the next.
     pos:rowParts 5 .
-c:role a owl:ObjectProperty ; rdfs:domain c:TermCard ; rdfs:range c:TermRole .
+c:role a owl:ObjectProperty ; rdfs:domain c:TermCard ; rdfs:range c:TermRole ; rdfs:comment "Derived: a c:TermCard's c:TermRole (component, mixin, other class, property, rendering, other term), which places the card in that role's section of its c:TermMembers and is written as data-sem-role."@en .
 
 c:TermRole a owl:Class ;
     rdfs:comment """A term's role in its group: a component (a sem:Component subclass), a mixin (a class components

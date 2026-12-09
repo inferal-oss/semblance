@@ -85,7 +85,7 @@ lets the next older back in."""@en .
 iv:timeBy a owl:ObjectProperty ; rdfs:domain iv:Window ; rdfs:range owl:DatatypeProperty ;
     rdfs:comment "The member's timestamp (default: the stream's ldes:timestampPath): an xsd:dateTime, or a number of milliseconds."@en .
 iv:Clock a owl:Class ; rdfs:comment "What a window's now is."@en .
-iv:clock a owl:ObjectProperty ; rdfs:domain iv:Window ; rdfs:range iv:Clock .
+iv:clock a owl:ObjectProperty ; rdfs:domain iv:Window ; rdfs:range iv:Clock ; rdfs:comment "What a window's now is: iv:WallClock (the default) or iv:EventTime."@en .
 iv:WallClock a iv:Clock ; rdfs:label "wall clock"@en , "годинник"@uk , "Uhrzeit"@de , "ساعة الحائط"@ar ;
     rdfs:comment "Now is the clock's time (the default); one timer, set to the earliest expiry of every window, moves windows."@en .
 iv:EventTime a iv:Clock ; rdfs:label "event time"@en , "час подій"@uk , "Ereigniszeit"@de , "وقت الحدث"@ar ;
@@ -181,7 +181,7 @@ iv:default a rdf:Property ; rdfs:domain iv:Parameter ; rdfs:comment "The value w
 # writes them under its instance: <instance>/~view-<name>-<hash>, so a rule on the instance with
 # sem:readsMinted re-runs when they change. A binding is the row's IRI, "-", the variable.
 
-iv:materialize a owl:ObjectProperty ; rdfs:domain iv:View ; rdfs:range iv:Materialization .
+iv:materialize a owl:ObjectProperty ; rdfs:domain iv:View ; rdfs:range iv:Materialization ; rdfs:comment "Where a view's output goes: iv:Graph (a SELECT's rows also as a result set in the views graph), iv:Ephemeral (a CONSTRUCT's triples to subscribers only) or iv:ResultSet (whatever the query gives, as rows only). Absent: a CONSTRUCT's triples go to the views graph, a SELECT's rows to subscribers only."@en .
 iv:Materialization a owl:Class .
 iv:Graph a iv:Materialization ; rdfs:label "in the views graph"@en ;
     rdfs:comment "A SELECT view's rows written to the views graph as a result set (rs:)."@en .

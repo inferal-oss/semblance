@@ -11,7 +11,7 @@ c:DiffView a owl:Class ; rdfs:subClassOf sem:Component ; sem:slug "diff-view" ;
     rdfs:comment "An ordered text diff. c:items is a list of c:DiffLine components; c:label names the view."@en .
 c:DiffLine a owl:Class ; rdfs:subClassOf sem:Component ; sem:slug "diff-line" ;
     rdfs:comment "A text line in a diff. c:value is its text, and c:diffKind says whether it was added, removed or unchanged."@en .
-c:diffKind a owl:ObjectProperty ; rdfs:domain c:DiffLine ; rdfs:range c:DiffKind .
+c:diffKind a owl:ObjectProperty ; rdfs:domain c:DiffLine ; rdfs:range c:DiffKind ; rdfs:comment "Whether a c:DiffLine was added (c:DiffAdded), removed (c:DiffRemoved) or is unchanged (c:DiffContext, the default); the view gives the line its sign, colour and accessible description from it."@en .
 c:DiffKind a owl:Class .
 c:DiffAdded a c:DiffKind ; rdfs:label "Added"@en , "Додано"@uk , "Hinzugefügt"@de , "مضاف"@ar .
 c:DiffRemoved a c:DiffKind ; rdfs:label "Removed"@en , "Вилучено"@uk , "Entfernt"@de , "محذوف"@ar .

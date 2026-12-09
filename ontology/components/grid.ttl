@@ -115,7 +115,7 @@ c:windowEnd a owl:DatatypeProperty ; rdfs:domain c:DataGrid ;
 # Filters: nodes the grid is c:filteredBy, each a constraint on its rows that ordinary controls
 # edit (a c:SearchField over c:filterText, a c:Choice over c:filterValue, a c:ToggleSwitch over
 # c:included). A member is a row when it passes all of them.
-c:filteredBy a owl:ObjectProperty ; rdfs:domain c:DataGrid ; rdfs:range c:Filter .
+c:filteredBy a owl:ObjectProperty ; rdfs:domain c:DataGrid ; rdfs:range c:Filter ; rdfs:comment "A c:Filter that constrains a c:DataGrid's rows: a member is a row when it passes every filter the grid is filtered by."@en .
 c:Filter a owl:Class ; rdfs:comment "A constraint on the rows of the grids that are c:filteredBy it."@en .
 c:TextFilter a owl:Class ; rdfs:subClassOf c:Filter ;
     rdfs:comment "Rows some c:searches value of which contains c:filterText (case-insensitively); no text, no constraint."@en .
@@ -125,9 +125,9 @@ c:FlagFilter a owl:Class ; rdfs:subClassOf c:Filter ;
     rdfs:comment "Rows whose c:filterProperty has c:filterValue are shown only while c:included is not false (a check box: \"Previous page loads\")."@en .
 c:filterText a owl:DatatypeProperty ; rdfs:domain c:TextFilter ; rdfs:label "Filter"@en , "Фільтр"@uk , "Filter"@de , "تصفية"@ar .
 c:searches a owl:ObjectProperty ; rdfs:domain c:TextFilter ; rdfs:range rdf:Property ; rdfs:comment "A property a text filter searches."@en .
-c:filterProperty a owl:ObjectProperty ; rdfs:range rdf:Property .
-c:filterValue a owl:ObjectProperty ; rdfs:label "Show"@en , "Показати"@uk , "Anzeigen"@de , "عرض"@ar .
-c:included a owl:DatatypeProperty ; rdfs:domain c:FlagFilter ; rdfs:range xsd:boolean .
+c:filterProperty a owl:ObjectProperty ; rdfs:range rdf:Property ; rdfs:comment "On a c:ValueFilter or c:FlagFilter: the property of a grid's members that the filter tests against c:filterValue."@en .
+c:filterValue a owl:ObjectProperty ; rdfs:label "Show"@en , "Показати"@uk , "Anzeigen"@de , "عرض"@ar ; rdfs:comment "On a c:ValueFilter: the value c:filterProperty must have for a member to be a row, edited by a control such as a c:Choice (c:AnyValue, or none: no constraint). On a c:FlagFilter: the value that marks the members c:included shows or hides."@en .
+c:included a owl:DatatypeProperty ; rdfs:domain c:FlagFilter ; rdfs:range xsd:boolean ; rdfs:comment "On a c:FlagFilter: whether the members whose c:filterProperty has c:filterValue are rows (a check box edits it); default true, false hides them."@en .
 c:AnyValue a owl:NamedIndividual ; sem:order 0 ; rdfs:label "All"@en , "Усі"@uk , "Alle"@de , "الكل"@ar ;
     rdfs:comment "The value of a c:ValueFilter that lets every row through."@en .
 
@@ -157,10 +157,10 @@ a grid's <grid>/~scale), at the smallest of 1, 2, 5 × 10ⁿ ms that needs at mo
 labelled in ms or s. The scale's span is a custom property (--span), each tick's offset --tick;
 the theme places them, so time bars on the same scale line up with them."""@en ;
     sem:slug "time-axis" .
-c:scale a owl:ObjectProperty ; rdfs:range c:TimeScale .
+c:scale a owl:ObjectProperty ; rdfs:range c:TimeScale ; rdfs:comment "The c:TimeScale (c:start, c:end) a time axis or chart is drawn on. Stated on a c:TimeAxis (absent: its own c:start and c:end); written by a c:DataGrid on its time-bar column's axis (<grid>/~scale); derived on a c:GanttChart (<chart>/~gantt-scale)."@en .
 c:TimeScale a owl:Class ; rdfs:comment "A time range (c:start, c:end) bars and axes are drawn on."@en .
-c:start a owl:DatatypeProperty ; rdfs:range xsd:double .
-c:end a owl:DatatypeProperty ; rdfs:range xsd:double .
+c:start a owl:DatatypeProperty ; rdfs:range xsd:double ; rdfs:comment "Where a time range starts. Stated on a c:TimeAxis, in ms; derived on a c:TimeScale (a c:DataGrid's, in its rows' units) and, as a day number (days since 1970-01-01), on a c:GanttChart's scale and each of its c:GanttTask s."@en .
+c:end a owl:DatatypeProperty ; rdfs:range xsd:double ; rdfs:comment "Where a time range ends. Stated on a c:TimeAxis, in ms; derived on a c:TimeScale (a c:DataGrid's, in its rows' units) and, as a day number (days since 1970-01-01), on a c:GanttChart's scale and each of its c:GanttTask s."@en .
 
 # Arrow keys move among the rows; focusing one selects it (through the row's click reaction).
 key:GridNavigation a key:Navigation ; key:items "tbody > tr[role=row]" ; key:orientation key:Vertical ; key:activatesOnFocus true .

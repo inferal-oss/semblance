@@ -108,12 +108,12 @@ beh:gesture a owl:DatatypeProperty ;
 the nearest component root, then emits beh:Move / beh:Resize. A "size" handle sizes one element
 along one axis (data-sem-sizes, data-sem-axis, data-sem-sign, data-sem-min / -max / -step; arrow
 keys too) and emits beh:Size."""@en .
-beh:x a owl:DatatypeProperty ; rdfs:range xsd:integer .
-beh:y a owl:DatatypeProperty ; rdfs:range xsd:integer .
-beh:width a owl:DatatypeProperty ; rdfs:range xsd:integer .
-beh:height a owl:DatatypeProperty ; rdfs:range xsd:integer .
-beh:size a owl:DatatypeProperty ; rdfs:range xsd:integer .
-beh:extent a owl:DatatypeProperty ; rdfs:range xsd:integer .
+beh:x a owl:DatatypeProperty ; rdfs:range xsd:integer ; rdfs:comment "A horizontal position in whole CSS px, from the left whatever the direction: on a beh:Move or beh:TearOff, where the left edge of what was moved goes; on a key:Press, where the pointer is in the viewport."@en .
+beh:y a owl:DatatypeProperty ; rdfs:range xsd:integer ; rdfs:comment "A vertical position in whole CSS px, from the top: on a beh:Move or beh:TearOff, where the top edge of what was moved goes; on a key:Press, where the pointer is in the viewport."@en .
+beh:width a owl:DatatypeProperty ; rdfs:range xsd:integer ; rdfs:comment "On a beh:Resize event: the new width of what was resized (its border box), in whole CSS px."@en .
+beh:height a owl:DatatypeProperty ; rdfs:range xsd:integer ; rdfs:comment "On a beh:Resize event: the new height of what was resized (its border box), in whole CSS px."@en .
+beh:size a owl:DatatypeProperty ; rdfs:range xsd:integer ; rdfs:comment "On a beh:Size event: the new size of what the handle sizes, along the handle's axis, in whole CSS px."@en .
+beh:extent a owl:DatatypeProperty ; rdfs:range xsd:integer ; rdfs:comment "On a beh:Size event: the room there was for what the handle sizes (its container along the same axis), in whole CSS px."@en .
 beh:onto a owl:ObjectProperty ; rdfs:domain beh:Event ;
     rdfs:comment "Where a gesture was let go: the rendered element under the pointer that takes back what was moved (a tab list, for a window torn from it)."@en .
 
@@ -124,10 +124,10 @@ beh:value a owl:DatatypeProperty ; rdfs:domain beh:Event ; rdfs:comment "The con
 beh:text a owl:DatatypeProperty ; rdfs:domain beh:Event ; rdfs:comment "The character a key press typed (as typed: \"A\", \"ж\"), when it typed one with no Mod or Alt held."@en .
 beh:modifiers a owl:DatatypeProperty ; rdfs:domain beh:Event ;
     rdfs:comment "The modifier keys held during a click, or during the press that moved the focus, ordered as in a key combination (\"shift\", \"mod+shift\"); absent when none was."@en .
-beh:checked a owl:DatatypeProperty ; rdfs:domain beh:Event ; rdfs:range xsd:boolean .
-beh:sequence a owl:DatatypeProperty ; rdfs:domain beh:Event ; rdfs:range xsd:integer .
-beh:at a owl:DatatypeProperty ; rdfs:domain beh:Event ; rdfs:range xsd:dateTime .
-beh:handledBy a owl:ObjectProperty ; rdfs:domain beh:Event ; rdfs:range beh:Reaction .
+beh:checked a owl:DatatypeProperty ; rdfs:domain beh:Event ; rdfs:range xsd:boolean ; rdfs:comment "On an event from a check box: whether it is checked after the interaction (absent for other controls)."@en .
+beh:sequence a owl:DatatypeProperty ; rdfs:domain beh:Event ; rdfs:range xsd:integer ; rdfs:comment "Derived: the event's place in its change log, a whole number counting up from 1 (a restored log continues from its highest); the log's ldes:sequencePath."@en .
+beh:at a owl:DatatypeProperty ; rdfs:domain beh:Event ; rdfs:range xsd:dateTime ; rdfs:comment "Derived: when the event happened, an xsd:dateTime on the host's clock; the change log's ldes:timestampPath."@en .
+beh:handledBy a owl:ObjectProperty ; rdfs:domain beh:Event ; rdfs:range beh:Reaction ; rdfs:comment "Derived: on a recorded event, each reaction that changed something in handling it."@en .
 
 beh:added a owl:DatatypeProperty ; rdfs:domain beh:Event ; rdfs:range xsd:integer ;
     rdfs:comment "Number of input-graph triples the event's reactions added."@en .
@@ -198,11 +198,11 @@ and beh:source (an instance) or beh:sourceClass (a component class). The body is
 pair of SPARQL CONSTRUCTs - beh:deletes and beh:inserts - in which $event is the
 event and $this its target, or a registered function (sem:function). A reaction
 may carry both; the function is used where SPARQL is unavailable or not preferred."""@en .
-beh:when a owl:ObjectProperty ; rdfs:domain beh:Reaction .
-beh:source a owl:ObjectProperty ; rdfs:domain beh:Reaction .
-beh:sourceClass a owl:ObjectProperty ; rdfs:domain beh:Reaction .
-beh:deletes a owl:DatatypeProperty ; rdfs:domain beh:Reaction .
-beh:inserts a owl:DatatypeProperty ; rdfs:domain beh:Reaction .
+beh:when a owl:ObjectProperty ; rdfs:domain beh:Reaction ; rdfs:comment "The event class the reaction handles, matched by the event's own class (a reaction on a superclass does not see its subclasses' events); with several values it handles each. A reaction is also run by its own IRI when one is raised (beh:raise)."@en .
+beh:source a owl:ObjectProperty ; rdfs:domain beh:Reaction ; rdfs:comment "The node whose events the reaction handles: a component instance, a key:Command, or another node events are addressed to (file:Dragged, dnd:Current). A reaction has it or beh:sourceClass."@en .
+beh:sourceClass a owl:ObjectProperty ; rdfs:domain beh:Reaction ; rdfs:comment "The class whose instances' events the reaction handles, instances of its subclasses included. A reaction has it or beh:source."@en .
+beh:deletes a owl:DatatypeProperty ; rdfs:domain beh:Reaction ; rdfs:comment "A SPARQL CONSTRUCT whose triples the reaction removes, with $event bound to the event and $this to its target; evaluated with beh:inserts against the state before the event and applied with it as one change."@en .
+beh:inserts a owl:DatatypeProperty ; rdfs:domain beh:Reaction ; rdfs:comment "A SPARQL CONSTRUCT whose triples the reaction adds, with $event bound to the event and $this to its target (a beh:raise in it is a request, not stated); evaluated with beh:deletes against the state before the event and applied with it as one change."@en .
 # A reaction is also raised by its own IRI (`?node beh:raise ?reaction` runs it on the node), instances of
 # subclasses of beh:Reaction are reactions too, and one may take its queries, function and undoability
 # from another (beh:like): the block editor's conversions are reactions of one kind each, raised on a block.

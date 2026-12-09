@@ -92,7 +92,7 @@ ext:path a owl:DatatypeProperty ;
     rdfs:comment "A dotted path into the output's payload whose value becomes the event's beh:value (\"detail.value\", \"target.value\", \"label\")."@en .
 ext:field a owl:ObjectProperty ;
     rdfs:comment "Further statements about the event: the value at ext:path in the payload, as the object of ext:predicate."@en .
-ext:predicate a owl:ObjectProperty ; rdfs:range rdf:Property .
+ext:predicate a owl:ObjectProperty ; rdfs:range rdf:Property ; rdfs:comment "On an ext:field of an output binding: the property with which the event states the value found at the field's ext:path in the payload (numbers, booleans and JSON typed); no value there, no statement."@en .
 ext:Output a owl:Class ; rdfs:subClassOf beh:Event ;
     rdfs:label "Foreign output"@en , "Зовнішня подія"@uk , "Fremdereignis"@de , "حدث خارجي"@ar ;
     rdfs:comment "An event a foreign component raised, addressed to its island; subclass it per output."@en .

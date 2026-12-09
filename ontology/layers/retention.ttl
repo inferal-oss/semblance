@@ -78,7 +78,7 @@ ret:Exit a owl:Class ; rdfs:comment "What happens to a member a policy no longer
 ret:Drop a ret:Exit ; rdfs:comment "It is removed (the default). The horizon counts it."@en .
 ret:Offload a ret:Exit ;
     rdfs:comment "It is written to the browser's storage, then removed; it can be recalled into the live graph (ret:recall). For remembered state (per:retention), the default: it stays in the policy's storage, set aside, and is not restored."@en .
-ret:onExpiry a owl:ObjectProperty ; rdfs:domain ret:Policy ; rdfs:range ret:Exit .
+ret:onExpiry a owl:ObjectProperty ; rdfs:domain ret:Policy ; rdfs:range ret:Exit ; rdfs:comment "What happens to a member the policy no longer keeps: a ret:Exit (ret:Drop, the default, or ret:Offload). Owned data is never dropped, whatever this says."@en .
 ret:storageAmount a owl:DatatypeProperty ; rdfs:domain ret:Policy ; rdfs:range xsd:integer ;
     rdfs:comment "How many offloaded members storage keeps for the policy; past it, the oldest are dropped (and counted)."@en .
 ret:announce a owl:DatatypeProperty ; rdfs:domain ret:Policy ; rdfs:range xsd:boolean ;
@@ -182,7 +182,7 @@ ret:AnnounceDropped a beh:Reaction ;
 ret:MemoryBudget a owl:Class ;
     rdfs:label "Memory"@en , "Пам’ять"@uk , "Arbeitsspeicher"@de , "الذاكرة"@ar ;
     rdfs:comment "How much memory the page may use, and what the pressure effect measures against it."@en .
-ret:maxBytes a owl:DatatypeProperty ; rdfs:domain ret:MemoryBudget ; rdfs:range xsd:integer .
+ret:maxBytes a owl:DatatypeProperty ; rdfs:domain ret:MemoryBudget ; rdfs:range xsd:integer ; rdfs:comment "The budget in bytes: how much memory the page may use before the pressure effect answers (ret:level); wins over ret:maxMiB and ret:maxFrom."@en .
 ret:maxMiB a owl:DatatypeProperty ; rdfs:domain ret:MemoryBudget ; rdfs:range xsd:decimal ;
     rdfs:label "Maximum memory (MiB)"@en , "Найбільше пам’яті (МіБ)"@uk , "Höchster Speicher (MiB)"@de , "أقصى ذاكرة (ميبيبايت)"@ar ;
     rdfs:comment "The budget in mebibytes (2^20 bytes), for a person to set; ret:maxBytes wins when both are given."@en .
@@ -203,21 +203,26 @@ ret:Measured a ret:Level ; sem:order 0 ; rdfs:label "As measured"@en , "Як в�
 
 # Written by the pressure effect, on the budget, in urn:semblance:retention.
 ret:level a owl:ObjectProperty ; rdfs:domain ret:MemoryBudget ; rdfs:range ret:Level ;
-    rdfs:label "Pressure"@en , "Тиск"@uk , "Druck"@de , "الضغط"@ar .
+    rdfs:label "Pressure"@en , "Тиск"@uk , "Druck"@de , "الضغط"@ar ;
+    rdfs:comment "Written by the pressure effect: how the measured use (ret:usedMiB) stands against the budget, a ret:Level (ret:Normal, ret:Elevated past ret:elevatedAt, ret:Critical past the budget)."@en .
 ret:usedMiB a owl:DatatypeProperty ; rdfs:domain ret:MemoryBudget ;
     rdfs:label "Used (MiB)"@en , "Використано (МіБ)"@uk , "Belegt (MiB)"@de , "المستخدم (ميبيبايت)"@ar ;
     rdfs:comment "What the level is judged on: the engines' memory and what the JS heap retains, its lowest figure of the last 20 s (between collections it also holds garbage, ret:heapMiB)."@en .
 ret:wasmMiB a owl:DatatypeProperty ; rdfs:domain ret:MemoryBudget ;
-    rdfs:label "Engine memory (MiB)"@en , "Пам’ять рушія (МіБ)"@uk , "Engine-Speicher (MiB)"@de , "ذاكرة المحرك (ميبيبايت)"@ar .
+    rdfs:label "Engine memory (MiB)"@en , "Пам’ять рушія (МіБ)"@uk , "Engine-Speicher (MiB)"@de , "ذاكرة المحرك (ميبيبايت)"@ar ;
+    rdfs:comment "Written by the pressure effect: the WebAssembly memory the engines hold, in MiB (compaction gives back what their live state, ret:liveMiB, does not need)."@en .
 ret:heapMiB a owl:DatatypeProperty ; rdfs:domain ret:MemoryBudget ;
     rdfs:label "JS heap (MiB)"@en , "Купа JS (МіБ)"@uk , "JS-Heap (MiB)"@de , "كومة JS (ميبيبايت)"@ar ;
     rdfs:comment "The JS heap where the browser reports it, without the engines' WebAssembly memory (ret:wasmMiB), which Chromium's figure included up to version 143. ret:usedMiB counts each once."@en .
 ret:triples a owl:DatatypeProperty ; rdfs:domain ret:MemoryBudget ;
-    rdfs:label "Triples"@en , "Трійки"@uk , "Tripel"@de , "الثلاثيات"@ar .
+    rdfs:label "Triples"@en , "Трійки"@uk , "Tripel"@de , "الثلاثيات"@ar ;
+    rdfs:comment "Written by the pressure effect: how many triples the store holds, in every graph."@en .
 ret:derivedTriples a owl:DatatypeProperty ; rdfs:domain ret:MemoryBudget ;
-    rdfs:label "Derived triples"@en , "Похідні трійки"@uk , "Abgeleitete Tripel"@de , "الثلاثيات المشتقة"@ar .
+    rdfs:label "Derived triples"@en , "Похідні трійки"@uk , "Abgeleitete Tripel"@de , "الثلاثيات المشتقة"@ar ;
+    rdfs:comment "Written by the pressure effect: how many of the store's triples are derived by rules (what eviction can take back, ret:keepDerived)."@en .
 ret:evicted a owl:DatatypeProperty ; rdfs:domain ret:MemoryBudget ;
-    rdfs:label "Derived triples evicted"@en , "Витіснено похідних трійок"@uk , "Verdrängte abgeleitete Tripel"@de , "الثلاثيات المشتقة المُخلاة"@ar .
+    rdfs:label "Derived triples evicted"@en , "Витіснено похідних трійок"@uk , "Verdrängte abgeleitete Tripel"@de , "الثلاثيات المشتقة المُخلاة"@ar ;
+    rdfs:comment "Written by the pressure effect: how many derived triples it has evicted this session, in all."@en .
 ret:liveMiB a owl:DatatypeProperty ; rdfs:domain ret:MemoryBudget ;
     rdfs:label "Engine live state (MiB)"@en , "Живий стан рушія (МіБ)"@uk , "Lebender Engine-Zustand (MiB)"@de , "الحالة الحية للمحرك (ميبيبايت)"@ar ;
     rdfs:comment "What the engines' live state needs (a store's liveBytes), against ret:wasmMiB: what a compaction would leave."@en .
@@ -237,18 +242,21 @@ ret:ClassUsage a owl:Class ; rdfs:subClassOf ret:Usage ; rdfs:comment "The insta
 ret:StructureUsage a owl:Class ; rdfs:subClassOf ret:Usage ; rdfs:comment "The entries of one host structure (ret:structure, a name such as screen.engine.refs)."@en .
 ret:usageOf a owl:ObjectProperty ; rdfs:domain ret:Usage ; rdfs:range ret:MemoryBudget .
 ret:graph a owl:ObjectProperty ; rdfs:domain ret:GraphUsage ;
-    rdfs:label "Graph"@en , "Граф"@uk , "Graph"@de , "الرسم البياني"@ar .
+    rdfs:label "Graph"@en , "Граф"@uk , "Graph"@de , "الرسم البياني"@ar ;
+    rdfs:comment "On a ret:GraphUsage: the graph whose triples it counts (ret:DefaultGraph for the default one)."@en .
 ret:DefaultGraph a owl:NamedIndividual ;
     rdfs:label "The default graph"@en , "Типовий граф"@uk , "Der Standardgraph"@de , "الرسم البياني الافتراضي"@ar ;
     rdfs:comment "ret:graph of the default graph's usage (it has no name of its own)."@en .
 ret:class a owl:ObjectProperty ; rdfs:domain ret:ClassUsage ;
-    rdfs:label "Class"@en , "Клас"@uk , "Klasse"@de , "الصنف"@ar .
+    rdfs:label "Class"@en , "Клас"@uk , "Klasse"@de , "الصنف"@ar ;
+    rdfs:comment "On a ret:ClassUsage: the class whose instances it counts, in every graph (ret:name: as a prefixed name)."@en .
 ret:name a owl:DatatypeProperty ; rdfs:domain ret:ClassUsage ;
     rdfs:comment "The class as a prefixed name (labels repeat across vocabularies)."@en .
 ret:structure a owl:DatatypeProperty ; rdfs:domain ret:StructureUsage ;
     rdfs:label "Structure"@en , "Структура"@uk , "Struktur"@de , "البنية"@ar .
 ret:instances a owl:DatatypeProperty ; rdfs:domain ret:ClassUsage ;
-    rdfs:label "Instances"@en , "Екземпляри"@uk , "Instanzen"@de , "النسخ"@ar .
+    rdfs:label "Instances"@en , "Екземпляри"@uk , "Instanzen"@de , "النسخ"@ar ;
+    rdfs:comment "On a ret:ClassUsage: how many instances of its ret:class the store holds."@en .
 ret:entries a owl:DatatypeProperty ; rdfs:domain ret:StructureUsage ;
     rdfs:label "Entries"@en , "Записи"@uk , "Einträge"@de , "المدخلات"@ar .
 ret:usageLimit a owl:DatatypeProperty ; rdfs:domain ret:MemoryBudget ; rdfs:range xsd:integer ;

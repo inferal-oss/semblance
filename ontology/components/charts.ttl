@@ -22,21 +22,21 @@
 # A chart re-renders when its dataset (c:dataset) changes.
 
 sem:View a owl:Class ; rdfs:comment "A named SPARQL SELECT (sem:select)."@en .
-sem:select a owl:DatatypeProperty ; rdfs:domain sem:View .
+sem:select a owl:DatatypeProperty ; rdfs:domain sem:View ; rdfs:comment "The text of a SPARQL SELECT held in data: of a sem:View a chart or table shows, of an iv:View the runtime maintains, or of any node a component names as its query (iv:perQuery)."@en .
 
-c:view a owl:ObjectProperty ; rdfs:range sem:View ; rdfs:subPropertyOf c:dataQuery .
+c:view a owl:ObjectProperty ; rdfs:range sem:View ; rdfs:subPropertyOf c:dataQuery ; rdfs:comment "The sem:View (a named SPARQL SELECT) whose rows a chart draws, read from its solutions by the chart's variables (c:categoryVariable, c:seriesVariable, c:valueVariable, c:facetVariable; a c:GanttChart's own); a c:dataQuery."@en .
 c:dataset a owl:ObjectProperty ; rdfs:comment "A node whose changes mean the chart's data changed."@en .
-c:facetVariable a owl:DatatypeProperty .
+c:facetVariable a owl:DatatypeProperty ; rdfs:comment "The variable (without ?) of a chart's c:view whose value splits it into small multiples, one c:ChartFacet per value in the order first seen, captioned by c:facetLabel; absent: one chart."@en .
 c:facetLabel a owl:DatatypeProperty ; rdfs:comment "Caption template for a facet; {value} is replaced."@en .
-c:categoryVariable a owl:DatatypeProperty .
-c:seriesVariable a owl:DatatypeProperty .
-c:valueVariable a owl:DatatypeProperty .
+c:categoryVariable a owl:DatatypeProperty ; rdfs:comment "The variable (without ?) of a chart's c:view whose value is a row's category: a bar, a column, a point along the axis; default \"category\"."@en .
+c:seriesVariable a owl:DatatypeProperty ; rdfs:comment "The variable (without ?) of a chart's c:view whose value is a row's series, labelled through c:legend (by c:key); absent: one series."@en .
+c:valueVariable a owl:DatatypeProperty ; rdfs:comment "The variable (without ?) of a chart's c:view whose value is a row's number; default \"value\"."@en .
 c:flagVariable a owl:DatatypeProperty ; rdfs:comment "A boolean variable marking values that need attention."@en .
-c:flagLabel a owl:DatatypeProperty .
+c:flagLabel a owl:DatatypeProperty ; rdfs:comment "What a flagged value means (one whose c:flagVariable is true), shown after a warning sign in a c:Heatmap's key and after the value in a flagged cell's tooltip; absent: neither."@en .
 c:legend a owl:ObjectProperty ; rdfs:range rdf:List ; rdfs:comment "Series in display order (with labels); else first-seen order."@en .
 c:LegendSeries a owl:Class ; rdfs:comment "A series shown in a legend (in c:legend): rdfs:label, and the value it has in the data (c:key)."@en .
-c:key a owl:DatatypeProperty .
-c:logScale a owl:DatatypeProperty ; rdfs:range xsd:boolean .
+c:key a owl:DatatypeProperty ; rdfs:comment "On a series of a chart's c:legend: the value of c:seriesVariable it stands for; absent: the series node's IRI. Derived on a c:ChartSeries: its series value."@en .
+c:logScale a owl:DatatypeProperty ; rdfs:range xsd:boolean ; rdfs:comment "On a chart with numeric categories and a logarithmic value axis (a c:LineChart): true places the categories on a logarithmic axis too (log-log); default false."@en .
 c:referenceLine a owl:DatatypeProperty ; rdfs:comment "Name of a reference to draw (\"linear\" = proportional growth)."@en .
 
 c:Chart a owl:Class ; rdfs:subClassOf sem:Component .
@@ -608,7 +608,8 @@ c:annotation a owl:ObjectProperty ; rdfs:range c:Annotation ; rdfs:comment "A th
 c:Annotation a owl:Class ; rdfs:comment "A mark on a chart's value axis, named by its label."@en .
 c:Threshold a owl:Class ; rdfs:subClassOf c:Annotation ; rdfs:comment "A line at a value (c:at): a target, a budget, a limit."@en .
 c:MarkedRange a owl:Class ; rdfs:subClassOf c:Annotation ; rdfs:comment "A band from c:fromValue to c:toValue: a normal range, a period of note."@en .
-c:fromValue a owl:DatatypeProperty . c:toValue a owl:DatatypeProperty .
+c:fromValue a owl:DatatypeProperty ; rdfs:comment "On a c:MarkedRange: the value its band starts at on the chart's value axis, which the primary scale includes."@en .
+c:toValue a owl:DatatypeProperty ; rdfs:comment "On a c:MarkedRange: the value its band ends at on the chart's value axis, which the primary scale includes."@en .
 # What the plan does for a kind: facets (a chart per value of c:facetVariable, its categories and points kept apart per facet), where
 # a point goes, which values have a point at all, and how the value axis reads them.
 c:ChartFacet a owl:Class ; rdfs:comment "Derived: a small multiple of a faceted chart, c:index in the order first seen, c:label its value, c:max its longest bar."@en .
@@ -3231,7 +3232,7 @@ c:FindingList a owl:Class ;
     rdfs:comment """Runs every judgement of a class (c:judgementClass, each with a CONSTRUCT body) and lists
 the findings they write, grouped by judgement, each with its verdict (label and sem:symbol)."""@en ;
     sem:slug "finding-list" .
-c:judgementClass a owl:ObjectProperty .
+c:judgementClass a owl:ObjectProperty ; rdfs:comment "The class whose instances a c:FindingList runs and lists: each a judgement with a CONSTRUCT body, maintained as an iv:View, whose findings are grouped under it with their verdicts."@en .
 c:NoFindingsPhrase a c:Phrase ; rdfs:label "No findings yet."@en , "Поки що немає висновків."@uk , "Noch keine Befunde."@de , "لا توجد نتائج بعد."@ar .
 c:JudgementNotViewPhrase a c:Phrase ; rdfs:label "{name} is not a maintained view (iv:View)."@en , "{name} не є підтримуваним виглядом (iv:View)."@uk , "{name} ist keine gepflegte Ansicht (iv:View)."@de , "{name} ليس عرضًا مُحدَّثًا تلقائيًا (iv:View)."@ar .
 # Each judgement is a maintained view (iv:View), so its findings are in the views graph: the list reads

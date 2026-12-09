@@ -19,7 +19,7 @@
 
 # --- shared properties -------------------------------------------------------------------
 
-c:subtitle a owl:DatatypeProperty .
+c:subtitle a owl:DatatypeProperty ; rdfs:comment "A secondary line of a c:AppBar, after its name (c:label); in any language, the viewer's picked."@en .
 c:badge a owl:DatatypeProperty ; rdfs:comment "A short tag shown next to a title."@en .
 c:note a owl:DatatypeProperty ; rdfs:comment "A one-line description."@en .
 c:actions a owl:ObjectProperty ; rdfs:range rdf:List ; rdfs:comment "Components placed in a header."@en .
@@ -968,11 +968,11 @@ on c:bindFrom; c:of names a node whose changes should refresh the view (e.g. an 
     sem:slug "query-view" ;
     c:turtleInto "root" ;
     c:turtleHeader true .
-c:queries a owl:ObjectProperty ; rdfs:range rdf:List .
-c:bindVariable a owl:DatatypeProperty .
-c:bindFrom a owl:ObjectProperty .
-c:bindProperty a owl:ObjectProperty .
-c:emptyText a owl:DatatypeProperty .
+c:queries a owl:ObjectProperty ; rdfs:range rdf:List ; rdfs:comment "The named CONSTRUCTs (sem:Query, an rdf:List) a c:QueryView runs, each shown as a section of Turtle in list order."@en .
+c:bindVariable a owl:DatatypeProperty ; rdfs:comment "The name of a variable (without ? or $) that a query or result view (c:QueryView, c:ResultTable, c:ResultGraph, c:ResultTurtle) binds in its queries to the value c:bindProperty of c:bindFrom holds. While that holds no IRI, the view runs nothing and says nothing is selected (its c:emptyText)."@en .
+c:bindFrom a owl:ObjectProperty ; rdfs:comment "The node whose c:bindProperty value a view follows, such as a c:DataGrid whose c:selectedRow is the selection. A query or result view binds its c:bindVariable to that value; a detail view (a c:JsonTree, c:BodyViewer, c:ElementMarkup, c:Highlight, c:TermOverview, c:ChangeLog, …) shows the node held there."@en .
+c:bindProperty a owl:ObjectProperty ; rdfs:comment "The property of c:bindFrom whose value (an IRI) a view follows: the selection a query or result view binds its c:bindVariable to, or the node a detail view shows. While it holds nothing, the view shows its c:emptyText."@en .
+c:emptyText a owl:DatatypeProperty ; rdfs:comment "The sentence a view shows in place of its content when it has nothing to show: no rows or results, or, on a view bound to a selection, nothing selected. In any language, the viewer's picked; absent: the component's own phrase (\"No results.\", \"Nothing selected.\") or nothing."@en .
 c:baseIri a owl:DatatypeProperty ; rdfs:comment "Base IRI for relative display of long IRIs."@en .
 # A run of each query a query view shows (iv:perQuery over its list, iv:listed), as for a result view
 # (c:QueryRuns): run on request - when shown, when its text or its binding changes - or maintained as
@@ -1189,8 +1189,8 @@ document, unless its retention policy (c:caseRetention) keeps it there, hidden: 
 every case in turn leaves a document of one case, and showing a case again moves its subtree back in
 and evaluates only what changed while it was hidden."""@en ;
     sem:slug "switch" .
-c:cases a owl:ObjectProperty ; rdfs:range rdf:List .
-c:when a owl:ObjectProperty .
+c:cases a owl:ObjectProperty ; rdfs:range rdf:List ; rdfs:comment "The cases of a c:Switch, in order (an rdf:List), each a node with c:when and c:content; the switch shows the case whose c:when equals c:property of c:controls. Navigation follows it to what each case holds."@en .
+c:when a owl:ObjectProperty ; rdfs:comment "On a case of a c:Switch: the value of the switch's c:property of c:controls for which the case is shown, compared as strings; a case without one is shown while that property has no value. Navigation reads the cases' values as the values of an address dimension."@en .
 
 # Which hidden cases stay in the document, as a stream's ldes:retentionPolicy says which members it
 # keeps. State is triples, so a case that leaves the document loses nothing the graph holds; only
@@ -1271,7 +1271,7 @@ c:ProjectionView a owl:Class ;
 Text modality. c:projectionGraph names that projection's derived graph; its PROV-O says which
 rules made it, so a c:Flippable around this view can show them."""@en ;
     sem:slug "projection-view" .
-c:projectionGraph a owl:DatatypeProperty .
+c:projectionGraph a owl:DatatypeProperty ; rdfs:comment "The name (a string) of the derived graph that holds the projection a c:ProjectionView mounts (\"urn:semblance:derived:text\"); a c:Flippable around the view reads that graph's PROV-O for the rules on its back."@en .
 
 # --- stream members and triples views ---------------------------------------------------------
 
