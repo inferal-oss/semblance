@@ -5,6 +5,7 @@
 @prefix beh: <https://semblance.dev/ns/behaviour#> .
 @prefix ann: <https://semblance.dev/ns/announce#> .
 @prefix dnd: <https://semblance.dev/ns/dragdrop#> .
+@prefix iv: <https://semblance.dev/ns/view#> .
 @prefix sh: <http://www.w3.org/ns/shacl#> .
 @prefix owl: <http://www.w3.org/2002/07/owl#> .
 @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
@@ -72,14 +73,29 @@ c:CardLockedPhrase a c:Phrase ; rdfs:comment "Shown on a board card that c:cardL
     rdfs:label "Locked"@en , "Заблоковано"@uk , "Gesperrt"@de , "مقفلة"@ar .
 
 # --- the board: lanes, with their headers ----------------------------------------------------------
-# A lane's count is an aggregate over the cards that name it (it follows c:card, so a card that
-# moves re-runs it); its limit is the sh:maxCount of a shape on the lane. The count is a minted
-# c:Badge, toned warning when the lane is full.
+# A lane's count is a maintained view (c:BoardLaneCounts; docs/IVM.md): a card is counted in the lane
+# it names when it arrives or moves there, and uncounted where it was, so a move costs the card it
+# moves, not the board (#651). The rendering follows the counts (c:laneCount); its function twin
+# counts the cards itself. A lane's limit is the sh:maxCount of a shape on the lane. The count is a
+# minted c:Badge, toned warning when the lane is full.
+
+c:laneCount a owl:ObjectProperty ; rdfs:domain c:Board ;
+    rdfs:comment "Maintained (c:BoardLaneCounts): the count of one lane of the board, its c:lane and c:count."@en .
+c:lane a owl:ObjectProperty ; rdfs:comment "The lane a board's count (c:laneCount) is of."@en .
+
+c:BoardLaneCounts a iv:View ; iv:whileShown c:Board ;
+    rdfs:label "cards per board and lane"@en ;
+    sem:construct """
+CONSTRUCT { ?board c:laneCount ?row . ?row c:lane ?lane ; c:count ?n }
+WHERE {
+  { SELECT ?board ?lane (COUNT(DISTINCT ?card) AS ?n) WHERE { ?board c:property ?p ; c:card ?card . ?card ?p ?lane } GROUP BY ?board ?lane }
+  BIND(IRI(CONCAT(STR(?board), "/~lane-count-", ENCODE_FOR_URI(STR(?lane)))) AS ?row)
+}""" .
 
 c:BoardRendering a sem:Rendering ;
     sem:targets c:Board ;
     sem:stratum 0 ;
-    sem:follows c:card .
+    sem:follows c:laneCount .
 c:BoardRendering-fn a sem:Rule ; sem:implements c:BoardRendering ; sem:function "board" .
 c:BoardRendering-sparql-screen a sem:Rule ;
     sem:implements c:BoardRendering ;
@@ -117,7 +133,7 @@ WHERE {
     OPTIONAL { ?plainLabelAt l10n:of ?laneNode ; l10n:name ?plainLabel }
   OPTIONAL { ?laneNode rdfs:label ?plainLabel FILTER(lang(?plainLabel) = "") FILTER(NOT EXISTS { ?l10nAt l10n:of ?laneNode ; l10n:name ?l10nPick }) }
     BIND(STR(COALESCE(?plainLabel, REPLACE(STR(?laneNode), "^.*[#/]", ""))) AS ?laneLabel)
-    LATERAL { OPTIONAL { SELECT ?this ?p ?laneNode (COUNT(?card) AS ?held) WHERE { $this c:card ?card . ?card ?p ?laneNode } GROUP BY ?this ?p ?laneNode } }
+    OPTIONAL { $this c:laneCount ?countRow . ?countRow c:lane ?laneNode ; c:count ?held }
     LATERAL { OPTIONAL { SELECT ?laneNode ?p (MIN(?bound) AS ?max) WHERE { ?shape sh:targetNode ?laneNode ; sh:property ?ps . ?ps sh:path/sh:inversePath ?p ; sh:maxCount ?bound } GROUP BY ?laneNode ?p } }
     BIND(COALESCE(?held, 0) AS ?n)
     BIND(BOUND(?max) && ?n >= ?max AS ?full)
@@ -155,7 +171,7 @@ WHERE {
     OPTIONAL { ?plainLabelAt l10n:of ?laneNode ; l10n:name ?plainLabel }
   OPTIONAL { ?laneNode rdfs:label ?plainLabel FILTER(lang(?plainLabel) = "") FILTER(NOT EXISTS { ?l10nAt l10n:of ?laneNode ; l10n:name ?l10nPick }) }
     BIND(STR(COALESCE(?plainLabel, REPLACE(STR(?laneNode), "^.*[#/]", ""))) AS ?laneLabel)
-    LATERAL { OPTIONAL { SELECT ?this ?p ?laneNode (COUNT(?card) AS ?held) WHERE { $this c:card ?card . ?card ?p ?laneNode } GROUP BY ?this ?p ?laneNode } }
+    OPTIONAL { $this c:laneCount ?countRow . ?countRow c:lane ?laneNode ; c:count ?held }
     LATERAL { OPTIONAL { SELECT ?laneNode ?p (MIN(?bound) AS ?max) WHERE { ?shape sh:targetNode ?laneNode ; sh:property ?ps . ?ps sh:path/sh:inversePath ?p ; sh:maxCount ?bound } GROUP BY ?laneNode ?p } }
     BIND(COALESCE(?held, 0) AS ?n)
     BIND(CONCAT("## ", ?laneLabel, " (", STR(?n), IF(BOUND(?max), CONCAT(" / ", STR(?max)), ""), ")") AS ?heading)

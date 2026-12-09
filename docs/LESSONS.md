@@ -168,6 +168,17 @@ Read this file before starting work (AGENTS.md, "Self-improvement").
     whole snapshots by constructor only as a check. `scripts/memory-walk.ts --channel chrome` uses the
     installed Chrome; its heap snapshots work on Chrome 159.
   - Learned on #554.
+- **A cost that grows with a collection hides in a read that only asks whether something is there.**
+  A board's move read six more quads per card in another lane; rule runs, SPARQL rows and writes were
+  flat. Grouping the grown `match` reads by call site (a stack key per read, before and after the
+  growth) named both sources in one run: a path's guard ("does the board have a `c:card`?") read every
+  card to answer yes, and provenance listed every followed card.
+  - Do: when a cost case grows in reads alone, wrap `store.match` to count quads by call site before
+    and after, and read the difference. An existence test asks a kept count (the engine's step
+    counts), never `match(…).length > 0` on a node that can have many values. A warm-up round added
+    to a cost test must leave what the measured round passes as it was: a full drag round re-ranked the
+    task it drags, and its later rounds passed the 300 tasks the test added, which read as a cost.
+  - Learned on #651.
 
 - **An exact cost count moved, and the merge that moved it is one of thirty.** The shell's toggle read
   8 more triples after growth. Bisecting the merges would have taken a build and a queued slow test

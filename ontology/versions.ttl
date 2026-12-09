@@ -83,7 +83,7 @@ c:BarChart sem:version 3 ; sem:closure "1db37605fc4d894d" ; sem:changedBy change
 c:BarPoint sem:version 2 ; sem:closure "1af5803af5c3458f" ; sem:changedBy change:overloaded-names-split .
 c:BlockEditor sem:version 4 ; sem:closure "94b5986052503730" ; sem:changedBy change:overloaded-names-split .
 c:Blockquote sem:version 3 ; sem:closure "f51ba035ab73f1b6" ; sem:changedBy change:component-shapes .
-c:Board sem:version 3 ; sem:closure "dadc37110c43f9c9" ; sem:changedBy change:framework-phrases .
+c:Board sem:version 4 ; sem:closure "d006ab57761be045" ; sem:changedBy change:board-lane-counts-maintained .
 c:BoardCard sem:version 2 ; sem:closure "6eba9e22a1525104" ; sem:changedBy change:board-card-links .
 c:BodyViewer sem:version 2 ; sem:closure "4e21cf3c706b4ea6" ; sem:changedBy change:framework-phrases .
 c:BoxPlot sem:version 2 ; sem:closure "3fdad0c72f88aa47" ; sem:changedBy change:overloaded-names-split .

@@ -120,6 +120,10 @@ interface Leftover {
  * as "focus member" (a space never occurs in an IRI).
  */
 const SEP = ' '
+/** A step to more nodes than this is a many-valued one: names walks the rest of its path back from the predicate. */
+const WIDE_STEP = 8
+/** A followed predicate with more values than this is not listed in an activity's prov:used: its focus stands for them. */
+const LISTED_FOLLOWS = 8
 /** How many foci of a rule one step of a re-read evaluates (Engine.reread). */
 const REREAD_SLICE = 64
 const focusOf = (key: string) => {
@@ -277,6 +281,15 @@ export class Engine {
    * by one predicate from one subject, which costs a two-element array, not two hash tables.
    */
   private links = new Map<string, SmallMap<SmallSet>>()
+  /**
+   * How many values a node has along a step (`p`: its objects of p; `^p`: the subjects whose p it
+   * is), in this projection's graphs, keyed by node and step: read when first asked, then kept by
+   * every change, so a step through a node with many values (a board's two hundred cards) is
+   * weighed, and tested for, without reading them all each time (#651). Only counts above zero.
+   */
+  private stepCounts = new Map<string, number>()
+  /** While a delta propagates: its changes the step counts have not heard yet (made when a count is first read meanwhile). */
+  private flight?: { delta: Delta; removed: number; added: number; pending?: Map<string, number> }
   /**
    * Each pair's output: its derived triples, as the entries `refs` holds them in (a derived triple
    * costs one entry and one quad however many pairs derive it, and no key string).
@@ -541,7 +554,8 @@ export class Engine {
     let typesBytes = small.mapBytes(this.types.size) + small.mapBytes(this.targets.size)
     for (const classes of this.types.values()) typesBytes += small.setBytes(classes.size)
     for (const classes of this.targets.values()) typesBytes += small.setBytes(classes.size)
-    return { refsBytes, outputsBytes, linksBytes, readersBytes, typesBytes, deferredBytes: this.deferred.bytes() }
+    const stepCountsBytes = small.mapBytes(this.stepCounts.size)
+    return { refsBytes, outputsBytes, linksBytes, readersBytes, typesBytes, stepCountsBytes, deferredBytes: this.deferred.bytes() }
   }
 
   private entries(): Record<string, number> {
@@ -560,7 +574,7 @@ export class Engine {
     for (const byRule of this.memberReaders.values()) for (const keys of byRule.values()) memberReaders += keys.size
     let keepers = 0
     for (const byRule of this.keepers.values()) for (const foci of byRule.values()) keepers += foci.size
-    return { refs: this.refCount, outputs, readerSubjects: this.readers.size, readers, readsOf, deferred, members, memberReaders, keepers, types: this.types.size, links: this.links.size, following, stale: this.stale.size, inputPairOwners: this.inputPairs.size, inputPairRules: this.inputPairsByRule.size, inputPairs: this.inputPairCount, names: this.ctx.footprint?.().names ?? 0, exactDeps: ruleDepsCached(this.store.factory) }
+    return { refs: this.refCount, outputs, readerSubjects: this.readers.size, readers, readsOf, deferred, members, memberReaders, keepers, types: this.types.size, links: this.links.size, stepCounts: this.stepCounts.size, following, stale: this.stale.size, inputPairOwners: this.inputPairs.size, inputPairRules: this.inputPairsByRule.size, inputPairs: this.inputPairCount, names: this.ctx.footprint?.().names ?? 0, exactDeps: ruleDepsCached(this.store.factory) }
   }
 
   onChange(listener: Listener): () => void {
@@ -588,8 +602,14 @@ export class Engine {
   /** Propagate a change that has already been applied to the store's default graph. */
   process(delta: Delta): void {
     this.typedIn.clear()
-    for (const q of delta.remove) this.propagate(q, -1)
-    for (const q of delta.add) this.propagate(q, 1)
+    // The store holds the whole delta already: a step count first read while it propagates leaves out what it has not heard.
+    const flight = (this.flight = { delta, removed: 0, added: 0 })
+    try {
+      for (const q of delta.remove) flight.removed++, this.propagate(q, -1)
+      for (const q of delta.add) flight.added++, this.propagate(q, 1)
+    } finally {
+      this.flight = undefined
+    }
     this.retireInputPairs(delta)
     this.noteManyValued(delta)
     // Where we are changed: what reads it is due, also when the same change defines rules (their
@@ -1260,6 +1280,7 @@ export class Engine {
     this.targets.clear()
     this.retypedAll = true
     this.links.clear()
+    // (The step counts stay: they are kept by every change the engine hears, whatever its rules are.)
     for (const g of this.graphs) {
       for (const q of this.store.match(null, f.namedNode(RDF_TYPE), null, g)) this.index(q, 1)
       for (const p of this.linkedPredicates) for (const q of this.store.match(null, f.namedNode(p), null, g)) this.index(q, 1)
@@ -1483,6 +1504,7 @@ export class Engine {
   }
 
   private propagate(q: Quad, sign: 1 | -1) {
+    this.countStep(q, sign)
     const outer = this.derivedTrigger
     // Only the discovery of minted instances (a derived rdf:type) is hidden from
     // input-only rules; what they read still re-runs them as usual.
@@ -2525,23 +2547,83 @@ export class Engine {
     return out
   }
 
+  /** The keys of a triple's two step counts: its subject's along p, its object's along ^p. */
+  private stepKeys(q: Quad): [string, string] {
+    return [termKey(q.subject) + SEP + q.predicate.value, termKey(q.object) + SEP + '^' + q.predicate.value]
+  }
+
+  /** A change heard: the step counts it touches, if they are kept. */
+  private countStep(q: Quad, sign: 1 | -1) {
+    if (!this.graphKeys.has(q.graph.value)) return
+    const pending = this.flight?.pending
+    for (const k of this.stepKeys(q)) {
+      if (pending?.has(k)) {
+        const left = pending.get(k)! - sign
+        if (left) pending.set(k, left)
+        else pending.delete(k)
+      }
+      const n = this.stepCounts.get(k)
+      if (n === undefined) continue
+      if (n + sign > 0) this.stepCounts.set(k, n + sign)
+      else this.stepCounts.delete(k)
+    }
+  }
+
+  /** How many nodes one step (`p` or `^p`) leads to from a node, in this projection's graphs (stepCounts). */
+  private stepCount(n: Term, step: string): number {
+    if (n.termType === 'Literal' && !step.startsWith('^')) return 0
+    const k = termKey(n) + SEP + step
+    const kept = this.stepCounts.get(k)
+    if (kept !== undefined) return kept
+    const back = step.startsWith('^')
+    const p = this.store.factory.namedNode(back ? step.slice(1) : step)
+    let count = this.graphs.reduce((sum, g) => sum + (back ? this.store.match(null, p, n as never, g) : this.store.match(n as never, p, null, g)).length, 0)
+    // In a delta's propagation the store holds changes the counts hear later: they are left out.
+    const flight = this.flight
+    if (flight) {
+      if (!flight.pending) {
+        flight.pending = new Map()
+        const unheard = (q: Quad, sign: number) => {
+          if (!this.graphKeys.has(q.graph.value)) return
+          for (const key of this.stepKeys(q)) flight.pending!.set(key, (flight.pending!.get(key) ?? 0) + sign)
+        }
+        for (const q of flight.delta.remove.slice(flight.removed)) unheard(q, -1)
+        for (const q of flight.delta.add.slice(flight.added)) unheard(q, 1)
+      }
+      count -= flight.pending.get(k) ?? 0
+    }
+    if (count > 0) this.stepCounts.set(k, count)
+    return count
+  }
+
+  /** The nodes one step leads to from these (`p`: their objects of p; `^p`: the subjects whose p they are). */
+  private stepFrom(nodes: Term[], step: string): Term[] {
+    const back = step.startsWith('^')
+    const p = this.store.factory.namedNode(back ? step.slice(1) : step)
+    return nodes.flatMap((n) => this.graphs.flatMap((g) => (back ? this.store.match(null, p, n as never, g).map((q) => q.subject) : n.termType === 'Literal' ? [] : this.store.match(n as never, p, null, g).map((q) => q.object))))
+  }
+
   /**
    * Whether the predicate is reached from the focus along one of these paths (Rule.watchesVia; a
-   * step "^p" goes against p, a step "?p" keeps the nodes that have p).
+   * step "^p" goes against p, a step "?p" keeps the nodes that have p). Walked from the focus while
+   * the steps lead to a few nodes; past a step to many (a board's cards), the rest of the path is
+   * walked back from the predicate (as namers does) to meet the nodes reached so far (#651).
    */
   private names(focus: string, via: string[][], predicate: string): boolean {
     const f = this.store.factory
     return via.some((path) => {
       let nodes: Term[] = [f.namedNode(focus)]
-      for (const step of path) {
+      for (let i = 0; i < path.length && nodes.length; i++) {
+        const step = path[i]!
         if (step.startsWith('?')) {
-          const p = f.namedNode(step.slice(1))
-          nodes = nodes.filter((n) => n.termType !== 'Literal' && this.graphs.some((g) => this.store.match(n as never, p, null, g).length > 0))
+          nodes = nodes.filter((n) => this.stepCount(n, step.slice(1)) > 0)
           continue
         }
-        const back = step.startsWith('^')
-        const p = f.namedNode(back ? step.slice(1) : step)
-        nodes = nodes.flatMap((n) => this.graphs.flatMap((g) => (back ? this.store.match(null, p, n as never, g).map((q) => q.subject) : n.termType === 'Literal' ? [] : this.store.match(n as never, p, null, g).map((q) => q.object))))
+        if (nodes.reduce((sum, n) => sum + this.stepCount(n, step), 0) > WIDE_STEP) {
+          const reached = new Set(nodes.map((n) => termKey(n)))
+          return this.walkedBack(path.slice(i), predicate).some((n) => reached.has(termKey(n)))
+        }
+        nodes = this.stepFrom(nodes, step)
       }
       return nodes.some((n) => n.termType === 'NamedNode' && n.value === predicate)
     })
@@ -2552,25 +2634,24 @@ export class Engine {
    * back from the predicate, so it costs the nodes that name it, not every node that might.
    */
   private namers(via: string[][], predicate: string): Set<string> {
-    const f = this.store.factory
     const out = new Set<string>()
-    for (const path of via) {
-      let nodes: Term[] = [f.namedNode(predicate)]
-      for (let i = path.length - 1; i >= 0 && nodes.length; i--) {
-        const step = path[i]!
-        if (step.startsWith('?')) {
-          const p = f.namedNode(step.slice(1))
-          nodes = nodes.filter((n) => n.termType !== 'Literal' && this.graphs.some((g) => this.store.match(n as never, p, null, g).length > 0))
-          continue
-        }
-        const back = step.startsWith('^')
-        const p = f.namedNode(back ? step.slice(1) : step)
-        // Back along a step: to what has it (p), or to what it is had by (^p).
-        nodes = nodes.flatMap((n) => this.graphs.flatMap((g) => (back ? (n.termType === 'Literal' ? [] : this.store.match(n as never, p, null, g).map((q) => q.object)) : this.store.match(null, p, n as never, g).map((q) => q.subject))))
-      }
-      for (const n of nodes) if (n.termType === 'NamedNode') out.add(n.value)
-    }
+    for (const path of via) for (const n of this.walkedBack(path, predicate)) if (n.termType === 'NamedNode') out.add(n.value)
     return out
+  }
+
+  /** The nodes from which a path leads to the predicate, walked back from it. */
+  private walkedBack(path: string[], predicate: string): Term[] {
+    let nodes: Term[] = [this.store.factory.namedNode(predicate)]
+    for (let i = path.length - 1; i >= 0 && nodes.length; i--) {
+      const step = path[i]!
+      if (step.startsWith('?')) {
+        nodes = nodes.filter((n) => this.stepCount(n, step.slice(1)) > 0)
+        continue
+      }
+      // Back along a step: to what has it (p), or to what it is had by (^p).
+      nodes = this.stepFrom(nodes, step.startsWith('^') ? step.slice(1) : '^' + step)
+    }
+    return nodes
   }
 
   /** Whether the predicate has one of these properties (Rule.watchesMarked). */
@@ -2669,6 +2750,9 @@ export class Engine {
       ...(member === undefined ? [] : [f.quad(activity, nn(PROV.used), nn(member), g)]),
     ]
     for (const p of rule.follows) {
+      // A predicate with many values (a board's cards): the focus, which it used, stands for them; listing
+      // them would read them all on every run (#651).
+      if (this.stepCount(nn(focus), p) > LISTED_FOLLOWS) continue
       for (const q of this.store.match(nn(focus), nn(p), null)) if (q.object.termType === 'NamedNode') out.push(f.quad(activity, nn(PROV.used), q.object, g))
     }
     // Text nodes and attribute occurrences are covered by their element's provenance.

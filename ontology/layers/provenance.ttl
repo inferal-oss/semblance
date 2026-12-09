@@ -8,7 +8,8 @@
 # every rule evaluation, in the projection's derived graph:
 #
 #   <focus>/~prov-<rule>  a prov:Activity ;
-#       prov:used <focus>, <nodes reached through sem:follows> ;
+#       prov:used <focus>, <nodes reached through sem:follows> ;   # up to eight of a predicate: past
+#                                                                 # that the focus stands for them
 #       prov:wasAssociatedWith <urn:semblance:projection:NAME> ;     # prov:SoftwareAgent
 #       prov:qualifiedAssociation [ prov:agent <...> ; prov:hadPlan <rule> ] .  # a sem:Rule is a prov:Plan
 #   <node created by the rule>    prov:wasGeneratedBy  <activity> .

@@ -340,6 +340,61 @@ describe('reconfiguration and layers', () => {
     expect(runs()).toBe(after + 1)
   })
 
+  for (const kind of ['wat', 'oxigraph'] as StoreKind[]) {
+    it(`a path through a many-valued step is walked from both ends, its counts kept exact (${kind}, #651)`, () => {
+      // The predicate a holder reads on the node it follows is named by one of its many parts (more than
+      // a step walked from the focus takes), and read only while the holder has ex:has: a path
+      // [?controls, ?has, many, property]. The engine counts a node's values along a step once and keeps
+      // the counts by every change, including a count first read while a delta that changes it is heard.
+      const parts = Array.from({ length: 10 }, (_, i) => `ex:a ex:many ex:m${i} .`).join(' ')
+      const extra = `
+        @prefix sem: <${NS.sem}> . @prefix ex: <urn:w:> .
+        <urn:w:Holder> a sem:Rule ; sem:targets ex:Holder ; sem:stratum 1 ; sem:follows ex:controls, ex:many ;
+          sem:construct """CONSTRUCT { $this <urn:w:shows> ?v } WHERE {
+            $this <urn:w:has> ?h ; <urn:w:many> ?m ; <urn:w:controls> ?target . ?m <urn:w:property> ?p . ?target ?p ?v }""" .
+        ex:a a ex:Holder ; ex:has ex:h1 ; ex:controls ex:form . ${parts}
+        ex:m0 ex:property ex:one .
+        ex:form ex:one "1" ; ex:two "2" .`
+      const store = loadStore(kind, todoApp(1), extra)
+      const runtime = new Runtime(store)
+      const screen = runtime.project({ modality: MOD.Screen })
+      const f = store.factory
+      const nn = (s: string) => f.namedNode('urn:w:' + s)
+      expect(loadRules(store).find((r) => r.iri === 'urn:w:Holder')!.watchesVia).toEqual([['?urn:w:controls', '?urn:w:has', 'urn:w:many', 'urn:w:property']])
+      const runs = () => screen.engine.stats.byRule.get('urn:w:Holder')?.runs ?? 0
+      const shows = () => store.match(nn('a'), nn('shows'), null).map((q) => q.object.value)
+      const set = (p: string, v: string) => runtime.apply({ remove: store.match(nn('form'), nn(p), null), add: [f.quad(nn('form'), nn(p), f.literal(v))] })
+      const has = (h: string, on: boolean) => runtime.apply(on ? { remove: [], add: [f.quad(nn('a'), nn('has'), nn(h))] } : { remove: store.match(nn('a'), nn('has'), nn(h)), add: [] })
+      expect(shows()).toEqual(['1'])
+      // The holder's count of ex:has is first read while this change, which adds one, is heard.
+      runtime.apply({ remove: store.match(nn('form'), nn('one'), null), add: [f.quad(nn('form'), nn('one'), f.literal('x')), f.quad(nn('a'), nn('has'), nn('h2'))] })
+      expect(shows()).toEqual(['x'])
+      has('h1', false)
+      has('h2', false)
+      expect(shows()).toEqual([])
+      // Without ex:has the holder reads nothing on the form: no change there re-runs it.
+      let before = runs()
+      set('one', 'y')
+      set('two', '2!')
+      expect(runs()).toBe(before)
+      has('h3', true)
+      expect(shows()).toEqual(['y'])
+      // With it, the property its part names re-runs it, and another does not.
+      before = runs()
+      set('one', 'z')
+      expect(shows()).toEqual(['z'])
+      expect(runs()).toBe(before + 1)
+      set('two', '2!!')
+      expect(runs()).toBe(before + 1)
+      // A part that names another property: the holder reads that one too.
+      runtime.apply({ remove: [], add: [f.quad(nn('m9'), nn('property'), nn('two'))] })
+      expect(shows().sort()).toEqual(['2!!', 'z'])
+      before = runs()
+      set('two', '2?')
+      expect(runs()).toBe(before + 1)
+    })
+  }
+
   it('a function rule that follows a node is re-run there by what it read, traced (#237)', () => {
     // Two twins of one field: one reads the followed node through the context, the other untraced
     // (each writes under its focus, so neither re-runs the other).
