@@ -49,6 +49,10 @@ Each entry states the engines' ABI version (`rdf-engine/ABI.md`).
   a navigation re-runs the link destinations that keep what changed from an index of `nav:keeps`,
   without looking through every link's output; the Oxigraph store rebuilds itself in idle slices
   (`maintain`) instead of in the delete that crosses its threshold (seconds with the site loaded).
+- Maintained views: SUM and AVG of integers and decimals are exact (#600). They added in a double, so
+  0.1 + 0.2 was `0.30000000000000004` and 10^16 + 1 − 10^16 was 0; integers and decimals now add as
+  a scaled BigInt, AVG divides to 18 fraction digits as evaluation does, and the strict comparison
+  with a from-scratch run reads them exactly (floats and doubles still to 12 digits).
 - Engine ABI 4: `match_batch` asks the engine several patterns in one call (`Engine.matchBatch`,
   the stores' optional `matchBatch`). Maintained views ask it for the partitions a change may
   start, once per step: the sales dashboard's batch of orders crosses into the engine 2,616

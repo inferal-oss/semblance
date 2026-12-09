@@ -20,7 +20,8 @@ import { OrderedMultiset } from './ordered.ts'
 import type { FnView, MaintainedPlan, Part, Post, ViewCompiler, ViewPlan, ViewSource, WindowSource } from './plan.ts'
 import { WindowState } from './window.ts'
 import type { Node, Triple } from './sparql.ts'
-import { Terms } from './terms.ts'
+import { NUMERIC, Terms } from './terms.ts'
+import { decimalText, exactValue } from './exact.ts'
 import { ResultSetWriter, resultSetQuads, runQuery, type RunResult } from './runs.ts'
 import { resultColumns } from '../sparql-forms.ts'
 import { ZSet } from './zset.ts'
@@ -2976,17 +2977,25 @@ export const mapKey = (row: Row) =>
     .map(([k, t]) => `${k}=${termKey(t)}`)
     .join(' ')
 
-/** Numeric literals compare by value, to 12 digits (lexical forms and float sums differ between engines). */
-function norm(t: Term, unordered?: string): string {
-  if (t.termType === 'Literal' && /#(integer|decimal|double|float|int|long)$/.test(t.datatype.value) && !Number.isNaN(Number(t.value))) return `${Number(Number(t.value).toPrecision(12))}^^numeric`
+/**
+ * Numeric literals compare by value (lexical forms differ between engines): integers and
+ * decimals exactly, in their canonical text; floats and doubles to 12 digits (their sums depend
+ * on the order of addition).
+ */
+export function normTerm(t: Term, unordered?: string): string {
+  if (t.termType === 'Literal' && NUMERIC.has(t.datatype.value)) {
+    const exact = exactValue(t.value, t.datatype.value)
+    if (exact !== undefined) return `${decimalText(exact)}^^numeric`
+    if (!Number.isNaN(Number(t.value))) return `${Number(Number(t.value).toPrecision(12))}^^numeric`
+  }
   // A GROUP_CONCAT: its parts, in any order.
   if (unordered !== undefined && t.termType === 'Literal') return (t.language ? '@' + t.language : '^^' + t.datatype.value) + ' parts:' + (unordered ? t.value.split(unordered) : [...t.value]).sort().join('\u0000')
   return termKey(t)
 }
-const normQuadIn = (q: Quad, unordered?: Map<string, string>) => `${norm(q.subject)} ${q.predicate.value} ${norm(q.object, unordered?.get(q.predicate.value))}`
+const normQuadIn = (q: Quad, unordered?: Map<string, string>) => `${normTerm(q.subject)} ${q.predicate.value} ${normTerm(q.object, unordered?.get(q.predicate.value))}`
 const normRowIn = (r: Row, unordered?: Map<string, string>) =>
   [...r.entries()]
     .filter(([k]) => !k.startsWith('__'))
     .sort(([a], [b]) => (a < b ? -1 : 1))
-    .map(([k, t]) => `${k}=${norm(t, unordered?.get(k))}`)
+    .map(([k, t]) => `${k}=${normTerm(t, unordered?.get(k))}`)
     .join(' ')

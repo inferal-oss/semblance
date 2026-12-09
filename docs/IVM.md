@@ -424,7 +424,15 @@ row and the new one (two rows, or one if the group appeared or vanished).
 - **COUNT, SUM, AVG** are invertible: add on +w, subtract on −w. AVG is (sum,
   count). SPARQL's numeric type promotion (integer + decimal → decimal) is
   tracked per group as the widest type seen, with a count per type so that
-  retractions can narrow it again.
+  retractions can narrow it again. The sum is exact while its values are:
+  integers and decimals add as one BigInt scaled by 10^18 (an `xsd:decimal`'s
+  precision in Semblance's engines and Oxigraph), so adding 0.1 and 0.2 and
+  removing 0.1 leaves exactly 0.2, and 10^16 + 1 − 10^16 is 1; floats and
+  doubles add apart, as a double. AVG of integers and decimals divides as
+  evaluation does, to 18 fraction digits, cut toward zero (`src/view/exact.ts`).
+  From-scratch comparison (§12) reads integers and decimals exactly, by value,
+  and floats and doubles to 12 digits (their sums depend on the order of
+  addition).
 - **Errors**: a non-numeric value makes SUM an error, and the aggregate unbound.
   Keep a per-group error count; the output is unbound while it is positive.
 - **MIN, MAX** are not invertible: removing the minimum needs the next one. Keep
