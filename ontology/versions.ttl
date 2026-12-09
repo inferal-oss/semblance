@@ -81,7 +81,7 @@ c:Badge sem:version 1 ; sem:closure "9494f209ed528acf" ; sem:internal "new" .
 c:BarCategory sem:version 1 ; sem:closure "94e975e337a4b633" ; sem:internal "new" .
 c:BarChart sem:version 3 ; sem:closure "1db37605fc4d894d" ; sem:changedBy change:framework-phrases .
 c:BarPoint sem:version 1 ; sem:closure "675911b93a22bc06" ; sem:internal "new" .
-c:BlockEditor sem:version 2 ; sem:closure "861e6761b5ed670a" ; sem:changedBy change:framework-phrases .
+c:BlockEditor sem:version 3 ; sem:closure "7a1a6d4007a4e16e" ; sem:changedBy change:aria-grid-toolbars .
 c:Blockquote sem:version 1 ; sem:closure "e866348fff52a3f9" ; sem:internal "new" .
 c:Board sem:version 3 ; sem:closure "dadc37110c43f9c9" ; sem:changedBy change:framework-phrases .
 c:BoardCard sem:version 2 ; sem:closure "6eba9e22a1525104" ; sem:changedBy change:board-card-links .
@@ -121,7 +121,7 @@ c:CommandPalette sem:version 3 ; sem:closure "9b175ea793382b58" ; sem:changedBy 
 c:ComponentHistory sem:version 1 ; sem:closure "1acc6af5098e3e11" ; sem:internal "new" .
 c:Connector sem:version 1 ; sem:closure "e60a508aa6a7f144" ; sem:internal "new" .
 c:CountBadge sem:version 2 ; sem:closure "4502ae749095dcfb" ; sem:changedBy change:framework-phrases .
-c:DataGrid sem:version 2 ; sem:closure "738059be4091b974" ; sem:changedBy change:framework-phrases .
+c:DataGrid sem:version 3 ; sem:closure "7902cc335cce2953" ; sem:changedBy change:aria-grid-toolbars .
 c:DateField sem:version 2 ; sem:closure "40773d2c2e3d597e" ; sem:changedBy change:framework-phrases .
 c:DateRangeField sem:version 2 ; sem:closure "83210c7416eedbc8" ; sem:changedBy change:framework-phrases .
 c:DescriptionList sem:version 2 ; sem:closure "a4be797dba65e594" ; sem:changedBy change:framework-phrases .
@@ -210,7 +210,7 @@ c:ProjectionView sem:version 1 ; sem:closure "db65cd0d58a6eab5" ; sem:internal "
 c:QueryEditor sem:version 1 ; sem:closure "87abc3a0a40e6af1" ; sem:internal "new" .
 c:QueryResultView sem:version 2 ; sem:closure "24aae852a58f00d8" ; sem:changedBy change:framework-phrases .
 c:QueryView sem:version 3 ; sem:closure "19db4172b68d5091" ; sem:changedBy change:framework-phrases .
-c:QueryWorkbench sem:version 3 ; sem:closure "34f168db5ff10506" ; sem:changedBy change:framework-phrases .
+c:QueryWorkbench sem:version 4 ; sem:closure "bcab407de73069a1" ; sem:changedBy change:aria-grid-toolbars .
 c:RadioGroup sem:version 2 ; sem:closure "0c482a85e0a3952c" ; sem:changedBy change:choice-labels-wrap .
 c:Raisable sem:version 1 ; sem:closure "88bcf9c2effe9e18" ; sem:internal "new" .
 c:RdfDropRow sem:version 2 ; sem:closure "3a0c397db77532b7" ; sem:changedBy change:framework-phrases .
@@ -236,8 +236,8 @@ c:Setter sem:version 1 ; sem:closure "64b1555171d4d66a" ; sem:internal "new" .
 c:ShapeField sem:version 2 ; sem:closure "9551c133f74664f8" ; sem:changedBy change:framework-phrases .
 c:ShapeForm sem:version 2 ; sem:closure "c7cfa8b7f733dbe0" ; sem:changedBy change:framework-phrases .
 c:ShapeReport sem:version 2 ; sem:closure "f1c80a828f039876" ; sem:changedBy change:framework-phrases .
-c:Sheet sem:version 2 ; sem:closure "6b90d2a44d48c775" ; sem:changedBy change:framework-phrases .
-c:SheetCell sem:version 2 ; sem:closure "acddae7dcd4ea256" ; sem:changedBy change:framework-phrases .
+c:Sheet sem:version 3 ; sem:closure "282bf67809b51678" ; sem:changedBy change:aria-grid-toolbars .
+c:SheetCell sem:version 3 ; sem:closure "c0982466fda5a113" ; sem:changedBy change:aria-grid-toolbars .
 c:ShortcutList sem:version 1 ; sem:closure "330ff14b2dc43ae9" ; sem:internal "new" .
 c:Skeleton sem:version 1 ; sem:closure "1d9556c2f040c42f" ; sem:internal "new" .
 c:SlicePoint sem:version 1 ; sem:closure "90af2bba9e2cca95" ; sem:internal "new" .
@@ -265,7 +265,7 @@ c:Table sem:version 3 ; sem:closure "4977d8c59417a390" ; sem:changedBy change:fr
 c:Tabs sem:version 2 ; sem:closure "8c497a7415bb9c6f" ; sem:changedBy change:framework-phrases .
 c:Tag sem:version 2 ; sem:closure "37436c33862faed9" ; sem:changedBy change:framework-phrases .
 c:TagInput sem:version 2 ; sem:closure "493f9299703c3a2f" ; sem:changedBy change:framework-phrases .
-c:Taskbar sem:version 2 ; sem:closure "96098e7e499a13d7" ; sem:changedBy change:framework-phrases .
+c:Taskbar sem:version 3 ; sem:closure "d82e87e544c91426" ; sem:changedBy change:aria-grid-toolbars .
 c:TermAlignment sem:version 2 ; sem:closure "26f710603e1629b3" ; sem:changedBy change:framework-phrases .
 c:TermBranch sem:version 2 ; sem:closure "bf252fb7314f0824" ; sem:changedBy change:framework-phrases .
 c:TermCard sem:version 3 ; sem:closure "300ccd68eef30044" ; sem:changedBy change:framework-phrases .
@@ -289,7 +289,7 @@ c:Toast sem:version 5 ; sem:closure "2a0de2ea367b38c9" ; sem:changedBy change:fr
 c:ToastRegion sem:version 3 ; sem:closure "ee2ed913947b4cd6" ; sem:changedBy change:framework-phrases .
 c:Toggle sem:version 1 ; sem:closure "c9a471ad760c2c20" ; sem:internal "new" .
 c:ToggleSwitch sem:version 2 ; sem:closure "25c787499f7be133" ; sem:changedBy change:choice-labels-wrap .
-c:Toolbar sem:version 2 ; sem:closure "2384322b992e6326" ; sem:changedBy change:framework-phrases .
+c:Toolbar sem:version 3 ; sem:closure "0f29d6579c5a3e25" ; sem:changedBy change:aria-grid-toolbars .
 c:Tree sem:version 1 ; sem:closure "c31820230299ba95" ; sem:internal "new" .
 c:TreeItem sem:version 2 ; sem:closure "f67487ae5bdb51e9" ; sem:changedBy change:framework-phrases .
 c:TriplesView sem:version 2 ; sem:closure "f7fbf9ea8058efb1" ; sem:changedBy change:code-says-its-language .
@@ -303,7 +303,7 @@ c:WalkBand sem:version 1 ; sem:closure "d4a857305b4330b2" ; sem:internal "new" .
 c:Walkthrough sem:version 2 ; sem:closure "3c815cf031db420e" ; sem:changedBy change:framework-phrases .
 c:WalkthroughStep sem:version 2 ; sem:closure "75f6eb5121cc4ea5" ; sem:changedBy change:framework-phrases .
 c:Window sem:version 2 ; sem:closure "0ac7511e0a1b83a9" ; sem:changedBy change:framework-phrases .
-sem:Component sem:version 4 ; sem:closure "16b24133bde34bb9" ; sem:changedBy change:framework-phrases .
+sem:Component sem:version 5 ; sem:closure "a1fb3b3af1878109" ; sem:changedBy change:aria-grid-toolbars .
 sem:Watchdog sem:version 1 ; sem:closure "813a864a6b6346de" ; sem:internal "new" .
 dnd:Draggable sem:version 2 ; sem:closure "2519fa168eca7f28" ; sem:changedBy change:drop-refused-state .
 dnd:DropTarget sem:version 2 ; sem:closure "97b8e23cc03d5401" ; sem:changedBy change:framework-phrases .

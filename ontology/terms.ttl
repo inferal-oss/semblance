@@ -1880,6 +1880,7 @@ key:Orientation a sem:Term .
 key:Press a sem:Term .
 key:SegmentedNavigation a sem:Term .
 key:TabNavigation a sem:Term .
+key:ToolbarNavigation a sem:Term .
 key:TreeNavigation a sem:Term .
 key:Vertical a sem:Term .
 key:activatesOnFocus a sem:Term .
@@ -1891,6 +1892,7 @@ key:node a sem:Term .
 key:orientation a sem:Term .
 key:rendersHint a sem:Term .
 key:shortcut a sem:Term .
+key:skip a sem:Term .
 key:toggle a sem:Term .
 key:whileTyping a sem:Term .
 key:wrap a sem:Term .
