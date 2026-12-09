@@ -864,7 +864,7 @@ export class ViewRuntime {
     }
     // What a part of the tick's change reaches: `sees` says which views see that part.
     const readers = new Set<string>()
-    const reach = (quads: Quad[], sees: (v: MaintainedView) => boolean) => {
+    const reach = (quads: Quad[], sees: (v: MaintainedView) => boolean, readersOnly = false) => {
       if (!quads.length) return
       this.index.reached(
         new Set(quads.map((q) => q.predicate.value)),
@@ -875,6 +875,7 @@ export class ViewRuntime {
           if (sample.readsViews || sample.readsDerived) readers.add(tpl)
           touch(tpl)
         },
+        readersOnly,
       )
     }
     const readsViews = (v: MaintainedView) => v.readsViews || v.readsDerived
@@ -892,7 +893,7 @@ export class ViewRuntime {
       const fresh = [...viewDelta.remove.slice(grownRemoves), ...viewDelta.add.slice(grownAdds)]
       grownAdds = viewDelta.add.length
       grownRemoves = viewDelta.remove.length
-      reach(fresh, readsViews)
+      reach(fresh, readsViews, true)
       for (const tpl of readers) touch(tpl)
     }
     for (const v of this.index.always) enqueue(v)
@@ -901,8 +902,8 @@ export class ViewRuntime {
       if (v) enqueue(v)
     }
     reach([...changes.add, ...changes.remove], () => true)
-    reach([...derived.add, ...derived.remove], (v) => v.readsDerived)
-    reach([...written.add, ...written.remove], readsViews)
+    reach([...derived.add, ...derived.remove], (v) => v.readsDerived, true)
+    reach([...written.add, ...written.remove], readsViews, true)
     flush()
     let withViews: { at: string; delta: Delta } | undefined
     for (let v = queue.pop(); v; v = queue.pop()) {

@@ -45,6 +45,9 @@ export class ViewIndex {
   readonly instances = new Map<string, Map<string, MaintainedView>>()
   /** Templates with routed instances by the predicates the instances read ('' any), with how many instances read each. */
   readonly templates = new Map<string, Map<string, number>>()
+  /** The same two for the views that read other views' output or what rules derive (iv:reads): only they see what is written during a tick. */
+  readonly readerByPredicate = new Map<string, Set<MaintainedView>>()
+  readonly readerTemplates = new Map<string, Map<string, number>>()
   /** Views with parameters, by the predicates the parameters read ('' any). */
   readonly params = new Map<string, Set<MaintainedView>>()
   /** Views with a window (an expiry to schedule). */
@@ -69,14 +72,20 @@ export class ViewIndex {
       let inst = this.instances.get(v.def.node)
       if (!inst) this.instances.set(v.def.node, (inst = new Map()))
       inst.set(v.def.focus!, v)
-      for (const p of predicates === 'any' ? [ANY] : predicates) {
-        let tpls = this.templates.get(p)
-        if (!tpls) this.templates.set(p, (tpls = new Map()))
-        tpls.set(v.def.node, (tpls.get(v.def.node) ?? 0) + 1)
+      for (const m of this.templateMaps(v)) {
+        for (const p of predicates === 'any' ? [ANY] : predicates) {
+          let tpls = m.get(p)
+          if (!tpls) m.set(p, (tpls = new Map()))
+          tpls.set(v.def.node, (tpls.get(v.def.node) ?? 0) + 1)
+        }
       }
     } else if (always) this.always.add(v)
-    else for (const p of predicates as string[]) put(this.byPredicate, p, v)
+    else for (const m of this.viewMaps(v)) for (const p of predicates as string[]) put(m, p, v)
   }
+
+  private reader = (v: MaintainedView) => v.readsViews || v.readsDerived
+  private templateMaps = (v: MaintainedView) => (this.reader(v) ? [this.templates, this.readerTemplates] : [this.templates])
+  private viewMaps = (v: MaintainedView) => (this.reader(v) ? [this.byPredicate, this.readerByPredicate] : [this.byPredicate])
 
   remove(v: MaintainedView): void {
     const filed = v.filed
@@ -92,24 +101,28 @@ export class ViewIndex {
       const inst = this.instances.get(v.def.node)
       if (inst?.get(v.def.focus!) === v) inst.delete(v.def.focus!)
       if (inst && !inst.size) this.instances.delete(v.def.node)
-      for (const p of filed.predicates === 'any' ? [ANY] : filed.predicates) {
-        const tpls = this.templates.get(p)
-        if (!tpls) continue
-        const n = (tpls.get(v.def.node) ?? 1) - 1
-        if (n) tpls.set(v.def.node, n)
-        else tpls.delete(v.def.node)
-        if (!tpls.size) this.templates.delete(p)
+      for (const m of [this.templates, this.readerTemplates]) {
+        for (const p of filed.predicates === 'any' ? [ANY] : filed.predicates) {
+          const tpls = m.get(p)
+          if (!tpls?.has(v.def.node)) continue
+          const n = tpls.get(v.def.node)! - 1
+          if (n) tpls.set(v.def.node, n)
+          else tpls.delete(v.def.node)
+          if (!tpls.size) m.delete(p)
+        }
       }
-    } else if (filed.predicates !== 'any') for (const p of filed.predicates) take(this.byPredicate, p, v)
+    } else if (filed.predicates !== 'any') for (const p of filed.predicates) take(this.byPredicate, p, v), take(this.readerByPredicate, p, v)
   }
 
-  /** Views (not routed instances) whose plans read a predicate, and templates whose instances do, among `predicates`. */
-  reached(predicates: Iterable<string>, views: (v: MaintainedView) => void, templates: (tpl: string) => void): void {
+  /** Views (not routed instances) whose plans read a predicate, and templates whose instances do, among `predicates`; `readers`: of the views that read views alone. */
+  reached(predicates: Iterable<string>, views: (v: MaintainedView) => void, templates: (tpl: string) => void, readers = false): void {
+    const byPredicate = readers ? this.readerByPredicate : this.byPredicate
+    const byTemplate = readers ? this.readerTemplates : this.templates
     for (const p of predicates) {
-      for (const v of this.byPredicate.get(p) ?? []) views(v)
-      for (const tpl of this.templates.get(p)?.keys() ?? []) templates(tpl)
+      for (const v of byPredicate.get(p) ?? []) views(v)
+      for (const tpl of byTemplate.get(p)?.keys() ?? []) templates(tpl)
     }
-    for (const tpl of this.templates.get(ANY)?.keys() ?? []) templates(tpl)
+    for (const tpl of byTemplate.get(ANY)?.keys() ?? []) templates(tpl)
   }
 
   /** Views whose parameters read one of `predicates` (or anything). */
