@@ -1,6 +1,6 @@
 import type { Quad } from '@rdfjs/types'
 import { parseHTML } from 'linkedom'
-import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { beforeAll, describe, expect, it } from 'vitest'
 import { loadStore, loadStoreOf, ontologyFiles } from '../src/node/load.ts'
 import { loadSite, namedGraphs, pageGraphs, renderSite, siteRoutes } from '../src/node/site.ts'
 import { Navigation, setBase } from '../src/navigation.ts'
@@ -14,6 +14,7 @@ import { arrive, sliceAddition } from '../src/slices.ts'
 import { sourceQuads } from '../src/sources.ts'
 import { takeOver } from '../src/web/takeover.ts'
 import { prepareSite, ROOT, siteLayers, siteSources, UI } from '../demo/site.ts'
+import { released } from './harness.ts'
 
 // A page rendered beforehand names the graphs its client needs first, and those can hold a
 // rendering's function rule without its SPARQL twin (ontology/components/walkthrough.ttl and
@@ -43,13 +44,19 @@ async function client(site: Site, url: string, only?: string[]) {
 }
 type Client = Awaited<ReturnType<typeof client>>
 
+/** A client let go: disposed, and a turn of the event loop for it to be collected (released, test/harness.ts). */
+async function done(runtime: Runtime) {
+  runtime.dispose()
+  await released()
+}
+
 /** A client of a page rendered beforehand: it took the page over with the graphs the page names. */
 async function takenOver(site: Site, url: string) {
   const server = await renderSite(site, url)
   const only = await pageGraphs(site, url, server.html, { base: '/' })
   expect(only).toBeDefined()
   const page = renderDocument(TEMPLATE, server)
-  server.runtime.dispose()
+  await done(server.runtime)
   const c = await client(site, url, only)
   const { document } = parseHTML(page)
   const host = document.getElementById('app')!
@@ -88,12 +95,18 @@ function idle(c: Client & { renderer: DomRenderer }) {
   c.renderer.flush()
 }
 
+/** What the app states about where we are (`ui:app`'s statements): all a click into that page needs of a client that loaded it. */
+function place(c: Client): Quad[] {
+  const f = c.store.factory
+  return c.store.match(f.namedNode(UI + 'app'), null, null, f.defaultGraph())
+}
+
 /** What the app states about where we are, as a click into the page `to` has it state. */
-function follow(c: Client & { renderer: DomRenderer }, to: Client) {
+function follow(c: Client & { renderer: DomRenderer }, to: Client | Quad[]) {
   const app = c.store.factory.namedNode(UI + 'app')
   const dg = c.store.factory.defaultGraph()
   const here = c.store.match(app, null, null, dg)
-  const there = to.store.match(app, null, null, dg)
+  const there = Array.isArray(to) ? to : place(to)
   const named = (q: { predicate: { value: string }; object: { termType: string; value: string } }) => q.predicate.value + ' ' + q.object.termType + ' ' + q.object.value
   const have = new Set(here.map(named))
   const want = new Set(there.map(named))
@@ -105,8 +118,12 @@ const walkthroughs = (root: ParentNode) => [...root.querySelectorAll('[data-sem-
 
 describe('a page reached by a click after the deferred graphs', () => {
   let site: Site
-  /** Each page with a walkthrough, as its client renders it when loaded directly. */
-  const direct = new Map<string, { walks: string[]; client: Client }>()
+  /**
+   * Each page with a walkthrough, as its client renders it when loaded directly: its walkthroughs and
+   * where the app is. Not the client: a whole site's client per page, kept for the file, ran the
+   * worker out of heap (#548).
+   */
+  const direct = new Map<string, { walks: string[]; at: Quad[] }>()
 
   beforeAll(async () => {
     site = await loadSite(config)
@@ -117,26 +134,22 @@ describe('a page reached by a click after the deferred graphs', () => {
       const host = document.getElementById('app')!
       new DomRenderer(c.screen.index, host, ROOT).flush()
       const walks = walkthroughs(host)
-      if (walks.length) direct.set(url, { walks, client: c })
-      else c.runtime.dispose()
+      if (walks.length) direct.set(url, { walks, at: place(c) })
+      await done(c.runtime)
     }
     expect(direct.size).toBeGreaterThan(10)
   }, 600_000)
-
-  afterAll(() => {
-    for (const { client: c } of direct.values()) c.runtime.dispose()
-  })
 
   it.each(['/', '/docs/overview/', '/components/themes/', '/de/components/themes/'])('from %s: the todo example and the docs on rules', async (from) => {
     const c = await takenOver(site, from)
     await loadRest(site, c)
     for (const url of ['/examples/todo/', '/docs/rules/']) {
       const to = direct.get(from.startsWith('/de/') ? '/de' + url : url) ?? direct.get(url)!
-      follow(c, to.client)
+      follow(c, to.at)
       if (!from.startsWith('/de/')) expect(walkthroughs(c.host)).toEqual(to.walks)
       expect(c.errors).toEqual([])
     }
-    c.runtime.dispose()
+    await done(c.runtime)
   }, 180_000)
 
   // The list of steps comes in a slice before the steps' own descriptions: a step has no title yet.
@@ -145,12 +158,12 @@ describe('a page reached by a click after the deferred graphs', () => {
     for (const at of [-1, 0, 40]) {
       const c = await takenOver(site, '/components/themes/')
       const { rules, rest } = await restOf(site, c)
-      if (at === -1) follow(c, to.client)
+      if (at === -1) follow(c, to.at)
       c.runtime.arriving(true)
       c.runtime.apply({ add: rules, remove: [] })
       c.renderer.flush()
       rest.forEach((slice, i) => {
-        if (i === at) follow(c, to.client)
+        if (i === at) follow(c, to.at)
         c.runtime.apply({ add: slice, remove: [] })
         c.renderer.flush()
         expect(c.errors, `click at ${at}, slice ${i}`).toEqual([])
@@ -164,7 +177,7 @@ describe('a page reached by a click after the deferred graphs', () => {
       let i = 0
       while (i < got.length && got[i] === want[i]) i++
       expect(got === want ? '' : `click at ${at}, at ${i}:\n  got:  ${got.slice(Math.max(0, i - 200), i + 200)}\n  want: ${want.slice(Math.max(0, i - 200), i + 200)}`).toBe('')
-      c.runtime.dispose()
+      await done(c.runtime)
     }
   }, 300_000)
 
@@ -174,7 +187,7 @@ describe('a page reached by a click after the deferred graphs', () => {
     const url = '/components/themes/'
     const server = await renderSite(site, url)
     const only = await pageGraphs(site, url, server.html, { base: '/' })
-    server.runtime.dispose()
+    await done(server.runtime)
     expect(only).toBeDefined()
     expect(only).not.toContain('demo/gallery/_ex-checkout.ttl')
     expect(only).not.toContain('demo/gallery/_ex-budget.ttl')
@@ -184,11 +197,11 @@ describe('a page reached by a click after the deferred graphs', () => {
     const c = await takenOver(site, '/')
     await loadRest(site, c)
     for (const [url, to] of direct) {
-      follow(c, to.client)
+      follow(c, to.at)
       expect(walkthroughs(c.host), url).toEqual(to.walks)
       expect(c.errors, url).toEqual([])
     }
-    c.runtime.dispose()
+    await done(c.runtime)
   }, 300_000)
 })
 
@@ -243,7 +256,7 @@ describe('every page reached by a click is the page loaded directly', () => {
     renderer.flush()
     idle({ ...c, renderer })
     await use(c, shown(host))
-    c.runtime.dispose()
+    await done(c.runtime)
   }
 
   it('a click after the rest arrived', async () => {
@@ -257,7 +270,7 @@ describe('every page reached by a click is the page loaded directly', () => {
         const diff = difference(shown(c.host), want)
         if (diff || c.errors.length) wrong.push(`${url}: ${diff} ${c.errors[0] ?? ''}`)
       })
-      c.runtime.dispose()
+      await done(c.runtime)
     }
     expect(wrong).toEqual([])
   }, 900_000)
@@ -273,7 +286,7 @@ describe('every page reached by a click is the page loaded directly', () => {
         const diff = difference(shown(c.host), want)
         if (diff) wrong.push(`${url}: ${diff}`)
       })
-      c.runtime.dispose()
+      await done(c.runtime)
     }
     expect(wrong).toEqual([])
   }, 900_000)
@@ -289,7 +302,7 @@ describe('every page reached by a click is the page loaded directly', () => {
     for (const url of routes.filter((r) => /^\/(docs|examples)\//.test(r))) {
       const server = await renderSite(site, url)
       const names = await pageGraphs(site, url, server.html, { base: '/' })
-      server.runtime.dispose()
+      await done(server.runtime)
       const c = await takenOver(site, FROM)
       const rest = await restOf(site, c)
       const needed = new Set((names ?? []).flatMap((n) => rest.graphs.get(n) ?? []))
@@ -320,7 +333,7 @@ describe('every page reached by a click is the page loaded directly', () => {
         const diff = difference(shown(c.host), want)
         if (early || diff || first) wrong.push(`${url}: ${early} ${first ? 'once what it names is in: ' + first : ''} ${diff}`)
       })
-      c.runtime.dispose()
+      await done(c.runtime)
     }
     expect(wrong).toEqual([])
   }, 900_000)
