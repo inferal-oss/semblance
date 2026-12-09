@@ -11,7 +11,6 @@ c:List a owl:Class ;
     rdfs:comment "A view over a set of data items, ordered by one of their properties."@en ;
     sem:slug "list" .
 
-c:item a owl:ObjectProperty ; rdfs:comment "A data item a list shows (an unordered set; a c:List, a c:MessageList)."@en .
 c:sortBy a owl:ObjectProperty ; rdfs:range rdf:Property ;
     rdfs:comment "Property of the items to order by (ascending); ties break on item IRI. On a c:List or a c:Outline."@en .
 c:itemLabel a owl:ObjectProperty ; rdfs:domain c:List ; rdfs:range rdf:Property ; rdfs:comment "Property of a c:List's items whose value is each item's label (in the viewer's language when it has one), also the item's name when dragged in a dnd:Sortable list. Without it the items render nothing."@en .

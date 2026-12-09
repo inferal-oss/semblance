@@ -83,8 +83,8 @@ c:BarChart sem:version 3 ; sem:closure "1db37605fc4d894d" ; sem:changedBy change
 c:BarPoint sem:version 2 ; sem:closure "1af5803af5c3458f" ; sem:changedBy change:overloaded-names-split .
 c:BlockEditor sem:version 4 ; sem:closure "94b5986052503730" ; sem:changedBy change:overloaded-names-split .
 c:Blockquote sem:version 3 ; sem:closure "f51ba035ab73f1b6" ; sem:changedBy change:component-shapes .
-c:Board sem:version 4 ; sem:closure "d006ab57761be045" ; sem:changedBy change:board-lane-counts-maintained .
-c:BoardCard sem:version 2 ; sem:closure "6eba9e22a1525104" ; sem:changedBy change:board-card-links .
+c:Board sem:version 5 ; sem:closure "ac875c88b60a67a1" ; sem:changedBy change:items-named-item .
+c:BoardCard sem:version 3 ; sem:closure "9b8d1c37b4d03878" ; sem:changedBy change:items-named-item .
 c:BodyViewer sem:version 2 ; sem:closure "4e21cf3c706b4ea6" ; sem:changedBy change:framework-phrases .
 c:BoxPlot sem:version 2 ; sem:closure "3fdad0c72f88aa47" ; sem:changedBy change:overloaded-names-split .
 c:BoxPoint sem:version 2 ; sem:closure "ea328d4a7736c9ee" ; sem:changedBy change:overloaded-names-split .
@@ -93,7 +93,7 @@ c:Button sem:version 3 ; sem:closure "7c2287c8e96210c9" ; sem:changedBy change:f
 c:ButtonGroup sem:version 2 ; sem:closure "030f0b9b10a7e432" ; sem:changedBy change:component-shapes .
 c:ByteCell sem:version 2 ; sem:closure "804b00055a77302c" ; sem:changedBy change:byte-layout-wrap .
 c:ByteLayout sem:version 3 ; sem:closure "b24b5cef8a5569fb" ; sem:changedBy change:logical-sides .
-c:Calendar sem:version 2 ; sem:closure "2dcac24bdedf49de" ; sem:changedBy change:framework-phrases .
+c:Calendar sem:version 3 ; sem:closure "2c3b8cece30873dd" ; sem:changedBy change:items-named-item .
 c:CalendarEntry sem:version 1 ; sem:closure "56748a3c2cae2fdb" ; sem:internal "new" .
 c:Canvas sem:version 3 ; sem:closure "5fc794efd6bd23a3" ; sem:changedBy change:component-shapes .
 c:CanvasItem sem:version 1 ; sem:closure "ecda9dc74d7abbf0" ; sem:internal "new" .
@@ -194,7 +194,7 @@ c:Money sem:version 2 ; sem:closure "3eb4993936cb5108" ; sem:changedBy change:fr
 c:MonthGrid sem:version 2 ; sem:closure "6e117a6167974196" ; sem:changedBy change:framework-phrases .
 c:NavLink sem:version 1 ; sem:closure "5793dd3d481b7937" ; sem:internal "new" .
 c:NavList sem:version 1 ; sem:closure "30ac8ee5553b0523" ; sem:internal "new" .
-c:Outline sem:version 2 ; sem:closure "8143f340b4bcf92d" ; sem:changedBy change:framework-phrases .
+c:Outline sem:version 3 ; sem:closure "76136384200dd17a" ; sem:changedBy change:items-named-item .
 c:OutlineItem sem:version 1 ; sem:closure "4926767874dd9efb" ; sem:internal "new" .
 c:Overlay sem:version 3 ; sem:closure "52b486e0f4ef89fa" ; sem:changedBy change:component-shapes .
 c:Pagination sem:version 3 ; sem:closure "2c8404a38f9f0676" ; sem:changedBy change:overloaded-names-split .
@@ -214,10 +214,10 @@ c:QueryWorkbench sem:version 4 ; sem:closure "bcab407de73069a1" ; sem:changedBy 
 c:RadioGroup sem:version 3 ; sem:closure "f315accf5e5a5d98" ; sem:changedBy change:component-shapes .
 c:Raisable sem:version 1 ; sem:closure "88bcf9c2effe9e18" ; sem:internal "new" .
 c:RdfDropRow sem:version 2 ; sem:closure "3a0c397db77532b7" ; sem:changedBy change:framework-phrases .
-c:RdfEditor sem:version 2 ; sem:closure "f7d1503fda4621c3" ; sem:changedBy change:rdf-editor-entry-pages .
+c:RdfEditor sem:version 3 ; sem:closure "5e292348415af104" ; sem:changedBy change:items-named-item .
 c:RdfProperty sem:version 1 ; sem:closure "d82e4eef8f4b6544" ; sem:internal "new" .
 c:RdfRow sem:version 1 ; sem:closure "946cddfa2a66797f" ; sem:internal "new" .
-c:RdfTerm sem:version 2 ; sem:closure "089bfcfa1a335f18" ; sem:changedBy change:rdf-editor-entry-pages .
+c:RdfTerm sem:version 3 ; sem:closure "0e04df8b726749fa" ; sem:changedBy change:items-named-item .
 c:RecentRun sem:version 2 ; sem:closure "f6c20d98eec6fb79" ; sem:changedBy change:framework-phrases .
 c:Resizable sem:version 1 ; sem:closure "d54424795ba2adfc" ; sem:internal "new" .
 c:Restorable sem:version 1 ; sem:closure "2dceab5e1b75cef4" ; sem:internal "new" .
@@ -303,7 +303,7 @@ c:WalkBand sem:version 1 ; sem:closure "d4a857305b4330b2" ; sem:internal "new" .
 c:Walkthrough sem:version 2 ; sem:closure "3c815cf031db420e" ; sem:changedBy change:framework-phrases .
 c:WalkthroughStep sem:version 2 ; sem:closure "75f6eb5121cc4ea5" ; sem:changedBy change:framework-phrases .
 c:Window sem:version 2 ; sem:closure "0ac7511e0a1b83a9" ; sem:changedBy change:framework-phrases .
-sem:Component sem:version 6 ; sem:closure "86fb5e5891cbfddb" ; sem:changedBy change:logical-sides .
+sem:Component sem:version 7 ; sem:closure "dd8ed0b29697a318" ; sem:changedBy change:items-named-item .
 sem:Watchdog sem:version 1 ; sem:closure "813a864a6b6346de" ; sem:internal "new" .
 dnd:Draggable sem:version 2 ; sem:closure "2519fa168eca7f28" ; sem:changedBy change:drop-refused-state .
 dnd:DropTarget sem:version 2 ; sem:closure "97b8e23cc03d5401" ; sem:changedBy change:framework-phrases .

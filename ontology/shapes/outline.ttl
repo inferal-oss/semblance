@@ -6,7 +6,7 @@
 
 c:OutlineShape a sh:NodeShape ; sh:targetClass c:Outline ;
     sh:property c:OutlineShape-entryTitle ,
-                [ sh:path c:entry ; sh:nodeKind sh:IRI ] ,
+                [ sh:path c:item ; sh:nodeKind sh:IRI ] ,
                 [ sh:path c:sortBy ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ,
                 [ sh:path c:levelProperty ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ,
                 [ sh:path c:presenceProperty ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ,

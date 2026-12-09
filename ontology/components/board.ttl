@@ -15,14 +15,14 @@
 # Board: data items as cards in lanes (a kanban board, a pipeline, a funnel).
 #
 # The lanes are not configured: they are the individuals in the rdfs:range of the property that
-# places a card (c:property), by sem:order - as a c:Segmented's options are. Each card (c:card)
+# places a card (c:property), by sem:order - as a c:Segmented's options are. Each card (c:item)
 # goes in the lane its value of that property names. A lane may be limited: a SHACL node shape
 # whose sh:targetNode is the lane, with sh:maxCount on the inverse of the property ("at most 3
 # items point at Doing"), is a work-in-progress limit. Its header then counts "n / max", and the
 # board's move reaction refuses to move a card into it while it is full (announcing why).
 #
 # Like a list, the container renders the lanes, and the cards are placed member-wise
-# (sem:forEach c:card): one evaluation per card mints its c:BoardCard and puts it in its lane, so
+# (sem:forEach c:item): one evaluation per card mints its c:BoardCard and puts it in its lane, so
 # adding or moving a card re-places that card alone. A card shows its title, a tag and a person
 # (as c:Tag and c:Avatar instances it mints), and icon buttons that move it to the previous or
 # next lane and, on a c:removable board, remove it. Arrow keys on a focused card move it too.
@@ -36,7 +36,7 @@
 c:Board a owl:Class ;
     rdfs:subClassOf sem:Component ;
     rdfs:label "Board"@en , "Дошка"@uk , "Board"@de , "لوحة"@ar ;
-    rdfs:comment """Data items (c:card) as cards in lanes: the lanes are the individuals of c:property's
+    rdfs:comment """Data items (c:item) as cards in lanes: the lanes are the individuals of c:property's
 rdfs:range, by sem:order; a card is in the lane its c:property value names. A card shows its
 c:cardTitle, c:cardTag (an individual: its rdfs:label, in its sty:tone) and c:cardPerson (an
 avatar and a name), ordered in its lane by c:cardOrder. Its ← / → buttons (and the arrow keys)
@@ -44,7 +44,6 @@ move it to the neighbouring lane; c:removable adds a remove button. A SHACL shap
 with sh:maxCount on the inverse of c:property limits it: moves into a full lane are refused and
 announced. c:label names the board."""@en ;
     sem:slug "board" .
-c:card a owl:ObjectProperty ; rdfs:domain c:Board ; rdfs:comment "A data item shown as a card on the board (unordered set)."@en .
 c:cardTitle a owl:ObjectProperty ; rdfs:domain c:Board ; rdfs:range rdf:Property ; rdfs:comment "Property of a card that is its title."@en .
 c:cardHref a owl:ObjectProperty ; rdfs:domain c:Board ; rdfs:range rdf:Property ; rdfs:comment "Property of a card whose value is its title link's address; without one the title is plain text."@en .
 c:cardContent a owl:ObjectProperty ; rdfs:domain c:Board ; rdfs:range rdf:Property ; rdfs:comment "Property of a card whose value is a component shown between its title and controls."@en .
@@ -88,7 +87,7 @@ c:BoardLaneCounts a iv:View ; iv:whileShown c:Board ;
     sem:construct """
 CONSTRUCT { ?board c:laneCount ?row . ?row c:lane ?lane ; c:count ?n }
 WHERE {
-  { SELECT ?board ?lane (COUNT(DISTINCT ?card) AS ?n) WHERE { ?board c:property ?p ; c:card ?card . ?card ?p ?lane } GROUP BY ?board ?lane }
+  { SELECT ?board ?lane (COUNT(DISTINCT ?card) AS ?n) WHERE { ?board c:property ?p ; c:item ?card . ?card ?p ?lane } GROUP BY ?board ?lane }
   BIND(IRI(CONCAT(STR(?board), "/~lane-count-", ENCODE_FOR_URI(STR(?lane)))) AS ?row)
 }""" .
 
@@ -187,7 +186,7 @@ WHERE {
 c:BoardCards a sem:Rendering ;
     sem:targets c:Board ;
     sem:stratum 0 ;
-    sem:forEach c:card ;
+    sem:forEach c:item ;
     sem:watches rdf:type , c:property , c:cardOrder , c:cardTitle , c:cardLocked .
 c:BoardCards-fn a sem:Rule ; sem:implements c:BoardCards ; sem:function "board:card" .
 # $member is the card's item. Its lane is its value of the board's property, one of the
@@ -497,8 +496,8 @@ c:BoardRemove a beh:Reaction ;
     beh:when beh:Click ;
     beh:sourceClass c:BoardCard ;
     beh:deletes """
-CONSTRUCT { ?board c:card ?item . ?item ?p ?o }
+CONSTRUCT { ?board c:item ?item . ?item ?p ?o }
 WHERE { $event beh:node ?hit . ?n rdfhtml:hasChild* ?hit . ?n sem:renders ?control . ?control c:removesCard ?item .
-        $this c:onBoard ?board . { ?board c:card ?item } UNION { ?item ?p ?o } }""" ;
+        $this c:onBoard ?board . { ?board c:item ?item } UNION { ?item ?p ?o } }""" ;
     sem:function "board:remove" ;
     ann:announces "Card removed" , "Картку видалено"@uk , "Karte entfernt"@de , "تمت إزالة البطاقة"@ar .

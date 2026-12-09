@@ -13,7 +13,7 @@ const SH = NS.sh
 const RDFS_RANGE = NS.rdfs + 'range'
 const P = {
   Calendar: c('Calendar'),
-  entry: c('entry'),
+  item: c('item'),
   dayProperty: c('dayProperty'),
   startProperty: c('startProperty'),
   durationProperty: c('durationProperty'),
@@ -75,7 +75,7 @@ function calendarOf(ctx: Reader & { objects(s: Term, p: string): Term[] }, focus
   const from = Number(str(ctx.object(focus, P.fromHour)) ?? NaN)
   const to = Number(str(ctx.object(focus, P.toHour)) ?? NaN)
   const items: Placed[] = []
-  for (const item of objectsOf(ctx, focus, P.entry).filter(named)) {
+  for (const item of objectsOf(ctx, focus, P.item).filter(named)) {
     const day = ctx.object(item, dayP.value)
     const start = ctx.object(item, startP.value)
     if (!day || !start || !range || !ctx.match(day, RDF_TYPE, range).length) continue
@@ -295,7 +295,7 @@ const move: ReactionFn = (ctx: ReactionContext): Delta => {
   const hour = slot && ctx.object(slot, P.atHour)
   const dayP = ctx.object(ctx.target, P.dayProperty)
   const startP = ctx.object(ctx.target, P.startProperty)
-  if (!named(x) || !day || !hour || !named(dayP) || !named(startP) || !ctx.match(ctx.target, P.entry, x).length) return { add: [], remove: [] }
+  if (!named(x) || !day || !hour || !named(dayP) || !named(startP) || !ctx.match(ctx.target, P.item, x).length) return { add: [], remove: [] }
   const old = [...ctx.match(x, dayP.value, null), ...ctx.match(x, startP.value, null)]
   if (!ctx.match(x, dayP.value, null).length || !ctx.match(x, startP.value, null).length) return { add: [], remove: [] }
   const f = ctx.runtime.store.factory

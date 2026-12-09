@@ -876,7 +876,7 @@ c:byteSpan a sem:Term .
 c:byteWrap a sem:Term .
 c:canvas a sem:Term .
 c:caption a sem:Term .
-c:card a sem:Term .
+c:card a sem:RetiredTerm .
 c:cardContent a sem:Term .
 c:cardHref a sem:Term .
 c:cardLocked a sem:Term .
@@ -984,7 +984,7 @@ c:endProperty a sem:Term .
 c:endValue a sem:Term .
 c:endVariable a sem:Term .
 c:entries a sem:Term .
-c:entry a sem:Term .
+c:entry a sem:RetiredTerm .
 c:entryDetail a sem:Term .
 c:entryFor a sem:Term .
 c:entryPageSize a sem:Term .

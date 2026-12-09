@@ -8,7 +8,7 @@
 c:BoardShape a sh:NodeShape ; sh:targetClass c:Board ;
     sh:property c:BoardShape-property ,
                 c:BoardShape-cardTitle ,
-                [ sh:path c:card ; sh:nodeKind sh:IRI ] ,
+                [ sh:path c:item ; sh:nodeKind sh:IRI ] ,
                 [ sh:path c:cardTag ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ,
                 [ sh:path c:cardPerson ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ,
                 [ sh:path c:cardOrder ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ,

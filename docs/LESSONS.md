@@ -171,7 +171,7 @@ Read this file before starting work (AGENTS.md, "Self-improvement").
 - **A cost that grows with a collection hides in a read that only asks whether something is there.**
   A board's move read six more quads per card in another lane; rule runs, SPARQL rows and writes were
   flat. Grouping the grown `match` reads by call site (a stack key per read, before and after the
-  growth) named both sources in one run: a path's guard ("does the board have a `c:card`?") read every
+  growth) named both sources in one run: a path's guard ("does the board have a `c:item`?") read every
   card to answer yes, and provenance listed every followed card.
   - Do: when a cost case grows in reads alone, wrap `store.match` to count quads by call site before
     and after, and read the difference. An existence test asks a kept count (the engine's step

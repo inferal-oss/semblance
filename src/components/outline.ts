@@ -7,7 +7,7 @@ import { named, RDFS_LABEL, str, text, plainLabel, encodeForUri, picked } from '
 
 const c = (local: string) => NS.c + local
 const P = {
-  entry: c('entry'),
+  item: c('item'),
   sortBy: c('sortBy'),
   entryTitle: c('entryTitle'),
   levelProperty: c('levelProperty'),
@@ -30,7 +30,7 @@ const outline: FnRule = (ctx, focus) => {
   const root = o.el('root', 'Div', { role: 'list', 'aria-label': label })
   const sortP = ctx.object(focus, P.sortBy)
   const target = ctx.object(focus, P.property) ? ctx.object(focus, P.controls) : undefined
-  for (const item of ctx.objects(focus, P.entry).filter(named)) {
+  for (const item of ctx.objects(focus, P.item).filter(named)) {
     const placed = o.node('item-' + encodeForUri(item.value))
     const key = named(sortP) ? ctx.object(item, sortP.value) : undefined
     o.t(placed, RDF_TYPE, ctx.nn(P.OutlineItem)).t(placed, C.of, item).t(placed, P.inOutline, focus).t(placed, SEM.orderKey, key?.value ?? '￿')

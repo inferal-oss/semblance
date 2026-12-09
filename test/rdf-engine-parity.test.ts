@@ -290,7 +290,7 @@ describe.skipIf(!built)('Semblance queries on both builds', () => {
     const data = `@prefix c: <https://semblance.dev/ns/component#> . @prefix ex: <https://example.org/cal#> .
       @prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> . @prefix sem: <https://semblance.dev/ns/core#> . @prefix sh: <http://www.w3.org/ns/shacl#> .
       ex:cal a c:Calendar ; c:dayProperty ex:day ; c:startProperty ex:start ; c:durationProperty ex:dur ; c:entryTitle rdfs:label ;
-        c:entry ex:m1 , ex:m2 , ex:m3 ; c:label "Rooms" ; c:fromHour 9 .
+        c:item ex:m1 , ex:m2 , ex:m3 ; c:label "Rooms" ; c:fromHour 9 .
       ex:day rdfs:range ex:Day . ex:mon a ex:Day ; sem:order 1 ; rdfs:label "Mon" . ex:tue a ex:Day ; sem:order 2 ; rdfs:label "Tue" .
       ex:m1 a ex:Meeting ; ex:day ex:mon ; ex:start 10 ; ex:dur 1.5 ; rdfs:label "Standup" ; ex:room ex:r1 .
       ex:m2 a ex:Meeting ; ex:day ex:mon ; ex:start 10.5 ; ex:room ex:r1 . ex:m3 a ex:Meeting ; ex:day ex:tue ; ex:start 14 ; ex:room ex:r2 .

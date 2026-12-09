@@ -111,7 +111,7 @@ ui:ex-collab-doc-card a c:Card ; c:label "Offsite agenda" ; c:badge "c:Outline" 
 ui:ex-collab-doc-body a c:Stack ; pos:direction pos:Column ; pos:gap tok:space-4 ;
     c:children ( ui:ex-collab-doc ui:ex-collab-editor ) .
 ui:ex-collab-doc a c:Outline ; c:label "Offsite agenda" ;
-    c:entry ag:p1 , ag:p2 , ag:p3 , ag:p4 , ag:p5 , ag:p6 ;
+    c:item ag:p1 , ag:p2 , ag:p3 , ag:p4 , ag:p5 , ag:p6 ;
     c:sortBy ag:rank ; c:entryTitle ag:text ; c:levelProperty ag:level ;
     c:presenceProperty ag:here ; c:typingProperty ag:typingBy ; c:noteProperty ag:edited ; c:flagProperty ag:conflict ;
     c:controls ag:ada ; c:property ag:cursor .
@@ -264,7 +264,7 @@ WHERE {
 }""" ;
     beh:inserts """
 CONSTRUCT {
-  ag:doc ag:seq ?n1 . ag:history tree:member ?edit . ui:ex-collab-doc c:entry ?point .
+  ag:doc ag:seq ?n1 . ag:history tree:member ?edit . ui:ex-collab-doc c:item ?point .
   ?edit a ag:Edit ; ag:seq ?n1 ; ag:on ?point ; ag:kind ag:Added ; ag:text ?text ; ag:basedOn ?n ; prov:wasAttributedTo ?who .
   ?point a ag:Point ; ag:text ?text ; ag:rank ?rank ; ag:level ?level ; ag:version ?n1 ; ag:edited ?note ; ag:here ?who .
   ?who ag:basedOn ?n1 .

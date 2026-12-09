@@ -33,7 +33,7 @@ const C_EXPANDS_TO = C + 'expandsTo'
 const C_JUMPS_TO = C + 'jumpsTo'
 const C_GOES_TO = C + 'goesTo'
 const C_FOCUSED = C + 'focused'
-const C_ENTRY = C + 'entry'
+const C_ITEM = C + 'item'
 const C_CURRENT = C + 'current'
 const C_ARROWS = C + 'arrows'
 const C_LISTS = C + 'lists'
@@ -130,8 +130,8 @@ const editor: FnRule = (ctx, focus) => {
   return o.quads
 }
 
-/** The editor's property for the resources it shows rows of: c:rdfPageEntry when it is paged (c:entryPageSize), else c:entry. */
-const shownEntry = (ctx: RuleContext, editor: Term) => (ctx.match(editor, C + 'entryPageSize', null).length > 0 ? C + 'rdfPageEntry' : C_ENTRY)
+/** The editor's property for the resources it shows rows of: c:rdfPageEntry when it is paged (c:entryPageSize), else c:item. */
+const shownEntry = (ctx: RuleContext, editor: Term) => (ctx.match(editor, C + 'entryPageSize', null).length > 0 ? C + 'rdfPageEntry' : C_ITEM)
 
 /** Read the bounded, ordered view. Stores without SPARQL slice their entry list. */
 const page: FnRule = (ctx, focus) => {
@@ -141,7 +141,7 @@ const page: FnRule = (ctx, focus) => {
     : (() => {
       const size = Math.max(0, Number(ctx.object(focus, C + 'entryPageSize')?.value) || 0)
       const start = Math.max(0, (Number(ctx.object(focus, C + 'page')?.value) || 1) - 1) * size
-      return ctx.objects(focus, C_ENTRY).filter(named)
+      return ctx.objects(focus, C_ITEM).filter(named)
         .sort((a, b) => a.value < b.value ? -1 : a.value > b.value ? 1 : 0)
         .slice(start, start + size)
     })()
@@ -214,7 +214,7 @@ const status: FnRule = (ctx, focus) => {
 /** What the editor lists: its resources. */
 const listing: FnRule = (ctx, focus) => {
   const o = ctx.out(focus)
-  for (const e of ctx.objects(focus, C_ENTRY)) if (named(e)) o.t(focus, C_LISTS, e)
+  for (const e of ctx.objects(focus, C_ITEM)) if (named(e)) o.t(focus, C_LISTS, e)
   return o.quads
 }
 
@@ -357,7 +357,7 @@ function statementSuggestions(ctx: RuleContext, t: Term, editor: Term): Suggesti
       for (const v of namedValues(ctx, ps)) if (!ctx.match(t, path.value, v).length) add(path, v, required)
     }
     if (!ctx.objects(t, RDF_TYPE).length) {
-      const used = new Set(ctx.objects(editor, C_ENTRY).flatMap((e) => ctx.objects(e, RDF_TYPE)).map((c) => c.value))
+      const used = new Set(ctx.objects(editor, C_ITEM).flatMap((e) => ctx.objects(e, RDF_TYPE)).map((c) => c.value))
       for (const q of ctx.match(null, SH + 'targetClass', null)) if (named(q.object) && used.has(q.object.value)) add(ctx.nn(RDF_TYPE), q.object, false)
     }
     return [...byLabel.values()]
@@ -1116,7 +1116,7 @@ const remove: ReactionFn = (ctx) => {
   if (isA(ctx, row, C_RDF_TERM) && s && p && t) out.remove.push(f.quad(s, p, t))
   if (isA(ctx, row, C_RDF_PROPERTY) && s && p) out.remove.push(...ctx.match(s, p.value, null))
   if (isA(ctx, row, C_RDF_TERM) && t && ctx.object(row, C_DEPTH)?.value === '0') {
-    out.remove.push(...ctx.match(t, null, null), ...ctx.match(ctx.target, C_ENTRY, t))
+    out.remove.push(...ctx.match(t, null, null), ...ctx.match(ctx.target, C_ITEM, t))
   }
   const cell = ctx.object(row, C_LIST_CELL)
   const first = cell && ctx.object(cell, RDF_FIRST)

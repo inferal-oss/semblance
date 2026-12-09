@@ -1,0 +1,90 @@
+@prefix chg: <https://semblance.dev/ns/change#> .
+@prefix mig: <https://semblance.dev/ns/migration#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix change: <https://semblance.dev/change/> .
+@prefix c: <https://semblance.dev/ns/component#> .
+@prefix sem: <https://semblance.dev/ns/core#> .
+
+# What changed for whoever has to move with it: AGENTS.md, "When a component changes".
+
+change:items-named-item a chg:Change ;
+    rdfs:label "A component's data items are c:item: c:card and c:entry are retired"@en ;
+    chg:issue <https://github.com/inferal-oss/semblance/issues/611> ;
+    chg:motivation """A c:Board's c:card, a c:Calendar's, a c:Outline's and an c:RdfEditor's c:entry and a c:List's
+c:item all meant one thing: a data item the component shows, an unordered set the component orders.
+The names only said which component was written first. One name lets an app, a query and an agent
+say "the items of this component" without knowing which component it is.""" ;
+    chg:substance """c:card (c:Board) and c:entry (c:Calendar, c:Outline, c:RdfEditor) are retired; each is now c:item, the
+name a c:List and a c:MessageList already used. c:item is declared once (common.ttl), without a
+domain. Nothing else about the items changed: a board still shows them as cards in lanes, a calendar
+as entries on days, an outline as points, an RDF editor as the resources of its document, and the
+rendered HTML is the same.
+
+The shapes layer's member-wise check of a c:validated component (val:EntryShapes) now runs over its
+c:item, as the RDF editor's resources are. The minted parts keep their names (c:BoardCard,
+c:CalendarEntry, c:OutlineItem, c:RdfTerm), and so do c:entryPageSize and c:rdfPageEntry.""" ;
+    chg:forwardGuide """Run the migrations: on a resource typed c:Board, `c:card` becomes `c:item`; on one typed c:Calendar,
+c:Outline or c:RdfEditor, `c:entry` becomes `c:item`. A query or a reaction of your own whose pattern
+states the class (or is a rule targeting it) is moved with it; one that names the component without
+its class (`ui:board c:card ?x`) is reported: write c:item there by hand. A resource that holds
+c:card or c:entry without one of these classes (a subclass of your own, a type inferred elsewhere)
+is not moved: give it the class, or rename the property by hand.""" ;
+    chg:backwardGuide """The migrations move a c:Board's `c:item` back to `c:card`, and a c:Calendar's, c:Outline's or
+c:RdfEditor's `c:item` back to `c:entry`, by the class of the resource that holds it. A c:List's and
+a c:MessageList's c:item stay. A query that names the component without its class is reported, as
+going forward.""" ;
+    chg:affects c:Board , c:BoardCard , c:Calendar , c:Outline , c:RdfEditor , c:RdfTerm , sem:Component ;
+    chg:retires c:card , c:entry ;
+    chg:migrations ( change:board-items change:calendar-items change:outline-items change:rdf-editor-items ) .
+
+change:board-items a mig:Migration ;
+    mig:of c:Board ; mig:from 4 ; mig:to 5 ;
+    mig:forward  """DELETE { ?s c:card ?o } INSERT { ?s c:item ?o } WHERE { ?s a c:Board ; c:card ?o }""" ;
+    mig:backward """DELETE { ?s c:item ?o } INSERT { ?s c:card ?o } WHERE { ?s a c:Board ; c:item ?o }""" ;
+    mig:example [
+        mig:before """@prefix ex: <https://example.org/> .
+ex:board a c:Board ; c:property ex:stage ; c:card ex:t1 , ex:t2 .
+ex:list a c:List ; c:item ex:a .""" ;
+        mig:after """@prefix ex: <https://example.org/> .
+ex:board a c:Board ; c:property ex:stage ; c:item ex:t1 , ex:t2 .
+ex:list a c:List ; c:item ex:a ."""
+    ] .
+
+change:calendar-items a mig:Migration ;
+    mig:of c:Calendar ; mig:from 2 ; mig:to 3 ;
+    mig:forward  """DELETE { ?s c:entry ?o } INSERT { ?s c:item ?o } WHERE { ?s a c:Calendar ; c:entry ?o }""" ;
+    mig:backward """DELETE { ?s c:item ?o } INSERT { ?s c:entry ?o } WHERE { ?s a c:Calendar ; c:item ?o }""" ;
+    mig:example [
+        mig:before """@prefix ex: <https://example.org/> .
+ex:week a c:Calendar ; c:dayProperty ex:day ; c:entry ex:m1 , ex:m2 .
+ex:list a c:List ; c:item ex:a .""" ;
+        mig:after """@prefix ex: <https://example.org/> .
+ex:week a c:Calendar ; c:dayProperty ex:day ; c:item ex:m1 , ex:m2 .
+ex:list a c:List ; c:item ex:a ."""
+    ] .
+
+change:outline-items a mig:Migration ;
+    mig:of c:Outline ; mig:from 2 ; mig:to 3 ;
+    mig:forward  """DELETE { ?s c:entry ?o } INSERT { ?s c:item ?o } WHERE { ?s a c:Outline ; c:entry ?o }""" ;
+    mig:backward """DELETE { ?s c:item ?o } INSERT { ?s c:entry ?o } WHERE { ?s a c:Outline ; c:item ?o }""" ;
+    mig:example [
+        mig:before """@prefix ex: <https://example.org/> .
+ex:doc a c:Outline ; c:levelProperty ex:level ; c:entry ex:p1 , ex:p2 .
+ex:list a c:List ; c:item ex:a .""" ;
+        mig:after """@prefix ex: <https://example.org/> .
+ex:doc a c:Outline ; c:levelProperty ex:level ; c:item ex:p1 , ex:p2 .
+ex:list a c:List ; c:item ex:a ."""
+    ] .
+
+change:rdf-editor-items a mig:Migration ;
+    mig:of c:RdfEditor ; mig:from 2 ; mig:to 3 ;
+    mig:forward  """DELETE { ?s c:entry ?o } INSERT { ?s c:item ?o } WHERE { ?s a c:RdfEditor ; c:entry ?o }""" ;
+    mig:backward """DELETE { ?s c:item ?o } INSERT { ?s c:entry ?o } WHERE { ?s a c:RdfEditor ; c:item ?o }""" ;
+    mig:example [
+        mig:before """@prefix ex: <https://example.org/> .
+ex:editor a c:RdfEditor ; c:editable true ; c:entry ex:book , ex:author .
+ex:list a c:List ; c:item ex:a .""" ;
+        mig:after """@prefix ex: <https://example.org/> .
+ex:editor a c:RdfEditor ; c:editable true ; c:item ex:book , ex:author .
+ex:list a c:List ; c:item ex:a ."""
+    ] .

@@ -113,7 +113,6 @@ c:endDate schema:domainIncludes c:GanttTask .
 c:endProperty schema:domainIncludes c:DateField , c:DateRangeField , c:MonthGrid , sem:Component .
 c:endValue schema:domainIncludes c:DateField .
 c:endVariable schema:domainIncludes c:GanttChart .
-c:entry schema:domainIncludes c:Calendar , c:Outline , c:RdfEditor .
 c:entryProperty schema:domainIncludes c:DescriptionList .
 c:entryTitle schema:domainIncludes c:Calendar , c:Outline .
 c:error schema:domainIncludes c:Checkbox , c:CodeInput , c:DateField , c:Field , c:FileDrop , c:RadioGroup , c:Slider , c:TextArea , c:TextEntry , c:TextField , c:TimeField , c:ToggleSwitch , c:Typeahead , sem:Component .
@@ -154,7 +153,7 @@ c:inTree schema:domainIncludes c:TreeItem .
 c:index schema:domainIncludes c:ChartSeries , c:Palette , c:Window .
 c:inline schema:domainIncludes c:Text .
 c:inputType schema:domainIncludes c:TextField .
-c:item schema:domainIncludes c:MessageList .
+c:item schema:domainIncludes c:Board , c:Calendar , c:MessageList , c:Outline , c:RdfEditor .
 c:items schema:domainIncludes c:Accordion , c:Breadcrumbs , c:DescriptionList , c:DiffView , c:Legend , c:Menu .
 c:judgementClass schema:domainIncludes c:FindingList .
 c:key schema:domainIncludes c:ChartSeries .

@@ -250,7 +250,7 @@ describe('c:RdfEditor', () => {
 
   it('costs what an edit changes: the rows of its subject, however many resources the document has', () => {
     const many = (n: number) =>
-      Array.from({ length: n }, (_, i) => `lib:extra${i} a lib:Book ; lib:title "Extra ${i}" ; lib:pages ${i} ; lib:edition [ lib:year ${1900 + i} ] .\nui:dt-rdf-editor c:entry lib:extra${i} .`).join('\n')
+      Array.from({ length: n }, (_, i) => `lib:extra${i} a lib:Book ; lib:title "Extra ${i}" ; lib:pages ${i} ; lib:edition [ lib:year ${1900 + i} ] .\nui:dt-rdf-editor c:item lib:extra${i} .`).join('\n')
     const prefixes = '@prefix c: <https://semblance.dev/ns/component#> .\n@prefix ui: <https://semblance.dev/demo#> .\n@prefix lib: <https://semblance.dev/demo/library#> .\n'
     const editRuns = (n: number) => {
       const m = mount('oxigraph', 'sparql', prefixes + many(n))
@@ -269,7 +269,7 @@ describe('c:RdfEditor', () => {
     const root = UI + 'paged-rdf'
     const rows = Array.from({ length: 240 }, (_, i) => {
       const key = String(i).padStart(3, '0')
-      return `ui:paged-rdf c:entry lib:page${key} . lib:page${key} lib:title "Entry ${key}" .`
+      return `ui:paged-rdf c:item lib:page${key} . lib:page${key} lib:title "Entry ${key}" .`
     }).join('\n')
     const config = `@prefix c: <https://semblance.dev/ns/component#> .
 @prefix ui: <https://semblance.dev/demo#> .
@@ -288,7 +288,7 @@ ${rows}`
       const runs = viewer.runs('Rdf')
       viewer.apply({ add: [page] })
       expect(labels(viewer)).toEqual(['lib:page222', 'lib:page223', 'lib:page224'])
-      expect(viewer.objects(root, C + 'entry')).toHaveLength(240)
+      expect(viewer.objects(root, C + 'item')).toHaveLength(240)
       expect(viewer.objects(root, C + 'rdfPageEntry')).toHaveLength(3)
       expect(viewer.runs('Rdf') - runs).toBeLessThan(100)
     }
@@ -304,7 +304,7 @@ ${extra}
 ${Array.from({ length: n }, (_, i) => {
   const key = String(i).padStart(3, '0')
   const next = i + 1 < n ? ` ; lib:next lib:page${String(i + 1).padStart(3, '0')}` : ''
-  return `ui:paged-rdf c:entry lib:page${key} . lib:page${key} lib:title "Entry ${key}"${next} .`
+  return `ui:paged-rdf c:item lib:page${key} . lib:page${key} lib:title "Entry ${key}"${next} .`
 }).join('\n')}`
   const PAGED = UI + 'paged-rdf'
   const setOne = (m: ReturnType<typeof mount>, p: string, value: string | number) =>
@@ -337,9 +337,9 @@ ${Array.from({ length: n }, (_, i) => {
       expect(both[0]!.editor().querySelectorAll('[data-sem-c=connector]').length).toBe(4)
       each((m) => setOne(m, C + 'page', 1))
       same('back to page 1', ['lib:page000', 'lib:page001', 'lib:page002', 'lib:page003', 'lib:page004'])
-      each((m) => m.apply({ add: [m.f.quad(m.nn(PAGED), m.nn(C + 'entry'), m.nn(LIB + 'page000a'))] }))
+      each((m) => m.apply({ add: [m.f.quad(m.nn(PAGED), m.nn(C + 'item'), m.nn(LIB + 'page000a'))] }))
       same('a resource that sorts into the page', ['lib:page000', 'lib:page000a', 'lib:page001', 'lib:page002', 'lib:page003'])
-      each((m) => m.apply({ remove: m.store.match(m.nn(PAGED), m.nn(C + 'entry'), m.nn(LIB + 'page001')) }))
+      each((m) => m.apply({ remove: m.store.match(m.nn(PAGED), m.nn(C + 'item'), m.nn(LIB + 'page001')) }))
       same('a resource of the page removed', ['lib:page000', 'lib:page000a', 'lib:page002', 'lib:page003', 'lib:page004'])
       each((m) => setOne(m, C + 'page', 9))
       same('a page past the end', [])
@@ -519,7 +519,7 @@ lib:rating rdfs:range xsd:decimal .`
 
   it('checks what an edit changed: one entry, however many the document has', () => {
     const many = (n: number) =>
-      Array.from({ length: n }, (_, i) => `lib:extra${i} a lib:Book ; lib:title "Extra ${i}" ; lib:pages ${i + 1} ; lib:author lib:ursula ; lib:published "1970"^^<http://www.w3.org/2001/XMLSchema#gYear> .\nui:dt-rdf-editor c:entry lib:extra${i} .`).join('\n')
+      Array.from({ length: n }, (_, i) => `lib:extra${i} a lib:Book ; lib:title "Extra ${i}" ; lib:pages ${i + 1} ; lib:author lib:ursula ; lib:published "1970"^^<http://www.w3.org/2001/XMLSchema#gYear> .\nui:dt-rdf-editor c:item lib:extra${i} .`).join('\n')
     const editRuns = (n: number) => {
       const m = mount('oxigraph', 'sparql', VALIDATED + '\n' + many(n))
       const before = m.runs('EntryShapes', 'https://semblance.dev/ns/validation#')
@@ -532,7 +532,7 @@ lib:rating rdfs:range xsd:decimal .`
 
   const SUGGESTING = `@prefix c: <https://semblance.dev/ns/component#> . @prefix ui: <https://semblance.dev/demo#> . @prefix lib: <https://semblance.dev/demo/library#> .
 @prefix owl: <http://www.w3.org/2002/07/owl#> . @prefix sh: <http://www.w3.org/ns/shacl#> .
-ui:dt-rdf-editor c:editable true ; c:entry lib:loose .
+ui:dt-rdf-editor c:editable true ; c:item lib:loose .
 lib:Format a owl:Class . lib:Hardcover a lib:Format . lib:Paperback a lib:Format .
 lib:FormatShape a sh:NodeShape ; sh:targetClass lib:Book ; sh:property [ sh:path lib:format ; sh:class lib:Format ] , [ sh:path lib:language ; sh:in ( "en" "uk" ) ] .
 lib:loose lib:title "Untyped" .`
@@ -684,7 +684,7 @@ ui:dt-rdf-editor c:editable true .`
 
   const SIDE_BY_SIDE = `@prefix c: <https://semblance.dev/ns/component#> . @prefix beh: <https://semblance.dev/ns/behaviour#> . @prefix ui: <https://semblance.dev/demo#> . @prefix lib: <https://semblance.dev/demo/library#> .
 ui:dt-rdf-editor c:editable true .
-ui:rdf-diff a c:RdfEditor ; c:diff true ; c:entry lib:dispossessed , lib:earthsea , lib:ursula .
+ui:rdf-diff a c:RdfEditor ; c:diff true ; c:item lib:dispossessed , lib:earthsea , lib:ursula .
 ui:rdf-both a c:Stack ; c:children ( ui:rdf-undo ui:dt-rdf-editor ui:rdf-diff ) .
 ui:rdf-undo a c:Button , beh:Undoer ; c:label "Undo" .`
 
@@ -727,7 +727,7 @@ ui:rdf-undo a c:Button , beh:Undoer ; c:label "Undo" .`
   it('keeps a large document light: closed resources cost a row each, an edit what it changes', () => {
     const big = (n: number) =>
       '@prefix c: <https://semblance.dev/ns/component#> . @prefix ui: <https://semblance.dev/demo#> . @prefix lib: <https://semblance.dev/demo/library#> .\nui:dt-rdf-editor c:expandDepth 0 .\n' +
-      Array.from({ length: n }, (_, i) => `lib:b${i} a lib:Book ; lib:title "Book ${i}" ; lib:pages ${i + 1} ; lib:edition [ lib:year ${1900 + i} ] .\nui:dt-rdf-editor c:entry lib:b${i} .`).join('\n')
+      Array.from({ length: n }, (_, i) => `lib:b${i} a lib:Book ; lib:title "Book ${i}" ; lib:pages ${i + 1} ; lib:edition [ lib:year ${1900 + i} ] .\nui:dt-rdf-editor c:item lib:b${i} .`).join('\n')
     const measure = (n: number) => {
       const m = mount('oxigraph', 'sparql', big(n))
       const rows = m.editor().querySelectorAll('[role=treeitem]').length

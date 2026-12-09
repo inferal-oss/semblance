@@ -427,7 +427,7 @@ function showData(sandbox: Sandbox, quads: Quad[], seen: Set<string>, sources: S
   const own = declared(sources.map((s) => s.text).join('\n'))
   const bf = sandbox.store.factory
   const viewer = bf.namedNode(DATA_VIEWER)
-  const entry = bf.namedNode(c + 'entry')
+  const entry = bf.namedNode(c + 'item')
   for (const q of quads) if (q.subject.termType === 'NamedNode') seen.add(q.subject.value)
   const desired = [...seen].map((iri) => bf.quad(viewer, entry, bf.namedNode(iri)))
   Object.entries(own).forEach(([p, ns], i) => {

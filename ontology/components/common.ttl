@@ -77,6 +77,10 @@ highlights its first shown option). On a row of an RDF editor (view state): the 
 highlighted under its adding field (Down and Up move it, Enter takes it)."""@en .
 c:menuOpen a owl:DatatypeProperty ; rdfs:range xsd:boolean ;
     rdfs:comment "Whether a menu of an editor is open. Derived on a c:BlockEditor: its / menu (the caret is after a / in its block); view state on a row of an RDF editor: the row's menu."@en .
+c:item a owl:ObjectProperty ;
+    rdfs:comment """A data item a component shows: an unordered set, which the component orders. A c:List's and a
+c:MessageList's items, a c:Board's cards, a c:Calendar's entries, a c:Outline's points, the resources
+an c:RdfEditor lists. The component's own vocabulary says what an item looks like there."""@en .
 c:startProperty a owl:ObjectProperty ; rdfs:range rdf:Property ;
     rdfs:comment "Property of an item that is its start: on a c:Calendar, in hours from midnight (9.5 is 09:30); for a time bar or duration column of a c:DataGrid, when a span starts (a number, e.g. ms)."@en .
 c:endProperty a owl:ObjectProperty ; rdfs:range rdf:Property ;

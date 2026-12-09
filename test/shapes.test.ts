@@ -122,7 +122,7 @@ const destinations = `
 @prefix c: <${C}> .
 @prefix sem: <${NS.sem}> .
 @prefix ui: <${UI}> .
-ui:root a c:Stack ; c:validated true ; c:entry ui:tab-content , ui:tab-slot , ui:tab-neither , ui:tab-both ;
+ui:root a c:Stack ; c:validated true ; c:item ui:tab-content , ui:tab-slot , ui:tab-neither , ui:tab-both ;
     c:children ( ui:to ui:href ui:both ui:card ui:neither ui:script ui:scriptTo ui:toText ) .
 ui:to a c:Link ; c:label "To" ; c:to sem:Component .
 ui:href a c:Link ; c:label "Href" ; c:href "/docs/" .

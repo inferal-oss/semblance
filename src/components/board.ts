@@ -10,7 +10,7 @@ const c = (local: string) => NS.c + local
 const SH = NS.sh
 const RDFS_RANGE = NS.rdfs + 'range'
 const P = {
-  card: c('card'),
+  item: c('item'),
   cardTitle: c('cardTitle'),
   cardHref: c('cardHref'),
   cardContent: c('cardContent'),
@@ -62,7 +62,7 @@ const board: FnRule = (ctx, focus) => {
   if (!named(property)) return []
   const o = ctx.out(focus)
   const counts = new Map<string, number>()
-  for (const card of ctx.objects(focus, P.card)) for (const lane of ctx.objects(card, property.value)) counts.set(lane.value, (counts.get(lane.value) ?? 0) + 1)
+  for (const card of ctx.objects(focus, P.item)) for (const lane of ctx.objects(card, property.value)) counts.set(lane.value, (counts.get(lane.value) ?? 0) + 1)
   const lanes = lanesOf(ctx, property).map((lane) => {
     const key = laneKey(lane)
     const n = counts.get(lane.value) ?? 0
@@ -104,7 +104,7 @@ const board: FnRule = (ctx, focus) => {
 }
 
 /**
- * One card of a board (sem:forEach c:card): mints its c:BoardCard, names its neighbouring lanes,
+ * One card of a board (sem:forEach c:item): mints its c:BoardCard, names its neighbouring lanes,
  * and puts it in its lane by c:cardOrder. Moving a card re-runs this evaluation alone.
  */
 const boardCard: FnRule = (ctx, focus, item) => {
@@ -294,7 +294,7 @@ const remove: ReactionFn = (ctx) => {
   }
   const on = ctx.object(ctx.target, P.onBoard)
   if (!item || !on) return none()
-  return { add: [], remove: [...ctx.match(on, P.card, item), ...ctx.match(item, null, null)] }
+  return { add: [], remove: [...ctx.match(on, P.item, item), ...ctx.match(item, null, null)] }
 }
 
 export const reactions: Record<string, ReactionFn> = {
