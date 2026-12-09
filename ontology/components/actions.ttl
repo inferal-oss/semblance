@@ -14,17 +14,8 @@
 # c:Button lives in button.ttl; it carries sty:tone / sty:emphasis / sty:size through the style
 # layer like every toned component here.
 
-c:toggles a owl:ObjectProperty ;
-    rdfs:comment """On a rendered element: the component whose boolean state activating it flips (a menu's
-trigger flips c:open, a switch's button flips c:checked). Reactions find it from the event's
-beh:node or any RDF/HTML ancestor of it (rdfhtml:hasChild*), so clicks elsewhere in the
-component do nothing."""@en .
 c:pressed a owl:DatatypeProperty ; rdfs:range xsd:boolean ;
     rdfs:comment "A toggle button's state (aria-pressed). Absent: the button is not a toggle."@en .
-c:open a owl:DatatypeProperty ; rdfs:range xsd:boolean ;
-    rdfs:comment "Whether a disclosing component (a menu) shows its content."@en .
-c:items a owl:ObjectProperty ; rdfs:range rdf:List ;
-    rdfs:comment "The ordered entries of a component (a menu's c:MenuItem instances)."@en .
 
 # --- IconButton ------------------------------------------------------------------------------------
 

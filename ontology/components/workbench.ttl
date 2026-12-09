@@ -927,8 +927,6 @@ WHERE {
 c:markdown a owl:DatatypeProperty ; rdfs:range xsd:string ;
     rdfs:label "Markdown"@en , "Markdown"@uk , "Markdown"@de , "Markdown"@ar ;
     rdfs:comment "Derived, on a component's rendered root: its content as Markdown text (a c:ResultTable's rows as a Markdown table)."@en .
-c:row a owl:DatatypeProperty ; rdfs:range xsd:integer ;
-    rdfs:comment "On a rendered row of a table view: its position among the rows shown (from 0)."@en .
 # (c:column, on a rendered cell of a table view: its position among the cells of its row, from 0.)
 
 c:ResultTableMarkdown a sem:Rendering ; sem:targets c:ResultTable ; sem:modality mod:Screen ; sem:stratum 40 ; sem:readsMinted true .
@@ -1020,12 +1018,10 @@ c:ResultGraphRendering-fn a sem:Rule ; sem:implements c:ResultGraphRendering ; s
 # of it and the links that reach them are neighbours, the rest is dimmed. It also says so: the node's
 # aria-pressed, and a line naming the node and its connections. A selection re-runs that rule only.
 
-c:selectedTerm a rdf:Property ; rdfs:domain c:ResultGraph ;
+c:selectedTerm a rdf:Property ;
     rdfs:comment "The term of the selected node: an IRI or a literal, as the node's c:term (a blank node's stand-in is its mark). None: nothing is selected."@en .
 c:neighbourhood a owl:DatatypeProperty ; rdfs:domain c:ResultGraph ; rdfs:range xsd:integer ;
     rdfs:comment "How many links away from the selected node its neighbours are (1 to 3, default 1)."@en .
-c:term a rdf:Property ;
-    rdfs:comment "On a rendered mark of a result view (a c:ResultGraph's node, a c:ResultTable's cell showing an IRI): the term it shows. Rules mint no blank nodes, so a blank node's mark stands in for it in a graph."@en .
 c:edgeFrom a owl:ObjectProperty ; rdfs:comment "On a rendered link of a c:ResultGraph: the node mark it starts at."@en .
 c:edgeTo a owl:ObjectProperty ; rdfs:comment "On a rendered link of a c:ResultGraph: the node mark it points to."@en .
 c:salience a owl:ObjectProperty ; rdfs:range c:Salience ;

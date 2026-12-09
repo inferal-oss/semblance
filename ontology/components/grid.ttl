@@ -99,8 +99,6 @@ c:ImageCell a c:CellKind ; rdfs:comment "The value (an image's address: a file's
 c:DurationCell a c:CellKind ; rdfs:comment "c:endProperty minus c:startProperty, in ms or s; … while it has no end."@en .
 c:TimeBarCell a c:CellKind ;
     rdfs:comment "A bar from c:startProperty to c:endProperty on the grid's scale (open-ended: still running, to the scale's end); its header holds the c:TimeAxis."@en .
-c:startProperty a owl:ObjectProperty ; rdfs:range rdf:Property ; rdfs:comment "When a span starts (a number, e.g. ms)."@en .
-c:endProperty a owl:ObjectProperty ; rdfs:range rdf:Property ; rdfs:comment "When a span ends; absent while it is still going."@en .
 c:colorProperty a owl:ObjectProperty ; rdfs:range rdf:Property ; rdfs:comment "A property whose value (a category or a state) colors a time bar."@en .
 c:sortable a owl:DatatypeProperty ; rdfs:range xsd:boolean ; rdfs:comment "Whether the column's header sorts (default true)."@en .
 c:sequenceProperty a owl:ObjectProperty ; rdfs:domain c:DataGrid ; rdfs:range rdf:Property ;

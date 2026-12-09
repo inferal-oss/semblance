@@ -118,6 +118,7 @@ export const ONTOLOGY_FILES = [
   'shapes/sheet.ttl',
   'shapes/gallery.ttl',
   'alignments.ttl',
+  'domains.ttl',
   'theme/foundations.ttl',
   'theme/default.ttl',
   'theme/variants.ttl',

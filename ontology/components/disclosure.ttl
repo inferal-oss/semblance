@@ -21,7 +21,6 @@ c:Accordion a owl:Class ;
     rdfs:comment """Stacked sections (c:items, a list of c:AccordionItem) whose bodies open and close
 under their headers. With c:exclusive true, opening one closes the others."""@en ;
     sem:slug "accordion" .
-c:items a owl:ObjectProperty ; rdfs:range rdf:List ; rdfs:comment "The items of a collection component, in order."@en .
 c:exclusive a owl:DatatypeProperty ; rdfs:domain c:Accordion ; rdfs:range xsd:boolean ;
     rdfs:comment "At most one item is open at a time."@en .
 c:AccordionRendering a sem:Rendering ; sem:targets c:Accordion ; sem:stratum 0 .
@@ -48,8 +47,6 @@ header is a button in a heading (aria-expanded, aria-controls); the panel is a r
 by it, inert while closed, and its height and opacity animate with the motion tokens."""@en ;
     sem:slug "accordion-item" .
 c:expanded a owl:DatatypeProperty ; rdfs:range xsd:boolean ; rdfs:comment "Whether a disclosure is open."@en .
-c:toggles a owl:ObjectProperty ;
-    rdfs:comment "On a rendered element: the disclosure (an item) that activating it opens or closes."@en .
 c:AccordionItemRendering a sem:Rendering ; sem:targets c:AccordionItem ; sem:stratum 0 .
 c:AccordionItemRendering-fn a sem:Rule ; sem:implements c:AccordionItemRendering ; sem:function "accordion-item" .
 

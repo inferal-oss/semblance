@@ -56,9 +56,6 @@ resource only (c:ArrowsCurrent). c:editable true makes it an editor. c:label nam
 (1-based, in IRI order) get top-level rows. The application sets the page, for example from a pager."""@en ;
     sem:slug "rdf-editor" ;
     key:navigation key:TreeNavigation .
-c:editable a owl:DatatypeProperty ; rdfs:range xsd:boolean ;
-    rdfs:label "Editable"@en , "Можна редагувати"@uk , "Bearbeitbar"@de , "قابل للتحرير"@ar ;
-    rdfs:comment "true: the component edits what it shows (default false: it is a viewer)."@en .
 c:arrows a owl:ObjectProperty ; rdfs:domain c:RdfEditor ; rdfs:range c:ArrowsMode ;
     rdfs:label "Arrows"@en , "Стрілки"@uk , "Pfeile"@de , "الأسهم"@ar ;
     rdfs:comment "Which links an RDF editor draws as arrows to their resources (default c:ArrowsOff)."@en .
@@ -94,7 +91,7 @@ c:RdfDraggableRow dnd:keepsFocus true .
 c:RdfDropRow a owl:Class ; rdfs:subClassOf dnd:DropTarget ;
     rdfs:comment "Minted on a predicate's or a resource's row of an editable RDF editor: a statement dropped on it moves there; and on a list member's row: a member of the same list dropped on it takes its place."@en .
 c:inEditor a owl:ObjectProperty ; rdfs:domain c:RdfRow ; rdfs:range c:RdfEditor .
-c:diff a owl:DatatypeProperty ; rdfs:domain c:RdfEditor ; rdfs:range xsd:boolean ;
+c:diff a owl:DatatypeProperty ; rdfs:range xsd:boolean ;
     rdfs:label "Diff"@en , "Різниця"@uk , "Unterschied"@de , "الفرق"@ar ;
     rdfs:comment """True: the editor shows what has changed, from what the change log records (beh:asserted,
 beh:retracted; undone changes left out). A statement whose earliest recorded change added it, and that
@@ -107,9 +104,9 @@ c:startsClosed a owl:DatatypeProperty ; rdfs:range xsd:boolean ;
     rdfs:comment "Derived on a resource's row of an RDF editor whose c:expandDepth is 0: it is closed until opened."@en .
 c:depth a owl:DatatypeProperty ; rdfs:domain c:RdfRow ; rdfs:range xsd:integer ;
     rdfs:comment "How deep a row is: 0 for a resource of the document, one more per row it is under."@en .
-c:subjectTerm a owl:ObjectProperty ; rdfs:domain c:RdfRow ; rdfs:comment "The subject of the statement (or the resource of the predicate) a row shows."@en .
-c:predicateTerm a owl:ObjectProperty ; rdfs:domain c:RdfRow ; rdfs:comment "The predicate of the statement a row shows."@en .
-c:listCell a owl:ObjectProperty ; rdfs:domain c:RdfTerm ; rdfs:comment "The list cell (rdf:first) whose member a row shows."@en .
+c:subjectTerm a owl:ObjectProperty ; rdfs:comment "The subject of the statement (or the resource of the predicate) a row shows."@en .
+c:predicateTerm a owl:ObjectProperty ; rdfs:comment "The predicate of the statement a row shows."@en .
+c:listCell a owl:ObjectProperty ; rdfs:comment "The list cell (rdf:first) whose member a row shows."@en .
 c:listIndex a owl:DatatypeProperty ; rdfs:domain c:RdfTerm ; rdfs:range xsd:integer ; rdfs:comment "A list member's place in its list, from 1."@en .
 c:reifierOf a owl:ObjectProperty ; rdfs:domain c:RdfTerm ; rdfs:range c:RdfTerm ;
     rdfs:comment "On a row showing a reifier: the row of the statement it reifies (rdf:reifies)."@en .
@@ -137,8 +134,7 @@ c:editing a owl:DatatypeProperty ; rdfs:range xsd:boolean ; rdfs:comment "State 
 c:adding a owl:DatatypeProperty ; rdfs:range xsd:boolean ; rdfs:comment "State on a row of an RDF editor: a field under it takes a new object (a predicate's row) or a new statement (a resource's)."@en .
 c:editing beh:viewState true . c:adding beh:viewState true . c:focused beh:viewState true .
 c:draft a owl:DatatypeProperty ; beh:viewState true ; rdfs:comment "State on a row of an RDF editor: the text typed in its adding field so far (it filters the suggestions)."@en .
-c:activeOption a owl:ObjectProperty ; beh:viewState true ;
-    rdfs:comment "State on a row of an RDF editor: the suggestion highlighted under its adding field (Down and Up move it, Enter takes it)."@en .
+c:activeOption beh:viewState true .
 c:RdfEditorTypeKey a owl:Class ; rdfs:subClassOf beh:Event ; beh:domEvent "keydown" ;
     rdfs:comment "Any key on a row of an RDF editor: one that types a character (beh:text) starts editing the row with it."@en .
 c:RdfEditorMenuKey a owl:Class ; rdfs:subClassOf beh:Event ; beh:domEvent "keydown" ; beh:key "shift+f10" , "contextmenu" ;
@@ -149,8 +145,7 @@ c:RdfMenuEscapeKey a owl:Class ; rdfs:subClassOf beh:Event ; beh:domEvent "keydo
     rdfs:comment "Escape in a row menu of an RDF editor: closes it."@en .
 c:cursor a owl:ObjectProperty ; beh:viewState true ; rdfs:comment "View state on an RDF editor: the row the focus is on (its status line says where)."@en .
 c:cursorMode a owl:DatatypeProperty ; beh:viewState true ; rdfs:comment "View state on an RDF editor: viewing, editing or adding, by where the focus is."@en .
-c:menuOpen a owl:DatatypeProperty ; rdfs:range xsd:boolean ; beh:viewState true ;
-    rdfs:comment "State on a row of an RDF editor: its menu is open."@en .
+c:menuOpen beh:viewState true .
 c:rowOf a owl:ObjectProperty ; rdfs:comment "On a rendered label of an RDF editor: the row it is the label of."@en .
 c:does a owl:ObjectProperty ; rdfs:range beh:Reaction ; rdfs:comment "On a rendered menu item: the reaction choosing it performs (it answers a click on the item)."@en .
 c:actsOn a owl:ObjectProperty ; rdfs:comment "On a rendered menu item: the row it acts on."@en .

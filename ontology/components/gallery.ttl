@@ -116,7 +116,7 @@ c:thumbnails a owl:DatatypeProperty ; rdfs:domain c:Lightbox ; rdfs:range xsd:bo
     rdfs:comment "Show a strip of thumbnails under the image; activating one shows it."@en .
 c:offersOriginal a owl:DatatypeProperty ; rdfs:domain c:Lightbox ; rdfs:range xsd:boolean ;
     rdfs:comment "Offer a link that opens the image itself, in a new tab."@en .
-c:zoomed a owl:DatatypeProperty ; rdfs:domain c:Lightbox ; rdfs:range xsd:boolean ;
+c:zoomed a owl:DatatypeProperty ; rdfs:domain c:ImageBrowser ; rdfs:range xsd:boolean ;
     rdfs:comment "The image is shown at its own size (it scrolls), not fitted to the viewer. Moving to another image fits it again."@en .
 # Full screen (fs:, ontology/layers/fullscreen.ttl): the panel is what fills the window or the screen.
 c:Lightbox fs:part "panel" .

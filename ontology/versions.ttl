@@ -109,7 +109,7 @@ c:Checkbox sem:version 2 ; sem:closure "a0f19d0239456e48" ; sem:changedBy change
 c:Chips sem:version 1 ; sem:closure "133a4a7a58f76b04" ; sem:internal "new" .
 c:Choice sem:version 1 ; sem:closure "f0068d241e6836ac" ; sem:internal "new" .
 c:Chooser sem:version 1 ; sem:closure "523738c50240d62d" ; sem:internal "new" .
-c:ClassDoc sem:version 2 ; sem:closure "358056cbb5021c4c" ; sem:changedBy change:code-says-its-language .
+c:ClassDoc sem:version 3 ; sem:closure "a76f434b617e39a5" ; sem:changedBy change:shared-property-domains .
 c:Code sem:version 2 ; sem:closure "0685f1934a55142a" ; sem:internal "Each sx:matches joins its group again instead of sitting in its own LATERAL, now that compiled Rust passes a BIND's value into a magic relation (#281); the same rows and HTML" .
 c:CodeEditor sem:version 3 ; sem:closure "eb9159560739bc67" ; sem:changedBy change:code-says-its-language .
 c:CodeInput sem:version 1 ; sem:closure "84c31d8939b15a12" ; sem:internal "new" .
@@ -166,7 +166,7 @@ c:HostSlot sem:version 1 ; sem:closure "8008ac4294b3210b" ; sem:internal "new" .
 c:IconButton sem:version 1 ; sem:closure "4c2bcf2edf94aecc" ; sem:internal "new" .
 c:ImageBrowser sem:version 1 ; sem:closure "2b2687106c923092" ; sem:internal "new" .
 c:ImageView sem:version 1 ; sem:closure "abacb736cf7c6bd8" ; sem:internal "new" .
-c:InverseFacet sem:version 1 ; sem:closure "9cd95f36f85d7135" ; sem:internal "new" .
+c:InverseFacet sem:version 2 ; sem:closure "77b4e4582f2bcf99" ; sem:changedBy change:shared-property-domains .
 c:JsonNode sem:version 1 ; sem:closure "9717c1bf60fb8042" ; sem:internal "new" .
 c:JsonTree sem:version 1 ; sem:closure "630e99a553b16fdd" ; sem:internal "new" .
 c:Kbd sem:version 1 ; sem:closure "f82fcf14689efe08" ; sem:internal "new" .
@@ -268,7 +268,7 @@ c:TagInput sem:version 1 ; sem:closure "537687f8ca6dc170" ; sem:internal "new" .
 c:Taskbar sem:version 1 ; sem:closure "2160376d8c667ccc" ; sem:internal "new" .
 c:TermAlignment sem:version 1 ; sem:closure "59509817193c8504" ; sem:internal "new" .
 c:TermBranch sem:version 1 ; sem:closure "8a6b4e1be004a6af" ; sem:internal "new" .
-c:TermCard sem:version 1 ; sem:closure "c7fc9306771c2a4b" ; sem:internal "new" .
+c:TermCard sem:version 2 ; sem:closure "f2f8ec204fbbe841" ; sem:changedBy change:shared-property-domains .
 c:TermKind sem:version 1 ; sem:closure "44da3a6640540fda" ; sem:internal "new" .
 c:TermMembers sem:version 1 ; sem:closure "a0c6137482e0c813" ; sem:internal "new" .
 c:TermOverview sem:version 1 ; sem:closure "3b6ed69037ec9e72" ; sem:internal "new" .
