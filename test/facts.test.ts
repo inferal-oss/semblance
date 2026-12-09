@@ -62,10 +62,12 @@ describe('facts the docs state', () => {
     }
     // Build output is named as it is once built (#667): a path git ignores, in a directory that exists,
     // whether or not this checkout has built it. `packages/react/lib/` passes; `packages/reakt/lib/` does not.
-    // Each directory on the way, with its slash (git matches `lib/` only to a directory), then the path as written.
+    // Each directory on the way, with its slash (git matches `build/` only to a directory), then the path
+    // as a file and as a directory (`rdf-engine/build` is written without its slash).
     const prefixes = (path: string) => {
       const parts = path.split('/').filter(Boolean)
-      return [...parts.slice(0, -1).map((_, i) => `${parts.slice(0, i + 1).join('/')}/`), path]
+      const whole = parts.join('/')
+      return [...parts.slice(0, -1).map((_, i) => `${parts.slice(0, i + 1).join('/')}/`), whole, `${whole}/`]
     }
     const isIgnored = ignored([...new Set(missing.flatMap((m) => prefixes(m.path)))])
     const built = (path: string) => {
