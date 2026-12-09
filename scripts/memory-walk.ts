@@ -7,6 +7,7 @@
 //   npx tsx scripts/memory-walk.ts --dist dist-measure --walk /examples/todo/
 //   … --passes 2 --gc            # force a full GC before each reading (what is retained, not transient)
 //   … --settle 60                # seconds to sample after the walk
+//   … --dwell 5                  # seconds on each page once it is quiet, as a person reading it
 //   … --graphs                   # triples by graph at each step (a SPARQL count: costs a little)
 //   … --gc-final                 # a full GC before the last reading only
 //   … --snapshot out.heapsnapshot   # a heap snapshot at the end, after a GC (--snapshot-base: also after the idle baseline,
@@ -36,6 +37,7 @@ const path = opt('walk', '/examples/todo/')!
 const passes = Number(opt('passes', '1'))
 const forceGc = opt('gc') === 'true'
 const settleS = Number(opt('settle', '30'))
+const dwellS = Number(opt('dwell', '0'))
 const quietMs = Number(opt('quiet', '400'))
 const limit = Number(opt('limit', '1000'))
 const MIB = 2 ** 20
@@ -148,7 +150,9 @@ const pageState = (p: Page) =>
       const m = x.ref.deref()
       return m ? [{ kind: x.kind, mib: Math.round(m.buffer.byteLength / 2 ** 20), age: Math.round((performance.now() - x.at) / 1000) }] : []
     })
-    return { heap: (performance as any).memory.usedJSHeapSize as number, wasm: memories.reduce((n, m) => n + m.mib, 0) * 2 ** 20, memories, t: performance.now() }
+    // The store's own memory (a compaction in flight included): what is beyond it is dropped and not yet collected.
+    const store = (globalThis as any).semblance?.store?.memoryBytes?.() as number | undefined
+    return { heap: (performance as any).memory.usedJSHeapSize as number, wasm: memories.reduce((n, m) => n + m.mib, 0) * 2 ** 20, store, memories, t: performance.now() }
   })
 
 const v8 = async (c: CDPSession) => {
@@ -190,14 +194,14 @@ const detail = (p: Page, graphs: boolean) =>
   }, graphs)
 
 // Sampling in the background: the timeline (peak, settling).
-const timeline: { t: number; label: string; heap: number; wasm: number }[] = []
+const timeline: { t: number; label: string; heap: number; wasm: number; store?: number }[] = []
 let label = 'load'
 let sampling = true
 const sampler = (async () => {
   while (sampling) {
     try {
       const s = await pageState(page)
-      timeline.push({ t: Math.round(s.t), label, heap: s.heap, wasm: s.wasm })
+      timeline.push({ t: Math.round(s.t), label, heap: s.heap, wasm: s.wasm, store: s.store })
     } catch {}
     await sleep(200)
   }
@@ -276,6 +280,10 @@ for (let pass = 1; pass <= passes; pass++)
     await settle()
     current = name
     await read(label)
+    if (dwellS) {
+      await sleep(dwellS * 1000)
+      await read(label + ` +${dwellS}s`, false)
+    }
   }
 label = 'settling'
 const end = Date.now()
@@ -305,6 +313,27 @@ await sampler
 const peak = timeline.reduce((a, b) => (b.heap + b.wasm > a.heap + a.wasm ? b : a), timeline[0]!)
 const peakHeap = timeline.reduce((a, b) => (b.heap > a.heap ? b : a), timeline[0]!)
 console.error(`peak heap+wasm ${mib(peak.heap + peak.wasm)} (heap ${mib(peak.heap)}, wasm ${mib(peak.wasm)}) at ${peak.label}; peak heap ${mib(peakHeap.heap)} at ${peakHeap.label}`)
+// Engine memory dropped and not yet collected (wasm beyond the store's own, within a MiB of rounding):
+// its peak, how long it was held in all, and the longest stretch at once.
+{
+  let peakDead = 0
+  let held = 0
+  let longest = 0
+  let since: number | undefined
+  for (let i = 0; i < timeline.length; i++) {
+    const x = timeline[i]!
+    if (x.store === undefined) continue
+    const dead = Math.max(0, x.wasm - x.store - MIB)
+    peakDead = Math.max(peakDead, dead)
+    const next = timeline[i + 1]
+    if (dead > 0) {
+      since ??= x.t
+      if (next) held += next.t - x.t
+      longest = Math.max(longest, (next?.t ?? x.t) - since)
+    } else since = undefined
+  }
+  console.error(`dropped engine memory: peak ${mib(peakDead)} MiB, held ${(held / 1000).toFixed(1)} s in all, ${(longest / 1000).toFixed(1)} s at most at once`)
+}
 if (opt('json')) writeFileSync(opt('json')!, JSON.stringify({ base, path, passes, forceGc, readings, timeline }, null, 1))
 await browser.close()
 server?.close()

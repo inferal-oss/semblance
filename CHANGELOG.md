@@ -9,6 +9,13 @@ and from `semblance changes`.
 
 ## Unreleased
 
+- Engine stores compact in idle time only once the store has been quiet for 3 s (fewer than 1024
+  changes; `compaction.quiet`), so a copy no longer starts while a page renders, to be outrun and
+  abandoned. The memory pressure effect carries a compaction in flight on in idle callbacks until it
+  swaps, also after idle warming has stopped: a copy that took a slice every two seconds (a minute
+  and more holding both instances) now takes one quiet moment. `footprint()` reports the instances
+  dropped and not yet collected (`dropped`, `droppedBytes`). On the site's examples (Chrome 159, 5 s
+  on each page) the engines' memory peaks at 310 MiB, not 408, and ends at 75, not 283 (#555).
 - WAT: a zero-length path (`*`, `?`) with a constant end matches that constant when the other end
   is a variable already bound to it (by `VALUES`, `BIND` or a join), in the graph or not, as on
   Rust; only with both ends variables must the match be a node of the graph. Maintained views of

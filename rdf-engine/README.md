@@ -42,12 +42,20 @@ terms would need. `compact()` copies the store into a fresh instance, term by te
 keep their labels, which a Jelly or Turtle load would replace), swaps it in and drops the old one;
 the term objects it handed out stay valid, re-tagged with their new ids, and prepared queries are
 prepared again as they run. `maintain` compacts when live state is below half the memory and the
-memory is above 64 MiB (`compaction: { below, floor, interval }`, `setCompaction`), not within 30 s
-of the last swap, never while a fetch or a Jelly stream is in flight. Memory grows by half (WAT) or a quarter (Rust) at a time, an eighth past
+memory is above 64 MiB (`compaction: { below, floor, interval, quiet }`, `setCompaction`), not within 30 s
+of the last swap, only once the store has been quiet for 3 s (fewer than 1024 changes: a page's
+figures and clocks write a few, a page that renders writes thousands), never while a fetch or a Jelly
+stream is in flight. Memory grows by half (WAT) or a quarter (Rust) at a time, an eighth past
 64 MiB, so the slack a grow leaves stays small (#555). The old instance's memory goes when V8 next
-collects: Chromium 151 and later do not count WebAssembly memory toward when they collect, so on a
-busy page that is seconds after the swap (8–13 s measured on the site), not at once: compactions
-closer together than that would hold several dead copies at once, hence the interval. On the site after a visit of every page (`test/site-compaction.test.ts`),
+collects: Chromium 151 and later do not count WebAssembly memory toward when they collect, so that is
+seconds after the swap, not at once: on a quiet page V8's memory reducer frees it some seconds later
+(7–8 s in most runs on the site, up to 40 s when a collection had just run), on a busy one the next
+major collection does. Nothing a page can do brings it on reliably (buffers
+as large, made and dropped, freed it anywhere from 0.1 s to not within 30 s; #555). Compactions
+closer together than that would hold several dead copies at once, hence the interval; one started
+while a page renders is outrun by its journal and abandoned, and the copy it drops piles up too,
+hence the quiet. `footprint()` reports the instances dropped and not yet collected (`dropped`,
+`droppedBytes`). On the site after a visit of every page (`test/site-compaction.test.ts`),
 the memory goes from 506 to 337 MiB with every quad kept; what is left above live state is the
 engines' own growth (WAT grows by half its memory, Rust's size classes keep the blocks of outgrown
 vectors).

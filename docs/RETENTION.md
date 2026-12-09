@@ -654,7 +654,13 @@ order:
 2. **Compact the engines,** when the store can and it would win: when the live estimate is below
    three quarters of the memory at Elevated, nine tenths at Critical. At Elevated a step starts or
    continues one a slice at a time (`store.compactStep`, 8 ms), which idle time carries on; at
-   Critical it finishes now (`store.compact({ below })`).
+   Critical it finishes now (`store.compact({ below })`). At Normal the store compacts on its own
+   in idle time (below half, once it has been quiet for 3 s: `rdf-engine/README.md`). Either way the
+   effect carries a compaction in flight on in idle callbacks until it swaps, also once the page's
+   idle warming has stopped, so a copy takes one quiet moment rather than a slice per measurement
+   (which held both instances for a minute and more, #555). The instance it drops is freed when V8
+   next collects, some seconds later (7–8 s in most runs on a quiet page); Measure usage lists it
+   (`store.dropped`, `store.droppedBytes`).
 3. **Offload history.** What was recalled goes back to storage, and at Critical so does the oldest
    half of what `ret:having` policies hold.
 4. **Raise `ret:Pressure`** on the budget, for the app's reactions to answer: raise the budget, close

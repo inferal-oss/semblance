@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import type { Quad, Term } from '@rdfjs/types'
 import { DataFactory } from 'n3'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { engineStore, type EngineStore } from '../rdf-engine/host/store.ts'
 import { termKey } from '../src/rdf.ts'
 
@@ -273,12 +273,82 @@ describe.skipIf(!built.length).each(built)('%s engine store compaction', (kind) 
     const s = grown(20_000)
     const memory = s.memoryBytes()
     const all = everything(s)
-    s.setCompaction({ floor: 0 })
+    s.setCompaction({ floor: 0, quiet: 0 })
     let calls = 1
     while (s.maintain!(0)) calls++
     expect(calls).toBeGreaterThan(10)
     expect(s.memoryBytes()).toBeLessThan(memory / 2)
     expect(everything(s)).toEqual(all)
+    s.dispose!()
+  })
+
+  it('starts a compaction in idle time only once the store has been quiet a while', () => {
+    let now = 1000
+    const clock = vi.spyOn(performance, 'now').mockImplementation(() => now)
+    try {
+      const s = grown(20_000)
+      const f = s.factory
+      s.setCompaction({ floor: 0, quiet: 3000 })
+      // Idle time sees the store as it is now: quiet from here on.
+      s.maintain!(10)
+      expect(s.compacting()).toBeUndefined()
+      now += 2000
+      s.maintain!(10)
+      expect(s.compacting()).toBeUndefined()
+      // A few changes do not start the wait again (a page's figures, a clock); a chunk of them does.
+      for (let i = 0; i < 100; i++) s.add(f.quad(f.namedNode(EX + 'few/' + i), f.namedNode(EX + 'keep'), f.literal('few')))
+      now += 1000
+      s.maintain!(0)
+      expect(s.compacting()).toBeDefined()
+      s.compact()
+      s.setCompaction({ floor: 0, quiet: 3000, interval: 0 })
+      for (let i = 0; i < 60_000; i++) s.add(f.quad(f.namedNode(EX + 'busy/' + i), f.namedNode(EX + 'text'), f.literal('a passing literal of some length, number ' + i), f.namedNode(EX + 'graph/busy')))
+      for (const q of s.match(null, null, null, f.namedNode(EX + 'graph/busy'))) s.delete(q)
+      s.maintain!(10)
+      expect(s.compacting()).toBeUndefined()
+      now += 2000
+      s.add(f.quad(f.namedNode(EX + 'late'), f.namedNode(EX + 'keep'), f.literal('late')))
+      for (let i = 0; i < 1024; i++) s.delete(f.quad(f.namedNode(EX + 'more/' + i), f.namedNode(EX + 'more'), f.literal('more ' + i), i % 2 ? f.defaultGraph() : f.namedNode(EX + 'graph/more')))
+      now += 1500
+      s.maintain!(10)
+      expect(s.compacting()).toBeUndefined()
+      now += 2000
+      s.maintain!(10)
+      expect(s.compacting()).toBeUndefined()
+      // Quads added again or not there to remove are no change.
+      for (let i = 0; i < 2048; i++) s.add(f.quad(f.namedNode(EX + 'late'), f.namedNode(EX + 'keep'), f.literal('late')))
+      for (let k = 0; k < 2; k++) for (let i = 0; i < 1024; i++) s.delete(f.quad(f.namedNode(EX + 'more/' + i), f.namedNode(EX + 'more'), f.literal('more ' + i), i % 2 ? f.defaultGraph() : f.namedNode(EX + 'graph/more')))
+      now += 1000
+      s.maintain!(0)
+      expect(s.compacting()).toBeDefined()
+      // Asked (compactStep, compact), it does not wait.
+      s.compact()
+      const t = s.size!()
+      for (let i = 0; i < 60_000; i++) s.add(f.quad(f.namedNode(EX + 'again/' + i), f.namedNode(EX + 'text'), f.literal('a passing literal of some length, number ' + i), f.namedNode(EX + 'graph/again')))
+      for (const q of s.match(null, null, null, f.namedNode(EX + 'graph/again'))) s.delete(q)
+      expect(s.size!()).toBe(t)
+      s.setCompaction({ floor: 0, interval: 0 })
+      s.maintain!(10)
+      expect(s.compact({ below: 0.5 })).toBeDefined()
+      s.dispose!()
+    } finally {
+      clock.mockRestore()
+    }
+  })
+
+  it('reports the instances it dropped until they are collected', () => {
+    const s = grown(20_000)
+    expect(s.footprint()).toMatchObject({ dropped: 0, droppedBytes: 0 })
+    // An abandoned copy, then the old instance of a swap: each watched until the collector frees it.
+    s.compactStep(0)
+    s.loadTurtle(`@prefix ex: <${EX}> . ex:during ex:label "during" .`)
+    const old = s.memoryBytes()
+    const c = s.compact()!
+    expect(c.before).toBe(old)
+    // (A FinalizationRegistry's callbacks come in a later task: none can have come yet.)
+    const f = s.footprint()
+    expect(f.dropped).toBe(2)
+    expect(f.droppedBytes).toBeGreaterThan(old)
     s.dispose!()
   })
 
@@ -298,7 +368,7 @@ describe.skipIf(!built.length).each(built)('%s engine store compaction', (kind) 
     // Asked with a threshold, it compacts only when it would win.
     expect(s.compact({ below: s.liveBytes() / memory / 2 })).toBeUndefined()
     expect(s.memoryBytes()).toBe(memory)
-    s.setCompaction({ floor: 0 })
+    s.setCompaction({ floor: 0, quiet: 0 })
     const all = everything(s)
     s.maintain!(10)
     expect(s.memoryBytes()).toBeLessThan(memory / 2)
