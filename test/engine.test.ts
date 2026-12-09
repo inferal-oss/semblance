@@ -99,7 +99,7 @@ describe('incremental updates', () => {
     ['clear the error', t.set('newTodo', C.error, undefined)],
     ['change density', t.set('page', STY.density, undefined)],
     ['relabel the list', t.set('todos', C.label, 'Things')],
-    ['change the sort key', { remove: t.set('todos', C.sortBy, undefined).remove, add: [] }],
+    ['change the sort key', { remove: t.set('todos', C.orderProperty, undefined).remove, add: [] }],
     ['remove a component from its stack', t.set('actions', C.children, undefined)],
   ]
 

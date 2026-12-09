@@ -83,7 +83,7 @@ c:BarChart sem:version 3 ; sem:closure "1db37605fc4d894d" ; sem:changedBy change
 c:BarPoint sem:version 2 ; sem:closure "1af5803af5c3458f" ; sem:changedBy change:overloaded-names-split .
 c:BlockEditor sem:version 4 ; sem:closure "94b5986052503730" ; sem:changedBy change:overloaded-names-split .
 c:Blockquote sem:version 3 ; sem:closure "f51ba035ab73f1b6" ; sem:changedBy change:component-shapes .
-c:Board sem:version 6 ; sem:closure "5062883eb0e3e27f" ; sem:changedBy change:label-property .
+c:Board sem:version 7 ; sem:closure "6187f3db1828e734" ; sem:changedBy change:order-property .
 c:BoardCard sem:version 4 ; sem:closure "a9424d86c444aa56" ; sem:changedBy change:label-property .
 c:BodyViewer sem:version 2 ; sem:closure "4e21cf3c706b4ea6" ; sem:changedBy change:framework-phrases .
 c:BoxPlot sem:version 2 ; sem:closure "3fdad0c72f88aa47" ; sem:changedBy change:overloaded-names-split .
@@ -176,7 +176,7 @@ c:LineChart sem:version 2 ; sem:closure "1410c7cd9820d413" ; sem:changedBy chang
 c:LinePoint sem:version 2 ; sem:closure "02a4198f50db8b1a" ; sem:changedBy change:overloaded-names-split .
 c:Link sem:version 4 ; sem:closure "39ccbd333f23e9cf" ; sem:internal "A zero-length path step inside EXISTS written as its fast form, (p/rdf:first|p/rdf:rest+/rdf:first): the same members, without Oxigraph scanning the store (#670)" .
 c:LinkedCard sem:version 2 ; sem:closure "38831cd4dedf54ce" ; sem:changedBy change:framework-phrases .
-c:List sem:version 3 ; sem:closure "f26b4c61f997fc79" ; sem:changedBy change:label-property .
+c:List sem:version 4 ; sem:closure "241b4e864dcfd037" ; sem:changedBy change:order-property .
 c:ListItem sem:version 1 ; sem:closure "b01f15e88edc5067" ; sem:internal "new" .
 c:LiveExample sem:version 2 ; sem:closure "dd1870dbbb5fb44b" ; sem:changedBy change:framework-phrases .
 c:LiveIndicator sem:version 1 ; sem:closure "3fbef1419eaa9ee8" ; sem:internal "new" .
@@ -194,7 +194,7 @@ c:Money sem:version 2 ; sem:closure "3eb4993936cb5108" ; sem:changedBy change:fr
 c:MonthGrid sem:version 2 ; sem:closure "6e117a6167974196" ; sem:changedBy change:framework-phrases .
 c:NavLink sem:version 1 ; sem:closure "5793dd3d481b7937" ; sem:internal "new" .
 c:NavList sem:version 1 ; sem:closure "30ac8ee5553b0523" ; sem:internal "new" .
-c:Outline sem:version 4 ; sem:closure "7633718951249b2f" ; sem:changedBy change:label-property .
+c:Outline sem:version 5 ; sem:closure "70e4c25be27d17bc" ; sem:changedBy change:order-property .
 c:OutlineItem sem:version 2 ; sem:closure "86e29a839657880d" ; sem:changedBy change:label-property .
 c:Overlay sem:version 3 ; sem:closure "52b486e0f4ef89fa" ; sem:changedBy change:component-shapes .
 c:Pagination sem:version 3 ; sem:closure "2c8404a38f9f0676" ; sem:changedBy change:overloaded-names-split .

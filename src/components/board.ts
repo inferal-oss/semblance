@@ -17,7 +17,7 @@ const P = {
   cardLocked: c('cardLocked'),
   cardTag: c('cardTag'),
   cardPerson: c('cardPerson'),
-  cardOrder: c('cardOrder'),
+  orderProperty: c('orderProperty'),
   BoardCard: c('BoardCard'),
   onBoard: c('onBoard'),
   previousLane: c('previousLane'),
@@ -97,7 +97,7 @@ const board: FnRule = (ctx, focus) => {
   const root = o.el('root', 'Div', { role: 'group', 'aria-label': label })
   for (const lane of lanes) o.t(root, H.hasChild, lane)
   o.t(focus, DND.memberOf, property)
-  const order = ctx.object(focus, P.cardOrder)
+  const order = ctx.object(focus, P.orderProperty)
   if (order) o.t(focus, DND.orderBy, order)
   o.renders(root)
   return o.quads
@@ -105,7 +105,7 @@ const board: FnRule = (ctx, focus) => {
 
 /**
  * One card of a board (sem:forEach c:item): mints its c:BoardCard, names its neighbouring lanes,
- * and puts it in its lane by c:cardOrder. Moving a card re-runs this evaluation alone.
+ * and puts it in its lane by c:orderProperty. Moving a card re-runs this evaluation alone.
  */
 const boardCard: FnRule = (ctx, focus, item) => {
   if (!item) return []
@@ -129,14 +129,14 @@ const boardCard: FnRule = (ctx, focus, item) => {
   }
   if (at > 0) o.t(card, P.previousLane, lanes[at - 1]!)
   if (at < lanes.length - 1) o.t(card, P.nextLane, lanes[at + 1]!)
-  const orderBy = ctx.object(focus, P.cardOrder)
+  const orderBy = ctx.object(focus, P.orderProperty)
   const key = named(orderBy) ? ctx.object(item, orderBy.value) : undefined
   // Missing keys sort last.
   o.t(card, SEM.orderKey, key?.value ?? '￿')
   o.t(o.node(laneKey(lane!) + '-cards'), H.hasChild, card)
   return o.quads
 }
-boardCard.watches = () => new Set([RDF_TYPE, NS.c + 'property', P.cardOrder, P.labelProperty, P.cardLocked])
+boardCard.watches = () => new Set([RDF_TYPE, NS.c + 'property', P.orderProperty, P.labelProperty, P.cardLocked])
 
 // --- a card ---------------------------------------------------------------------------------------
 

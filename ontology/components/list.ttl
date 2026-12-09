@@ -8,11 +8,9 @@
 
 c:List a owl:Class ;
     rdfs:subClassOf sem:Component ;
-    rdfs:comment "A view over a set of data items, ordered by one of their properties."@en ;
+    rdfs:comment "A view over a set of data items (c:item), ordered by one of their properties (c:orderProperty, ascending; ties break on the item's IRI, the List's own tie-break)."@en ;
     sem:slug "list" .
 
-c:sortBy a owl:ObjectProperty ; rdfs:range rdf:Property ;
-    rdfs:comment "Property of the items to order by (ascending); ties break on item IRI. On a c:List or a c:Outline."@en .
 c:itemChecked a owl:ObjectProperty ; rdfs:domain c:List ; rdfs:range rdf:Property ;
     rdfs:comment "Boolean property of the items rendered as a checkbox. Without one, the items have none."@en .
 c:itemImage a owl:ObjectProperty ; rdfs:domain c:List ; rdfs:range rdf:Property ;
@@ -33,7 +31,7 @@ c:imageFrom a owl:ObjectProperty ; rdfs:domain c:ListItem .
 # --- list: the container, and its items member-wise ------------------------------
 # The container rule renders the list element only. The items are placed by a
 # member-wise rule (sem:forEach c:item): one evaluation per item, which mints the
-# item's c:ListItem and places it by sem:orderKey (its c:sortBy value). Adding,
+# item's c:ListItem and places it by sem:orderKey (its c:orderProperty value). Adding,
 # removing or re-sorting an item re-runs that item's evaluation alone.
 
 c:ListRendering a sem:Rendering ;
@@ -67,7 +65,7 @@ c:ListMembers a sem:Rendering ;
     sem:targets c:List ;
     sem:stratum 0 ;
     sem:forEach c:item ;
-    sem:watches rdf:type , c:sortBy , c:labelProperty , c:itemChecked , c:itemImage .
+    sem:watches rdf:type , c:orderProperty , c:labelProperty , c:itemChecked , c:itemImage .
 
 c:ListMembers-fn a sem:Rule ;
     sem:implements c:ListMembers ;
@@ -76,7 +74,7 @@ c:ListMembers-fn a sem:Rule ;
 # $member is the item. Missing sort keys sort last.
 c:ListMembers-sparql a sem:Rule ;
     sem:implements c:ListMembers ;
-    sem:memberWatchesVia c:sortBy , c:labelProperty ;
+    sem:memberWatchesVia c:orderProperty , c:labelProperty ;
     sem:construct """
 CONSTRUCT {
   ?inst a c:ListItem ; c:of $member ; c:inList $this ; c:labelFrom ?labelFrom ; c:checkedFrom ?checkedFrom ; c:imageFrom ?imageFrom ; sem:orderKey ?key .
@@ -88,7 +86,7 @@ WHERE {
   OPTIONAL { $this c:labelProperty ?labelFrom }
   OPTIONAL { $this c:itemChecked ?checkedFrom }
   OPTIONAL { $this c:itemImage ?imageFrom }
-  OPTIONAL { $this c:sortBy ?sortBy . $member ?sortBy ?rawKey }
+  OPTIONAL { $this c:orderProperty ?sortBy . $member ?sortBy ?rawKey }
   BIND(COALESCE(STR(?rawKey), "\\uFFFF") AS ?key)
   BIND(IRI(CONCAT(STR($this), "/~i-", ENCODE_FOR_URI(STR($member)))) AS ?inst)
   BIND(IRI(CONCAT(STR($this), "/~root")) AS ?root)

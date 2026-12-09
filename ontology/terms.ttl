@@ -880,7 +880,7 @@ c:card a sem:RetiredTerm .
 c:cardContent a sem:Term .
 c:cardHref a sem:Term .
 c:cardLocked a sem:Term .
-c:cardOrder a sem:Term .
+c:cardOrder a sem:RetiredTerm .
 c:cardPerson a sem:Term .
 c:cardTag a sem:Term .
 c:cardTitle a sem:RetiredTerm .
@@ -1269,6 +1269,7 @@ c:optionRow a sem:Term .
 c:options a sem:Term .
 c:optionsFrom a sem:Term .
 c:optionsInUse a sem:Term .
+c:orderProperty a sem:Term .
 c:original a sem:Term .
 c:overViewport a sem:Term .
 c:ownOnly a sem:Term .
@@ -1415,7 +1416,7 @@ c:slot a sem:Term .
 c:slotPrefix a sem:Term .
 c:slotVariable a sem:Term .
 c:snapDistance a sem:Term .
-c:sortBy a sem:Term .
+c:sortBy a sem:RetiredTerm .
 c:sortColumn a sem:Term .
 c:sortDescending a sem:Term .
 c:sortable a sem:Term .

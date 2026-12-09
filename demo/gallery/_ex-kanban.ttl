@@ -80,7 +80,7 @@ ui:ex-kanban-intro a c:Text ;
 # The board: lanes from kb:column's range, cards from c:item, its look from the card's properties.
 # As a dnd:Sortable its cards are draggables carrying the kb:Card, and each lane a drop zone.
 ui:ex-kanban-board a c:Board , dnd:Sortable ; c:label "Sprint 14" ;
-    c:property kb:column ; c:labelProperty kb:title ; c:cardTag kb:tag ; c:cardPerson kb:assignee ; c:cardOrder kb:rank ;
+    c:property kb:column ; c:labelProperty kb:title ; c:cardTag kb:tag ; c:cardPerson kb:assignee ; c:orderProperty kb:rank ;
     c:removable true ;
     c:item kb:c1 , kb:c2 , kb:c3 , kb:c4 , kb:c5 , kb:c6 .
 

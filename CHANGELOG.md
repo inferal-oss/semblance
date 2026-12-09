@@ -121,6 +121,12 @@ The first release. Node 22.12 or later; Vite 8 for the browser and the plugin.
   pagination button's page is `c:goesToPage`, a legend's series is a `c:LegendSeries` (`c:series` is
   the point's property; `semblance migrate` moves `a c:series`), and the block editor's reactions to
   Enter and to the selection are `c:SplitAtCaret` and `c:FollowSelection` (`change:overloaded-names-split`, #611).
+- One idea, one name across components: the data items a Board, Calendar, Outline, RDF editor or
+  List shows are `c:item`, the property holding an item's title or text is `c:labelProperty`, and the
+  property ordering them is `c:orderProperty` (each component keeps its own tie-break). `semblance
+  migrate` moves the earlier names both ways, by the class of the component that holds them
+  (`change:items-named-item`, `change:label-property`, `change:order-property`, #611). It renames a
+  predicate in a query where it is written, leaving the rest of the query as it was.
 - The properties an app states or a shape constrains each say what they are (`rdfs:comment`, 115 added);
   `test/vocabulary.test.ts` lists the derived ones still without one, a list that only shrinks.
   `c:linkRank`, declared but never derived, is retired (`change:link-rank-retired`), and the

@@ -11,7 +11,7 @@ c:BoardShape a sh:NodeShape ; sh:targetClass c:Board ;
                 [ sh:path c:item ; sh:nodeKind sh:IRI ] ,
                 [ sh:path c:cardTag ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ,
                 [ sh:path c:cardPerson ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ,
-                [ sh:path c:cardOrder ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ,
+                [ sh:path c:orderProperty ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ,
                 [ sh:path c:removable ; sh:maxCount 1 ; sh:datatype xsd:boolean ] .
 c:BoardShape-property a sh:PropertyShape ; sh:path c:property ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ;
     sh:message "A board places its cards in lanes by one property (c:property), whose rdfs:range holds the lanes." ,

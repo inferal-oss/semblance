@@ -372,7 +372,7 @@ const MARKUP = `@prefix sem: <https://semblance.dev/ns/core#> .
 ex:prefixes sh:declare [ sh:prefix "ex" ; sh:namespace "https://example.org/#"^^xsd:anyURI ] .
 ex:page a c:Stack ; pos:direction pos:Column ; pos:gap tok:space-3 ; c:children ( ex:title ex:todos ex:add ex:triples ) .
 ex:title a c:Heading ; c:label "Todos & <more>" .
-ex:todos a c:List ; c:label "Todos" ; c:sortBy ex:created ; c:labelProperty rdfs:label ; c:itemChecked ex:done ; c:item ex:write , ex:render .
+ex:todos a c:List ; c:label "Todos" ; c:orderProperty ex:created ; c:labelProperty rdfs:label ; c:itemChecked ex:done ; c:item ex:write , ex:render .
 ex:write rdfs:label "Write the ontology" ; ex:created 1 ; ex:done true .
 ex:render rdfs:label "Render it" ; ex:created 2 ; ex:done false .
 ex:add a c:Button ; c:label "Add \\"one\\"" ; sty:intent sty:Primary .

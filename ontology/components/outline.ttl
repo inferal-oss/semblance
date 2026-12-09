@@ -11,7 +11,7 @@
 # Outline: data items as a document's points, with who is where (a shared agenda, a plan being
 # written together, a checklist several people work through).
 #
-# The points are data items (c:item), in the order of one of their properties (c:sortBy), each
+# The points are data items (c:item), in the order of one of their properties (c:orderProperty), each
 # showing its text (c:labelProperty), indented by its level (c:levelProperty). Presence is graph
 # state on the points: c:presenceProperty names a property of a point whose values are the people
 # on it, shown as avatars at its start, and c:typingProperty the ones writing there, whose avatars
@@ -26,7 +26,7 @@
 c:Outline a owl:Class ;
     rdfs:subClassOf sem:Component ;
     rdfs:label "Outline"@en , "Структура"@uk , "Gliederung"@de , "مخطط"@ar ;
-    rdfs:comment """Data items (c:item) as the points of a document, ordered by c:sortBy, showing c:labelProperty,
+    rdfs:comment """Data items (c:item) as the points of a document, ordered by c:orderProperty, showing c:labelProperty,
 indented by c:levelProperty. The people on a point (c:presenceProperty) show as avatars, those writing
 (c:typingProperty) marked as typing; c:noteProperty is a quiet note after the text, c:flagProperty a
 warning on the point. With c:controls and c:property, a point is picked by activating it. c:label
@@ -49,7 +49,7 @@ c:inOutline a owl:ObjectProperty ; rdfs:domain c:OutlineItem ; rdfs:range c:Outl
 c:TypingPhrase a c:Phrase ; rdfs:label "is typing"@en , "пише"@uk , "schreibt"@de , "يكتب"@ar .
 
 # --- the outline: its points, in order ----------------------------------------------------------------
-# A list, named by the outline's label; a c:OutlineItem per point, placed by its c:sortBy value.
+# A list, named by the outline's label; a c:OutlineItem per point, placed by its c:orderProperty value.
 # An outline that picks hands its c:controls on to its points (they render their pressed state).
 
 c:OutlineRendering a sem:Rendering ;
@@ -78,7 +78,7 @@ WHERE {
     BIND(IF(BOUND(?label), IRI(CONCAT(STR($this), "/~root-aria-label")), ?none) AS ?name)
   } UNION {
     $this c:item ?item .
-    OPTIONAL { $this c:sortBy ?sortP . ?item ?sortP ?key0 }
+    OPTIONAL { $this c:orderProperty ?sortP . ?item ?sortP ?key0 }
     OPTIONAL { $this c:controls ?target0 ; c:property ?anyProperty }
     BIND(?target0 AS ?target)
     BIND(STR(COALESCE(?key0, "￿")) AS ?key)

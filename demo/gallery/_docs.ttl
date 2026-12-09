@@ -299,7 +299,7 @@ ui:ov-live-app a c:CodeEditor ; c:language "turtle" ; c:label "app.ttl" ; c:orig
 ex:page a c:Stack ; pos:direction pos:Column ; pos:gap tok:space-3 ;
     c:children ( ex:title ex:todos ex:add ) .
 ex:title a c:Heading ; c:label "Todos" .
-ex:todos a c:List ; c:label "Todos" ; c:sortBy ex:created ;
+ex:todos a c:List ; c:label "Todos" ; c:orderProperty ex:created ;
     c:labelProperty rdfs:label ; c:itemChecked ex:done ;
     c:item ex:write , ex:render .
 ex:write rdfs:label "Write the ontology" ; ex:created 1 ; ex:done true .
@@ -542,7 +542,7 @@ ex:prefixes sh:declare [ sh:prefix "ex" ; sh:namespace "https://example.org/groc
 
 ex:page a c:Stack ; pos:direction pos:Column ; pos:gap tok:space-3 ;
     c:children ( ex:list ex:new ex:actions ) .
-ex:list a c:List ; c:label "Groceries" ; c:sortBy ex:added ;
+ex:list a c:List ; c:label "Groceries" ; c:orderProperty ex:added ;
     c:labelProperty rdfs:label ; c:itemChecked ex:got ;
     c:item ex:bread , ex:milk .
 ex:bread rdfs:label "Bread" ; ex:added 1 ; ex:got false .
@@ -1291,7 +1291,7 @@ ex:entry a c:Stack ; pos:direction pos:Row ; pos:gap tok:space-2 ; pos:align pos
     c:children ( ex:newTodo ex:add ) .
 ex:newTodo a c:TextField ; c:label "New todo" ; c:placeholder "What needs doing?" .
 ex:add a c:Button ; c:label "Add" ; sty:intent sty:Primary .
-ex:todos a c:List ; c:label "Todos" ; c:sortBy ex:created ;
+ex:todos a c:List ; c:label "Todos" ; c:orderProperty ex:created ;
     c:labelProperty rdfs:label ; c:itemChecked ex:done .
 ex:clear a c:Button ; c:label "Clear done" .
 

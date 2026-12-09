@@ -29,7 +29,7 @@
 #
 # For the drag and drop layer the board says what it is as a drop target: each lane's list of
 # cards is a zone receiving into the lane (dnd:zone, dnd:receptacle), a card is placed by
-# c:property (dnd:memberOf) and ordered by c:cardOrder (dnd:orderBy). A board that is also a
+# c:property (dnd:memberOf) and ordered by c:orderProperty (dnd:orderBy). A board that is also a
 # dnd:Sortable mints its cards as draggables carrying their items, so they can be dragged
 # between lanes and within one; the lane limits are the same shapes, read by the layer.
 
@@ -39,7 +39,8 @@ c:Board a owl:Class ;
     rdfs:comment """Data items (c:item) as cards in lanes: the lanes are the individuals of c:property's
 rdfs:range, by sem:order; a card is in the lane its c:property value names. A card shows its
 c:labelProperty, c:cardTag (an individual: its rdfs:label, in its sty:tone) and c:cardPerson (an
-avatar and a name), ordered in its lane by c:cardOrder. Its ← / → buttons (and the arrow keys)
+avatar and a name), ordered in its lane by c:orderProperty (ascending; a card without a value goes
+last, the Board's own tie-break). Its ← / → buttons (and the arrow keys)
 move it to the neighbouring lane; c:removable adds a remove button. A SHACL shape targeting a lane
 with sh:maxCount on the inverse of c:property limits it: moves into a full lane are refused and
 announced. c:label names the board."""@en ;
@@ -51,8 +52,6 @@ c:cardTag a owl:ObjectProperty ; rdfs:domain c:Board ; rdfs:range rdf:Property ;
     rdfs:comment "Property of a card whose value (an individual, with rdfs:label and sty:tone) is shown as a tag."@en .
 c:cardPerson a owl:ObjectProperty ; rdfs:domain c:Board ; rdfs:range rdf:Property ;
     rdfs:comment "Property of a card whose value (a name, or a node with an rdfs:label) is shown as an avatar and a name."@en .
-c:cardOrder a owl:ObjectProperty ; rdfs:domain c:Board ; rdfs:range rdf:Property ;
-    rdfs:comment "Property of a card that orders it within its lane (ascending; missing last)."@en .
 
 # Minted per card by the board, and the markers its controls carry.
 c:BoardCard a owl:Class ;
@@ -120,7 +119,7 @@ WHERE {
     OPTIONAL { $this l10n:label ?localLabel }
     OPTIONAL { ?ownLabelAt l10n:of $this ; l10n:label ?ownLabel }
   OPTIONAL { { $this l10n:label ?ownLabel } UNION { ?l10nAt_ownLabel l10n:of $this ; l10n:label ?ownLabel } } OPTIONAL { $this c:label ?ownLabel FILTER(lang(?ownLabel) = "") FILTER(NOT EXISTS { $this l10n:label ?l10nPick } && NOT EXISTS { ?l10nAt l10n:of $this ; l10n:label ?l10nPick }) }
-    OPTIONAL { $this c:cardOrder ?cardOrder }
+    OPTIONAL { $this c:orderProperty ?cardOrder }
     BIND(STR(COALESCE(?localLabel, ?ownLabel)) AS ?label)
     BIND(IRI(CONCAT(STR($this), "/~root-role")) AS ?role)
     BIND(IF(BOUND(?label), IRI(CONCAT(STR($this), "/~root-aria-label")), ?none) AS ?name)
@@ -186,14 +185,14 @@ c:BoardCards a sem:Rendering ;
     sem:targets c:Board ;
     sem:stratum 0 ;
     sem:forEach c:item ;
-    sem:watches rdf:type , c:property , c:cardOrder , c:labelProperty , c:cardLocked .
+    sem:watches rdf:type , c:property , c:orderProperty , c:labelProperty , c:cardLocked .
 c:BoardCards-fn a sem:Rule ; sem:implements c:BoardCards ; sem:function "board:card" .
 # $member is the card's item. Its lane is its value of the board's property, one of the
 # individuals of that property's range; the neighbouring lanes are the ones just before and
 # after it by (sem:order, IRI). Missing order keys sort last.
 c:BoardCards-sparql a sem:Rule ;
     sem:implements c:BoardCards ;
-    sem:memberWatchesVia c:property , c:cardOrder , c:labelProperty ;
+    sem:memberWatchesVia c:property , c:orderProperty , c:labelProperty ;
     sem:construct """
 CONSTRUCT {
   ?card a c:BoardCard ; c:of $member ; c:onBoard $this ; sem:orderKey ?key ; c:previousLane ?prev ; c:nextLane ?next .
@@ -222,7 +221,7 @@ WHERE {
       FILTER(?no > ?o || (?no = ?o && STR(?next) > STR(?lane)))
     } ORDER BY ?no STR(?next) LIMIT 1
   } }
-  OPTIONAL { $this c:cardOrder ?orderBy . FILTER(isIRI(?orderBy)) $member ?orderBy ?rawKey }
+  OPTIONAL { $this c:orderProperty ?orderBy . FILTER(isIRI(?orderBy)) $member ?orderBy ?rawKey }
   BIND(COALESCE(STR(?rawKey), "\\uFFFF") AS ?key)
   BIND(IRI(CONCAT(STR($this), "/~card-", ENCODE_FOR_URI(STR($member)))) AS ?card)
   BIND(IRI(CONCAT(STR($this), "/~lane-", ENCODE_FOR_URI(STR(?lane)), "-cards")) AS ?cards)

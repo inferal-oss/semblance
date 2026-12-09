@@ -217,6 +217,7 @@ c:opens schema:domainIncludes c:Button , key:Command .
 c:optionClass schema:domainIncludes c:Combobox , c:TagInput .
 c:options schema:domainIncludes c:Chips , c:Choice , c:Combobox , c:RadioGroup , c:Segmented , c:TagInput , c:Typeahead .
 c:optionsInUse schema:domainIncludes c:Combobox , c:TagInput .
+c:orderProperty schema:domainIncludes c:Board , c:List , c:Outline .
 c:original schema:domainIncludes c:CodeEditor .
 c:page schema:domainIncludes c:Pagination , c:RdfEditor .
 c:pages schema:domainIncludes c:Pagination .
@@ -258,7 +259,6 @@ c:sizeLabel schema:domainIncludes c:RowChart .
 c:sizeMax schema:domainIncludes c:AxisChart .
 c:sizeVariable schema:domainIncludes c:RowChart , c:SeriesChart .
 c:slot schema:domainIncludes c:HostSlot .
-c:sortBy schema:domainIncludes c:List , c:Outline .
 c:sortColumn schema:domainIncludes c:DataGrid , c:Table .
 c:sortDescending schema:domainIncludes c:DataGrid , c:Table .
 c:sortable schema:domainIncludes c:Column .

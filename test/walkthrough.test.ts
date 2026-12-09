@@ -54,7 +54,7 @@ describe('a walkthrough', () => {
     expect(t.walk().querySelectorAll('.sem-plot [data-sem-term]')).toHaveLength(mentioned.size)
     // The links come from the graph: the list's own triples, list membership, and query text.
     const caption = t.walk().querySelector('figcaption')!.textContent!
-    expect(caption).toContain('ex:todos c:sortBy ex:priority.')
+    expect(caption).toContain('ex:todos c:orderProperty ex:priority.')
     expect(caption).toContain('ex:page c:children ex:todos.')
     expect(caption).toContain('ex:AddTodo inserts ex:done.')
     expect(caption).toContain('ex:AddTodo beh:source ex:add.')
