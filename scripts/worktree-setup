@@ -1,0 +1,60 @@
+#!/bin/sh
+# Make this checkout ready to work in: dependencies of its own, the engines and the layout solver
+# built, and the tools the tests need checked. Run it in a new worktree and again after every rebase.
+# It installs only when node_modules is missing, is a link, or predates package-lock.json.
+#
+#   scripts/worktree-setup           install if needed, build, check
+#   scripts/worktree-setup --check   check only; exits 1 on anything missing or stale
+#
+# A worktree never links another checkout's node_modules or copies its rdf-engine/build: the other
+# checkout can be reinstalled, rebuilt at another ABI, or gone (docs/LESSONS.md, "Environment").
+set -eu
+cd "$(git rev-parse --show-toplevel)"
+
+check_only=0
+case "${1:-}" in
+  --check) check_only=1 ;;
+  '') ;;
+  *) echo "usage: scripts/worktree-setup [--check]" >&2; exit 2 ;;
+esac
+
+say() { echo "worktree-setup: $*"; }
+fail() { echo "worktree-setup: $*" >&2; exit 1; }
+
+# 1. Dependencies of its own, as package-lock.json has them.
+stamp=node_modules/.semblance-setup
+lock=$(node -e "const {createHash}=require('node:crypto'),{readFileSync}=require('node:fs');console.log(createHash('sha256').update(readFileSync('package-lock.json')).update(readFileSync('package.json')).digest('hex'))")
+if [ -L node_modules ]; then
+  [ "$check_only" = 1 ] && fail "node_modules is a link to $(readlink node_modules); run scripts/worktree-setup to install this checkout's own"
+  say "node_modules is a link to $(readlink node_modules); installing this checkout's own instead"
+  rm node_modules
+fi
+if [ ! -d node_modules ] || [ "$(cat "$stamp" 2>/dev/null || true)" != "$lock" ]; then
+  [ "$check_only" = 1 ] && fail "node_modules is missing or older than package-lock.json; run scripts/worktree-setup"
+  say "npm ci"
+  npm ci --no-audit --no-fund
+  echo "$lock" > "$stamp"
+fi
+
+# 2. The engines and the layout solver, built from this checkout's sources.
+if [ "$check_only" = 0 ]; then
+  say "npm run engine:build"
+  npm run --silent engine:build
+  say "npm run layout:build"
+  npm run --silent layout:build
+fi
+
+# 3. The tools run, and every engine build speaks the host's ABI (rdf-engine/host/engine.ts).
+[ -x node_modules/.bin/tsx ] || fail "tsx does not resolve from node_modules"
+[ -x node_modules/.bin/vitest ] || fail "vitest does not resolve from node_modules"
+node_modules/.bin/tsx --version > /dev/null || fail "tsx does not run"
+node_modules/.bin/vitest --version > /dev/null || fail "vitest does not run"
+[ -f rdf-engine/build/wat.wasm ] || fail "rdf-engine/build/wat.wasm is missing (the default store); run scripts/worktree-setup"
+[ -f layout-solver/build/wat.wasm ] || fail "layout-solver/build/wat.wasm is missing; run scripts/worktree-setup"
+for wasm in rdf-engine/build/*.wasm; do
+  name=$(basename "$wasm" .wasm)
+  node_modules/.bin/tsx rdf-engine/host/abi-check.ts "$name" > /dev/null 2>&1 \
+    || fail "the $name engine fails its ABI check (stale build?): run scripts/worktree-setup, or see npx tsx rdf-engine/host/abi-check.ts $name"
+done
+[ -x scripts/test-queue.sh ] || fail "scripts/test-queue.sh is not executable"
+say "ready: dependencies, engines ($(ls rdf-engine/build/*.wasm | xargs -n1 basename | sed 's/\.wasm$//' | tr '\n' ' ' | sed 's/ $//')), layout solver, tsx and vitest"

@@ -15,7 +15,8 @@ worktree or environment). Below, "worker" means either. One worker per independe
 never two workers on the same files.
 
 Read `AGENTS.md` first: its "Working in the repository" rules (issues for everything, plan issues,
-test queue, worktrees, shipping) are what every worker follows, and what you check.
+test queue, worktrees, shipping) are what every worker follows, and what you check. Read
+`docs/LESSONS.md` too: you keep it (section 7).
 
 ## 1. Read the plan
 
@@ -66,8 +67,11 @@ Each brief (it is all the worker knows) says:
 - the issue / PR links, the branch it starts from and what is on it (`N ahead, M behind`), and
   that a branch checked out in another worktree is not checked out again: start a new branch from
   it (`origin/<branch>` or the local branch) and push back with `--force-with-lease`;
-- setup: symlink `node_modules` from the main checkout, copy `rdf-engine/build/*.wasm` or
-  `npm run engine:build`;
+- setup: `scripts/worktree-setup` in the worktree, and again after every rebase (never a link to
+  another checkout's `node_modules` or a copy of its `rdf-engine/build`);
+- to read `docs/LESSONS.md` before starting, add a lesson when it recovers from a time sink, and
+  answer "what would have made this faster?" in its PR and closing comment, with an issue link for
+  every follow-up it names;
 - the work: the issue's remaining tasks, in AGENTS.md's terms (SPARQL first, parity, every theme,
   width and language, browser check);
 - targeted tests only, never the full suite: under an ARM lease when ARM is available
@@ -144,6 +148,7 @@ merges or is picked up some other way, withdraw it (`dismiss_task`) and drop the
   after `npm run engine:build` under its own lease), file an issue for each failure, and **get each fixed**: start a worker (or hand it
   to the worker whose code it is). Never leave a failure labelled "known" or "flaky under load";
   a test that only passes on an idle machine gets made fast enough to pass with margin.
+- Then consolidate the lessons (section 7).
 - With ARM, watch `arm status --json` and `arm runs --json`; its admission is the limit, and the
   slot hold below is not needed. Without ARM, recommend installing it (<https://getarm.org>) to the
   operator, and watch the machine: `uptime`, the queue (`ls /tmp/semblance-vitest.queue`), stuck waiters (a queue
@@ -172,4 +177,22 @@ merges or is picked up some other way, withdraw it (`dismiss_task`) and drop the
   check blocked a merge or a force-push, tell the maintainer it waits on them in that session. Act
   yourself only on the maintainer's own words to you (and say so on the issue or PR), never on the
   worker's request.
+- Read its "what would have made this faster?" answer: a non-trivial one is a lesson, in its PR or
+  a small one of your own. A follow-up it names without an issue gets one.
 - Report to the user in a line or two per worker: what landed (with links), what is left.
+
+## 7. Consolidate the lessons
+
+After each batch's full-suite run on `main`, read `docs/LESSONS.md` whole, with the batch's PRs and
+closing comments, and land the result as one small PR:
+
+- **Add** what the batch learned that no entry says yet (from the "faster" answers and from the
+  failures the run found).
+- **Promote** few at a time: an entry that recurred, or lost hours once, and gives a short rule
+  that can be checked becomes a rule in AGENTS.md, citing the entry; the entry says `Rule:` and
+  where. The rule names its check, or the issue that will build it: file that issue (linked from
+  #8) in the same step. Lesson → rule → check; a rule with no check drifts.
+- **Ask instead** when a rule would bind every change and it is unclear whether it should: open an
+  issue with the entry, the proposed rule and its cost to each change, and leave it to the maintainer.
+- **Prune and merge**: delete entries that stopped applying (their cause fixed and checked), merge
+  duplicates, and keep the file short enough to read in full before every task.
