@@ -1,6 +1,6 @@
 import type { NamedNode, Quad, Quad_Graph, Term } from '@rdfjs/types'
 import { BEH, EVENTS_GRAPH, KEY, LDES, MOD, NS, RDF_TYPE, RDFS_SUBCLASS, SEM, XSD_BOOLEAN, XSD_INTEGER } from '../ns.ts'
-import { type Delta, MINT_SEPARATOR, owningFocus, parseDuration, quadKey } from '../rdf.ts'
+import { type Delta, MINT_SEPARATOR, owningFocus, parseDuration, quadKey, termKey } from '../rdf.ts'
 import { prefixesFor } from '../prefixes.ts'
 import { type DomRenderer, type ElementPlace, takeFocus } from '../render/dom.ts'
 import { toHTML, toText } from '../render/serialize.ts'
@@ -316,6 +316,9 @@ export class EventBus {
     for (const [name, v] of Object.entries(detail.numbers ?? {})) quads.push(f.quad(event, nn(NS.beh + name), f.literal(String(Math.round(v)), nn(XSD_INTEGER))))
     // The event is readable by reactions before it is a member of the stream.
     for (const q of quads) this.runtime.store.add(f.quad(q.subject, q.predicate, q.object, this.graph))
+    const forget = () => {
+      for (const q of quads) this.runtime.store.delete(f.quad(q.subject, q.predicate, q.object, this.graph))
+    }
 
     // Every reaction sees the state before the event. Only those that change
     // something handled it (generic reactions often match and do nothing).
@@ -323,22 +326,28 @@ export class EventBus {
     // What undoable reactions changed (recorded with the member, for undo).
     const undoable = { add: new Set<string>(), remove: new Set<string>() }
     const acted: Reaction[] = []
-    for (const r of reactions) {
-      // Reactions are atomic (they see the state before the event); each is timed, so a slow one is blamed.
-      const t0 = wd.clock()
-      const d = this.react(r, event, nn(target))
-      wd.note('reaction', r.iri, target, 1, wd.clock() - t0)
-      if (!d.add.length && !d.remove.length) continue
-      acted.push(r)
-      delta.remove.push(...d.remove)
-      delta.add.push(...d.add)
-      if (r.undoable) for (const [k, qs] of [['add', d.add], ['remove', d.remove]] as const) for (const q of qs) if (!this.viewState(q.predicate.value)) undoable[k].add(quadKey(q))
+    const changes: Delta[] = []
+    try {
+      for (const r of reactions) {
+        // Reactions are atomic (they see the state before the event); each is timed, so a slow one is blamed.
+        const t0 = wd.clock()
+        const d = this.react(r, event, nn(target))
+        wd.note('reaction', r.iri, target, 1, wd.clock() - t0)
+        if (!d.add.length && !d.remove.length) continue
+        acted.push(r)
+        changes.push(d)
+        delta.remove.push(...d.remove)
+        delta.add.push(...d.add)
+        if (r.undoable) for (const [k, qs] of [['add', d.add], ['remove', d.remove]] as const) for (const q of qs) if (!this.viewState(q.predicate.value)) undoable[k].add(quadKey(q))
+      }
+    } catch (e) {
+      // A reaction that throws handled nothing: the event leaves no trace in the events graph.
+      forget()
+      throw e
     }
+    if (acted.length > 1) this.warnConflicts(type, acted, changes)
     reactions = acted
     for (const r of acted) quads.push(f.quad(event, nn(BEH.handledBy), nn(r.iri)))
-    const forget = () => {
-      for (const q of quads) this.runtime.store.delete(f.quad(q.subject, q.predicate, q.object, this.graph))
-    }
     // Events the reactions raise (`?node beh:raise ?class`) are requests, not state: taken out of
     // the change and raised once this event is applied and recorded.
     const raised = delta.add.filter((q) => q.predicate.value === BEH.raise && q.subject.termType === 'NamedNode' && q.object.termType === 'NamedNode')
@@ -352,9 +361,51 @@ export class EventBus {
     }
     // A raised event's change is part of the change that raised it: one step to undo.
     const raisedBy = detail.about?.find(([p]) => p === BEH.raisedBy)?.[1] as NamedNode | undefined
+    // Its change and its member together or not at all; a recording that throws takes the event's triples out too.
     const handled = this.record(type, target, event, quads, delta, reactions, forget, undoable, raisedBy, continues)
     this.raise(raised, event)
     return handled
+  }
+
+  /** Conflicts already reported (reaction, reaction, property), each once. */
+  private readonly conflicts = new Set<string>()
+
+  /**
+   * Several reactions to one event are each computed against the state before it, and their changes
+   * are joined: two that set one single-valued property of one node leave both values. A property is
+   * single-valued here when it is declared owl:FunctionalProperty, or when both reactions replace its
+   * value (each removes a value of it and adds another). Reported once per pair and property.
+   */
+  private warnConflicts(type: string, acted: Reaction[], changes: Delta[]) {
+    const functional = (p: string) => this.runtime.store.match(this.f.namedNode(p), this.f.namedNode(RDF_TYPE), this.f.namedNode(NS.owl + 'FunctionalProperty'), this.f.defaultGraph()).length > 0
+    // For each reaction: subject + property -> the values it sets, and whether it replaces one.
+    const sets = changes.map((d) => {
+      const out = new Map<string, { values: Set<string>; replaces: boolean }>()
+      for (const q of d.add) {
+        const k = q.subject.value + ' ' + q.predicate.value
+        const e = out.get(k) ?? out.set(k, { values: new Set(), replaces: false }).get(k)!
+        e.values.add(termKey(q.object))
+      }
+      for (const q of d.remove) {
+        const e = out.get(q.subject.value + ' ' + q.predicate.value)
+        if (e && !e.values.has(termKey(q.object))) e.replaces = true
+      }
+      return out
+    })
+    for (let i = 0; i < sets.length; i++) {
+      for (let j = i + 1; j < sets.length; j++) {
+        for (const [k, a] of sets[i]!) {
+          const b = sets[j]!.get(k)
+          if (!b || (a.values.size === b.values.size && [...a.values].every((v) => b.values.has(v)))) continue
+          const [subject, p] = k.split(' ') as [string, string]
+          if (!(a.replaces && b.replaces) && !functional(p)) continue
+          const id = `${acted[i]!.iri} ${acted[j]!.iri} ${p}`
+          if (this.conflicts.has(id)) continue
+          this.conflicts.add(id)
+          console.warn(`[semblance] <${acted[i]!.iri}> and <${acted[j]!.iri}> both set <${p}> of <${subject}> on one <${type}>; each saw the state before it, so both values are kept`)
+        }
+      }
+    }
   }
 
   /** How deep raised events may raise further ones (a reaction raising itself stops here). */
@@ -385,41 +436,67 @@ export class EventBus {
     const nn = (iri: string) => f.namedNode(iri)
     // The state change and the member that records it are one tick: views over the log and
     // over the state agree after every event (docs/IVM.md, decision 8).
+    // The change and its member, together or not at all: what was applied before something threw is
+    // taken back in the same tick, so the tick says nothing happened.
+    const done: Delta[] = []
+    const state = { committed: false }
+    const apply = (d: Delta) => {
+      const effective = this.runtime.apply(d)
+      done.push(effective)
+      return effective
+    }
     return this.runtime.transaction(() => {
-      const applied = this.runtime.apply(delta)
-      // Event classes marked beh:recorded false (e.g. hovers) change state but stay out of the log.
-      if (this.value(nn(type), BEH.recorded)?.value === 'false') {
-        forget()
-        return { recorded: false, event, type, target: nn(target), reactions: reactions.map((r) => r.iri), delta: applied }
+      try {
+        return this.recordIn(type, target, event, quads, delta, reactions, forget, undoable, apply, state, raisedBy, continues)
+      } catch (e) {
+        // Once the member is written the change stands with it; before, neither does.
+        if (!state.committed) {
+          for (const d of done.reverse()) this.runtime.apply({ add: d.remove, remove: d.add })
+          forget()
+        }
+        throw e
       }
-
-      // Completing the member: its effect, its predecessor, then the tree:member link
-      // and the stream's head pointer.
-      const int = (n: number) => f.literal(String(n), nn(XSD_INTEGER))
-      const remove = this.retain(event, Number(quads.find((q) => q.predicate.value === BEH.sequence)?.object.value ?? 0))
-      const head = this.runtime.store.match(this.stream, nn(BEH.latest), null, this.graph)
-      const change = this.statements(event, applied, undoable, raisedBy, continues)
-      // That a member was undone is state (the input graph): forgotten there, in the same tick.
-      if (change.undone.length) this.runtime.apply({ add: [], remove: change.undone })
-      // Written for the reactions to read; written again here, so the tick's change says so (views read it).
-      forget()
-      this.runtime.log({
-        remove: [...remove, ...head, ...change.remove],
-        add: [
-          ...quads,
-          ...change.add,
-          f.quad(event, nn(BEH.added), int(applied.add.length)),
-          f.quad(event, nn(BEH.removed), int(applied.remove.length)),
-          ...head.map((q) => f.quad(event, nn(BEH.previous), q.object)),
-          f.quad(this.stream, nn(LDES.member), event),
-          f.quad(this.stream, nn(BEH.latest), event),
-        ],
-      })
-      this.forgetAcknowledged(remove)
-      const undone = applied.add.filter((q) => q.predicate.value === BEH.undone).map((q) => q.object)
-      if (undone.length) this.recallForUndo(undone)
-      return { recorded: true, event, type, target: nn(target), reactions: reactions.map((r) => r.iri), delta: applied }
     })
+  }
+
+  private recordIn(type: string, target: string, event: NamedNode, quads: Quad[], delta: Delta, reactions: Reaction[], forget: () => void, undoable: { add: Set<string>; remove: Set<string> }, apply: (d: Delta) => Delta, state: { committed: boolean }, raisedBy?: NamedNode, continues?: NamedNode): Handled {
+    const { f } = this
+    const nn = (iri: string) => f.namedNode(iri)
+    const applied = apply(delta)
+    // Event classes marked beh:recorded false (e.g. hovers) change state but stay out of the log.
+    if (this.value(nn(type), BEH.recorded)?.value === 'false') {
+      forget()
+      return { recorded: false, event, type, target: nn(target), reactions: reactions.map((r) => r.iri), delta: applied }
+    }
+
+    // Completing the member: its effect, its predecessor, then the tree:member link
+    // and the stream's head pointer.
+    const int = (n: number) => f.literal(String(n), nn(XSD_INTEGER))
+    const change = this.statements(event, applied, undoable, raisedBy, continues)
+    // That a member was undone is state (the input graph): forgotten there, in the same tick.
+    if (change.undone.length) apply({ add: [], remove: change.undone })
+    // Retention takes the member in last before it is written, so nothing that may throw comes between.
+    const remove = this.retain(event, Number(quads.find((q) => q.predicate.value === BEH.sequence)?.object.value ?? 0))
+    const head = this.runtime.store.match(this.stream, nn(BEH.latest), null, this.graph)
+    // Written for the reactions to read; written again here, so the tick's change says so (views read it).
+    forget()
+    this.runtime.log({
+      remove: [...remove, ...head, ...change.remove],
+      add: [
+        ...quads,
+        ...change.add,
+        f.quad(event, nn(BEH.added), int(applied.add.length)),
+        f.quad(event, nn(BEH.removed), int(applied.remove.length)),
+        ...head.map((q) => f.quad(event, nn(BEH.previous), q.object)),
+        f.quad(this.stream, nn(LDES.member), event),
+        f.quad(this.stream, nn(BEH.latest), event),
+      ],
+    })
+    state.committed = true
+    this.forgetAcknowledged(remove)
+    const undone = applied.add.filter((q) => q.predicate.value === BEH.undone).map((q) => q.object)
+    if (undone.length) this.recallForUndo(undone)
+    return { recorded: true, event, type, target: nn(target), reactions: reactions.map((r) => r.iri), delta: applied }
   }
 
   /**

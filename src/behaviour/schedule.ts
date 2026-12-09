@@ -17,6 +17,11 @@ export interface SchedulerOptions {
   shown?: (component: string) => boolean
   /** After each beh:Due event a reaction handled (e.g. to patch the DOM). */
   onHandled?: (h: Handled) => void
+  /**
+   * A due node whose reaction threw (by default console.error). Its due time is spent, as if it had
+   * been handled: the others still fire, and it fires again only when something sets a new time.
+   */
+  onError?: (e: unknown, node: NamedNode) => void
 }
 
 export class Scheduler {
@@ -102,17 +107,33 @@ export class Scheduler {
           continue
         }
         this.waiting.delete(node)
-        const handled = this.bus.emit(DUE, node)
-        // Spent, unless a reaction set a new time.
-        const left = store.match(subject, f.namedNode(DUE_AT), null, f.defaultGraph()).filter((q) => Date.parse(q.object.value) === at)
-        if (left.length) this.bus.runtime.apply({ remove: left, add: [] })
-        if (this.due.get(node) === at) this.due.delete(node)
-        if (handled.recorded || handled.delta.add.length || handled.delta.remove.length) this.opts.onHandled?.(handled)
+        let handled: Handled | undefined
+        try {
+          handled = this.bus.emit(DUE, node)
+        } catch (e) {
+          this.report(e, subject)
+        }
+        try {
+          // Spent, unless a reaction set a new time (one that threw set none).
+          const left = store.match(subject, f.namedNode(DUE_AT), null, f.defaultGraph()).filter((q) => Date.parse(q.object.value) === at)
+          if (left.length) this.bus.runtime.apply({ remove: left, add: [] })
+        } catch (e) {
+          this.report(e, subject)
+        } finally {
+          if (this.due.get(node) === at) this.due.delete(node)
+        }
+        if (handled && (handled.recorded || handled.delta.add.length || handled.delta.remove.length)) this.opts.onHandled?.(handled)
       }
     } finally {
       this.firing = false
+      // Whatever threw, the next due node keeps its timer.
+      this.arm()
     }
-    this.arm()
+  }
+
+  private report(e: unknown, node: NamedNode) {
+    if (this.opts.onError) this.opts.onError(e, node)
+    else console.error(`[semblance] the reaction to <${DUE}> of <${node.value}> failed; its due time is spent`, e)
   }
 
   /** The nodes due, and when (for tests and the inspector). */

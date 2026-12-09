@@ -61,6 +61,7 @@
   "files": [
     "lib",
     "bin/semblance.mjs",
+    "CHANGELOG.md",
     "LICENSE-APACHE",
     "LICENSE-MIT"
   ],

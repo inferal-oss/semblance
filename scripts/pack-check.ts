@@ -12,6 +12,7 @@ import { cpSync, existsSync, globSync, mkdirSync, mkdtempSync, readdirSync, read
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { parseArgs } from 'node:util'
+import { analyse, entries, unprovided } from './package-graph.ts'
 import { targets } from './package-exports.ts'
 
 const { values } = parseArgs({ options: { 'no-build': { type: 'boolean', default: false }, keep: { type: 'boolean', default: false } } })
@@ -48,7 +49,7 @@ mkdirSync(tarballs)
 const packages = [
   { dir: join(repo, 'packages/rdf-engine-wat'), engine: 'wat', allowed: [/^lib\//] },
   { dir: join(repo, 'packages/rdf-engine-rust'), engine: 'rust', allowed: [/^lib\//] },
-  { dir: repo, allowed: [/^lib\//, /^bin\/semblance\.mjs$/] },
+  { dir: repo, allowed: [/^lib\//, /^bin\/semblance\.mjs$/, /^CHANGELOG\.md$/] },
   { dir: join(repo, 'packages/react'), allowed: [/^lib\//] },
 ]
 const files: Record<string, string> = {}
@@ -223,6 +224,35 @@ try {
   install(app, [...Object.values(files), ...['vite', 'typescript', '@types/node', 'react', 'react-dom', '@types/react', '@types/react-dom'].map(dev)])
   check(true, 'installed from the tarballs')
 
+  // What each package runs, as installed: every module it ships (an export's, a bin's build reached
+  // by a computed import()) imports only its dependencies, Node's own, or an optional peer behind an
+  // import(). And per export and condition (Node's, a bundler's), the declarations promise only
+  // names the JavaScript exports: tsc checks the files below with each condition's resolution.
+  for (const name of Object.keys(manifests)) {
+    const dir = join(app, 'node_modules', name)
+    const manifest = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'))
+    const shipped = globSync(['lib/**/*.js', 'lib/**/*.mjs', 'bin/*.mjs'], { cwd: dir })
+    const { uses, exports } = await analyse(dir, shipped)
+    const missing = [...new Set(uses.map((u) => unprovided(manifest, u)).filter((m): m is string => !!m))]
+    const imported = [...new Set(uses.map((u) => u.package))].sort().join(', ') || 'none'
+    check(missing.length === 0, `${name}: what its ${shipped.length} modules import at run time is a dependency, Node's own, or an optional peer behind import() (${missing.length ? missing.slice(0, 5).join('; ') : imported})`)
+    for (const e of entries(manifest)) {
+      if (!e.types) continue
+      const runs = exports.get(e.file.replace(/^\.\//, ''))
+      const spec = name + e.key.slice(1)
+      const union = runs?.length ? runs.map((n) => JSON.stringify(n)).join(' | ') : 'never'
+      const file = join(app, e.condition === 'node' ? 'node-types' : '.', `exports-${spec.replace(/[^\w]+/g, '-')}.ts`)
+      writeFileSync(
+        file,
+        `// ${spec} under the ${e.condition} condition: its declarations against what ${e.file} exports.
+import * as m from '${spec}'
+type Promised = Exclude<keyof typeof m, ${union}>
+export const declaredOnly: [Promised] extends [never] ? true : { declaredButNotExported: Promised } = true
+`,
+      )
+    }
+  }
+
   // The browser build: Vite resolves the package's lib/ (its import.meta.glob of the ontology and the
   // engines), and the plugin renders the page beforehand.
   run(join(app, 'node_modules/.bin/vite'), ['build'], { cwd: app, stdio: 'inherit' })
@@ -254,9 +284,9 @@ try {
   check(react.react === 'function' && react.server > 0, '@semblance-dev/semblance-react and /server import in Node')
 
   run(join(app, 'node_modules/.bin/tsc'), ['-p', '.'], { cwd: app, stdio: 'inherit' })
-  check(true, 'tsc: the app type-checks against the declarations')
+  check(true, "tsc: the app type-checks against the declarations, and each export's promise only what runs (a bundler's conditions)")
   run(join(app, 'node_modules/.bin/tsc'), ['-p', 'node-types'], { cwd: app, stdio: 'inherit' })
-  check(true, "tsc (NodeNext): ./views and ./migrate type-check with Node's conditions")
+  check(true, "tsc (NodeNext): ./views and ./migrate type-check, and each export's declarations promise only what runs, with Node's conditions")
 
   // The core and its dependencies alone: npm leaves the optional rust engine out, the other stores
   // work, and asking for the rust one says what to install.
