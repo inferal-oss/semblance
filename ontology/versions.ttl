@@ -166,7 +166,7 @@ c:HostSlot sem:version 1 ; sem:closure "8008ac4294b3210b" ; sem:internal "new" .
 c:IconButton sem:version 1 ; sem:closure "4c2bcf2edf94aecc" ; sem:internal "new" .
 c:ImageBrowser sem:version 1 ; sem:closure "2b2687106c923092" ; sem:internal "new" .
 c:ImageView sem:version 1 ; sem:closure "abacb736cf7c6bd8" ; sem:internal "new" .
-c:InverseFacet sem:version 2 ; sem:closure "387b5842a580c51c" ; sem:changedBy change:shared-property-domains .
+c:InverseFacet sem:version 2 ; sem:closure "77b4e4582f2bcf99" ; sem:changedBy change:shared-property-domains .
 c:JsonNode sem:version 1 ; sem:closure "9717c1bf60fb8042" ; sem:internal "new" .
 c:JsonTree sem:version 1 ; sem:closure "630e99a553b16fdd" ; sem:internal "new" .
 c:Kbd sem:version 1 ; sem:closure "f82fcf14689efe08" ; sem:internal "new" .
