@@ -186,13 +186,13 @@ WHERE {
       # along its path (a property, or [ sh:inversePath p ]), of the sh:class of its
       # sh:qualifiedValueShape if it has one: sh:minCount 1, or sh:qualifiedMinCount 1. The ones
       # that hold are counted in a LATERAL sub-select (a NOT EXISTS may be planned without the
-      # outer bindings, from rdf:rest* over every node).
+      # outer bindings, from rdf:rest* over every node). Not ?member: that is $member, bound by the engine.
       FILTER(?constraint = sh:or)
-      LATERAL { OPTIONAL { SELECT ?param ?focus (COUNT(?member) AS ?holding) WHERE {
-        ?param rdf:rest*/rdf:first ?member .
-        { ?member sh:path ?memberPath FILTER(isIRI(?memberPath)) ?focus ?memberPath ?held }
-        UNION { ?member sh:path/sh:inversePath ?inverse FILTER(isIRI(?inverse)) ?held ?inverse ?focus }
-        OPTIONAL { ?member sh:qualifiedValueShape/sh:class ?qualifiedClass }
+      LATERAL { OPTIONAL { SELECT ?param ?focus (COUNT(?alternative) AS ?holding) WHERE {
+        ?param rdf:rest*/rdf:first ?alternative .
+        { ?alternative sh:path ?alternativePath FILTER(isIRI(?alternativePath)) ?focus ?alternativePath ?held }
+        UNION { ?alternative sh:path/sh:inversePath ?inverse FILTER(isIRI(?inverse)) ?held ?inverse ?focus }
+        OPTIONAL { ?alternative sh:qualifiedValueShape/sh:class ?qualifiedClass }
         FILTER(!BOUND(?qualifiedClass) || EXISTS { ?held (a|a/rdfs:subClassOf+) ?qualifiedClass })
       } GROUP BY ?param ?focus } }
       FILTER(COALESCE(?holding, 0) = 0)
