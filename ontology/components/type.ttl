@@ -245,7 +245,7 @@ WHERE {
   BIND(STR(COALESCE(?hint0_u, ?hint0_en, ?hint0_any)) AS ?hint0)
   BIND(IRI(CONCAT(STR($this), "/~l10n-hint")) AS ?hintNode)
   LATERAL { OPTIONAL { ?hintNode l10n:label ?localHint } }
-  BIND(CONCAT(" (", COALESCE(?localHint, ?hint0, "opens in a new tab"), ")") AS ?hintData)
+  BIND(CONCAT(" (", COALESCE(?localHint, ?hint0), ")") AS ?hintData)
   # Around a component, a label names the link (with the hint, which the name would otherwise hide).
   BIND(IF(BOUND(?content) && BOUND(?label0), CONCAT(?label0, COALESCE(?said, ""), IF(?external, ?hintData, "")), ?none) AS ?name)
   BIND(IF(BOUND(?name), IRI(CONCAT(STR($this), "/~aria-label")), ?none) AS ?nameAttr)
@@ -335,6 +335,22 @@ c:Kbd a owl:Class ;
 such as ( "⌘" "K" )) as nested <kbd> elements. Modifier glyphs are spelled out in its title."""@en ;
     sem:slug "kbd" .
 c:keys a owl:ObjectProperty ; rdfs:range rdf:List ; rdfs:comment "The keys of a combination, in order."@en .
+# The spoken names of key glyphs, in a key cap's title.
+c:CommandKeyPhrase a c:Phrase ; rdfs:label "Command"@en , "Command"@uk , "Befehl"@de , "الأوامر"@ar .
+c:ShiftKeyPhrase a c:Phrase ; rdfs:label "Shift"@en , "Shift"@uk , "Umschalt"@de , "العالي"@ar .
+c:OptionKeyPhrase a c:Phrase ; rdfs:label "Option"@en , "Option"@uk , "Wahl"@de , "الاختيار"@ar .
+c:ControlKeyPhrase a c:Phrase ; rdfs:label "Control"@en , "Control"@uk , "Control"@de , "التحكم"@ar .
+c:EnterKeyPhrase a c:Phrase ; rdfs:label "Enter"@en , "Enter"@uk , "Eingabe"@de , "إدخال"@ar .
+c:ReturnKeyPhrase a c:Phrase ; rdfs:label "Return"@en , "Return"@uk , "Zeilenschalter"@de , "الرجوع"@ar .
+c:BackspaceKeyPhrase a c:Phrase ; rdfs:label "Backspace"@en , "Backspace"@uk , "Rückschritt"@de , "مسافة للخلف"@ar .
+c:DeleteKeyPhrase a c:Phrase ; rdfs:label "Delete"@en , "Delete"@uk , "Entfernen"@de , "حذف"@ar .
+c:EscapeKeyPhrase a c:Phrase ; rdfs:label "Escape"@en , "Escape"@uk , "Escape"@de , "الخروج"@ar .
+c:TabKeyPhrase a c:Phrase ; rdfs:label "Tab"@en , "Tab"@uk , "Tabulator"@de , "جدولة"@ar .
+c:UpKeyPhrase a c:Phrase ; rdfs:label "Up"@en , "Вгору"@uk , "Nach oben"@de , "أعلى"@ar .
+c:DownKeyPhrase a c:Phrase ; rdfs:label "Down"@en , "Вниз"@uk , "Nach unten"@de , "أسفل"@ar .
+c:LeftKeyPhrase a c:Phrase ; rdfs:label "Left"@en , "Ліворуч"@uk , "Nach links"@de , "يسار"@ar .
+c:RightKeyPhrase a c:Phrase ; rdfs:label "Right"@en , "Праворуч"@uk , "Nach rechts"@de , "يمين"@ar .
+c:SpaceKeyPhrase a c:Phrase ; rdfs:label "Space"@en , "Пробіл"@uk , "Leertaste"@de , "مسافة"@ar .
 c:KbdRendering a sem:Rendering ; sem:targets c:Kbd ; sem:stratum 0 .
 c:KbdRendering-fn a sem:Rule ; sem:implements c:KbdRendering ; sem:function "kbd" .
 
@@ -363,21 +379,51 @@ WHERE {
   BIND(IRI(CONCAT(STR($this), "/~root")) AS ?root)
   # One key cap (c:label), titled when it holds a modifier glyph ...
   BIND(IF(SUBSTR(?label, 1, 1) IN ("⌘", "⇧", "⌥", "⌃", "↵", "⏎", "⌫", "⌦", "⎋", "⇥", "↑", "↓", "←", "→", "␣"), REPLACE(REPLACE(?label, "(.)", "$1 "), " $", ""), ?label) AS ?labelG0)
-  BIND(IF(CONTAINS(?labelG0, "⌘"), REPLACE(?labelG0, "⌘", "Command"), ?labelG0) AS ?labelG1)
-  BIND(IF(CONTAINS(?labelG1, "⇧"), REPLACE(?labelG1, "⇧", "Shift"), ?labelG1) AS ?labelG2)
-  BIND(IF(CONTAINS(?labelG2, "⌥"), REPLACE(?labelG2, "⌥", "Option"), ?labelG2) AS ?labelG3)
-  BIND(IF(CONTAINS(?labelG3, "⌃"), REPLACE(?labelG3, "⌃", "Control"), ?labelG3) AS ?labelG4)
-  BIND(IF(CONTAINS(?labelG4, "↵"), REPLACE(?labelG4, "↵", "Enter"), ?labelG4) AS ?labelG5)
-  BIND(IF(CONTAINS(?labelG5, "⏎"), REPLACE(?labelG5, "⏎", "Return"), ?labelG5) AS ?labelG6)
-  BIND(IF(CONTAINS(?labelG6, "⌫"), REPLACE(?labelG6, "⌫", "Backspace"), ?labelG6) AS ?labelG7)
-  BIND(IF(CONTAINS(?labelG7, "⌦"), REPLACE(?labelG7, "⌦", "Delete"), ?labelG7) AS ?labelG8)
-  BIND(IF(CONTAINS(?labelG8, "⎋"), REPLACE(?labelG8, "⎋", "Escape"), ?labelG8) AS ?labelG9)
-  BIND(IF(CONTAINS(?labelG9, "⇥"), REPLACE(?labelG9, "⇥", "Tab"), ?labelG9) AS ?labelG10)
-  BIND(IF(CONTAINS(?labelG10, "↑"), REPLACE(?labelG10, "↑", "Up"), ?labelG10) AS ?labelG11)
-  BIND(IF(CONTAINS(?labelG11, "↓"), REPLACE(?labelG11, "↓", "Down"), ?labelG11) AS ?labelG12)
-  BIND(IF(CONTAINS(?labelG12, "←"), REPLACE(?labelG12, "←", "Left"), ?labelG12) AS ?labelG13)
-  BIND(IF(CONTAINS(?labelG13, "→"), REPLACE(?labelG13, "→", "Right"), ?labelG13) AS ?labelG14)
-  BIND(IF(CONTAINS(?labelG14, "␣"), REPLACE(?labelG14, "␣", "Space"), ?labelG14) AS ?labelG15)
+  OPTIONAL { ?kbdCommandWordAt l10n:of c:CommandKeyPhrase ; l10n:name ?kbdCommandWord0 } OPTIONAL { c:CommandKeyPhrase rdfs:label ?kbdCommandWord1 FILTER(LANGMATCHES(LANG(?kbdCommandWord1), "en")) }
+  BIND(STR(COALESCE(?kbdCommandWord0, ?kbdCommandWord1)) AS ?kbdCommand)
+  OPTIONAL { ?kbdShiftWordAt l10n:of c:ShiftKeyPhrase ; l10n:name ?kbdShiftWord0 } OPTIONAL { c:ShiftKeyPhrase rdfs:label ?kbdShiftWord1 FILTER(LANGMATCHES(LANG(?kbdShiftWord1), "en")) }
+  BIND(STR(COALESCE(?kbdShiftWord0, ?kbdShiftWord1)) AS ?kbdShift)
+  OPTIONAL { ?kbdOptionWordAt l10n:of c:OptionKeyPhrase ; l10n:name ?kbdOptionWord0 } OPTIONAL { c:OptionKeyPhrase rdfs:label ?kbdOptionWord1 FILTER(LANGMATCHES(LANG(?kbdOptionWord1), "en")) }
+  BIND(STR(COALESCE(?kbdOptionWord0, ?kbdOptionWord1)) AS ?kbdOption)
+  OPTIONAL { ?kbdControlWordAt l10n:of c:ControlKeyPhrase ; l10n:name ?kbdControlWord0 } OPTIONAL { c:ControlKeyPhrase rdfs:label ?kbdControlWord1 FILTER(LANGMATCHES(LANG(?kbdControlWord1), "en")) }
+  BIND(STR(COALESCE(?kbdControlWord0, ?kbdControlWord1)) AS ?kbdControl)
+  OPTIONAL { ?kbdEnterWordAt l10n:of c:EnterKeyPhrase ; l10n:name ?kbdEnterWord0 } OPTIONAL { c:EnterKeyPhrase rdfs:label ?kbdEnterWord1 FILTER(LANGMATCHES(LANG(?kbdEnterWord1), "en")) }
+  BIND(STR(COALESCE(?kbdEnterWord0, ?kbdEnterWord1)) AS ?kbdEnter)
+  OPTIONAL { ?kbdReturnWordAt l10n:of c:ReturnKeyPhrase ; l10n:name ?kbdReturnWord0 } OPTIONAL { c:ReturnKeyPhrase rdfs:label ?kbdReturnWord1 FILTER(LANGMATCHES(LANG(?kbdReturnWord1), "en")) }
+  BIND(STR(COALESCE(?kbdReturnWord0, ?kbdReturnWord1)) AS ?kbdReturn)
+  OPTIONAL { ?kbdBackspaceWordAt l10n:of c:BackspaceKeyPhrase ; l10n:name ?kbdBackspaceWord0 } OPTIONAL { c:BackspaceKeyPhrase rdfs:label ?kbdBackspaceWord1 FILTER(LANGMATCHES(LANG(?kbdBackspaceWord1), "en")) }
+  BIND(STR(COALESCE(?kbdBackspaceWord0, ?kbdBackspaceWord1)) AS ?kbdBackspace)
+  OPTIONAL { ?kbdDeleteWordAt l10n:of c:DeleteKeyPhrase ; l10n:name ?kbdDeleteWord0 } OPTIONAL { c:DeleteKeyPhrase rdfs:label ?kbdDeleteWord1 FILTER(LANGMATCHES(LANG(?kbdDeleteWord1), "en")) }
+  BIND(STR(COALESCE(?kbdDeleteWord0, ?kbdDeleteWord1)) AS ?kbdDelete)
+  OPTIONAL { ?kbdEscapeWordAt l10n:of c:EscapeKeyPhrase ; l10n:name ?kbdEscapeWord0 } OPTIONAL { c:EscapeKeyPhrase rdfs:label ?kbdEscapeWord1 FILTER(LANGMATCHES(LANG(?kbdEscapeWord1), "en")) }
+  BIND(STR(COALESCE(?kbdEscapeWord0, ?kbdEscapeWord1)) AS ?kbdEscape)
+  OPTIONAL { ?kbdTabWordAt l10n:of c:TabKeyPhrase ; l10n:name ?kbdTabWord0 } OPTIONAL { c:TabKeyPhrase rdfs:label ?kbdTabWord1 FILTER(LANGMATCHES(LANG(?kbdTabWord1), "en")) }
+  BIND(STR(COALESCE(?kbdTabWord0, ?kbdTabWord1)) AS ?kbdTab)
+  OPTIONAL { ?kbdUpWordAt l10n:of c:UpKeyPhrase ; l10n:name ?kbdUpWord0 } OPTIONAL { c:UpKeyPhrase rdfs:label ?kbdUpWord1 FILTER(LANGMATCHES(LANG(?kbdUpWord1), "en")) }
+  BIND(STR(COALESCE(?kbdUpWord0, ?kbdUpWord1)) AS ?kbdUp)
+  OPTIONAL { ?kbdDownWordAt l10n:of c:DownKeyPhrase ; l10n:name ?kbdDownWord0 } OPTIONAL { c:DownKeyPhrase rdfs:label ?kbdDownWord1 FILTER(LANGMATCHES(LANG(?kbdDownWord1), "en")) }
+  BIND(STR(COALESCE(?kbdDownWord0, ?kbdDownWord1)) AS ?kbdDown)
+  OPTIONAL { ?kbdLeftWordAt l10n:of c:LeftKeyPhrase ; l10n:name ?kbdLeftWord0 } OPTIONAL { c:LeftKeyPhrase rdfs:label ?kbdLeftWord1 FILTER(LANGMATCHES(LANG(?kbdLeftWord1), "en")) }
+  BIND(STR(COALESCE(?kbdLeftWord0, ?kbdLeftWord1)) AS ?kbdLeft)
+  OPTIONAL { ?kbdRightWordAt l10n:of c:RightKeyPhrase ; l10n:name ?kbdRightWord0 } OPTIONAL { c:RightKeyPhrase rdfs:label ?kbdRightWord1 FILTER(LANGMATCHES(LANG(?kbdRightWord1), "en")) }
+  BIND(STR(COALESCE(?kbdRightWord0, ?kbdRightWord1)) AS ?kbdRight)
+  OPTIONAL { ?kbdSpaceWordAt l10n:of c:SpaceKeyPhrase ; l10n:name ?kbdSpaceWord0 } OPTIONAL { c:SpaceKeyPhrase rdfs:label ?kbdSpaceWord1 FILTER(LANGMATCHES(LANG(?kbdSpaceWord1), "en")) }
+  BIND(STR(COALESCE(?kbdSpaceWord0, ?kbdSpaceWord1)) AS ?kbdSpace)
+  BIND(IF(CONTAINS(?labelG0, "⌘"), REPLACE(?labelG0, "⌘", ?kbdCommand), ?labelG0) AS ?labelG1)
+  BIND(IF(CONTAINS(?labelG1, "⇧"), REPLACE(?labelG1, "⇧", ?kbdShift), ?labelG1) AS ?labelG2)
+  BIND(IF(CONTAINS(?labelG2, "⌥"), REPLACE(?labelG2, "⌥", ?kbdOption), ?labelG2) AS ?labelG3)
+  BIND(IF(CONTAINS(?labelG3, "⌃"), REPLACE(?labelG3, "⌃", ?kbdControl), ?labelG3) AS ?labelG4)
+  BIND(IF(CONTAINS(?labelG4, "↵"), REPLACE(?labelG4, "↵", ?kbdEnter), ?labelG4) AS ?labelG5)
+  BIND(IF(CONTAINS(?labelG5, "⏎"), REPLACE(?labelG5, "⏎", ?kbdReturn), ?labelG5) AS ?labelG6)
+  BIND(IF(CONTAINS(?labelG6, "⌫"), REPLACE(?labelG6, "⌫", ?kbdBackspace), ?labelG6) AS ?labelG7)
+  BIND(IF(CONTAINS(?labelG7, "⌦"), REPLACE(?labelG7, "⌦", ?kbdDelete), ?labelG7) AS ?labelG8)
+  BIND(IF(CONTAINS(?labelG8, "⎋"), REPLACE(?labelG8, "⎋", ?kbdEscape), ?labelG8) AS ?labelG9)
+  BIND(IF(CONTAINS(?labelG9, "⇥"), REPLACE(?labelG9, "⇥", ?kbdTab), ?labelG9) AS ?labelG10)
+  BIND(IF(CONTAINS(?labelG10, "↑"), REPLACE(?labelG10, "↑", ?kbdUp), ?labelG10) AS ?labelG11)
+  BIND(IF(CONTAINS(?labelG11, "↓"), REPLACE(?labelG11, "↓", ?kbdDown), ?labelG11) AS ?labelG12)
+  BIND(IF(CONTAINS(?labelG12, "←"), REPLACE(?labelG12, "←", ?kbdLeft), ?labelG12) AS ?labelG13)
+  BIND(IF(CONTAINS(?labelG13, "→"), REPLACE(?labelG13, "→", ?kbdRight), ?labelG13) AS ?labelG14)
+  BIND(IF(CONTAINS(?labelG14, "␣"), REPLACE(?labelG14, "␣", ?kbdSpace), ?labelG14) AS ?labelG15)
   BIND(?labelG15 AS ?labelSpoken)
   BIND(IF(!?hasKeys, IRI(CONCAT(STR($this), "/~label")), ?none) AS ?labelText)
   BIND(IF(!?hasKeys && REGEX(?label, "[⌘⇧⌥⌃↵⏎⌫⌦⎋⇥]"), ?labelSpoken, ?none) AS ?labelTitle)
@@ -389,21 +435,51 @@ WHERE {
         { SELECT ?keyCell (COUNT(?indexMid) - 1 AS ?k1) WHERE { $this c:keys/rdf:rest* ?indexMid . ?indexMid rdf:rest* ?keyCell } GROUP BY ?keyCell }
         BIND(STR(?keyTerm) AS ?keyText)
         BIND(IF(SUBSTR(?keyText, 1, 1) IN ("⌘", "⇧", "⌥", "⌃", "↵", "⏎", "⌫", "⌦", "⎋", "⇥", "↑", "↓", "←", "→", "␣"), REPLACE(REPLACE(?keyText, "(.)", "$1 "), " $", ""), ?keyText) AS ?keyTextG0)
-  BIND(IF(CONTAINS(?keyTextG0, "⌘"), REPLACE(?keyTextG0, "⌘", "Command"), ?keyTextG0) AS ?keyTextG1)
-  BIND(IF(CONTAINS(?keyTextG1, "⇧"), REPLACE(?keyTextG1, "⇧", "Shift"), ?keyTextG1) AS ?keyTextG2)
-  BIND(IF(CONTAINS(?keyTextG2, "⌥"), REPLACE(?keyTextG2, "⌥", "Option"), ?keyTextG2) AS ?keyTextG3)
-  BIND(IF(CONTAINS(?keyTextG3, "⌃"), REPLACE(?keyTextG3, "⌃", "Control"), ?keyTextG3) AS ?keyTextG4)
-  BIND(IF(CONTAINS(?keyTextG4, "↵"), REPLACE(?keyTextG4, "↵", "Enter"), ?keyTextG4) AS ?keyTextG5)
-  BIND(IF(CONTAINS(?keyTextG5, "⏎"), REPLACE(?keyTextG5, "⏎", "Return"), ?keyTextG5) AS ?keyTextG6)
-  BIND(IF(CONTAINS(?keyTextG6, "⌫"), REPLACE(?keyTextG6, "⌫", "Backspace"), ?keyTextG6) AS ?keyTextG7)
-  BIND(IF(CONTAINS(?keyTextG7, "⌦"), REPLACE(?keyTextG7, "⌦", "Delete"), ?keyTextG7) AS ?keyTextG8)
-  BIND(IF(CONTAINS(?keyTextG8, "⎋"), REPLACE(?keyTextG8, "⎋", "Escape"), ?keyTextG8) AS ?keyTextG9)
-  BIND(IF(CONTAINS(?keyTextG9, "⇥"), REPLACE(?keyTextG9, "⇥", "Tab"), ?keyTextG9) AS ?keyTextG10)
-  BIND(IF(CONTAINS(?keyTextG10, "↑"), REPLACE(?keyTextG10, "↑", "Up"), ?keyTextG10) AS ?keyTextG11)
-  BIND(IF(CONTAINS(?keyTextG11, "↓"), REPLACE(?keyTextG11, "↓", "Down"), ?keyTextG11) AS ?keyTextG12)
-  BIND(IF(CONTAINS(?keyTextG12, "←"), REPLACE(?keyTextG12, "←", "Left"), ?keyTextG12) AS ?keyTextG13)
-  BIND(IF(CONTAINS(?keyTextG13, "→"), REPLACE(?keyTextG13, "→", "Right"), ?keyTextG13) AS ?keyTextG14)
-  BIND(IF(CONTAINS(?keyTextG14, "␣"), REPLACE(?keyTextG14, "␣", "Space"), ?keyTextG14) AS ?keyTextG15)
+  OPTIONAL { ?keyNameCommandWordAt l10n:of c:CommandKeyPhrase ; l10n:name ?keyNameCommandWord0 } OPTIONAL { c:CommandKeyPhrase rdfs:label ?keyNameCommandWord1 FILTER(LANGMATCHES(LANG(?keyNameCommandWord1), "en")) }
+  BIND(STR(COALESCE(?keyNameCommandWord0, ?keyNameCommandWord1)) AS ?keyNameCommand)
+  OPTIONAL { ?keyNameShiftWordAt l10n:of c:ShiftKeyPhrase ; l10n:name ?keyNameShiftWord0 } OPTIONAL { c:ShiftKeyPhrase rdfs:label ?keyNameShiftWord1 FILTER(LANGMATCHES(LANG(?keyNameShiftWord1), "en")) }
+  BIND(STR(COALESCE(?keyNameShiftWord0, ?keyNameShiftWord1)) AS ?keyNameShift)
+  OPTIONAL { ?keyNameOptionWordAt l10n:of c:OptionKeyPhrase ; l10n:name ?keyNameOptionWord0 } OPTIONAL { c:OptionKeyPhrase rdfs:label ?keyNameOptionWord1 FILTER(LANGMATCHES(LANG(?keyNameOptionWord1), "en")) }
+  BIND(STR(COALESCE(?keyNameOptionWord0, ?keyNameOptionWord1)) AS ?keyNameOption)
+  OPTIONAL { ?keyNameControlWordAt l10n:of c:ControlKeyPhrase ; l10n:name ?keyNameControlWord0 } OPTIONAL { c:ControlKeyPhrase rdfs:label ?keyNameControlWord1 FILTER(LANGMATCHES(LANG(?keyNameControlWord1), "en")) }
+  BIND(STR(COALESCE(?keyNameControlWord0, ?keyNameControlWord1)) AS ?keyNameControl)
+  OPTIONAL { ?keyNameEnterWordAt l10n:of c:EnterKeyPhrase ; l10n:name ?keyNameEnterWord0 } OPTIONAL { c:EnterKeyPhrase rdfs:label ?keyNameEnterWord1 FILTER(LANGMATCHES(LANG(?keyNameEnterWord1), "en")) }
+  BIND(STR(COALESCE(?keyNameEnterWord0, ?keyNameEnterWord1)) AS ?keyNameEnter)
+  OPTIONAL { ?keyNameReturnWordAt l10n:of c:ReturnKeyPhrase ; l10n:name ?keyNameReturnWord0 } OPTIONAL { c:ReturnKeyPhrase rdfs:label ?keyNameReturnWord1 FILTER(LANGMATCHES(LANG(?keyNameReturnWord1), "en")) }
+  BIND(STR(COALESCE(?keyNameReturnWord0, ?keyNameReturnWord1)) AS ?keyNameReturn)
+  OPTIONAL { ?keyNameBackspaceWordAt l10n:of c:BackspaceKeyPhrase ; l10n:name ?keyNameBackspaceWord0 } OPTIONAL { c:BackspaceKeyPhrase rdfs:label ?keyNameBackspaceWord1 FILTER(LANGMATCHES(LANG(?keyNameBackspaceWord1), "en")) }
+  BIND(STR(COALESCE(?keyNameBackspaceWord0, ?keyNameBackspaceWord1)) AS ?keyNameBackspace)
+  OPTIONAL { ?keyNameDeleteWordAt l10n:of c:DeleteKeyPhrase ; l10n:name ?keyNameDeleteWord0 } OPTIONAL { c:DeleteKeyPhrase rdfs:label ?keyNameDeleteWord1 FILTER(LANGMATCHES(LANG(?keyNameDeleteWord1), "en")) }
+  BIND(STR(COALESCE(?keyNameDeleteWord0, ?keyNameDeleteWord1)) AS ?keyNameDelete)
+  OPTIONAL { ?keyNameEscapeWordAt l10n:of c:EscapeKeyPhrase ; l10n:name ?keyNameEscapeWord0 } OPTIONAL { c:EscapeKeyPhrase rdfs:label ?keyNameEscapeWord1 FILTER(LANGMATCHES(LANG(?keyNameEscapeWord1), "en")) }
+  BIND(STR(COALESCE(?keyNameEscapeWord0, ?keyNameEscapeWord1)) AS ?keyNameEscape)
+  OPTIONAL { ?keyNameTabWordAt l10n:of c:TabKeyPhrase ; l10n:name ?keyNameTabWord0 } OPTIONAL { c:TabKeyPhrase rdfs:label ?keyNameTabWord1 FILTER(LANGMATCHES(LANG(?keyNameTabWord1), "en")) }
+  BIND(STR(COALESCE(?keyNameTabWord0, ?keyNameTabWord1)) AS ?keyNameTab)
+  OPTIONAL { ?keyNameUpWordAt l10n:of c:UpKeyPhrase ; l10n:name ?keyNameUpWord0 } OPTIONAL { c:UpKeyPhrase rdfs:label ?keyNameUpWord1 FILTER(LANGMATCHES(LANG(?keyNameUpWord1), "en")) }
+  BIND(STR(COALESCE(?keyNameUpWord0, ?keyNameUpWord1)) AS ?keyNameUp)
+  OPTIONAL { ?keyNameDownWordAt l10n:of c:DownKeyPhrase ; l10n:name ?keyNameDownWord0 } OPTIONAL { c:DownKeyPhrase rdfs:label ?keyNameDownWord1 FILTER(LANGMATCHES(LANG(?keyNameDownWord1), "en")) }
+  BIND(STR(COALESCE(?keyNameDownWord0, ?keyNameDownWord1)) AS ?keyNameDown)
+  OPTIONAL { ?keyNameLeftWordAt l10n:of c:LeftKeyPhrase ; l10n:name ?keyNameLeftWord0 } OPTIONAL { c:LeftKeyPhrase rdfs:label ?keyNameLeftWord1 FILTER(LANGMATCHES(LANG(?keyNameLeftWord1), "en")) }
+  BIND(STR(COALESCE(?keyNameLeftWord0, ?keyNameLeftWord1)) AS ?keyNameLeft)
+  OPTIONAL { ?keyNameRightWordAt l10n:of c:RightKeyPhrase ; l10n:name ?keyNameRightWord0 } OPTIONAL { c:RightKeyPhrase rdfs:label ?keyNameRightWord1 FILTER(LANGMATCHES(LANG(?keyNameRightWord1), "en")) }
+  BIND(STR(COALESCE(?keyNameRightWord0, ?keyNameRightWord1)) AS ?keyNameRight)
+  OPTIONAL { ?keyNameSpaceWordAt l10n:of c:SpaceKeyPhrase ; l10n:name ?keyNameSpaceWord0 } OPTIONAL { c:SpaceKeyPhrase rdfs:label ?keyNameSpaceWord1 FILTER(LANGMATCHES(LANG(?keyNameSpaceWord1), "en")) }
+  BIND(STR(COALESCE(?keyNameSpaceWord0, ?keyNameSpaceWord1)) AS ?keyNameSpace)
+  BIND(IF(CONTAINS(?keyTextG0, "⌘"), REPLACE(?keyTextG0, "⌘", ?keyNameCommand), ?keyTextG0) AS ?keyTextG1)
+  BIND(IF(CONTAINS(?keyTextG1, "⇧"), REPLACE(?keyTextG1, "⇧", ?keyNameShift), ?keyTextG1) AS ?keyTextG2)
+  BIND(IF(CONTAINS(?keyTextG2, "⌥"), REPLACE(?keyTextG2, "⌥", ?keyNameOption), ?keyTextG2) AS ?keyTextG3)
+  BIND(IF(CONTAINS(?keyTextG3, "⌃"), REPLACE(?keyTextG3, "⌃", ?keyNameControl), ?keyTextG3) AS ?keyTextG4)
+  BIND(IF(CONTAINS(?keyTextG4, "↵"), REPLACE(?keyTextG4, "↵", ?keyNameEnter), ?keyTextG4) AS ?keyTextG5)
+  BIND(IF(CONTAINS(?keyTextG5, "⏎"), REPLACE(?keyTextG5, "⏎", ?keyNameReturn), ?keyTextG5) AS ?keyTextG6)
+  BIND(IF(CONTAINS(?keyTextG6, "⌫"), REPLACE(?keyTextG6, "⌫", ?keyNameBackspace), ?keyTextG6) AS ?keyTextG7)
+  BIND(IF(CONTAINS(?keyTextG7, "⌦"), REPLACE(?keyTextG7, "⌦", ?keyNameDelete), ?keyTextG7) AS ?keyTextG8)
+  BIND(IF(CONTAINS(?keyTextG8, "⎋"), REPLACE(?keyTextG8, "⎋", ?keyNameEscape), ?keyTextG8) AS ?keyTextG9)
+  BIND(IF(CONTAINS(?keyTextG9, "⇥"), REPLACE(?keyTextG9, "⇥", ?keyNameTab), ?keyTextG9) AS ?keyTextG10)
+  BIND(IF(CONTAINS(?keyTextG10, "↑"), REPLACE(?keyTextG10, "↑", ?keyNameUp), ?keyTextG10) AS ?keyTextG11)
+  BIND(IF(CONTAINS(?keyTextG11, "↓"), REPLACE(?keyTextG11, "↓", ?keyNameDown), ?keyTextG11) AS ?keyTextG12)
+  BIND(IF(CONTAINS(?keyTextG12, "←"), REPLACE(?keyTextG12, "←", ?keyNameLeft), ?keyTextG12) AS ?keyTextG13)
+  BIND(IF(CONTAINS(?keyTextG13, "→"), REPLACE(?keyTextG13, "→", ?keyNameRight), ?keyTextG13) AS ?keyTextG14)
+  BIND(IF(CONTAINS(?keyTextG14, "␣"), REPLACE(?keyTextG14, "␣", ?keyNameSpace), ?keyTextG14) AS ?keyTextG15)
   BIND(?keyTextG15 AS ?keySpoken)
         BIND("" AS ?k2)
         BIND($this AS ?self)

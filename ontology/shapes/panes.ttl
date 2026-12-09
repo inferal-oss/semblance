@@ -6,21 +6,37 @@
 # What well-formed panes look like (validated by the component shapes layer).
 
 c:TiledWorkspaceShape a sh:NodeShape ; sh:targetClass c:TiledWorkspace ;
-    sh:property [ sh:path c:rootTile ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ;
-                  sh:message "A tiled workspace needs one root component (c:rootTile)." ] .
+    sh:property c:TiledWorkspaceShape-rootTile .
+c:TiledWorkspaceShape-rootTile a sh:PropertyShape ; sh:path c:rootTile ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ;
+    sh:message "A tiled workspace needs one root component (c:rootTile)." ,
+        "Плитковому робочому простору потрібен один кореневий компонент (c:rootTile)."@uk ,
+        "Ein gekachelter Arbeitsbereich braucht eine Wurzelkomponente (c:rootTile)."@de ,
+        "تحتاج مساحة العمل المبلّطة إلى مكوّن جذر واحد (c:rootTile)."@ar .
 
 c:SplitViewShape a sh:NodeShape ; sh:targetClass c:SplitView ;
-    sh:property [ sh:path c:primary ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ;
-                  sh:message "A split view needs its first pane (c:primary): the one its divider sizes." ] ,
-                [ sh:path c:secondary ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ;
-                  sh:message "A split view needs its second pane (c:secondary)." ] ,
-                [ sh:path c:ratio ; sh:maxCount 1 ; sh:minInclusive 0 ; sh:maxInclusive 1 ;
-                  sh:message "A split's c:ratio is the first pane's share, from 0 to 1." ] ,
+    sh:property c:SplitViewShape-primary ,
+                c:SplitViewShape-secondary ,
+                c:SplitViewShape-ratio ,
                 [ sh:path c:minSize ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 0 ] ,
                 [ sh:path c:collapsed ; sh:maxCount 1 ; sh:datatype xsd:boolean ] .
+c:SplitViewShape-primary a sh:PropertyShape ; sh:path c:primary ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ;
+    sh:message "A split view needs its first pane (c:primary): the one its divider sizes." ,
+        "Розділеному поданню потрібна перша панель (c:primary): та, розмір якої задає роздільник."@uk ,
+        "Eine geteilte Ansicht braucht ihren ersten Bereich (c:primary): den, dessen Größe der Teiler bestimmt."@de ,
+        "يحتاج العرض المقسّم إلى لوحته الأولى (c:primary): التي يحدد الفاصل حجمها."@ar .
+c:SplitViewShape-secondary a sh:PropertyShape ; sh:path c:secondary ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ;
+    sh:message "A split view needs its second pane (c:secondary)." ,
+        "Розділеному поданню потрібна друга панель (c:secondary)."@uk ,
+        "Eine geteilte Ansicht braucht ihren zweiten Bereich (c:secondary)."@de ,
+        "يحتاج العرض المقسّم إلى لوحته الثانية (c:secondary)."@ar .
+c:SplitViewShape-ratio a sh:PropertyShape ; sh:path c:ratio ; sh:maxCount 1 ; sh:minInclusive 0 ; sh:maxInclusive 1 ;
+    sh:message "A split's c:ratio is the first pane's share, from 0 to 1." ,
+        "c:ratio розділення — частка першої панелі, від 0 до 1."@uk ,
+        "Das c:ratio einer Teilung ist der Anteil des ersten Bereichs, von 0 bis 1."@de ,
+        "إن c:ratio للتقسيم حصة اللوحة الأولى، من 0 إلى 1."@ar .
 
 c:DockPanelShape a sh:NodeShape ; sh:targetClass c:DockPanel ;
-    sh:property [ sh:path c:label ; sh:minCount 1 ; sh:message "A dock panel needs a title (c:label): it names the panel's region and its handle." ] ,
+    sh:property c:DockPanelShape-label ,
                 [ sh:path c:content ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ,
                 [ sh:path c:toolbar ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ,
                 [ sh:path c:footer ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ,
@@ -29,3 +45,8 @@ c:DockPanelShape a sh:NodeShape ; sh:targetClass c:DockPanel ;
                 [ sh:path c:width ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 0 ] ,
                 [ sh:path c:minSize ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 0 ] ,
                 [ sh:path c:expanded ; sh:maxCount 1 ; sh:datatype xsd:boolean ] .
+c:DockPanelShape-label a sh:PropertyShape ; sh:path c:label ; sh:minCount 1 ;
+    sh:message "A dock panel needs a title (c:label): it names the panel's region and its handle." ,
+        "Пристиковній панелі потрібен заголовок (c:label): він називає її область і ручку."@uk ,
+        "Ein angedocktes Panel braucht einen Titel (c:label): Er benennt den Bereich des Panels und seinen Griff."@de ,
+        "تحتاج اللوحة المثبّتة إلى عنوان (c:label): فهو يسمّي منطقة اللوحة ومقبضها."@ar .

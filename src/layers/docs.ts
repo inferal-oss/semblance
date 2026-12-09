@@ -108,8 +108,8 @@ const classDoc: FnRule = (ctx, focus) => {
 
 /**
  * What a class doc prints, a section each: the class; the properties whose rdfs:domain it is or which
- * are used on it (schema:domainIncludes); its
- * renderings and their rules; what layers it is for render; its reactions; its SHACL shapes.
+ * are used on it (schema:domainIncludes); its renderings and their rules; what layers it is for render;
+ * its reactions; its SHACL shapes and their named property shapes and constraints.
  */
 const classDocTurtle: FnRule = (ctx, focus) => {
   const cls = shownClass(ctx, focus)
@@ -117,13 +117,14 @@ const classDocTurtle: FnRule = (ctx, focus) => {
   const o = ctx.out(focus)
   const subjects = (p: string) => ctx.match(null, p, cls).map((q) => q.subject)
   const renderings = subjects(S + 'targets')
+  const shapes = subjects(NS.sh + 'targetClass')
   const sections: [string, Term[]][] = [
     ['the class', [cls]],
     ['its properties', [...subjects(RDFS_DOMAIN), ...subjects(DOMAIN_INCLUDES)]],
     ['how it renders', [...renderings, ...renderings.flatMap((r) => ctx.match(null, S + 'implements', r).map((q) => q.subject))]],
     ['what the layer renders', subjects(S + 'layer')],
     ['how it reacts', subjects(BEH.sourceClass)],
-    ['what a valid one looks like', subjects(NS.sh + 'targetClass')],
+    ['what a valid one looks like', [...shapes, ...shapes.flatMap((sh) => [...ctx.objects(sh, NS.sh + 'property'), ...ctx.objects(sh, NS.sh + 'sparql')].filter((t) => t.termType === 'NamedNode'))]],
   ]
   sections.forEach(([title, members], i) => {
     if (!members.length) return

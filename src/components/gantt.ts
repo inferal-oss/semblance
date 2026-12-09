@@ -7,7 +7,7 @@ import type { FnRule, RuleContext } from '../engine/context.ts'
 import { C, L10N, NS, RDF_TYPE, SEM, XSD_INTEGER } from '../ns.ts'
 import { tupleKey } from '../render/order-key.ts'
 import { md5 } from './data.ts'
-import { labelOf, RDFS_LABEL, str, text } from './util.ts'
+import { labelOf, RDFS_LABEL, say, str, text } from './util.ts'
 
 const RS = NS.rs
 const c = (local: string) => NS.c + local
@@ -39,8 +39,8 @@ export function phrase(ctx: RuleContext, chart: Term, local: string): string {
 /** What the chart shows instead of a chart, if anything: no view, a view that is not maintained, or no rows. */
 function messageOf(ctx: RuleContext, chart: NamedNode): string | undefined {
   const view = ctx.object(chart, C.view)
-  if (!view || !ctx.object(view, NS.sem + 'select')) return 'No view.'
-  if (!ctx.match(view, RDF_TYPE, RS + 'ResultSet').length) return `${labelOf(ctx, view)} is not a maintained view (iv:View, iv:materialize iv:Graph).`
+  if (!view || !ctx.object(view, NS.sem + 'select')) return say(ctx, NS.c + 'NoViewPhrase')
+  if (!ctx.match(view, RDF_TYPE, RS + 'ResultSet').length) return say(ctx, NS.c + 'NotMaintainedViewPhrase', { name: labelOf(ctx, view) })
   if (!ctx.objects(view, RS + 'solution').length) return text(ctx, chart, C.emptyText) ?? phrase(ctx, chart, 'GanttNoRowsPhrase')
   return undefined
 }

@@ -5,7 +5,7 @@ import type { ReactionFn } from '../behaviour/events.ts'
 import type { FnRule, RuleContext } from '../engine/context.ts'
 import { C, LC, MOD, NS, RDF_TYPE, SEM } from '../ns.ts'
 import { mint, numberText } from '../rdf.ts'
-import { RDFS_LABEL, isBlank, named, rdfList, str, encodeForUri, picked } from './util.ts'
+import { RDFS_LABEL, isBlank, named, rdfList, say, str, encodeForUri, picked } from './util.ts'
 
 const SH = NS.sh
 const XSD = NS.xsd
@@ -83,13 +83,15 @@ function shapeOf(ctx: RuleContext, ps: Term) {
 export function shapeViolation(ctx: RuleContext, ps: Term, lex: string): string | undefined {
   const { datatype, allowed, numeric, kind, maxLength } = shapeOf(ctx, ps)
   const lit = (p: string) => { const t = ctx.object(ps, SH + p); return t && numberText(t) }
+  // The validation layer's default messages, in the viewer's language.
+  const said = (phrase: string, values?: Record<string, string | number>) => say(ctx, NS.val + phrase, values)
   const plainProblem = ((): string | undefined => {
     const required = (num(ctx.object(ps, SH + 'minCount')) ?? 0) > 0
-    if (lex === '' || (required && isBlank(lex))) return required ? 'Required.' : undefined
+    if (lex === '' || (required && isBlank(lex))) return required ? said('RequiredPhrase') : undefined
     const length = [...lex].length
     const minLength = lit('minLength')
-    if (kind !== 'boolean' && minLength !== undefined && length < Number(minLength)) return `At least ${minLength} characters.`
-    if (kind !== 'boolean' && maxLength !== undefined && length > maxLength) return `At most ${lit('maxLength')} characters.`
+    if (kind !== 'boolean' && minLength !== undefined && length < Number(minLength)) return said('MinLengthPhrase', { n: minLength })
+    if (kind !== 'boolean' && maxLength !== undefined && length > maxLength) return said('MaxLengthPhrase', { n: lit('maxLength')! })
     const pattern = lit('pattern')
     if (pattern !== undefined) {
       let ok = false
@@ -98,14 +100,14 @@ export function shapeViolation(ctx: RuleContext, ps: Term, lex: string): string 
       } catch {
         ok = false
       }
-      if (!ok) return 'Does not match the expected format.'
+      if (!ok) return said('PatternPhrase')
     }
-    if (numeric && !(datatype === XSD + 'integer' ? /^-?[0-9]+$/ : /^-?[0-9]+([.][0-9]+)?$/).test(lex)) return datatype === XSD + 'integer' ? 'A whole number.' : 'A number.'
+    if (numeric && !(datatype === XSD + 'integer' ? /^-?[0-9]+$/ : /^-?[0-9]+([.][0-9]+)?$/).test(lex)) return said(datatype === XSD + 'integer' ? 'WholeNumberPhrase' : 'NumberPhrase')
     const min = lit('minInclusive')
-    if (numeric && min !== undefined && Number(lex) < Number(min)) return `At least ${min}.`
+    if (numeric && min !== undefined && Number(lex) < Number(min)) return said('AtLeastPhrase', { n: min })
     const max = lit('maxInclusive')
-    if (numeric && max !== undefined && Number(lex) > Number(max)) return `At most ${max}.`
-    if (allowed && !rdfList(ctx, allowed).some((t) => numberText(t) === lex)) return 'Not one of the allowed values.'
+    if (numeric && max !== undefined && Number(lex) > Number(max)) return said('AtMostPhrase', { n: max })
+    if (allowed && !rdfList(ctx, allowed).some((t) => numberText(t) === lex)) return said('NotAllowedPhrase')
     return undefined
   })()
   return plainProblem === undefined ? undefined : (plain(ctx, ps, SH + 'message') ?? plainProblem)

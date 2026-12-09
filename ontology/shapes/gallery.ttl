@@ -5,18 +5,51 @@
 # What well-formed galleries and lightboxes look like (ontology/components/gallery.ttl).
 
 c:GalleryShape a sh:NodeShape ; sh:targetClass c:Gallery ;
-    sh:property [ sh:path c:images ; sh:minCount 1 ; sh:maxCount 1 ; sh:message "A gallery has one list of images (c:images)." ] ,
-                [ sh:path c:galleryLayout ; sh:maxCount 1 ; sh:class c:GalleryLayout ;
-                  sh:message "A gallery has at most one layout (c:galleryLayout): c:CarouselLayout, c:GridLayout or c:PileLayout." ] ,
-                [ sh:path c:lightbox ; sh:maxCount 1 ; sh:class c:Lightbox ; sh:message "A gallery opens its images in at most one c:Lightbox." ] ,
-                [ sh:path c:current ; sh:maxCount 1 ; sh:message "A gallery shows one image at a time (c:current)." ] .
+    sh:property c:GalleryShape-images ,
+                c:GalleryShape-galleryLayout ,
+                c:GalleryShape-lightbox ,
+                c:GalleryShape-current .
+c:GalleryShape-images a sh:PropertyShape ; sh:path c:images ; sh:minCount 1 ; sh:maxCount 1 ;
+    sh:message "A gallery has one list of images (c:images)." ,
+        "Галерея має один список зображень (c:images)."@uk ,
+        "Eine Galerie hat eine Liste von Bildern (c:images)."@de ,
+        "للمعرض قائمة صور واحدة (c:images)."@ar .
+c:GalleryShape-galleryLayout a sh:PropertyShape ; sh:path c:galleryLayout ; sh:maxCount 1 ; sh:class c:GalleryLayout ;
+    sh:message "A gallery has at most one layout (c:galleryLayout): c:CarouselLayout, c:GridLayout or c:PileLayout." ,
+        "Галерея має щонайбільше одне компонування (c:galleryLayout): c:CarouselLayout, c:GridLayout або c:PileLayout."@uk ,
+        "Eine Galerie hat höchstens ein Layout (c:galleryLayout): c:CarouselLayout, c:GridLayout oder c:PileLayout."@de ,
+        "للمعرض تخطيط واحد على الأكثر (c:galleryLayout): c:CarouselLayout أو c:GridLayout أو c:PileLayout."@ar .
+c:GalleryShape-lightbox a sh:PropertyShape ; sh:path c:lightbox ; sh:maxCount 1 ; sh:class c:Lightbox ;
+    sh:message "A gallery opens its images in at most one c:Lightbox." ,
+        "Галерея відкриває зображення щонайбільше в одному c:Lightbox."@uk ,
+        "Eine Galerie öffnet ihre Bilder in höchstens einer c:Lightbox."@de ,
+        "يفتح المعرض صوره في c:Lightbox واحد على الأكثر."@ar .
+c:GalleryShape-current a sh:PropertyShape ; sh:path c:current ; sh:maxCount 1 ;
+    sh:message "A gallery shows one image at a time (c:current)." ,
+        "Галерея показує одне зображення за раз (c:current)."@uk ,
+        "Eine Galerie zeigt jeweils ein Bild (c:current)."@de ,
+        "يعرض المعرض صورة واحدة في كل مرة (c:current)."@ar .
 c:PictureShape a sh:NodeShape ; sh:targetClass c:Picture ;
-    sh:property [ sh:path c:image ; sh:minCount 1 ; sh:maxCount 1 ; sh:message "A picture has one URL (c:image)." ] ,
-                [ sh:path c:alt ; sh:minCount 1 ; sh:severity sh:Warning ;
-                  sh:message "A picture says what it shows (c:alt): its alt text, and the name of the buttons that open it." ] ,
+    sh:property c:PictureShape-image ,
+                c:PictureShape-alt ,
                 [ sh:path c:width ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minExclusive 0 ] ,
                 [ sh:path c:height ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minExclusive 0 ] .
+c:PictureShape-image a sh:PropertyShape ; sh:path c:image ; sh:minCount 1 ; sh:maxCount 1 ;
+    sh:message "A picture has one URL (c:image)." ,
+        "Зображення має одну URL-адресу (c:image)."@uk ,
+        "Ein Bild hat eine URL (c:image)."@de ,
+        "للصورة عنوان URL واحد (c:image)."@ar .
+c:PictureShape-alt a sh:PropertyShape ; sh:path c:alt ; sh:minCount 1 ; sh:severity sh:Warning ;
+    sh:message "A picture says what it shows (c:alt): its alt text, and the name of the buttons that open it." ,
+        "Зображення каже, що на ньому (c:alt): його альтернативний текст і назва кнопок, що його відкривають."@uk ,
+        "Ein Bild sagt, was es zeigt (c:alt): sein Alternativtext und der Name der Schaltflächen, die es öffnen."@de ,
+        "تقول الصورة ما تعرضه (c:alt): نصها البديل واسم الأزرار التي تفتحها."@ar .
 c:LightboxShape a sh:NodeShape ; sh:targetClass c:Lightbox ;
-    sh:property [ sh:path c:of ; sh:minCount 1 ; sh:maxCount 1 ; sh:class c:Gallery ; sh:message "A lightbox shows the images of one c:Gallery (c:of)." ] ,
+    sh:property c:LightboxShape-of ,
                 [ sh:path c:open ; sh:maxCount 1 ; sh:datatype xsd:boolean ] ,
                 [ sh:path c:zoomed ; sh:maxCount 1 ; sh:datatype xsd:boolean ] .
+c:LightboxShape-of a sh:PropertyShape ; sh:path c:of ; sh:minCount 1 ; sh:maxCount 1 ; sh:class c:Gallery ;
+    sh:message "A lightbox shows the images of one c:Gallery (c:of)." ,
+        "Лайтбокс показує зображення однієї c:Gallery (c:of)."@uk ,
+        "Eine Lightbox zeigt die Bilder einer c:Gallery (c:of)."@de ,
+        "يعرض صندوق العرض صور c:Gallery واحد (c:of)."@ar .

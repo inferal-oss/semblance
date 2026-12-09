@@ -157,11 +157,11 @@ WHERE {
   $this a c:CommandPalette ; c:open ?open .
   FILTER(STR(?open) = "true")
   {
-    # The words: its own caption and placeholder, else the phrases', else the English ones.
-    VALUES (?wordsLocal ?phrase ?fallback) {
-      ("caption" c:CommandPalette "Command palette") ("placeholder" c:PalettePlaceholder "Type a command or search…")
-      ("close" c:CloseCommand "Close") ("no-matches" c:NoMatches "No matches") ("move" c:PaletteMovePhrase "to move")
-      ("run" c:PaletteRunPhrase "to run") ("dismiss" c:PaletteClosePhrase "to close")
+    # The words: its own caption and placeholder, else the phrases'.
+    VALUES (?wordsLocal ?phrase) {
+      ("caption" c:CommandPalette) ("placeholder" c:PalettePlaceholder)
+      ("close" c:CloseCommand) ("no-matches" c:NoMatches) ("move" c:PaletteMovePhrase)
+      ("run" c:PaletteRunPhrase) ("dismiss" c:PaletteClosePhrase)
     }
     OPTIONAL {
       $this c:label ?ownCaptionPick . FILTER(isLiteral(?ownCaptionPick))
@@ -191,7 +191,7 @@ WHERE {
     OPTIONAL { ?phraseAt l10n:of ?phrase ; l10n:name ?phraseTwin }
     OPTIONAL { FILTER(!BOUND(?phraseTwin)) ?phrase rdfs:label ?phraseOnly FILTER(isLiteral(?phraseOnly)) }
     BIND(IF(?wordsLocal = "caption", ?ownCaption, IF(?wordsLocal = "placeholder", STR(COALESCE(?ownPlaceholderTwin, ?ownPlaceholderOnly)), ?none)) AS ?own)
-    BIND(COALESCE(?own, STR(COALESCE(?phraseTwin, ?phraseOnly)), ?fallback) AS ?words)
+    BIND(COALESCE(?own, STR(COALESCE(?phraseTwin, ?phraseOnly))) AS ?words)
     BIND(IRI(CONCAT(STR($this), "/~l10n-", ?wordsLocal)) AS ?wordsNode)
   } UNION {
     # The recent section's label.
@@ -685,9 +685,10 @@ WHERE {
     OPTIONAL { ?l10nAt_move1 l10n:of c:PaletteMovePhrase ; l10n:name ?move1 } OPTIONAL { c:PaletteMovePhrase rdfs:label ?move1 FILTER(langMatches(lang(?move1), "en")) FILTER(NOT EXISTS { ?l10nAt l10n:of c:PaletteMovePhrase ; l10n:name ?l10nPick }) }
     OPTIONAL { ?l10nAt_run1 l10n:of c:PaletteRunPhrase ; l10n:name ?run1 } OPTIONAL { c:PaletteRunPhrase rdfs:label ?run1 FILTER(langMatches(lang(?run1), "en")) FILTER(NOT EXISTS { ?l10nAt l10n:of c:PaletteRunPhrase ; l10n:name ?l10nPick }) }
     OPTIONAL { ?l10nAt_dismiss1 l10n:of c:PaletteClosePhrase ; l10n:name ?dismiss1 } OPTIONAL { c:PaletteClosePhrase rdfs:label ?dismiss1 FILTER(langMatches(lang(?dismiss1), "en")) FILTER(NOT EXISTS { ?l10nAt l10n:of c:PaletteClosePhrase ; l10n:name ?l10nPick }) }
-    BIND(STR(COALESCE(?caption0, ?caption1, "Command palette")) AS ?caption)
+    BIND(STR(COALESCE(?caption0, ?caption1)) AS ?caption)
     BIND(STR(COALESCE(?placeholder0, ?placeholder1)) AS ?placeholder)
-    BIND(STR(COALESCE(?closeWord0, "Close")) AS ?closeWord)
+    OPTIONAL { ?closeWordEnAt l10n:of c:CloseCommand ; l10n:name ?closeWordEn0 } OPTIONAL { c:CloseCommand rdfs:label ?closeWordEn1 FILTER(LANGMATCHES(LANG(?closeWordEn1), "en")) }
+    BIND(STR(COALESCE(?closeWord0, ?closeWordEn0, ?closeWordEn1)) AS ?closeWord)
     BIND(STR(COALESCE(?noMatches0, ?noMatches1)) AS ?noMatches)
     BIND(STR(COALESCE(?move0, ?move1)) AS ?movePhrase)
     BIND(STR(COALESCE(?run0, ?run1)) AS ?runPhrase)
@@ -804,7 +805,7 @@ WHERE {
   LATERAL { OPTIONAL { ?captionNode l10n:label ?caption0 } }
   OPTIONAL { ?l10nAt_caption1 l10n:of c:CommandPalette ; l10n:name ?caption1 } OPTIONAL { c:CommandPalette rdfs:label ?caption1 FILTER(langMatches(lang(?caption1), "en")) FILTER(NOT EXISTS { ?l10nAt l10n:of c:CommandPalette ; l10n:name ?l10nPick }) }
   OPTIONAL { $this c:value ?typed0 }
-  BIND(IF(?open, CONCAT("⌘ ", STR(COALESCE(?caption0, ?caption1, "Command palette")), ": [", COALESCE(STR(?typed0), ""), "_]"), ?none) AS ?lineData)
+  BIND(IF(?open, CONCAT("⌘ ", STR(COALESCE(?caption0, ?caption1)), ": [", COALESCE(STR(?typed0), ""), "_]"), ?none) AS ?lineData)
   BIND(IF(BOUND(?lineData), IRI(CONCAT(STR($this), "/~line")), ?none) AS ?line)
   BIND(IRI(CONCAT(STR($this), "/~root")) AS ?root)
 }""" .

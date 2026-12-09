@@ -4,7 +4,7 @@ import type { ReactionFn } from '../behaviour/events.ts'
 import type { FnRule, Out } from '../engine/context.ts'
 import { C, MOD, NS, RDF_TYPE, XSD_INTEGER } from '../ns.ts'
 import { el, marked, md5Key } from './data.ts'
-import { isTrue, labelOf, named, nodes, num, text, encodeForUri } from './util.ts'
+import { isTrue, labelOf, named, nodes, num, say, text, encodeForUri } from './util.ts'
 
 const C_ITEMS = NS.c + 'items'
 const C_PARENT_PROPERTY = NS.c + 'parentProperty'
@@ -114,7 +114,7 @@ const breadcrumbs: FnRule = (ctx, focus) => {
     if (named(end) && named(parent)) crumbs = trail(ctx, end, parent, ctx.object(focus, NS.c + 'upTo'))
   }
   if (!crumbs.length) return []
-  const name = text(ctx, focus, C.label) ?? 'Breadcrumb'
+  const name = text(ctx, focus, C.label) ?? say(ctx, NS.c + 'BreadcrumbPhrase')
   if (ctx.modality === MOD.Text) {
     o.renders(el(o, 'root', 'Div', {}, [o.text('line', crumbs.map((c) => labelOf(ctx, c)).join(' › '))]))
     return o.quads
@@ -195,14 +195,14 @@ const pagination: FnRule = (ctx, focus) => {
       return el(o, id, 'Li', { class: 'sem-gap', 'aria-hidden': 'true' }, [o.text(`${id}-text`, '…')])
     }
     const b = el(o, `p${p}`, 'Button', { type: 'button', class: 'sem-page' }, [o.text(`p${p}-text`, String(p))])
-    o.attr(b, 'aria-label', `Page ${p}`)
+    o.attr(b, 'aria-label', say(ctx, NS.c + 'PagePhrase', { n: p }))
     if (p === page) o.attr(b, 'aria-current', 'page')
     else go(b, p)
     return el(o, `p${p}-li`, 'Li', {}, [b])
   })
-  const list = el(o, 'list', 'Ul', {}, [step('prev', '‹', 'Previous page', page - 1), ...numbered, step('next', '›', 'Next page', page + 1)])
+  const list = el(o, 'list', 'Ul', {}, [step('prev', '‹', say(ctx, NS.c + 'PreviousPagePhrase'), page - 1), ...numbered, step('next', '›', say(ctx, NS.c + 'NextPagePhrase'), page + 1)])
   const nav = el(o, 'root', 'Nav', {}, [list])
-  o.attr(nav, 'aria-label', text(ctx, focus, C.label) ?? 'Pagination')
+  o.attr(nav, 'aria-label', text(ctx, focus, C.label) ?? say(ctx, NS.c + 'PaginationPhrase'))
   o.renders(nav)
   return o.quads
 }
@@ -253,7 +253,7 @@ const stepper: FnRule = (ctx, focus) => {
     return li
   })
   const root = el(o, 'root', 'Ol', {}, lis)
-  o.attr(root, 'aria-label', text(ctx, focus, C.label) ?? 'Progress')
+  o.attr(root, 'aria-label', text(ctx, focus, C.label) ?? say(ctx, NS.c + 'ProgressPhrase'))
   o.renders(root)
   return o.quads
 }

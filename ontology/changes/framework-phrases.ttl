@@ -1,0 +1,61 @@
+@prefix chg: <https://semblance.dev/ns/change#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix change: <https://semblance.dev/change/> .
+@prefix c: <https://semblance.dev/ns/component#> .
+@prefix sem: <https://semblance.dev/ns/core#> .
+@prefix blk: <https://semblance.dev/ns/block#> .
+@prefix dnd: <https://semblance.dev/ns/dragdrop#> .
+@prefix file: <https://semblance.dev/ns/file#> .
+@prefix l10n: <https://semblance.dev/ns/l10n#> .
+
+# What changed for whoever has to move with it: AGENTS.md, "When a component changes".
+
+change:framework-phrases a chg:Change ;
+    rdfs:label "The framework's own words are phrases in four languages, its shapes' messages too"@en ;
+    chg:issue <https://github.com/inferal-oss/semblance/issues/612> ;
+    chg:motivation """Many rules and their function twins wrote words of their own as string literals: names of regions and
+controls (aria-label), button texts, placeholders, status lines, empty states, fallbacks. Both sides wrote
+the same English, so parity held, and the words stayed English in Ukrainian, German and Arabic. 136 of
+the framework shapes' sh:message were English only, so a form's errors were English in every language.""" ;
+    chg:substance """Each such string is a c:Phrase (an rdfs:label in @en, @uk, @de and @ar, placeholders written {n}) that
+the SPARQL rule reads through its l10n twin (l10n:of, l10n:name), else its English label, and the function
+twin reads with util.say in the viewer's language: about 110 new phrases across the components and layers
+listed here. In English the output is the same as before, apart from a few strings reworded into a phrase.
+In another language these components now speak it: their names for screen readers, their buttons,
+placeholders, statuses and empty states.
+
+The framework shapes' messages are in the four languages. A property shape that carries one is now
+named, <NodeShape>-<path> (c:CodeEditorShape-label), a sh:PropertyShape of its own, since l10n:Terms
+picks a language only for named nodes; blk:MarkShape's SPARQL constraint is blk:MarkShape-order. What a
+shape checks is unchanged. A shape report (c:ShapeReport, the shapes and validation layers) shows the
+message in the viewer's language. c:ClassDoc lists the named property shapes and constraints with the
+class's shape.
+
+test/phrases.test.ts finds words written as string literals in rule templates and twins, and checks each
+phrase's translations fill the same placeholders and each framework sh:message is translated.""" ;
+    chg:forwardGuide """Nothing to change in the graph. A test or script of your own that matched one of these English strings
+in another language now finds it translated: match the c:Phrase's label in that language, or the
+role or class. Your own shapes' messages are unaffected; to translate one, name its property shape and
+give its sh:message a language tag per language.""" ;
+    chg:backwardGuide """Nothing to change in the graph. Going back, these components write English in every language again, and
+the framework shapes' property shapes are blank nodes with English messages.""" ;
+    chg:affects sem:Component , c:Tabs , c:Segmented , c:ShapeReport , c:ClassDoc , c:Flippable , c:Window ,
+        c:StallReport , c:TextField , c:ShapeField , c:DateField , c:TimeField , c:Button , c:StreamStats ,
+        c:SourceBack , c:Card , c:AppBar , c:SourceView , c:Emblem , c:QueryView , c:ElementMarkup ,
+        c:HostSlot , c:StreamMembers , c:Palette , c:Desktop , c:Taskbar , c:Progress , c:RowChart ,
+        c:BarChart , c:Heatmap , c:SeriesChart , c:AxisChart , c:PieChart , c:Sparkline , c:GanttChart ,
+        c:FindingList , c:Specimen , c:Link , c:LinkedCard , c:Kbd , c:DiffLine , c:IconButton , c:MenuItem ,
+        c:Slider , c:CodeInput , c:Tag , c:Spinner , c:Toast , c:ToastRegion , c:Table , c:DescriptionList ,
+        c:Avatar , c:AvatarGroup , c:Timeline , c:TimelineItem , c:TreeItem , c:Breadcrumbs , c:Pagination ,
+        c:Stepper , c:Dialog , c:Drawer , c:CodeEditor , c:QueryWorkbench , c:RunQueryButton ,
+        c:QueryResultView , c:ResultGraph , c:DataGrid , c:GridRow , c:TimeAxis , c:TiledWorkspace ,
+        c:SplitView , c:DockPanel , c:JsonTree , c:HexView , c:BodyViewer , c:ImageView , c:Toolbar ,
+        c:SearchField , c:Legend , c:CountBadge , c:MessageList , c:Message , c:TermTree , c:TermBranch ,
+        c:TermOverview , c:TermAlignment , c:TermMembers , c:TermCard , c:Walkthrough , c:WalkthroughStep ,
+        c:Mention , c:LiveExample , c:Combobox , c:TagInput , c:FileDrop , c:ShapeForm , c:MonthGrid ,
+        c:DateRangeField , c:Sheet , c:SheetCell , c:Gallery , c:Money , c:Board , c:Calendar , c:Outline ,
+        c:Lightbox , c:CommandPalette , c:BlockEditor , blk:Block , blk:TextBlock , blk:Container ,
+        blk:List , blk:Table , blk:Row , blk:Columns , blk:Column , blk:Image , blk:File , blk:Bookmark ,
+        blk:Embed , blk:DocumentLink , dnd:DropTarget , file:Receiver , c:DockResizable , blk:Mark ,
+        blk:Link , blk:Mention , c:RdfDropRow , c:TermSection , c:InverseFacet , c:RecentRun ,
+        c:PaletteSection , c:Picture , l10n:Dated .

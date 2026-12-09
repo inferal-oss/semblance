@@ -99,8 +99,8 @@ WHERE {
   BIND(IRI(CONCAT(STR($this), "/~add-column")) AS ?addColumn)
   OPTIONAL { ?l10nAt_rowPhrase l10n:of c:AddRowPhrase ; l10n:name ?rowPhrase } OPTIONAL { c:AddRowPhrase rdfs:label ?rowPhrase FILTER(langMatches(lang(?rowPhrase), "en")) FILTER(NOT EXISTS { ?l10nAt l10n:of c:AddRowPhrase ; l10n:name ?l10nPick }) }
   OPTIONAL { ?l10nAt_columnPhrase l10n:of c:AddColumnPhrase ; l10n:name ?columnPhrase } OPTIONAL { c:AddColumnPhrase rdfs:label ?columnPhrase FILTER(langMatches(lang(?columnPhrase), "en")) FILTER(NOT EXISTS { ?l10nAt l10n:of c:AddColumnPhrase ; l10n:name ?l10nPick }) }
-  BIND(STR(COALESCE(?rowPhrase, "Add a row")) AS ?rowLabel)
-  BIND(STR(COALESCE(?columnPhrase, "Add a column")) AS ?columnLabel)
+  BIND(STR(?rowPhrase) AS ?rowLabel)
+  BIND(STR(?columnPhrase) AS ?columnLabel)
   BIND(IF(?columns >= 26, true, ?none) AS ?full)
   BIND(IRI(CONCAT(STR($this), "/~scroll")) AS ?scroll)
   BIND(IRI(CONCAT(STR($this), "/~status")) AS ?status)
@@ -111,7 +111,8 @@ WHERE {
   BIND(IRI(CONCAT(STR($this), "/~links")) AS ?links)
   BIND(CONCAT("grid-template-columns: 44px repeat(", STR(?columns), ", 104px)") AS ?gridStyle)
   OPTIONAL { { $this l10n:label ?label0 } UNION { ?l10nAt_label0 l10n:of $this ; l10n:label ?label0 } } OPTIONAL { $this c:label ?label0 FILTER(isLiteral(?label0)) FILTER(NOT EXISTS { $this l10n:label ?l10nPick } && NOT EXISTS { ?l10nAt l10n:of $this ; l10n:label ?l10nPick }) }
-  BIND(STR(COALESCE(?label0, "Sheet")) AS ?label)
+  OPTIONAL { ?sheetWordAt l10n:of c:SheetPhrase ; l10n:name ?sheetWord0 } OPTIONAL { c:SheetPhrase rdfs:label ?sheetWord1 FILTER(LANGMATCHES(LANG(?sheetWord1), "en")) }
+  BIND(STR(COALESCE(?label0, ?sheetWord0, ?sheetWord1)) AS ?label)
   LATERAL { {
     # Column letters.
     VALUES ?c { 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 }
@@ -170,7 +171,8 @@ WHERE {
   BIND(IRI(CONCAT(STR($this), "/~links")) AS ?links)
   BIND(CONCAT("grid-template-columns: 44px repeat(", STR(?columns), ", 104px)") AS ?gridStyle)
   OPTIONAL { { $this l10n:label ?label0 } UNION { ?l10nAt_label0 l10n:of $this ; l10n:label ?label0 } } OPTIONAL { $this c:label ?label0 FILTER(isLiteral(?label0)) FILTER(NOT EXISTS { $this l10n:label ?l10nPick } && NOT EXISTS { ?l10nAt l10n:of $this ; l10n:label ?l10nPick }) }
-  BIND(STR(COALESCE(?label0, "Sheet")) AS ?label)
+  OPTIONAL { ?sheetWordAt l10n:of c:SheetPhrase ; l10n:name ?sheetWord0 } OPTIONAL { c:SheetPhrase rdfs:label ?sheetWord1 FILTER(LANGMATCHES(LANG(?sheetWord1), "en")) }
+  BIND(STR(COALESCE(?label0, ?sheetWord0, ?sheetWord1)) AS ?label)
   LATERAL { {
     # Column letters.
     VALUES ?c { 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 }
@@ -398,9 +400,10 @@ WHERE {
     OPTIONAL { ?sel c:formulaText ?ft }
     OPTIONAL { ?sel c:value ?sv0 }
     BIND(IF(isNumeric(?sv0), xsd:string(?sv0), STR(?sv0)) AS ?sv)
+    OPTIONAL { ?pickCellAt l10n:of c:SheetSelectCellPhrase ; l10n:name ?pickCell0 } OPTIONAL { c:SheetSelectCellPhrase rdfs:label ?pickCell1 FILTER(LANGMATCHES(LANG(?pickCell1), "en")) }
     BIND(IF(?selected, CONCAT(SUBSTR("ABCDEFGHIJKLMNOPQRSTUVWXYZ", ?sc, 1), STR(?sr), "  ",
          IF(BOUND(?ft), CONCAT(STR(?ft), "  →  ", COALESCE(?sv, "…")), COALESCE(?sv, ""))),
-         "Select a cell to see its formula, what it reads and what reads it.") AS ?barData)
+         STR(COALESCE(?pickCell0, ?pickCell1))) AS ?barData)
   } UNION {
     # The range selected, summed up; else how much the last change re-ran.
     BIND(IRI(CONCAT(STR($this), "/~status-text")) AS ?statusText)
@@ -413,10 +416,20 @@ WHERE {
       $this c:selects ?dx . ?dx c:value ?dv0 BIND(IF(isNumeric(?dv0), xsd:string(?dv0), STR(?dv0)) AS ?dv) FILTER(REGEX(?dv, "^-?[0-9]+([.][0-9]+)?$")) BIND(xsd:decimal(?dv) AS ?d)
     } }
     BIND(CONCAT(SUBSTR("ABCDEFGHIJKLMNOPQRSTUVWXYZ", ?c0, 1), STR(?r0), ":", SUBSTR("ABCDEFGHIJKLMNOPQRSTUVWXYZ", ?c1, 1), STR(?r1)) AS ?rangeName)
+    OPTIONAL { ?sumWordAt l10n:of c:SheetSumPhrase ; l10n:name ?sumWord0 } OPTIONAL { c:SheetSumPhrase rdfs:label ?sumWord1 FILTER(LANGMATCHES(LANG(?sumWord1), "en")) }
+    OPTIONAL { ?meanWordAt l10n:of c:SheetAveragePhrase ; l10n:name ?meanWord0 } OPTIONAL { c:SheetAveragePhrase rdfs:label ?meanWord1 FILTER(LANGMATCHES(LANG(?meanWord1), "en")) }
+    OPTIONAL { ?countWordAt l10n:of c:SheetCountPhrase ; l10n:name ?countWord0 } OPTIONAL { c:SheetCountPhrase rdfs:label ?countWord1 FILTER(LANGMATCHES(LANG(?countWord1), "en")) }
+    OPTIONAL { ?ranWordAt l10n:of c:SheetRecalculatedPhrase ; l10n:name ?ranWord0 } OPTIONAL { c:SheetRecalculatedPhrase rdfs:label ?ranWord1 FILTER(LANGMATCHES(LANG(?ranWord1), "en")) }
+    OPTIONAL { ?formulasWordAt l10n:of c:SheetFormulasPhrase ; l10n:name ?formulasWord0 } OPTIONAL { c:SheetFormulasPhrase rdfs:label ?formulasWord1 FILTER(LANGMATCHES(LANG(?formulasWord1), "en")) }
+    BIND(STR(COALESCE(?sumWord0, ?sumWord1)) AS ?sumPattern) BIND(STR(COALESCE(?meanWord0, ?meanWord1)) AS ?meanPattern) BIND(STR(COALESCE(?countWord0, ?countWord1)) AS ?countPattern)
+    BIND(STR(COALESCE(?ranWord0, ?ranWord1)) AS ?ranPattern) BIND(STR(COALESCE(?formulasWord0, ?formulasWord1)) AS ?formulasPattern)
+    BIND(CONCAT(STRBEFORE(?ranPattern, "{n}"), STR(COALESCE(?ran, 0)), STRAFTER(?ranPattern, "{n}")) AS ?ranHalf)
     BIND(IF(COALESCE(?span, 0) > 1,
-         CONCAT(?rangeName, IF(COALESCE(?numbers, 0) > 0, CONCAT("  ·  Sum ", STR(?sum), "  ·  Average ", STR(?mean)), ""), "  ·  Count ", STR(COALESCE(?filled, 0))),
-         IF(BOUND(?tick), CONCAT("The last change recalculated ", STR(COALESCE(?ran, 0)), " of ", STR(?formulas), " formulas."),
-            CONCAT(STR(?formulas), " formulas. Change a number: only the formulas that read it recalculate."))) AS ?statusData)
+         CONCAT(?rangeName, IF(COALESCE(?numbers, 0) > 0, CONCAT("  ·  ", CONCAT(STRBEFORE(?sumPattern, "{n}"), STR(?sum), STRAFTER(?sumPattern, "{n}")),
+                                                          "  ·  ", CONCAT(STRBEFORE(?meanPattern, "{n}"), STR(?mean), STRAFTER(?meanPattern, "{n}"))), ""),
+                "  ·  ", CONCAT(STRBEFORE(?countPattern, "{n}"), STR(COALESCE(?filled, 0)), STRAFTER(?countPattern, "{n}"))),
+         IF(BOUND(?tick), CONCAT(STRBEFORE(?ranHalf, "{total}"), STR(?formulas), STRAFTER(?ranHalf, "{total}")),
+            CONCAT(STRBEFORE(?formulasPattern, "{n}"), STR(?formulas), STRAFTER(?formulasPattern, "{n}")))) AS ?statusData)
   } UNION {
     # The cells of a range: the edges of the range each is on (\"inside\" for none).
     { SELECT (COUNT(?x) AS ?span) (MIN(?xr) AS ?r0) (MAX(?xr) AS ?r1) (MIN(?xc) AS ?c0) (MAX(?xc) AS ?c1) WHERE { $this c:selects ?x . ?x c:row ?xr ; c:column ?xc } }
@@ -663,3 +676,10 @@ WHERE {
 
 c:AddRowPhrase a c:Phrase ; rdfs:label "Add a row"@en , "Додати рядок"@uk , "Zeile hinzufügen"@de , "إضافة صف"@ar .
 c:AddColumnPhrase a c:Phrase ; rdfs:label "Add a column"@en , "Додати стовпець"@uk , "Spalte hinzufügen"@de , "إضافة عمود"@ar .
+c:SheetPhrase a c:Phrase ; rdfs:label "Sheet"@en , "Аркуш"@uk , "Tabelle"@de , "ورقة"@ar .
+c:SheetSelectCellPhrase a c:Phrase ; rdfs:label "Select a cell to see its formula, what it reads and what reads it."@en , "Виберіть клітинку, щоб побачити її формулу, що вона читає і що читає її."@uk , "Wählen Sie eine Zelle, um ihre Formel zu sehen, was sie liest und wovon sie gelesen wird."@de , "اختر خلية لترى صيغتها وما تقرؤه وما يقرؤها."@ar .
+c:SheetRecalculatedPhrase a c:Phrase ; rdfs:label "The last change recalculated {n} of {total} formulas."@en , "Остання зміна перерахувала формул: {n} з {total}."@uk , "Die letzte Änderung hat {n} von {total} Formeln neu berechnet."@de , "أعاد آخر تغيير حساب {n} من أصل {total} من الصيغ."@ar .
+c:SheetFormulasPhrase a c:Phrase ; rdfs:label "{n} formulas. Change a number: only the formulas that read it recalculate."@en , "Формул: {n}. Змініть число: перерахуються лише формули, що його читають."@uk , "{n} Formeln. Ändern Sie eine Zahl: Nur die Formeln, die sie lesen, werden neu berechnet."@de , "عدد الصيغ: {n}. غيّر رقمًا: لن يُعاد حساب إلا الصيغ التي تقرؤه."@ar .
+c:SheetSumPhrase a c:Phrase ; rdfs:label "Sum {n}"@en , "Сума {n}"@uk , "Summe {n}"@de , "المجموع {n}"@ar .
+c:SheetAveragePhrase a c:Phrase ; rdfs:label "Average {n}"@en , "Середнє {n}"@uk , "Mittelwert {n}"@de , "المتوسط {n}"@ar .
+c:SheetCountPhrase a c:Phrase ; rdfs:label "Count {n}"@en , "Кількість {n}"@uk , "Anzahl {n}"@de , "العدد {n}"@ar .

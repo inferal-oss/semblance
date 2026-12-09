@@ -14,10 +14,8 @@
 # Well-formed data grids and time axes (validated by the component shapes layer).
 
 c:DataGridShape a sh:NodeShape ; sh:targetClass c:DataGrid ;
-    sh:property [ sh:path c:collection ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ;
-                  sh:message "A data grid shows the members of a collection (c:collection)." ] ,
-                [ sh:path c:gridColumns ; sh:minCount 1 ; sh:maxCount 1 ;
-                  sh:message "A data grid needs its columns (c:gridColumns, a list of c:GridColumn)." ] ,
+    sh:property c:DataGridShape-collection ,
+                c:DataGridShape-gridColumns ,
                 [ sh:path c:memberProperty ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ,
                 [ sh:path c:sequenceProperty ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ,
                 [ sh:path c:shows ; sh:class c:GridColumn ] ,
@@ -26,10 +24,30 @@ c:DataGridShape a sh:NodeShape ; sh:targetClass c:DataGrid ;
                 [ sh:path c:selectedRow ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ,
                 [ sh:path c:followTail ; sh:maxCount 1 ; sh:datatype xsd:boolean ] ,
                 [ sh:path c:windowEnd ; sh:maxCount 1 ] ,
-                [ sh:path c:pageSize ; sh:maxCount 1 ; sh:minInclusive 1 ; sh:message "A page shows at least one row (c:pageSize ≥ 1)." ] ,
+                c:DataGridShape-pageSize ,
                 [ sh:path c:filteredBy ; sh:class c:Filter ] .
+c:DataGridShape-collection a sh:PropertyShape ; sh:path c:collection ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ;
+    sh:message "A data grid shows the members of a collection (c:collection)." ,
+        "Таблиця даних показує члени колекції (c:collection)."@uk ,
+        "Ein Datenraster zeigt die Mitglieder einer Sammlung (c:collection)."@de ,
+        "تعرض شبكة البيانات أعضاء مجموعة (c:collection)."@ar .
+c:DataGridShape-gridColumns a sh:PropertyShape ; sh:path c:gridColumns ; sh:minCount 1 ; sh:maxCount 1 ;
+    sh:message "A data grid needs its columns (c:gridColumns, a list of c:GridColumn)." ,
+        "Таблиці даних потрібні її стовпці (c:gridColumns, список c:GridColumn)."@uk ,
+        "Ein Datenraster braucht seine Spalten (c:gridColumns, eine Liste von c:GridColumn)."@de ,
+        "تحتاج شبكة البيانات إلى أعمدتها (c:gridColumns، قائمة من c:GridColumn)."@ar .
+c:DataGridShape-pageSize a sh:PropertyShape ; sh:path c:pageSize ; sh:maxCount 1 ; sh:minInclusive 1 ;
+    sh:message "A page shows at least one row (c:pageSize ≥ 1)." ,
+        "Сторінка показує щонайменше один рядок (c:pageSize ≥ 1)."@uk ,
+        "Eine Seite zeigt mindestens eine Zeile (c:pageSize ≥ 1)."@de ,
+        "تعرض الصفحة صفًا واحدًا على الأقل (c:pageSize ≥ 1)."@ar .
 
 c:TimeAxisShape a sh:NodeShape ; sh:targetClass c:TimeAxis ;
     sh:property [ sh:path c:start ; sh:maxCount 1 ] ,
-                [ sh:path c:end ; sh:maxCount 1 ; sh:message "A time axis has one end (c:end)." ] ,
+                c:TimeAxisShape-end ,
                 [ sh:path c:scale ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] .
+c:TimeAxisShape-end a sh:PropertyShape ; sh:path c:end ; sh:maxCount 1 ;
+    sh:message "A time axis has one end (c:end)." ,
+        "Часова вісь має один кінець (c:end)."@uk ,
+        "Eine Zeitachse hat ein Ende (c:end)."@de ,
+        "للمحور الزمني نهاية واحدة (c:end)."@ar .

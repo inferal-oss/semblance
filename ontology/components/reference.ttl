@@ -313,7 +313,7 @@ WHERE {
   OPTIONAL { ?expand0At l10n:of c:ExpandPhrase ; l10n:name ?expand0 }
   OPTIONAL { c:ExpandPhrase rdfs:label ?expand0 FILTER(lang(?expand0) = "") FILTER(NOT EXISTS { ?l10nAt l10n:of c:ExpandPhrase ; l10n:name ?l10nPick }) }
     OPTIONAL { ?l10nAt_expand1 l10n:of c:ExpandPhrase ; l10n:name ?expand1 } OPTIONAL { c:ExpandPhrase rdfs:label ?expand1 FILTER(langMatches(lang(?expand1), "en")) FILTER(NOT EXISTS { ?l10nAt l10n:of c:ExpandPhrase ; l10n:name ?l10nPick }) }
-    BIND(CONCAT(IF(?open, STR(COALESCE(?collapse0, ?collapse1, "Collapse")), STR(COALESCE(?expand0, ?expand1, "Expand"))), " ", ?bname) AS ?twistyWords)
+    BIND(CONCAT(IF(?open, STR(COALESCE(?collapse0, ?collapse1)), STR(COALESCE(?expand0, ?expand1))), " ", ?bname) AS ?twistyWords)
     BIND(IF(?open, ?none, "") AS ?hidden)
     BIND(IRI(CONCAT(STR(?group), "-role")) AS ?groupRole)
   } UNION {
@@ -488,7 +488,7 @@ WHERE {
   OPTIONAL { ?e2At l10n:of c:NoTermPhrase ; l10n:name ?e2 }
   OPTIONAL { c:NoTermPhrase rdfs:label ?e2 FILTER(lang(?e2) = "") FILTER(NOT EXISTS { ?l10nAt l10n:of c:NoTermPhrase ; l10n:name ?l10nPick }) }
     OPTIONAL { ?l10nAt_e3 l10n:of c:NoTermPhrase ; l10n:name ?e3 } OPTIONAL { c:NoTermPhrase rdfs:label ?e3 FILTER(langMatches(lang(?e3), "en")) FILTER(NOT EXISTS { ?l10nAt l10n:of c:NoTermPhrase ; l10n:name ?l10nPick }) }
-    BIND(STR(COALESCE(?e0, ?e1, ?e2, ?e3, "Pick a term.")) AS ?emptyWords)
+    BIND(STR(COALESCE(?e0, ?e1, ?e2, ?e3)) AS ?emptyWords)
   } UNION {
     # The header: prefixed name, kind, IRI; then the comment.
     FILTER(?hasTerm)
@@ -584,7 +584,7 @@ WHERE {
   OPTIONAL { ?gl0At l10n:of c:GalleryFacet ; l10n:name ?gl0 }
   OPTIONAL { c:GalleryFacet rdfs:label ?gl0 FILTER(lang(?gl0) = "") FILTER(NOT EXISTS { ?l10nAt l10n:of c:GalleryFacet ; l10n:name ?l10nPick }) }
         OPTIONAL { ?l10nAt_gl1 l10n:of c:GalleryFacet ; l10n:name ?gl1 } OPTIONAL { c:GalleryFacet rdfs:label ?gl1 FILTER(langMatches(lang(?gl1), "en")) FILTER(NOT EXISTS { ?l10nAt l10n:of c:GalleryFacet ; l10n:name ?l10nPick }) }
-        BIND(STR(COALESCE(?gl0, ?gl1, "Shown in the gallery")) AS ?factName)
+        BIND(STR(COALESCE(?gl0, ?gl1)) AS ?factName)
         BIND(SUBSTR(MD5(STR(?v)), 1, 8) AS ?vk)
       } UNION {
         ?shape sh:targetClass ?t ; sh:property ?ps . ?ps sh:path ?v FILTER(isIRI(?v))
@@ -595,7 +595,7 @@ WHERE {
   OPTIONAL { ?sl0At l10n:of c:ShapeFacet ; l10n:name ?sl0 }
   OPTIONAL { c:ShapeFacet rdfs:label ?sl0 FILTER(lang(?sl0) = "") FILTER(NOT EXISTS { ?l10nAt l10n:of c:ShapeFacet ; l10n:name ?l10nPick }) }
         OPTIONAL { ?l10nAt_sl1 l10n:of c:ShapeFacet ; l10n:name ?sl1 } OPTIONAL { c:ShapeFacet rdfs:label ?sl1 FILTER(langMatches(lang(?sl1), "en")) FILTER(NOT EXISTS { ?l10nAt l10n:of c:ShapeFacet ; l10n:name ?l10nPick }) }
-        BIND(STR(COALESCE(?sl0, ?sl1, "Shape")) AS ?factName)
+        BIND(STR(COALESCE(?sl0, ?sl1)) AS ?factName)
         BIND(SUBSTR(MD5(CONCAT(STR(?shape), " ", STR(?v))), 1, 8) AS ?vk)
         OPTIONAL { ?l10nAt_message l10n:of ?ps ; l10n:message ?message } OPTIONAL { ?ps sh:message ?message FILTER(NOT EXISTS { ?l10nAt l10n:of ?ps ; l10n:message ?l10nPick }) }
         BIND(STR(?message) AS ?noteWords)
@@ -713,7 +713,7 @@ WHERE {
   OPTIONAL { ?e4At l10n:of c:NoAlignmentPhrase ; l10n:name ?e4 }
   OPTIONAL { c:NoAlignmentPhrase rdfs:label ?e4 FILTER(lang(?e4) = "") FILTER(NOT EXISTS { ?l10nAt l10n:of c:NoAlignmentPhrase ; l10n:name ?l10nPick }) }
     OPTIONAL { ?l10nAt_e5 l10n:of c:NoAlignmentPhrase ; l10n:name ?e5 } OPTIONAL { c:NoAlignmentPhrase rdfs:label ?e5 FILTER(langMatches(lang(?e5), "en")) FILTER(NOT EXISTS { ?l10nAt l10n:of c:NoAlignmentPhrase ; l10n:name ?l10nPick }) }
-    BIND(STR(IF(BOUND(?t), COALESCE(?e4, ?e5, "No links to other vocabularies."), COALESCE(?e0, ?e1, ?e2, ?e3, "Pick a term."))) AS ?emptyWords)
+    BIND(STR(IF(BOUND(?t), COALESCE(?e4, ?e5), COALESCE(?e0, ?e1, ?e2, ?e3))) AS ?emptyWords)
   } UNION {
     FILTER(?linked)
     BIND(IRI(CONCAT(STR($this), "/~table")) AS ?table)
@@ -741,9 +741,9 @@ WHERE {
   OPTIONAL { ?g0At l10n:of c:AlignmentStrengthPhrase ; l10n:name ?g0 }
   OPTIONAL { c:AlignmentStrengthPhrase rdfs:label ?g0 FILTER(lang(?g0) = "") FILTER(NOT EXISTS { ?l10nAt l10n:of c:AlignmentStrengthPhrase ; l10n:name ?l10nPick }) }
     OPTIONAL { ?l10nAt_g1 l10n:of c:AlignmentStrengthPhrase ; l10n:name ?g1 } OPTIONAL { c:AlignmentStrengthPhrase rdfs:label ?g1 FILTER(langMatches(lang(?g1), "en")) FILTER(NOT EXISTS { ?l10nAt l10n:of c:AlignmentStrengthPhrase ; l10n:name ?l10nPick }) }
-    BIND(STR(COALESCE(?r0, ?r1, "Relation")) AS ?relationWord)
-    BIND(STR(COALESCE(?m0, ?m1, "Term")) AS ?termWord)
-    BIND(STR(COALESCE(?g0, ?g1, "Strength")) AS ?strengthWord)
+    BIND(STR(COALESCE(?r0, ?r1)) AS ?relationWord)
+    BIND(STR(COALESCE(?m0, ?m1)) AS ?termWord)
+    BIND(STR(COALESCE(?g0, ?g1)) AS ?strengthWord)
   } UNION {
     FILTER(?linked)
     BIND(IRI(CONCAT(STR($this), "/~tbody")) AS ?tbody)
@@ -975,12 +975,12 @@ WHERE {
     BIND(CONCAT(?arrow, IF(BOUND(?xpfx) && REGEX(?xlocal, "^[A-Za-z_][A-Za-z0-9_-]*$"), CONCAT(?xpfx, ":", ?xlocal), CONCAT("<", STR(?x), ">"))) AS ?tagWords)
   } UNION {
     # How many properties, renderings, rules (SPARQL, function) and reactions it has.
-    VALUES (?statKey ?statOrder ?onePhrase ?oneFallback ?manyPhrase ?manyFallback) {
-      ("properties" "1" c:PropertyCountOnePhrase "1 property" c:PropertiesCountPhrase "{n} properties")
-      ("renderings" "2" c:RenderingCountOnePhrase "1 rendering" c:RenderingsCountPhrase "{n} renderings")
-      ("sparql" "3" c:SparqlRuleCountOnePhrase "1 SPARQL rule" c:SparqlRulesCountPhrase "{n} SPARQL rules")
-      ("functions" "4" c:FunctionRuleCountOnePhrase "1 function rule" c:FunctionRulesCountPhrase "{n} function rules")
-      ("reactions" "5" c:ReactionCountOnePhrase "1 reaction" c:ReactionsCountPhrase "{n} reactions")
+    VALUES (?statKey ?statOrder ?onePhrase ?manyPhrase) {
+      ("properties" "1" c:PropertyCountOnePhrase c:PropertiesCountPhrase)
+      ("renderings" "2" c:RenderingCountOnePhrase c:RenderingsCountPhrase)
+      ("sparql" "3" c:SparqlRuleCountOnePhrase c:SparqlRulesCountPhrase)
+      ("functions" "4" c:FunctionRuleCountOnePhrase c:FunctionRulesCountPhrase)
+      ("reactions" "5" c:ReactionCountOnePhrase c:ReactionsCountPhrase)
     }
     LATERAL {
       SELECT ?t ?statKey (COUNT(DISTINCT ?counted) AS ?n) WHERE {
@@ -996,7 +996,7 @@ WHERE {
     OPTIONAL { ?p0At l10n:of ?phrase ; l10n:name ?p0 }
   OPTIONAL { ?phrase rdfs:label ?p0 FILTER(lang(?p0) = "") FILTER(NOT EXISTS { ?l10nAt l10n:of ?phrase ; l10n:name ?l10nPick }) }
     OPTIONAL { ?l10nAt_p1 l10n:of ?phrase ; l10n:name ?p1 } OPTIONAL { ?phrase rdfs:label ?p1 FILTER(langMatches(lang(?p1), "en")) FILTER(NOT EXISTS { ?l10nAt l10n:of ?phrase ; l10n:name ?l10nPick }) }
-    BIND(STR(COALESCE(?p0, ?p1, IF(?n = 1, ?oneFallback, ?manyFallback))) AS ?pattern)
+    BIND(STR(COALESCE(?p0, ?p1)) AS ?pattern)
     BIND(REPLACE(?pattern, "[{]n[}]", STR(?n)) AS ?statWords)
     BIND(IRI(CONCAT(STR($this), "/~counts")) AS ?counts)
     BIND(IRI(CONCAT(STR($this), "/~count-", ?statKey)) AS ?stat)

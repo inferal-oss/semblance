@@ -185,6 +185,7 @@ blk:Linked a sem:Term .
 blk:List a sem:Term .
 blk:ListItem a sem:Term .
 blk:Mark a sem:Term .
+blk:MarkShape-order a sem:Term .
 blk:Math a sem:Term .
 blk:Mention a sem:Term .
 blk:NumberShortcut a sem:Term .

@@ -192,6 +192,8 @@ c:RdfMenuGoPhrase a c:Phrase ; rdfs:label "Go to the resource"@en , "Перей�
 c:RdfMenuReferencePhrase a c:Phrase ; rdfs:label "Open in the Reference"@en , "Відкрити в довіднику"@uk , "In der Referenz öffnen"@de , "فتح في المرجع"@ar .
 c:RdfMenuDeletePhrase a c:Phrase ; rdfs:label "Delete"@en , "Видалити"@uk , "Löschen"@de , "حذف"@ar .
 c:RdfRequiredPhrase a c:Phrase ; rdfs:label "required"@en , "обов'язково"@uk , "erforderlich"@de , "مطلوب"@ar .
+c:RdfListMemberMovesPhrase a c:Phrase ; rdfs:label "a list member moves within its list"@en , "елемент списку переміщується лише в межах свого списку"@uk , "ein Listenelement bleibt in seiner Liste"@de , "عنصر القائمة يتحرك داخل قائمته فقط"@ar .
+c:RdfListMembersOnlyPhrase a c:Phrase ; rdfs:label "only this list's members go here"@en , "сюди можна лише елементи цього списку"@uk , "hierher gehören nur Elemente dieser Liste"@de , "لا يوضع هنا إلا عناصر هذه القائمة"@ar .
 c:RdfAboutPhrase a c:Phrase ; rdfs:label "about"@en , "про"@uk , "über"@de , "عن"@ar .
 c:RdfReifierPhrase a c:Phrase ; rdfs:label "said about this statement"@en , "сказане про це твердження"@uk , "über diese Aussage gesagt"@de , "ما قيل عن هذه العبارة"@ar .
 
@@ -1879,20 +1881,28 @@ WHERE {
     OPTIONAL { ?ps sh:message ?said FILTER(lang(?said) = "") }
     OPTIONAL { ?ps sh:message ?saidEn FILTER(langMatches(lang(?saidEn), "en")) }
     BIND(REPLACE(STR(?np), "^.*[#/]", "") AS ?name)
-    BIND(IF(?constraint = sh:datatype, CONCAT("expected ", REPLACE(STR(?param), "^.*[#/]", "")),
-         IF(?constraint = sh:class, CONCAT("expected a ", REPLACE(STR(?param), "^.*[#/]", "")),
-         IF(?constraint = sh:nodeKind, IF(sameTerm(?param, sh:IRI), "expected an IRI", "expected a literal"),
-         IF(?constraint = sh:in, "not an allowed value",
-         IF(?constraint = sh:maxCount, CONCAT("at most ", STR(?param), " values"),
-         IF(?constraint = sh:pattern, "does not match the expected format",
-         IF(?constraint = sh:minLength, CONCAT("at least ", STR(?param), " characters"), CONCAT("at most ", STR(?param), " characters")))))))) AS ?fallback)
+    # The shapes layer's default messages, in the viewer's language.
+    BIND(IF(?constraint = sh:datatype, val:ExpectedDatatypePhrase,
+         IF(?constraint = sh:class, val:ExpectedClassPhrase,
+         IF(?constraint = sh:nodeKind, IF(sameTerm(?param, sh:IRI), val:ExpectedIriPhrase, val:ExpectedLiteralPhrase),
+         IF(?constraint = sh:in, val:NotAnAllowedValuePhrase,
+         IF(?constraint = sh:maxCount, val:AtMostValuesPhrase,
+         IF(?constraint = sh:pattern, val:NoMatchPhrase,
+         IF(?constraint = sh:minLength, val:AtLeastCharactersPhrase, val:AtMostCharactersPhrase))))))) AS ?phrase)
+    BIND(IF(?constraint = sh:datatype, "{datatype}", IF(?constraint = sh:class, "{class}", "{n}")) AS ?slot)
+    BIND(IF(?constraint IN (sh:datatype, sh:class), REPLACE(STR(?param), "^.*[#/]", ""), STR(?param)) AS ?arg)
+    OPTIONAL { ?fallbackAt l10n:of ?phrase ; l10n:name ?fallback0 } OPTIONAL { ?phrase rdfs:label ?fallback1 FILTER(LANGMATCHES(LANG(?fallback1), "en")) }
+    BIND(STR(COALESCE(?fallback0, ?fallback1)) AS ?fallbackPattern)
+    BIND(IF(CONTAINS(?fallbackPattern, ?slot), CONCAT(STRBEFORE(?fallbackPattern, ?slot), ?arg, STRAFTER(?fallbackPattern, ?slot)), ?fallbackPattern) AS ?fallback)
     BIND(STR(COALESCE(?said, ?saidEn, CONCAT(?name, ": ", ?fallback))) AS ?why)
   } UNION {
     # A list member goes only to another member's place in the same list, and only a member goes there.
     $this dnd:offered ?drag . ?drag dnd:carrying ?dragged . ?dragged a c:RdfTerm .
     OPTIONAL { $this c:listCell ?tc } OPTIONAL { ?dragged c:listCell ?dc }
     FILTER((BOUND(?tc) || BOUND(?dc)) && !(BOUND(?tc) && BOUND(?dc) && REPLACE(STR(?dragged), "/~i-[0-9]+$", "") = REPLACE(STR($this), "/~i-[0-9]+$", "")))
-    BIND(IF(BOUND(?dc), "a list member moves within its list", "only this list's members go here") AS ?why)
+    BIND(IF(BOUND(?dc), c:RdfListMemberMovesPhrase, c:RdfListMembersOnlyPhrase) AS ?listPhrase)
+    OPTIONAL { ?listWhyAt l10n:of ?listPhrase ; l10n:name ?listWhy0 } OPTIONAL { ?listPhrase rdfs:label ?listWhy1 FILTER(LANGMATCHES(LANG(?listWhy1), "en")) }
+    BIND(STR(COALESCE(?listWhy0, ?listWhy1)) AS ?why)
   } } GROUP BY ?drag }
   BIND(IRI(CONCAT(STR($this), "/~objection")) AS ?objection)
 }""" .

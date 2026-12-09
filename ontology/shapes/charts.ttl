@@ -2,8 +2,7 @@
 @prefix sh: <http://www.w3.org/ns/shacl#> .
 
 c:GanttChartShape a sh:NodeShape ; sh:targetClass c:GanttChart ;
-    sh:property [ sh:path c:view ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ;
-                  sh:message "A Gantt chart needs one named SELECT view (c:view)." ] ,
+    sh:property c:GanttChartShape-view ,
                 [ sh:path c:dataset ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ,
                 [ sh:path c:taskVariable ; sh:maxCount 1 ; sh:nodeKind sh:Literal ] ,
                 [ sh:path c:labelVariable ; sh:maxCount 1 ; sh:nodeKind sh:Literal ] ,
@@ -16,3 +15,8 @@ c:GanttChartShape a sh:NodeShape ; sh:targetClass c:GanttChart ;
                 [ sh:path c:milestoneVariable ; sh:maxCount 1 ; sh:nodeKind sh:Literal ] ,
                 [ sh:path c:toneVariable ; sh:maxCount 1 ; sh:nodeKind sh:Literal ] ,
                 [ sh:path c:hrefVariable ; sh:maxCount 1 ; sh:nodeKind sh:Literal ] .
+c:GanttChartShape-view a sh:PropertyShape ; sh:path c:view ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ;
+    sh:message "A Gantt chart needs one named SELECT view (c:view)." ,
+        "Діаграмі Ґантта потрібен один іменований перегляд SELECT (c:view)."@uk ,
+        "Ein Gantt-Diagramm braucht eine benannte SELECT-Ansicht (c:view)."@de ,
+        "يحتاج مخطط غانت إلى عرض SELECT واحد مسمّى (c:view)."@ar .

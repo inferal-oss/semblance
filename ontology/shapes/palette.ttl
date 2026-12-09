@@ -8,28 +8,65 @@
 # component shapes layer: what it lists, its state, and the recent runs it keeps.
 
 c:CommandPaletteShape a sh:NodeShape ; sh:targetClass c:CommandPalette ;
-    sh:property [ sh:path c:lists ; sh:class c:PaletteSource ;
-                  sh:message "A palette lists c:PaletteCommands, c:PaletteShortcuts or c:PalettePlaces (c:lists)." ] ,
-                [ sh:path c:entries ; sh:maxCount 1 ;
-                  sh:message "A palette's entries are one list (c:entries)." ] ,
-                [ sh:path c:recentLimit ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 0 ;
-                  sh:message "How many recent runs a palette keeps is a number, 0 or more (c:recentLimit)." ] ,
+    sh:property c:CommandPaletteShape-lists ,
+                c:CommandPaletteShape-entries ,
+                c:CommandPaletteShape-recentLimit ,
                 [ sh:path c:open ; sh:maxCount 1 ; sh:datatype xsd:boolean ] ,
                 [ sh:path c:value ; sh:maxCount 1 ] ,
-                [ sh:path c:activeOption ; sh:maxCount 1 ; sh:nodeKind sh:IRI ;
-                  sh:message "The highlighted option is one of the palette's options." ] ,
+                c:CommandPaletteShape-activeOption ,
                 [ sh:path c:caret ; sh:maxCount 1 ; sh:datatype xsd:integer ] ;
     # It edits no property: what a typeahead that does says is not said of it.
-    sh:property [ sh:path c:controls ; sh:maxCount 0 ; sh:message "A command palette edits no property (c:controls belongs to a combobox or a tag input)." ] .
+    sh:property c:CommandPaletteShape-controls .
+c:CommandPaletteShape-lists a sh:PropertyShape ; sh:path c:lists ; sh:class c:PaletteSource ;
+    sh:message "A palette lists c:PaletteCommands, c:PaletteShortcuts or c:PalettePlaces (c:lists)." ,
+        "Палітра перелічує c:PaletteCommands, c:PaletteShortcuts або c:PalettePlaces (c:lists)."@uk ,
+        "Eine Palette listet c:PaletteCommands, c:PaletteShortcuts oder c:PalettePlaces (c:lists)."@de ,
+        "تسرد اللوحة c:PaletteCommands أو c:PaletteShortcuts أو c:PalettePlaces (c:lists)."@ar .
+c:CommandPaletteShape-entries a sh:PropertyShape ; sh:path c:entries ; sh:maxCount 1 ;
+    sh:message "A palette's entries are one list (c:entries)." ,
+        "Записи палітри — один список (c:entries)."@uk ,
+        "Die Einträge einer Palette sind eine Liste (c:entries)."@de ,
+        "مدخلات اللوحة قائمة واحدة (c:entries)."@ar .
+c:CommandPaletteShape-recentLimit a sh:PropertyShape ; sh:path c:recentLimit ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 0 ;
+    sh:message "How many recent runs a palette keeps is a number, 0 or more (c:recentLimit)." ,
+        "Скільки недавніх запусків зберігає палітра — число, 0 або більше (c:recentLimit)."@uk ,
+        "Wie viele letzte Ausführungen eine Palette behält, ist eine Zahl, 0 oder mehr (c:recentLimit)."@de ,
+        "عدد التشغيلات الأخيرة التي تحتفظ بها اللوحة رقم، 0 أو أكثر (c:recentLimit)."@ar .
+c:CommandPaletteShape-activeOption a sh:PropertyShape ; sh:path c:activeOption ; sh:maxCount 1 ; sh:nodeKind sh:IRI ;
+    sh:message "The highlighted option is one of the palette's options." ,
+        "Підсвічений варіант — один із варіантів палітри."@uk ,
+        "Die hervorgehobene Option ist eine der Optionen der Palette."@de ,
+        "الخيار المميَّز أحد خيارات اللوحة."@ar .
+c:CommandPaletteShape-controls a sh:PropertyShape ; sh:path c:controls ; sh:maxCount 0 ;
+    sh:message "A command palette edits no property (c:controls belongs to a combobox or a tag input)." ,
+        "Палітра команд не редагує жодної властивості (c:controls належить комбінованому списку або полю тегів)."@uk ,
+        "Eine Befehlspalette bearbeitet keine Eigenschaft (c:controls gehört zu einer Combobox oder einer Tag-Eingabe)."@de ,
+        "لا تحرّر لوحة الأوامر أي خاصية (c:controls يخص مربع تحرير وسرد أو حقل وسوم)."@ar .
 
 c:RecentRunShape a sh:NodeShape ; sh:targetClass c:RecentRun ;
-    sh:property [ sh:path c:recentOf ; sh:minCount 1 ; sh:maxCount 1 ; sh:class c:CommandPalette ;
-                  sh:message "A recent run belongs to one palette (c:recentOf)." ] ,
-                [ sh:path c:entryFor ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ;
-                  sh:message "A recent run is of one item (c:entryFor)." ] ,
-                [ sh:path c:recentRank ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 0 ;
-                  sh:message "A recent run has its place among them (c:recentRank 0, 1, …)." ] .
+    sh:property c:RecentRunShape-recentOf ,
+                c:RecentRunShape-entryFor ,
+                c:RecentRunShape-recentRank .
+c:RecentRunShape-recentOf a sh:PropertyShape ; sh:path c:recentOf ; sh:minCount 1 ; sh:maxCount 1 ; sh:class c:CommandPalette ;
+    sh:message "A recent run belongs to one palette (c:recentOf)." ,
+        "Недавній запуск належить одній палітрі (c:recentOf)."@uk ,
+        "Eine letzte Ausführung gehört zu einer Palette (c:recentOf)."@de ,
+        "ينتمي التشغيل الأخير إلى لوحة واحدة (c:recentOf)."@ar .
+c:RecentRunShape-entryFor a sh:PropertyShape ; sh:path c:entryFor ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ;
+    sh:message "A recent run is of one item (c:entryFor)." ,
+        "Недавній запуск стосується одного пункту (c:entryFor)."@uk ,
+        "Eine letzte Ausführung betrifft einen Eintrag (c:entryFor)."@de ,
+        "يخص التشغيل الأخير عنصرًا واحدًا (c:entryFor)."@ar .
+c:RecentRunShape-recentRank a sh:PropertyShape ; sh:path c:recentRank ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 0 ;
+    sh:message "A recent run has its place among them (c:recentRank 0, 1, …)." ,
+        "Недавній запуск має своє місце серед інших (c:recentRank 0, 1, …)."@uk ,
+        "Eine letzte Ausführung hat ihren Platz unter ihnen (c:recentRank 0, 1, …)."@de ,
+        "للتشغيل الأخير مكانه بينها (c:recentRank 0، 1، …)."@ar .
 
 c:PaletteSectionShape a sh:NodeShape ; sh:targetClass c:PaletteSection ;
-    sh:property [ sh:path sem:order ; sh:maxCount 1 ;
-                  sh:message "A section has one place among the others (sem:order)." ] .
+    sh:property c:PaletteSectionShape-order .
+c:PaletteSectionShape-order a sh:PropertyShape ; sh:path sem:order ; sh:maxCount 1 ;
+    sh:message "A section has one place among the others (sem:order)." ,
+        "Розділ має одне місце серед інших (sem:order)."@uk ,
+        "Ein Abschnitt hat einen Platz unter den anderen (sem:order)."@de ,
+        "للقسم مكان واحد بين الأقسام الأخرى (sem:order)."@ar .

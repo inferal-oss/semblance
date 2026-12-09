@@ -34,18 +34,20 @@ sem:ComponentShape a sh:NodeShape ; sh:targetClass sem:Component ;
                 [ sh:path fs:fullscreen ; sh:maxCount 1 ; sh:datatype xsd:boolean ] ,
                 [ sh:path fs:fullViewport ; sh:maxCount 1 ; sh:datatype xsd:boolean ] ,
                 [ sh:path rnd:observesSelf ; sh:class rnd:Aspect ] ,
-                [ sh:path rnd:observes ; sh:class rnd:Aspect ;
-                  sh:message "rnd:observes takes aspects of the rendered state (rnd:Geometry, rnd:Visibility, rnd:Overlap, rnd:Focus, rnd:Hover, rnd:Press, rnd:Scroll, rnd:Open, rnd:Animation)."@en ,
-                      "rnd:observes приймає аспекти стану відображення (rnd:Geometry, rnd:Visibility, rnd:Overlap, rnd:Focus, rnd:Hover, rnd:Press, rnd:Scroll, rnd:Open, rnd:Animation)."@uk ,
-                      "rnd:observes nimmt Aspekte des Darstellungszustands (rnd:Geometry, rnd:Visibility, rnd:Overlap, rnd:Focus, rnd:Hover, rnd:Press, rnd:Scroll, rnd:Open, rnd:Animation)."@de ,
-                      "تأخذ rnd:observes جوانب من حالة العرض (rnd:Geometry وrnd:Visibility وrnd:Overlap وrnd:Focus وrnd:Hover وrnd:Press وrnd:Scroll وrnd:Open وrnd:Animation)."@ar ] ,
+                sem:ComponentShape-observes ,
                 # A formula reads a maintained view's rows (ontology/components/formula.ttl): a query
                 # that is not one gives the component no value, and nothing else says why.
-                [ sh:path c:valueQuery ; sh:class iv:View ;
-                  sh:message "c:valueQuery names a maintained view: an iv:View with iv:materialize iv:Graph."@en ,
-                      "c:valueQuery називає підтримуване подання: iv:View з iv:materialize iv:Graph."@uk ,
-                      "c:valueQuery nennt eine gepflegte Sicht: eine iv:View mit iv:materialize iv:Graph."@de ,
-                      "تسمّي c:valueQuery عرضًا مُصانًا: iv:View مع iv:materialize iv:Graph."@ar ] .
+                sem:ComponentShape-valueQuery .
+sem:ComponentShape-observes a sh:PropertyShape ; sh:path rnd:observes ; sh:class rnd:Aspect ;
+    sh:message "rnd:observes takes aspects of the rendered state (rnd:Geometry, rnd:Visibility, rnd:Overlap, rnd:Focus, rnd:Hover, rnd:Press, rnd:Scroll, rnd:Open, rnd:Animation)."@en ,
+        "rnd:observes приймає аспекти стану відображення (rnd:Geometry, rnd:Visibility, rnd:Overlap, rnd:Focus, rnd:Hover, rnd:Press, rnd:Scroll, rnd:Open, rnd:Animation)."@uk ,
+        "rnd:observes nimmt Aspekte des Darstellungszustands (rnd:Geometry, rnd:Visibility, rnd:Overlap, rnd:Focus, rnd:Hover, rnd:Press, rnd:Scroll, rnd:Open, rnd:Animation)."@de ,
+        "تأخذ rnd:observes جوانب من حالة العرض (rnd:Geometry وrnd:Visibility وrnd:Overlap وrnd:Focus وrnd:Hover وrnd:Press وrnd:Scroll وrnd:Open وrnd:Animation)."@ar .
+sem:ComponentShape-valueQuery a sh:PropertyShape ; sh:path c:valueQuery ; sh:class iv:View ;
+    sh:message "c:valueQuery names a maintained view: an iv:View with iv:materialize iv:Graph."@en ,
+        "c:valueQuery називає підтримуване подання: iv:View з iv:materialize iv:Graph."@uk ,
+        "c:valueQuery nennt eine gepflegte Sicht: eine iv:View mit iv:materialize iv:Graph."@de ,
+        "تسمّي c:valueQuery عرضًا مُصانًا: iv:View مع iv:materialize iv:Graph."@ar .
 
 # An accessible name, for a control a c:Field can wrap (one with a c:labelPart): its own c:label, or
 # the label of the c:Field whose c:content it is (that label points at the control's labelPart). Only
@@ -59,34 +61,54 @@ c:FieldContentShape a sh:PropertyShape ;
     sh:qualifiedValueShape [ sh:class c:Field ] ; sh:qualifiedMinCount 1 .
 
 c:ButtonShape a sh:NodeShape ; sh:targetClass c:Button ;
-    sh:property [ sh:path c:label ; sh:minCount 1 ; sh:message "A button needs a label (c:label) to say what it does." ] .
+    sh:property c:ButtonShape-label .
+c:ButtonShape-label a sh:PropertyShape ; sh:path c:label ; sh:minCount 1 ;
+    sh:message "A button needs a label (c:label) to say what it does." ,
+        "Кнопці потрібна мітка (c:label), щоб сказати, що вона робить."@uk ,
+        "Eine Schaltfläche braucht eine Beschriftung (c:label), die sagt, was sie tut."@de ,
+        "يحتاج الزر إلى تسمية (c:label) تقول ما يفعله."@ar .
 c:HeadingShape a sh:NodeShape ; sh:targetClass c:Heading ;
     sh:property [ sh:path c:label ; sh:minCount 1 ] ,
                 [ sh:path c:level ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 1 ; sh:maxInclusive 6 ] .
 c:TextFieldShape a sh:NodeShape ; sh:targetClass c:TextField ;
     sh:or ( c:OwnLabelShape c:FieldContentShape ) ;
-    sh:message "A text field needs a label (c:label), or a c:Field around it: placeholders are not labels." ;
+    sh:message "A text field needs a label (c:label), or a c:Field around it: placeholders are not labels." ,
+        "Текстовому полю потрібна мітка (c:label) або c:Field навколо нього: підказки-заповнювачі не є мітками."@uk ,
+        "Ein Textfeld braucht eine Beschriftung (c:label) oder ein c:Field darum: Platzhalter sind keine Beschriftungen."@de ,
+        "يحتاج حقل النص إلى تسمية (c:label) أو c:Field يحيط به: النصوص البديلة ليست تسميات."@ar ;
     sh:property [ sh:path c:value ; sh:maxCount 1 ] ,
                 [ sh:path c:inputType ; sh:maxCount 1 ; sh:in ( "text" "password" "email" "number" "search" "tel" "url" "date" ) ] .
 c:CodeInputShape a sh:NodeShape ; sh:targetClass c:CodeInput ;
     sh:or ( c:OwnLabelShape c:FieldContentShape ) ;
-    sh:message "A code input needs a label (c:label), or a c:Field around it: say what the code is for." ;
+    sh:message "A code input needs a label (c:label), or a c:Field around it: say what the code is for." ,
+        "Полю коду потрібна мітка (c:label) або c:Field навколо нього: скажіть, для чого цей код."@uk ,
+        "Eine Code-Eingabe braucht eine Beschriftung (c:label) oder ein c:Field darum: Sagen Sie, wofür der Code ist."@de ,
+        "يحتاج حقل الرمز إلى تسمية (c:label) أو c:Field يحيط به: قل ما الغرض من الرمز."@ar ;
     sh:property [ sh:path c:value ; sh:maxCount 1 ; sh:datatype xsd:string ] ,
-                [ sh:path c:length ; sh:maxCount 1 ; sh:minInclusive 1 ; sh:maxInclusive 32 ; sh:message "A code has 1 to 32 characters (c:length)." ] ,
+                c:CodeInputShape-length ,
                 [ sh:path c:groupSize ; sh:maxCount 1 ; sh:minInclusive 1 ] ,
                 [ sh:path c:charset ; sh:maxCount 1 ; sh:class c:Charset ] ,
                 [ sh:path c:case ; sh:maxCount 1 ; sh:class c:Case ] ,
                 [ sh:path c:cellStyle ; sh:maxCount 1 ; sh:class c:CellStyle ] .
+c:CodeInputShape-length a sh:PropertyShape ; sh:path c:length ; sh:maxCount 1 ; sh:minInclusive 1 ; sh:maxInclusive 32 ;
+    sh:message "A code has 1 to 32 characters (c:length)." ,
+        "Код має від 1 до 32 символів (c:length)."@uk ,
+        "Ein Code hat 1 bis 32 Zeichen (c:length)."@de ,
+        "يتكون الرمز من 1 إلى 32 حرفًا (c:length)."@ar .
 c:CharsetShape a sh:NodeShape ; sh:targetClass c:Charset ;
     sh:property [ sh:path c:characters ; sh:minCount 1 ; sh:maxCount 1 ] ,
                 [ sh:path c:inputMode ; sh:maxCount 1 ; sh:in ( "none" "text" "decimal" "numeric" "tel" "search" "email" "url" ) ] .
 c:BadgeShape a sh:NodeShape ; sh:targetClass c:Badge ;
     sh:property [ sh:path c:label ; sh:minCount 1 ; sh:maxLength 32 ] .
 c:EmblemShape a sh:NodeShape ; sh:targetClass c:Emblem ;
-    sh:property [ sh:path c:viewBox ; sh:minCount 1 ; sh:maxCount 1 ; sh:pattern "^-?[0-9.]+( -?[0-9.]+){3}$" ;
-                  sh:message "An emblem's c:viewBox is four numbers: min-x min-y width height." ] ,
+    sh:property c:EmblemShape-viewBox ,
                 [ sh:path c:pathData ; sh:minCount 1 ; sh:maxCount 1 ] ,
                 [ sh:path c:fillRule ; sh:maxCount 1 ; sh:in ( "nonzero" "evenodd" ) ] .
+c:EmblemShape-viewBox a sh:PropertyShape ; sh:path c:viewBox ; sh:minCount 1 ; sh:maxCount 1 ; sh:pattern "^-?[0-9.]+( -?[0-9.]+){3}$" ;
+    sh:message "An emblem's c:viewBox is four numbers: min-x min-y width height." ,
+        "c:viewBox емблеми — це чотири числа: min-x min-y ширина висота."@uk ,
+        "Die c:viewBox eines Emblems sind vier Zahlen: min-x min-y Breite Höhe."@de ,
+        "إن c:viewBox للشعار أربعة أرقام: min-x min-y العرض الارتفاع."@ar .
 # A link goes to a resource (c:to; the navigation layer derives its address, nav:href, which is not
 # input to check) or to an address (c:href), or both, the address as the fallback.
 c:LinkToShape a sh:PropertyShape ;
@@ -101,41 +123,85 @@ c:LinkShape a sh:NodeShape ; sh:targetClass c:Link ;
         "Посилання потребує призначення: ресурс (c:to) або адресу (c:href)."@uk ,
         "Ein Link braucht ein Ziel: eine Ressource (c:to) oder eine Adresse (c:href)."@de ,
         "يحتاج الرابط إلى وجهة: مورد (c:to) أو عنوان (c:href)."@ar ;
-    sh:property [ sh:path c:href ; sh:maxCount 1 ; sh:pattern "^(https?:|mailto:|/|#|\\./|\\.\\./)" ;
-                  sh:message "A link's c:href is a web, mail, or relative address (no javascript: or data: URLs)." ] ,
-                [ sh:path c:to ; sh:maxCount 1 ; sh:nodeKind sh:IRI ;
-                  sh:message "A link's c:to is one resource: an IRI." ] ,
-                [ sh:path c:content ; sh:maxCount 1 ; sh:nodeKind sh:IRI ;
-                  sh:message "A link's body (c:content) is one component." ] ,
+    sh:property c:LinkShape-href ,
+                c:LinkShape-to ,
+                c:LinkShape-content ,
                 [ sh:path c:currentPage ; sh:maxCount 1 ; sh:datatype xsd:boolean ] ,
-                [ sh:path c:count ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 0 ;
-                  sh:message "A link's c:count is one whole number, zero or more." ] .
+                c:LinkShape-count .
+c:LinkShape-href a sh:PropertyShape ; sh:path c:href ; sh:maxCount 1 ; sh:pattern "^(https?:|mailto:|/|#|\\./|\\.\\./)" ;
+    sh:message "A link's c:href is a web, mail, or relative address (no javascript: or data: URLs)." ,
+        "c:href посилання — це вебадреса, поштова або відносна адреса (без URL javascript: чи data:)."@uk ,
+        "Das c:href eines Links ist eine Web-, Mail- oder relative Adresse (keine javascript:- oder data:-URLs)."@de ,
+        "إن c:href للرابط عنوان ويب أو بريد أو عنوان نسبي (دون عناوين javascript: أو data:)."@ar .
+c:LinkShape-to a sh:PropertyShape ; sh:path c:to ; sh:maxCount 1 ; sh:nodeKind sh:IRI ;
+    sh:message "A link's c:to is one resource: an IRI." ,
+        "c:to посилання — це один ресурс: IRI."@uk ,
+        "Das c:to eines Links ist eine Ressource: eine IRI."@de ,
+        "إن c:to للرابط مورد واحد: IRI."@ar .
+c:LinkShape-content a sh:PropertyShape ; sh:path c:content ; sh:maxCount 1 ; sh:nodeKind sh:IRI ;
+    sh:message "A link's body (c:content) is one component." ,
+        "Тіло посилання (c:content) — один компонент."@uk ,
+        "Der Inhalt eines Links (c:content) ist eine Komponente."@de ,
+        "محتوى الرابط (c:content) مكوّن واحد."@ar .
+c:LinkShape-count a sh:PropertyShape ; sh:path c:count ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 0 ;
+    sh:message "A link's c:count is one whole number, zero or more." ,
+        "c:count посилання — одне ціле число, нуль або більше."@uk ,
+        "Das c:count eines Links ist eine ganze Zahl, null oder mehr."@de ,
+        "إن c:count للرابط عدد صحيح واحد، صفر أو أكثر."@ar .
 c:MenuItemShape a sh:NodeShape ; sh:targetClass c:MenuItem ;
-    sh:property [ sh:path c:href ; sh:maxCount 1 ; sh:pattern "^(https?:|mailto:|/|#|\\./|\\.\\./)" ;
-                  sh:message "A menu item's c:href is a web, mail, or relative address (no javascript: or data: URLs)." ] .
+    sh:property c:MenuItemShape-href .
+c:MenuItemShape-href a sh:PropertyShape ; sh:path c:href ; sh:maxCount 1 ; sh:pattern "^(https?:|mailto:|/|#|\\./|\\.\\./)" ;
+    sh:message "A menu item's c:href is a web, mail, or relative address (no javascript: or data: URLs)." ,
+        "c:href пункту меню — це вебадреса, поштова або відносна адреса (без URL javascript: чи data:)."@uk ,
+        "Das c:href eines Menüeintrags ist eine Web-, Mail- oder relative Adresse (keine javascript:- oder data:-URLs)."@de ,
+        "إن c:href لعنصر القائمة عنوان ويب أو بريد أو عنوان نسبي (دون عناوين javascript: أو data:)."@ar .
 c:HostSlotShape a sh:NodeShape ; sh:targetClass c:HostSlot ;
-    sh:property [ sh:path c:slot ; sh:maxCount 1 ; sh:datatype xsd:string ;
-                  sh:message "A host slot has one name (c:slot), a plain string." ] .
+    sh:property c:HostSlotShape-slot .
+c:HostSlotShape-slot a sh:PropertyShape ; sh:path c:slot ; sh:maxCount 1 ; sh:datatype xsd:string ;
+    sh:message "A host slot has one name (c:slot), a plain string." ,
+        "Слот хоста має одну назву (c:slot), простий рядок."@uk ,
+        "Ein Host-Slot hat einen Namen (c:slot), eine einfache Zeichenkette."@de ,
+        "لفتحة المضيف اسم واحد (c:slot)، سلسلة نصية بسيطة."@ar .
 # A linked card is a c:Link (its shape applies) around a component.
 c:LinkedCardShape a sh:NodeShape ; sh:targetClass c:LinkedCard ;
-    sh:property [ sh:path c:content ; sh:minCount 1 ;
-                  sh:message "A linked card wraps one component (c:content)." ] .
+    sh:property c:LinkedCardShape-content .
+c:LinkedCardShape-content a sh:PropertyShape ; sh:path c:content ; sh:minCount 1 ;
+    sh:message "A linked card wraps one component (c:content)." ,
+        "Картка-посилання обгортає один компонент (c:content)."@uk ,
+        "Eine verlinkte Karte umschließt eine Komponente (c:content)."@de ,
+        "تغلّف البطاقة المرتبطة مكوّنًا واحدًا (c:content)."@ar .
 c:CardShape a sh:NodeShape ; sh:targetClass c:Card ;
-    sh:property [ sh:path c:href ; sh:maxCount 1 ; sh:pattern "^(https?:|mailto:|/|#|\\./|\\.\\./)" ;
-                  sh:message "A card title link needs a safe web, mail, or relative address." ] .
+    sh:property c:CardShape-href .
+c:CardShape-href a sh:PropertyShape ; sh:path c:href ; sh:maxCount 1 ; sh:pattern "^(https?:|mailto:|/|#|\\./|\\.\\./)" ;
+    sh:message "A card title link needs a safe web, mail, or relative address." ,
+        "Посиланню в заголовку картки потрібна безпечна вебадреса, поштова або відносна адреса."@uk ,
+        "Ein Kartentitel-Link braucht eine sichere Web-, Mail- oder relative Adresse."@de ,
+        "يحتاج رابط عنوان البطاقة إلى عنوان ويب أو بريد أو عنوان نسبي آمن."@ar .
 c:ProgressShape a sh:NodeShape ; sh:targetClass c:Progress ;
-    sh:property [ sh:path c:value ; sh:minInclusive 0 ; sh:lessThanOrEquals c:max ;
-                  sh:message "Progress can't exceed its c:max or go below zero." ] .
+    sh:property c:ProgressShape-value .
+c:ProgressShape-value a sh:PropertyShape ; sh:path c:value ; sh:minInclusive 0 ; sh:lessThanOrEquals c:max ;
+    sh:message "Progress can't exceed its c:max or go below zero." ,
+        "Поступ не може перевищувати свій c:max або бути меншим за нуль."@uk ,
+        "Der Fortschritt kann sein c:max nicht überschreiten und nicht unter null fallen."@de ,
+        "لا يمكن أن يتجاوز التقدّم قيمته c:max أو ينزل عن الصفر."@ar .
 c:SliderShape a sh:NodeShape ; sh:targetClass c:Slider ;
     sh:or ( c:OwnLabelShape c:FieldContentShape ) ;
-    sh:message "A slider needs a label (c:label), or a c:Field around it." ;
+    sh:message "A slider needs a label (c:label), or a c:Field around it." ,
+        "Повзунку потрібна мітка (c:label) або c:Field навколо нього."@uk ,
+        "Ein Schieberegler braucht eine Beschriftung (c:label) oder ein c:Field darum."@de ,
+        "يحتاج المنزلق إلى تسمية (c:label) أو c:Field يحيط به."@ar ;
     sh:property [ sh:path c:value ; sh:maxCount 1 ; sh:lessThanOrEquals c:max ] ,
                 [ sh:path c:min ; sh:maxCount 1 ; sh:lessThanOrEquals c:max ] .
 c:PaginationShape a sh:NodeShape ; sh:targetClass c:Pagination ;
     sh:property [ sh:path c:page ; sh:minCount 1 ; sh:minInclusive 1 ; sh:lessThanOrEquals c:pages ] ,
                 [ sh:path c:pages ; sh:minCount 1 ; sh:minInclusive 1 ] .
 c:AvatarShape a sh:NodeShape ; sh:targetClass c:Avatar ;
-    sh:property [ sh:path c:label ; sh:minCount 1 ; sh:message "An avatar needs a name (c:label) for its initials and its accessible name." ] .
+    sh:property c:AvatarShape-label .
+c:AvatarShape-label a sh:PropertyShape ; sh:path c:label ; sh:minCount 1 ;
+    sh:message "An avatar needs a name (c:label) for its initials and its accessible name." ,
+        "Аватару потрібне ім’я (c:label) для ініціалів і доступної назви."@uk ,
+        "Ein Avatar braucht einen Namen (c:label) für seine Initialen und seinen zugänglichen Namen."@de ,
+        "تحتاج الصورة الرمزية إلى اسم (c:label) لأحرفها الأولى واسمها الذي يسهل الوصول إليه."@ar .
 c:OwnIconShape a sh:PropertyShape ;
     rdfs:comment "Has its own glyph."@en ;
     sh:path c:icon ; sh:minCount 1 .
@@ -144,12 +210,25 @@ c:CopierIconShape a sh:PropertyShape ;
     sh:path clip:copies ; sh:minCount 1 .
 c:IconButtonShape a sh:NodeShape ; sh:targetClass c:IconButton ;
     sh:or ( c:OwnIconShape c:CopierIconShape ) ;
-    sh:message "An icon button needs a glyph (c:icon), unless it is a clip:Copier, whose glyph is derived." ;
-    sh:property [ sh:path c:label ; sh:minCount 1 ; sh:message "An icon-only button needs a c:label: it is its accessible name." ] .
+    sh:message "An icon button needs a glyph (c:icon), unless it is a clip:Copier, whose glyph is derived." ,
+        "Кнопці-значку потрібен гліф (c:icon), якщо це не clip:Copier, чий гліф виводиться."@uk ,
+        "Eine Symbolschaltfläche braucht ein Glyph (c:icon), außer sie ist ein clip:Copier, dessen Glyph abgeleitet wird."@de ,
+        "يحتاج زر الأيقونة إلى رمز (c:icon)، إلا إذا كان clip:Copier الذي يُشتق رمزه."@ar ;
+    sh:property c:IconButtonShape-label .
+c:IconButtonShape-label a sh:PropertyShape ; sh:path c:label ; sh:minCount 1 ;
+    sh:message "An icon-only button needs a c:label: it is its accessible name." ,
+        "Кнопці лише зі значком потрібна c:label: це її доступна назва."@uk ,
+        "Eine reine Symbolschaltfläche braucht ein c:label: Es ist ihr zugänglicher Name."@de ,
+        "يحتاج الزر ذو الأيقونة فقط إلى c:label: فهو اسمه الذي يسهل الوصول إليه."@ar .
 c:DialogShape a sh:NodeShape ; sh:targetClass c:Dialog ;
-    sh:property [ sh:path c:label ; sh:minCount 1 ; sh:message "A dialog needs a title (c:label): it labels the dialog." ] ,
+    sh:property c:DialogShape-label ,
                 [ sh:path c:open ; sh:maxCount 1 ; sh:datatype xsd:boolean ] ,
                 [ sh:path c:dismissible ; sh:maxCount 1 ; sh:datatype xsd:boolean ] .
+c:DialogShape-label a sh:PropertyShape ; sh:path c:label ; sh:minCount 1 ;
+    sh:message "A dialog needs a title (c:label): it labels the dialog." ,
+        "Діалогу потрібен заголовок (c:label): він називає діалог."@uk ,
+        "Ein Dialog braucht einen Titel (c:label): Er beschriftet den Dialog."@de ,
+        "يحتاج مربع الحوار إلى عنوان (c:label): فهو يسمّي مربع الحوار."@ar .
 c:DrawerShape a sh:NodeShape ; sh:targetClass c:Drawer ;
     sh:property [ sh:path c:open ; sh:maxCount 1 ; sh:datatype xsd:boolean ] ,
                 [ sh:path c:dismissible ; sh:maxCount 1 ; sh:datatype xsd:boolean ] .
@@ -186,7 +265,12 @@ c:TabShape a sh:NodeShape ; sh:targetClass c:Tab ;
 c:WindowShape a sh:NodeShape ; sh:targetClass c:Window ;
     sh:property [ sh:path c:width ; sh:maxCount 1 ; sh:minInclusive 160 ] , [ sh:path c:height ; sh:maxCount 1 ; sh:minInclusive 100 ] .
 c:TableShape a sh:NodeShape ; sh:targetClass c:Table ;
-    sh:property [ sh:path c:query ; sh:minCount 1 ; sh:maxCount 1 ; sh:message "A table shows the rows of a query (c:query)." ] .
+    sh:property c:TableShape-query .
+c:TableShape-query a sh:PropertyShape ; sh:path c:query ; sh:minCount 1 ; sh:maxCount 1 ;
+    sh:message "A table shows the rows of a query (c:query)." ,
+        "Таблиця показує рядки запиту (c:query)."@uk ,
+        "Eine Tabelle zeigt die Zeilen einer Abfrage (c:query)."@de ,
+        "يعرض الجدول صفوف استعلام (c:query)."@ar .
 c:ColumnShape a sh:NodeShape ; sh:targetClass c:Column ;
     sh:property [ sh:path c:slotPrefix ; sh:maxCount 1 ; sh:datatype xsd:string ] ,
                 [ sh:path c:slotVariable ; sh:maxCount 1 ; sh:datatype xsd:string ] ,
@@ -195,4 +279,9 @@ c:FlippableShape a sh:NodeShape ; sh:targetClass c:Flippable ;
     sh:property [ sh:path c:front ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] .
 c:SpecimenShape a sh:NodeShape ; sh:targetClass c:Specimen ;
     sh:property [ sh:path c:label ; sh:minCount 1 ] ,
-                [ sh:path c:demonstrates ; sh:nodeKind sh:IRI ; sh:message "A specimen demonstrates classes (c:demonstrates): IRIs." ] .
+                c:SpecimenShape-demonstrates .
+c:SpecimenShape-demonstrates a sh:PropertyShape ; sh:path c:demonstrates ; sh:nodeKind sh:IRI ;
+    sh:message "A specimen demonstrates classes (c:demonstrates): IRIs." ,
+        "Зразок демонструє класи (c:demonstrates): IRI."@uk ,
+        "Ein Exemplar zeigt Klassen (c:demonstrates): IRIs."@de ,
+        "تعرض العيّنة أصنافًا (c:demonstrates): عناوين IRI."@ar .

@@ -442,6 +442,10 @@ WHERE {
 # that would be passed objects to every receptacle of the receiver, with the shape's message - so the
 # drop layer refuses it there like any other refusal. Only files coming in from outside the page
 # count: a member dragged between folders (kept or not) takes no more room.
+# Why, when the shapes give no message.
+file:NoRoomLeftPhrase a c:Phrase ;
+    rdfs:label "There is no room left to keep it."@en , "Більше немає місця, щоб це зберегти."@uk ,
+               "Es ist kein Platz mehr, um es aufzubewahren."@de , "لم تعد هناك مساحة لحفظه."@ar .
 file:StoreRoom a sem:Rendering ;
     sem:targets file:Receiver ;
     sem:modality mod:Screen ;
@@ -471,7 +475,8 @@ WHERE {
     FILTER(BOUND(?after) && IF(?bound = sh:maxInclusive, ?after > ?limit, ?after >= ?limit))
     OPTIONAL { ?ps sh:message ?own FILTER(lang(?own) = "") }
     OPTIONAL { ?shape sh:message ?general FILTER(lang(?general) = "") }
-    BIND(STR(COALESCE(?own, ?general, "There is no room left to keep it.")) AS ?said)
+    OPTIONAL { ?noRoomLeftAt l10n:of file:NoRoomLeftPhrase ; l10n:name ?noRoomLeft0 } OPTIONAL { file:NoRoomLeftPhrase rdfs:label ?noRoomLeft1 FILTER(LANGMATCHES(LANG(?noRoomLeft1), "en")) }
+    BIND(STR(COALESCE(?own, ?general, ?noRoomLeft0, ?noRoomLeft1)) AS ?said)
   } GROUP BY ?store ?x ?drag }
   # Every receptacle of the receiver: its zones', else its own.
   { $this dnd:zone ?zone . ?zone dnd:receptacle ?r }

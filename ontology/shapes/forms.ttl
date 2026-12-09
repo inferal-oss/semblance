@@ -4,11 +4,23 @@
 # What well-formed shape forms look like (ontology/components/forms.ttl).
 
 c:ShapeFormShape a sh:NodeShape ; sh:targetClass c:ShapeForm ;
-    sh:property [ sh:path c:nodeShape ; sh:minCount 1 ; sh:maxCount 1 ; sh:class sh:NodeShape ;
-                  sh:message "A shape form is derived from one node shape (c:nodeShape)." ] ,
-                [ sh:path c:of ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ;
-                  sh:message "A shape form edits one resource (c:of)." ] .
+    sh:property c:ShapeFormShape-nodeShape ,
+                c:ShapeFormShape-of .
+c:ShapeFormShape-nodeShape a sh:PropertyShape ; sh:path c:nodeShape ; sh:minCount 1 ; sh:maxCount 1 ; sh:class sh:NodeShape ;
+    sh:message "A shape form is derived from one node shape (c:nodeShape)." ,
+        "Форма за формою виводиться з однієї форми вузла (c:nodeShape)."@uk ,
+        "Ein Formular aus einer Form wird aus einer Knotenform abgeleitet (c:nodeShape)."@de ,
+        "يُشتق نموذج الشكل من شكل عقدة واحد (c:nodeShape)."@ar .
+c:ShapeFormShape-of a sh:PropertyShape ; sh:path c:of ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ;
+    sh:message "A shape form edits one resource (c:of)." ,
+        "Форма за формою редагує один ресурс (c:of)."@uk ,
+        "Ein Formular aus einer Form bearbeitet eine Ressource (c:of)."@de ,
+        "يحرّر نموذج الشكل موردًا واحدًا (c:of)."@ar .
 c:ShapeFieldShape a sh:NodeShape ; sh:targetClass c:ShapeField ;
-    sh:property [ sh:path c:propertyShape ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ;
-                  sh:message "A shape field shows one named property shape (c:propertyShape)." ] ,
+    sh:property c:ShapeFieldShape-propertyShape ,
                 [ sh:path c:of ; sh:minCount 1 ; sh:maxCount 1 ] .
+c:ShapeFieldShape-propertyShape a sh:PropertyShape ; sh:path c:propertyShape ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ;
+    sh:message "A shape field shows one named property shape (c:propertyShape)." ,
+        "Поле форми показує одну іменовану форму властивості (c:propertyShape)."@uk ,
+        "Ein Formfeld zeigt eine benannte Eigenschaftsform (c:propertyShape)."@de ,
+        "يعرض حقل الشكل شكل خاصية واحدًا مسمّى (c:propertyShape)."@ar .

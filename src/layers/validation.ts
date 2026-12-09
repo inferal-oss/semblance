@@ -4,7 +4,7 @@
 import type { Term } from '@rdfjs/types'
 import type { FnRule, RuleContext } from '../engine/context.ts'
 import { C, NS, VAL, XSD_BOOLEAN } from '../ns.ts'
-import { isBlank, isTrue, nodes, rdfList, str, text } from '../components/util.ts'
+import { isBlank, isTrue, nodes, rdfList, say, str, text } from '../components/util.ts'
 import { LATIN, parseDate, parseTime } from '../components/dates.ts'
 
 import { numericInput } from '../numeric.ts'
@@ -17,6 +17,8 @@ const doubleInput = (value: string) => {
 }
 
 const SH = NS.sh
+/** A default message (a val: phrase) in the viewer's language. */
+const said = (ctx: RuleContext, phrase: string, values?: Record<string, string | number>) => say(ctx, NS.val + phrase, values)
 // The lexical forms of xsd:integer and xsd:decimal, around XML white space (not \s, which also
 // takes a no-break space, as the SPARQL twin's regex does not). Number() reads more: 1e3, 0x10.
 const INTEGER = /^[ \t\r\n]*[-+]?[0-9]+[ \t\r\n]*$/
@@ -30,33 +32,33 @@ function violation(ctx: RuleContext, shape: Term, value: string | undefined): st
   }
   const message = (fallback: string) => text(ctx, shape, SH + 'message') ?? fallback
   const required = (n('minCount') ?? 0) > 0
-  if (value === undefined || value === '' || (required && isBlank(value))) return required ? message('Required.') : undefined
+  if (value === undefined || value === '' || (required && isBlank(value))) return required ? message(said(ctx, 'RequiredPhrase')) : undefined
   const minLength = n('minLength')
-  if (minLength !== undefined && value.length < minLength) return message(`At least ${minLength} characters.`)
+  if (minLength !== undefined && value.length < minLength) return message(said(ctx, 'MinLengthPhrase', { n: minLength }))
   const maxLength = n('maxLength')
-  if (maxLength !== undefined && value.length > maxLength) return message(`At most ${maxLength} characters.`)
+  if (maxLength !== undefined && value.length > maxLength) return message(said(ctx, 'MaxLengthPhrase', { n: maxLength }))
   const pattern = str(ctx.object(shape, SH + 'pattern'))
   if (pattern !== undefined) {
     let re: RegExp | undefined
     try {
       re = new RegExp(pattern, str(ctx.object(shape, SH + 'flags')) ?? '')
     } catch {
-      return message(`Invalid pattern in shape: ${pattern}`)
+      return message(said(ctx, 'InvalidPatternPhrase', { pattern }))
     }
-    if (!re.test(value)) return message('Does not match the expected format.')
+    if (!re.test(value)) return message(said(ctx, 'PatternPhrase'))
   }
   const datatype = str(ctx.object(shape, SH + 'datatype'))
   const numeric = datatype === NS.xsd + 'integer' || datatype === NS.xsd + 'decimal'
   const x = doubleInput(value)
   if (numeric && !(datatype === NS.xsd + 'integer' ? INTEGER : DECIMAL).test(value)) {
-    return message(datatype === NS.xsd + 'integer' ? 'A whole number.' : 'A number.')
+    return message(said(ctx, datatype === NS.xsd + 'integer' ? 'WholeNumberPhrase' : 'NumberPhrase'))
   }
   const min = n('minInclusive')
-  if (min !== undefined && !(x >= min)) return message(`At least ${min}.`)
+  if (min !== undefined && !(x >= min)) return message(said(ctx, 'AtLeastPhrase', { n: min }))
   const max = n('maxInclusive')
-  if (max !== undefined && !(x <= max)) return message(`At most ${max}.`)
+  if (max !== undefined && !(x <= max)) return message(said(ctx, 'AtMostPhrase', { n: max }))
   const allowed = ctx.object(shape, SH + 'in')
-  if (allowed && !rdfList(ctx, allowed).some((t) => t.value === value)) return message('Not one of the allowed values.')
+  if (allowed && !rdfList(ctx, allowed).some((t) => t.value === value)) return message(said(ctx, 'NotAllowedPhrase'))
   return undefined
 }
 
@@ -90,8 +92,8 @@ function controlled(ctx: RuleContext, focus: Term, shapes: Term[], target: Term,
     const min = bound('minCount')
     const max = bound('maxCount')
     if (min !== undefined && count < min) invalid = true
-    if (max !== undefined && count > max) (invalid = true), (error ??= message(`At most ${max}.`))
-    if (max !== undefined && count >= max) full ??= message(`At most ${max}.`)
+    if (max !== undefined && count > max) (invalid = true), (error ??= message(said(ctx, 'AtMostPhrase', { n: max })))
+    if (max !== undefined && count >= max) full ??= message(said(ctx, 'AtMostPhrase', { n: max }))
     const problem = creates && typed ? violation(ctx, shape, typed) : undefined
     entry ??= problem
   }
@@ -118,9 +120,8 @@ function dated(ctx: RuleContext, focus: Term, shapes: Term[], target: Term, prop
   for (const [typedP, p] of [[C.value, property], [NS.c + 'endValue', endProperty]] as const) {
     const typed = str(ctx.object(focus, typedP))
     if (p && typed !== undefined && typed.trim() !== '' && !reads(typed)) {
-      const phrase = text(ctx, ctx.nn(NS.c + (kind === 'date' ? 'InvalidDatePhrase' : 'InvalidTimePhrase')), NS.rdfs + 'label') ?? 'Not a valid {}.'
       const hint = l(kind === 'date' ? 'dateHint' : 'timeHint') ?? ''
-      return { message: phrase.replace('{}', hint), entry: true }
+      return { message: say(ctx, NS.c + (kind === 'date' ? 'InvalidDatePhrase' : 'InvalidTimePhrase'), { '': hint }), entry: true }
     }
   }
   for (const shape of shapes) {
@@ -132,9 +133,9 @@ function dated(ctx: RuleContext, focus: Term, shapes: Term[], target: Term, prop
     const max = str(ctx.object(shape, SH + 'maxInclusive'))
     const before = ctx.object(shape, SH + 'lessThanOrEquals')
     for (const v of ctx.objects(target, p).map((t) => t.value)) {
-      if (min !== undefined && v < min) return { message: message(`At least ${min}.`), entry: false }
-      if (max !== undefined && v > max) return { message: message(`At most ${max}.`), entry: false }
-      if (before?.termType === 'NamedNode' && ctx.objects(target, before).some((w) => v > w.value)) return { message: message('Out of order.'), entry: false }
+      if (min !== undefined && v < min) return { message: message(said(ctx, 'AtLeastPhrase', { n: min })), entry: false }
+      if (max !== undefined && v > max) return { message: message(said(ctx, 'AtMostPhrase', { n: max })), entry: false }
+      if (before?.termType === 'NamedNode' && ctx.objects(target, before).some((w) => v > w.value)) return { message: message(said(ctx, 'OutOfOrderPhrase')), entry: false }
     }
   }
   return undefined

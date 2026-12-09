@@ -8,38 +8,73 @@
 # component shapes layer like ontology/shapes/components.ttl.
 
 c:TermTreeShape a sh:NodeShape ; sh:targetClass c:TermTree ;
-    sh:property [ sh:path c:sections ; sh:minCount 1 ; sh:maxCount 1 ; sh:message "A term tree lists its sections in c:sections (one list of c:TermSection)." ] ,
+    sh:property c:TermTreeShape-sections ,
                 [ sh:path c:controls ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ,
-                [ sh:path c:property ; sh:maxCount 1 ; sh:nodeKind sh:IRI ; sh:message "A term tree selects into one property (c:property) of one node (c:controls)." ] .
+                c:TermTreeShape-property .
+c:TermTreeShape-sections a sh:PropertyShape ; sh:path c:sections ; sh:minCount 1 ; sh:maxCount 1 ;
+    sh:message "A term tree lists its sections in c:sections (one list of c:TermSection)." ,
+        "Дерево термінів перелічує свої розділи в c:sections (один список c:TermSection)."@uk ,
+        "Ein Begriffsbaum listet seine Abschnitte in c:sections (eine Liste von c:TermSection)."@de ,
+        "تسرد شجرة المصطلحات أقسامها في c:sections (قائمة واحدة من c:TermSection)."@ar .
+c:TermTreeShape-property a sh:PropertyShape ; sh:path c:property ; sh:maxCount 1 ; sh:nodeKind sh:IRI ;
+    sh:message "A term tree selects into one property (c:property) of one node (c:controls)." ,
+        "Дерево термінів вибирає в одну властивість (c:property) одного вузла (c:controls)."@uk ,
+        "Ein Begriffsbaum wählt in eine Eigenschaft (c:property) eines Knotens (c:controls)."@de ,
+        "تحدد شجرة المصطلحات في خاصية واحدة (c:property) لعقدة واحدة (c:controls)."@ar .
 c:TermSectionShape a sh:NodeShape ; sh:targetClass c:TermSection ;
-    sh:property [ sh:path c:branchClass ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ; sh:message "A section lists the instances of one class (c:branchClass)." ] ,
+    sh:property c:TermSectionShape-branchClass ,
                 [ sh:path c:membersVia ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ,
                 [ sh:path c:exceptProperty ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] .
+c:TermSectionShape-branchClass a sh:PropertyShape ; sh:path c:branchClass ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ;
+    sh:message "A section lists the instances of one class (c:branchClass)." ,
+        "Розділ перелічує екземпляри одного класу (c:branchClass)."@uk ,
+        "Ein Abschnitt listet die Instanzen einer Klasse (c:branchClass)."@de ,
+        "يسرد القسم مثيلات صنف واحد (c:branchClass)."@ar .
 c:TermBranchShape a sh:NodeShape ; sh:targetClass c:TermBranch ;
     sh:property [ sh:path c:of ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ,
                 [ sh:path c:section ; sh:minCount 1 ; sh:maxCount 1 ; sh:class c:TermSection ] ,
                 [ sh:path c:expanded ; sh:maxCount 1 ; sh:datatype xsd:boolean ] .
 c:TermOverviewShape a sh:NodeShape ; sh:targetClass c:TermOverview ;
-    sh:property [ sh:path c:bindFrom ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ; sh:message "An overview shows the term c:bindProperty of c:bindFrom holds." ] ,
+    sh:property c:TermOverviewShape-bindFrom ,
                 [ sh:path c:bindProperty ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ,
                 [ sh:path c:controls ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ,
                 [ sh:path c:property ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] .
+c:TermOverviewShape-bindFrom a sh:PropertyShape ; sh:path c:bindFrom ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ;
+    sh:message "An overview shows the term c:bindProperty of c:bindFrom holds." ,
+        "Огляд показує термін, який містить c:bindProperty вузла c:bindFrom."@uk ,
+        "Eine Übersicht zeigt den Begriff, den c:bindProperty von c:bindFrom enthält."@de ,
+        "تعرض النظرة العامة المصطلح الذي تحمله c:bindProperty في c:bindFrom."@ar .
 c:TermAlignmentShape a sh:NodeShape ; sh:targetClass c:TermAlignment ;
-    sh:property [ sh:path c:bindFrom ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ; sh:message "An alignment view shows the term c:bindProperty of c:bindFrom holds." ] ,
+    sh:property c:TermAlignmentShape-bindFrom ,
                 [ sh:path c:bindProperty ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] .
+c:TermAlignmentShape-bindFrom a sh:PropertyShape ; sh:path c:bindFrom ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ;
+    sh:message "An alignment view shows the term c:bindProperty of c:bindFrom holds." ,
+        "Перегляд відповідностей показує термін, який містить c:bindProperty вузла c:bindFrom."@uk ,
+        "Eine Abgleichsansicht zeigt den Begriff, den c:bindProperty von c:bindFrom enthält."@de ,
+        "يعرض عرض المحاذاة المصطلح الذي تحمله c:bindProperty في c:bindFrom."@ar .
 c:InverseFacetShape a sh:NodeShape ; sh:targetClass c:InverseFacet ;
-    sh:property [ sh:path c:facetProperty ; sh:minCount 1 ; sh:nodeKind sh:IRI ; sh:message "A facet follows a property (c:facetProperty, one or more) back to the term." ] ,
+    sh:property c:InverseFacetShape-facetProperty ,
                 [ sh:path c:through ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ,
                 [ sh:path c:noteProperty ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ,
                 [ sh:path sem:order ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ] .
+c:InverseFacetShape-facetProperty a sh:PropertyShape ; sh:path c:facetProperty ; sh:minCount 1 ; sh:nodeKind sh:IRI ;
+    sh:message "A facet follows a property (c:facetProperty, one or more) back to the term." ,
+        "Грань іде властивістю (c:facetProperty, однією чи кількома) назад до терміна."@uk ,
+        "Eine Facette folgt einer Eigenschaft (c:facetProperty, eine oder mehrere) zurück zum Begriff."@de ,
+        "يتتبع الوجه خاصية (c:facetProperty، واحدة أو أكثر) رجوعًا إلى المصطلح."@ar .
 c:TermKindShape a sh:NodeShape ; sh:targetClass c:TermKind ;
     sh:property [ sh:path sem:order ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ] ,
                 [ sh:path sem:slug ; sh:minCount 1 ; sh:maxCount 1 ] ,
                 [ sh:path sem:symbol ; sh:minCount 1 ; sh:maxCount 1 ] .
 c:TermMembersShape a sh:NodeShape ; sh:targetClass c:TermMembers ;
-    sh:property [ sh:path c:membersOf ; sh:minCount 1 ; sh:maxCount 1 ; sh:class c:TermTree ; sh:message "A members view lists the branches of one term tree (c:membersOf)." ] ,
+    sh:property c:TermMembersShape-membersOf ,
                 [ sh:path c:bindFrom ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ,
                 [ sh:path c:bindProperty ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] .
+c:TermMembersShape-membersOf a sh:PropertyShape ; sh:path c:membersOf ; sh:minCount 1 ; sh:maxCount 1 ; sh:class c:TermTree ;
+    sh:message "A members view lists the branches of one term tree (c:membersOf)." ,
+        "Перегляд членів перелічує гілки одного дерева термінів (c:membersOf)."@uk ,
+        "Eine Mitgliederansicht listet die Zweige eines Begriffsbaums (c:membersOf)."@de ,
+        "يسرد عرض الأعضاء فروع شجرة مصطلحات واحدة (c:membersOf)."@ar .
 c:TermCardShape a sh:NodeShape ; sh:targetClass c:TermCard ;
     sh:property [ sh:path c:of ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ,
                 [ sh:path c:role ; sh:maxCount 1 ; sh:class c:TermRole ] .
