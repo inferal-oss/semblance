@@ -1,4 +1,4 @@
-import type { NamedNode, Quad, Quad_Graph, Term } from '@rdfjs/types'
+import type { NamedNode, Quad, Quad_Graph, Quad_Object, Quad_Predicate, Quad_Subject, Term } from '@rdfjs/types'
 import { readRetired, type Retired, retiredIn } from '../retired.ts'
 import { H, L10N, NS, PROV, RDF_TYPE, RDFS_SUBCLASS, SEM } from '../ns.ts'
 import { type Delta, mint, mintedUnder, owningFocus, quadKey, termKey } from '../rdf.ts'
@@ -162,11 +162,22 @@ function sameRule(a: Rule, b: Rule): boolean {
  */
 const ruleField = (k: string, v: unknown) => (v instanceof Set ? [...v] : k === 'queryParts' && Array.isArray(v) ? [String(v[0]).replace(/^(?:\s*PREFIX\s+[^\n]*\n)*/i, ''), ...v.slice(1)] : v)
 
-/** A derived triple in the store: the quad, how many pairs derive it, and its hash (quadHash). */
-interface Ref {
-  q: Quad
-  n: number
-  h: number
+/** A triple's terms: a quad's, or a derived triple's Ref. */
+type Triple = Pick<Quad, 'subject' | 'predicate' | 'object'>
+
+/**
+ * A derived triple in the store: its terms (the store's), how many pairs derive it, and its hash
+ * (quadHash). Its graph is the engine's, and no quad is kept for it: one is made when it leaves the
+ * store (Engine.quadOf), so a derived triple costs one object of five fields, not two (#679).
+ */
+class Ref {
+  n = 1
+  constructor(
+    readonly subject: Quad_Subject,
+    readonly predicate: Quad_Predicate,
+    readonly object: Quad_Object,
+    readonly h: number,
+  ) {}
 }
 
 /** FNV-1a over a string, continuing `h`. */
@@ -192,8 +203,8 @@ function quadHash(q: Quad): number {
   return (h >>> 0) & 0x3fffffff
 }
 
-/** Whether two quads have one quadKey (the graph aside). */
-function sameTriple(a: Quad, b: Quad): boolean {
+/** Whether two triples have one quadKey (the graph aside). */
+function sameTriple(a: Triple, b: Triple): boolean {
   if (a === b) return true
   const ao = a.object
   const bo = b.object
@@ -549,8 +560,8 @@ export class Engine {
   }
 
   private bytes(): Record<string, number> {
-    // A derived triple: its entry in refs, its Ref and its Quad (the terms are the store's).
-    let refsBytes = small.mapBytes(this.refs.size) + this.refCount * (small.objectBytes(3) + small.objectBytes(4))
+    // A derived triple: its entry in refs and its Ref (the terms are the store's).
+    let refsBytes = small.mapBytes(this.refs.size) + this.refCount * small.objectBytes(5)
     for (const e of this.refs.values()) if (Array.isArray(e)) refsBytes += small.arrayBytes(e.length)
     let outputsBytes = small.mapBytes(this.outputs.size)
     for (const byFocus of this.outputs.values()) {
@@ -774,8 +785,8 @@ export class Engine {
     const keeps = NS.nav + 'keeps'
     let before: Set<string> | undefined
     let after: Set<string> | undefined
-    if (prev) for (const { q } of prev) if (q.predicate.value === keeps) (before ??= new Set()).add(q.object.value)
-    for (const { q } of next) if (q.predicate.value === keeps) (after ??= new Set()).add(q.object.value)
+    if (prev) for (const r of prev) if (r.predicate.value === keeps) (before ??= new Set()).add(r.object.value)
+    for (const r of next) if (r.predicate.value === keeps) (after ??= new Set()).add(r.object.value)
     if (before) {
       for (const dim of before) {
         if (after?.has(dim)) continue
@@ -1136,7 +1147,7 @@ export class Engine {
     for (let focus = owningFocus(node); ; focus = owningFocus(focus)) {
       for (const [rule, byFocus] of this.outputs) {
         const keys = rule.forEach ? [...(this.memberKeys.get(rule)?.get(focus) ?? [])] : [focus]
-        for (const key of keys) for (const { q } of byFocus.get(key) ?? []) if (q.subject.value === node) return { rule: rule.iri, focus }
+        for (const key of keys) for (const r of byFocus.get(key) ?? []) if (r.subject.value === node) return { rule: rule.iri, focus }
       }
       if (owningFocus(focus) === focus) return undefined
     }
@@ -1146,7 +1157,7 @@ export class Engine {
   dispose(): void {
     for (const m of this.maintained.values()) m.stop(), m.dispose()
     this.maintained.clear()
-    for (const e of this.refs.values()) for (const { q } of Array.isArray(e) ? e : [e]) this.store.delete(q)
+    for (const e of this.refs.values()) for (const r of Array.isArray(e) ? e : [e]) this.store.delete(this.quadOf(r))
     this.refs.clear()
     this.refCount = 0
     this.outputs.clear()
@@ -2730,7 +2741,7 @@ export class Engine {
     const outside = this.current === -Infinity
     for (const [rule, byFocus] of this.outputs) {
       for (const [focus, next] of byFocus) {
-        const quads = next.map((r) => r.q)
+        const quads = next.map((r) => this.quadOf(r))
         this.committing = { rule, focus }
         try {
           const has = new Set(next)
@@ -2818,8 +2829,8 @@ export class Engine {
   private findRef(h: number, q: Quad): Ref | undefined {
     const e = this.refs.get(h)
     if (!e) return undefined
-    if (!Array.isArray(e)) return sameTriple(e.q, q) ? e : undefined
-    for (const r of e) if (sameTriple(r.q, q)) return r
+    if (!Array.isArray(e)) return sameTriple(e, q) ? e : undefined
+    for (const r of e) if (sameTriple(r, q)) return r
     return undefined
   }
 
@@ -2830,7 +2841,7 @@ export class Engine {
     const stored = q.graph.equals(this.graph) ? q : f.quad(q.subject, q.predicate, q.object, this.graph)
     this.reportRetired(q)
     this.store.add(stored)
-    const ref: Ref = { q: stored, n: 1, h }
+    const ref = new Ref(stored.subject, stored.predicate, stored.object, h)
     const e = this.refs.get(h)
     if (!e) this.refs.set(h, ref)
     else if (Array.isArray(e)) e.push(ref)
@@ -2848,7 +2859,8 @@ export class Engine {
   /** One pair fewer derives this triple: with the last, it leaves the store. */
   private release(ref: Ref) {
     if (--ref.n) return
-    this.store.delete(ref.q)
+    const q = this.quadOf(ref)
+    this.store.delete(q)
     const e = this.refs.get(ref.h)
     if (Array.isArray(e)) {
       e.splice(e.indexOf(ref), 1)
@@ -2856,9 +2868,14 @@ export class Engine {
     } else this.refs.delete(ref.h)
     this.refCount--
     this.stats.derivedRemoved++
-    const key = quadKey(ref.q)
-    if (!this.pending.add.delete(key)) this.pending.remove.set(key, ref.q)
-    this.propagate(ref.q, -1)
+    const key = quadKey(q)
+    if (!this.pending.add.delete(key)) this.pending.remove.set(key, q)
+    this.propagate(q, -1)
+  }
+
+  /** A derived triple as a quad in this engine's graph. */
+  private quadOf(ref: Ref): Quad {
+    return this.store.factory.quad(ref.subject, ref.predicate, ref.object, this.graph)
   }
 
 }
