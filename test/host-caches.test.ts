@@ -80,6 +80,27 @@ describe('host caches', () => {
     expect(store.match(f.namedNode('urn:x'), null, null)[0]!.object).toBe(f.literal('v1500', 'en'))
   })
 
+  // A term object holds the ids of two engine stores; a third store's takes one store's slot. That
+  // store then finds the term by its value again: an IRI it looked up before it held it is not
+  // "unknown" for good (#682, a list that lost an item another store's projection had seen).
+  for (const kind of ['wat', 'rust'] as const)
+    it(`an engine store (${kind}) finds what it holds after other stores take the same term objects (#682)`, () => {
+      const [a, b, c] = [createStore(kind), createStore(kind), createStore(kind)]
+      const f = a.factory
+      const [s, p, o] = [f.namedNode('urn:682:s'), f.namedNode('urn:682:p'), f.namedNode('urn:682:o')]
+      expect(a.match(s, p, o)).toHaveLength(0) // looked up before it is there
+      a.add(f.quad(s, p, o))
+      expect(a.match(s, p, o)).toHaveLength(1)
+      b.add(b.factory.quad(s, p, o))
+      c.add(c.factory.quad(s, p, o))
+      expect(a.match(s, p, o)).toHaveLength(1)
+      expect(a.match(s, null, null)).toHaveLength(1)
+      expect(a.match(null, null, o)).toHaveLength(1)
+      expect(b.match(s, p, o)).toHaveLength(1)
+      expect(c.match(s, p, o)).toHaveLength(1)
+      for (const x of [a, b, c]) x.dispose?.()
+    })
+
   it('a renderer or islands let go no longer hear of the index', () => {
     const h = mountShell(1)
     const consumers = () => h.screen.index.footprint().consumers!
