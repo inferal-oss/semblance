@@ -63,7 +63,7 @@ ui:ex-archive-intro a c:Text ;
     c:label "A log of messages that grows past what memory holds. Add a thousand at a time: the newest are shown, the older ones leave memory for this browser's storage, and Show older brings them back." .
 ui:ex-archive-bar a c:Stack ; pos:direction pos:Row ; pos:gap tok:space-2 ;
     c:children ( ui:ex-archive-add ui:ex-archive-older ui:ex-archive-newest ) .
-ui:ex-archive-add a c:Button ; c:label "Add 1,000 messages" , "Додати 1 000 повідомлень"@uk , "1.000 Nachrichten hinzufügen"@de , "أضف 1000 رسالة"@ar ; sty:tone sty:Primary .
+ui:ex-archive-add a c:Button ; c:label "Add 1,000 messages" , "Додати 1 000 повідомлень"@uk , "1.000 Nachrichten hinzufügen"@de , "أضف 1000 رسالة"@ar ; sty:intent sty:Primary .
 ui:ex-archive-older a c:Button ; c:label "Show older" , "Показати старіші"@uk , "Ältere zeigen"@de , "عرض الأقدم"@ar .
 ui:ex-archive-newest a c:Button ; c:label "Newest only" , "Лише найновіші"@uk , "Nur die neuesten"@de , "الأحدث فقط"@ar .
 ui:ex-archive-figures a arc:Totals .
