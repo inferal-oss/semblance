@@ -154,3 +154,48 @@ export function fromBase64(b64: string): Uint8Array {
   for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i)
   return out
 }
+
+/** Triples (in one graph) as one Jelly stream: a fragment of a collection, or a change to one (§9.3). */
+export function encodeTriples(quads: Iterable<Quad>, f: Factory): Uint8Array {
+  const w = new JellyWriter({ physical: 1 })
+  const parts: Uint8Array[] = []
+  for (const q of quads) for (const frame of w.add(f.quad(q.subject, q.predicate, q.object))) parts.push(delimit(frame))
+  const last = w.flush()
+  if (last) parts.push(delimit(last))
+  return concat(parts)
+}
+
+/** A Jelly stream of triples read back into `graph` (blank-node labels kept). */
+export function decodeTriples(bytes: Uint8Array, graph: Term, f: Factory): Quad[] {
+  const reader = new KeepingReader(readerFactory(f))
+  const quads: Quad[] = []
+  const sink = { quad: (q: Quad) => void quads.push(f.quad(q.subject, q.predicate, q.object, graph)) }
+  for (const frame of frames(bytes)) reader.frame(frame, sink)
+  reader.end(sink)
+  return quads
+}
+
+/** A change as stored: what it added and what it removed, each a Jelly stream, the first after its length. */
+export function encodeChange(add: Iterable<Quad>, remove: Iterable<Quad>, f: Factory): Uint8Array {
+  const a = encodeTriples(add, f)
+  const r = encodeTriples(remove, f)
+  const head = new ProtoWriter()
+  head.varint(a.length)
+  return concat([head.finish().slice(), a, r])
+}
+
+export function decodeChange(bytes: Uint8Array, graph: Term, f: Factory): { add: Quad[]; remove: Quad[] } {
+  const r = new ProtoReader(bytes)
+  const n = r.varint()
+  const at = r.pos
+  return { add: decodeTriples(bytes.subarray(at, at + n), graph, f), remove: decodeTriples(bytes.subarray(at + n), graph, f) }
+}
+
+function concat(parts: Uint8Array[]): Uint8Array {
+  let size = 0
+  for (const p of parts) size += p.length
+  const out = new Uint8Array(size)
+  let at = 0
+  for (const p of parts) out.set(p, (at += p.length) - p.length)
+  return out
+}

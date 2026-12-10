@@ -1,0 +1,220 @@
+@prefix sem: <https://semblance.dev/ns/core#> .
+@prefix c: <https://semblance.dev/ns/component#> .
+@prefix sty: <https://semblance.dev/ns/style#> .
+@prefix tok: <https://semblance.dev/ns/token#> .
+@prefix pos: <https://semblance.dev/ns/position#> .
+@prefix beh: <https://semblance.dev/ns/behaviour#> .
+@prefix ret: <https://semblance.dev/ns/retention#> .
+@prefix mod: <https://semblance.dev/ns/modality#> .
+@prefix tree: <https://w3id.org/tree#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix arc: <https://semblance.dev/demo/archive#> .
+@prefix ui: <https://semblance.dev/demo#> .
+
+# =================================================================================================
+# Archive: a message log that grows past what memory holds (docs/RETENTION.md §9).
+#
+# The messages are a fragmented collection (ret:Fragmented): their triples are in a graph of their
+# own, in fragments of about 2,000 triples, each written to this browser's storage (IndexedDB) soon
+# after it changes. What memory keeps of them is what a reader needs: the window's 30 messages (a
+# ret:Window, which "Show older" grows), and the fragments needed most recently, up to the site's
+# ret:keepOwned. The rest leaves memory, and comes back when the window reaches it.
+#
+# No rule here reads all of the messages. The list reads the members its window shows; the figures
+# read the fragments' nodes, which stay in memory with each fragment's summary (ret:Summary): how
+# many messages, how many starred. A rule that read every message would keep them all in memory
+# while it was shown, and wait for them when it was shown again.
+# =================================================================================================
+
+ui:ex-archive-prefixes sh:declare [ sh:prefix "arc" ; sh:namespace "https://semblance.dev/demo/archive#"^^xsd:anyURI ] .
+
+# --- the collection ---------------------------------------------------------------------------------
+# Its members are minted under it (<…#messages/~m-…>), so a reaction's writes about one go to its graph.
+# The messages are made up, so they may leave memory for storage the browser has not promised to keep
+# (ret:bestEffort): an archive of a person's own messages would wait for persistent storage instead.
+arc:messages a ret:Fragmented ;
+    ret:bestEffort true ;
+    ret:fragmentBy arc:n ;
+    ret:summary arc:Figures ;
+    c:label "Archive" , "Архів"@uk , "Archiv"@de , "الأرشيف"@ar .
+arc:n rdfs:label "number" ; rdfs:comment "A message's place in the archive (1, 2, …)." .
+arc:text rdfs:label "text" .
+arc:by rdfs:label "by" .
+arc:starred rdfs:label "starred" .
+
+# Each fragment's figures: its messages and how many of them are starred (sums combine over fragments).
+arc:Figures a ret:Summary ; ret:construct """
+CONSTRUCT { ?fragment arc:starredCount ?starred }
+WHERE { { SELECT ?fragment (SUM(IF(BOUND(?s) && ?s, 1, 0)) AS ?starred)
+          WHERE { ?fragment ret:holds ?m . OPTIONAL { GRAPH arc:messages { ?m arc:starred ?s } } } GROUP BY ?fragment } }""" .
+
+# The 30 newest (ret:endsAt ret:Newest by default); "Show older" adds 30 more.
+arc:window a ret:Window , arc:List ; ret:over arc:messages ; ret:size 30 .
+
+# --- the interface ---------------------------------------------------------------------------------
+
+ui:ex-archive a c:Stack ; pos:direction pos:Column ; pos:gap tok:space-5 ;
+    c:children ( ui:ex-archive-intro ui:ex-archive-bar ui:ex-archive-figures ui:ex-archive-columns ) .
+ui:ex-archive-intro a c:Text ;
+    c:label "A log of messages that grows past what memory holds. Add a thousand at a time: the newest are shown, the older ones leave memory for this browser's storage, and Show older brings them back." .
+ui:ex-archive-bar a c:Stack ; pos:direction pos:Row ; pos:gap tok:space-2 ;
+    c:children ( ui:ex-archive-add ui:ex-archive-older ui:ex-archive-newest ) .
+ui:ex-archive-add a c:Button ; c:label "Add 1,000 messages" , "Додати 1 000 повідомлень"@uk , "1.000 Nachrichten hinzufügen"@de , "أضف 1000 رسالة"@ar ; sty:tone sty:Primary .
+ui:ex-archive-older a c:Button ; c:label "Show older" , "Показати старіші"@uk , "Ältere zeigen"@de , "عرض الأقدم"@ar .
+ui:ex-archive-newest a c:Button ; c:label "Newest only" , "Лише найновіші"@uk , "Nur die neuesten"@de , "الأحدث فقط"@ar .
+ui:ex-archive-figures a arc:Totals .
+ui:ex-archive-columns a c:Stack ; pos:layout pos:AsideEnd ; pos:gap tok:space-5 ;
+    c:children ( arc:window ui:ex-archive-memory ) .
+ui:ex-archive-memory a c:Card ; c:label "Where it is" , "Де це"@uk , "Wo es ist"@de , "أين هو"@ar ; c:content ui:ex-archive-horizon .
+ui:ex-archive-horizon a c:HorizonList ; c:of arc:messages .
+
+# --- a thousand messages at a time -------------------------------------------------------------------
+# Numbered after the last one (the fragments' nodes say where the archive ends), each by one of three
+# people, its text one of ten lines. Written in the input graph; the runtime puts them in the archive's.
+arc:Add a beh:Reaction ; beh:when beh:Click ; beh:source ui:ex-archive-add ;
+    beh:inserts """
+CONSTRUCT { arc:messages tree:member ?m . ?m arc:n ?n ; arc:text ?text ; arc:by ?by }
+WHERE {
+  OPTIONAL { SELECT (MAX(?l) AS ?last) WHERE { ?f ret:of arc:messages ; ret:last ?l } }
+  VALUES ?a { 0 1 2 3 4 5 6 7 8 9 } VALUES ?b { 0 1 2 3 4 5 6 7 8 9 }
+  VALUES (?d ?line) { (0 "Morning, all.") (1 "The build is green again.") (2 "Who has the notes from Tuesday?")
+    (3 "Pushed a fix for the date picker.") (4 "Lunch at one?") (5 "Reviewing the retention design now.")
+    (6 "That test was flaky, not broken.") (7 "Shipping the release tonight.") (8 "Can someone check the Arabic labels?")
+    (9 "Thanks, that did it.") }
+  BIND(COALESCE(xsd:integer(?last), 0) + 1 + 100 * ?a + 10 * ?b + ?d AS ?n)
+  BIND(IRI(CONCAT(STR(arc:messages), "/~m-", STR(?n))) AS ?m)
+  BIND(CONCAT("#", STR(?n), " ", ?line) AS ?text)
+  BIND(IF(?n - 3 * FLOOR(?n / 3) = 0, "Ada", IF(?n - 3 * FLOOR(?n / 3) = 1, "Grace", "Linus")) AS ?by)
+}""" .
+
+arc:Older a beh:Reaction ; beh:when beh:Click ; beh:source ui:ex-archive-older ;
+    beh:deletes """CONSTRUCT { arc:window ret:size ?s } WHERE { arc:window ret:size ?s }""" ;
+    beh:inserts """CONSTRUCT { arc:window ret:size ?t } WHERE { arc:window ret:size ?s BIND(?s + 30 AS ?t) }""" .
+arc:Newest a beh:Reaction ; beh:when beh:Click ; beh:source ui:ex-archive-newest ;
+    beh:deletes """CONSTRUCT { arc:window ret:size ?s } WHERE { arc:window ret:size ?s }""" ;
+    beh:inserts """CONSTRUCT { arc:window ret:size 30 } WHERE { }""" .
+
+# A click on a message stars it, or unstars it: the message is one the window shows (ret:shows), so the
+# reaction reads only what is in memory.
+arc:Star a beh:Reaction ; beh:when beh:Click ; beh:sourceClass arc:List ;
+    beh:deletes """
+CONSTRUCT { ?m arc:starred ?s }
+WHERE { $event beh:node ?hit . ?el rdfhtml:hasChild* ?hit . ?el arc:message ?m . $this ret:shows ?m .
+        GRAPH arc:messages { ?m arc:starred ?s } }""" ;
+    beh:inserts """
+CONSTRUCT { ?m arc:starred ?next }
+WHERE { $event beh:node ?hit . ?el rdfhtml:hasChild* ?hit . ?el arc:message ?m . $this ret:shows ?m .
+        OPTIONAL { GRAPH arc:messages { ?m arc:starred ?s } }
+        BIND(!(BOUND(?s) && ?s) AS ?next) }""" .
+
+# --- the list: what the window shows -------------------------------------------------------------------
+# A component of this example (slugs outside the framework are prefixed): the window itself, as an
+# ordered list; each message it shows placed member-wise (sem:forEach ret:shows), so a message that
+# arrives or changes evaluates that message alone.
+arc:List a owl:Class ; rdfs:subClassOf sem:Component ; sem:slug "ex-archive-list" ;
+    rdfs:comment "A ret:Window shown as a list of its messages, newest last." .
+arc:message rdfs:comment "On a rendered entry: the message it shows." .
+arc:ListRendering a sem:Rendering ; sem:targets arc:List ; sem:stratum 0 ; sem:watches ret:loading , ret:missing .
+arc:ListRendering-sparql a sem:Rule ; sem:implements arc:ListRendering ; sem:construct """
+CONSTRUCT {
+  ?root a rdfhtml:Ol ; sem:renders $this ; rdfhtml:attribute ?label ; rdfhtml:hasChild ?status .
+  ?label a rdfhtml:Attribute ; rdfhtml:attributeName "aria-label" ; rdfhtml:attributeValue "Messages" .
+  ?status a rdfhtml:Li ; rdfhtml:class "ex-archive-status" ; sem:orderKey "" ; rdfhtml:hasChild ?statusText .
+  ?statusText a rdfhtml:Text ; rdfhtml:data ?say .
+}
+WHERE {
+  $this a arc:List .
+  OPTIONAL { $this ret:loading ?loading FILTER(?loading) }
+  OPTIONAL { $this ret:missing ?missing }
+  OPTIONAL { ?loadingAt l10n:of ret:LoadingPhrase ; l10n:name ?loadingPicked }
+  OPTIONAL { ret:LoadingPhrase rdfs:label ?loadingEn FILTER(LANG(?loadingEn) = "en") }
+  OPTIONAL { ?missingAt l10n:of ret:MissingPhrase ; l10n:name ?missingPicked }
+  OPTIONAL { ret:MissingPhrase rdfs:label ?missingEn FILTER(LANG(?missingEn) = "en") }
+  BIND(STR(COALESCE(?missingPicked, ?missingEn)) AS ?missingPhrase)
+  BIND(IF(BOUND(?missing), CONCAT(STRBEFORE(?missingPhrase, "{n}"), STR(?missing), STRAFTER(?missingPhrase, "{n}")), ?none) AS ?missingText)
+  BIND(IF(BOUND(?loading), STR(COALESCE(?loadingPicked, ?loadingEn)), ?none) AS ?loadingText)
+  BIND(COALESCE(?loadingText, ?missingText) AS ?say)
+  BIND(IRI(CONCAT(STR($this), "/~root")) AS ?root)
+  BIND(IRI(CONCAT(STR($this), "/~root-label")) AS ?label)
+  BIND(IF(BOUND(?say), IRI(CONCAT(STR($this), "/~status")), ?none) AS ?status)
+  BIND(IF(BOUND(?say), IRI(CONCAT(STR($this), "/~status-text")), ?none) AS ?statusText)
+}""" .
+arc:ListMembers a sem:Rendering ; sem:targets arc:List ; sem:stratum 0 ; sem:forEach ret:shows .
+arc:ListMembers-sparql a sem:Rule ; sem:implements arc:ListMembers ;
+    sem:memberWatches arc:text , arc:by , arc:starred , arc:n ;
+    sem:construct """
+CONSTRUCT {
+  ?root rdfhtml:hasChild ?li .
+  ?li a rdfhtml:Li ; arc:message $member ; sem:orderKey ?key ; rdfhtml:class ?class ; rdfhtml:hasChild ?who , ?what .
+  ?who a rdfhtml:Strong ; rdfhtml:hasChild ?whoText ; ord:immediatelyPrecedes ?what . ?whoText a rdfhtml:Text ; rdfhtml:data ?by .
+  ?what a rdfhtml:Span ; rdfhtml:hasChild ?whatText . ?whatText a rdfhtml:Text ; rdfhtml:data ?shown .
+}
+WHERE {
+  $this a arc:List .
+  GRAPH arc:messages { $member arc:n ?n ; arc:text ?text . OPTIONAL { $member arc:by ?rawBy } OPTIONAL { $member arc:starred ?s } }
+  BIND(STR(COALESCE(?rawBy, "")) AS ?by)
+  BIND(IF(BOUND(?s) && ?s, CONCAT(" ★ ", ?text), CONCAT(" ", ?text)) AS ?shown)
+  BIND(IF(BOUND(?s) && ?s, "ex-archive-starred", ?none) AS ?class)
+  BIND(SUBSTR(CONCAT("0000000000", STR(?n)), STRLEN(STR(?n)) + 1) AS ?key)
+  BIND(IRI(CONCAT(STR($this), "/~root")) AS ?root)
+  BIND(IRI(CONCAT(STR($this), "/~m-", STR(?n))) AS ?li)
+  BIND(IRI(CONCAT(STR(?li), "-by")) AS ?who)
+  BIND(IRI(CONCAT(STR(?li), "-by-text")) AS ?whoText)
+  BIND(IRI(CONCAT(STR(?li), "-text")) AS ?what)
+  BIND(IRI(CONCAT(STR(?li), "-text-text")) AS ?whatText)
+}""" .
+
+# --- the figures: from the fragments' nodes, never the messages --------------------------------------
+arc:Totals a owl:Class ; rdfs:subClassOf sem:Component ; sem:slug "ex-archive-totals" ;
+    rdfs:comment "The archive's figures, summed over its fragments' nodes." .
+arc:TotalsRendering a sem:Rendering ; sem:targets arc:Totals ; sem:stratum 0 ;
+    sem:watchesAnywhere ret:count , ret:loaded , arc:starredCount .
+arc:TotalsRendering-sparql a sem:Rule ; sem:implements arc:TotalsRendering ; sem:construct """
+CONSTRUCT {
+  ?root a rdfhtml:P ; sem:renders $this ; rdfhtml:hasChild ?text . ?text a rdfhtml:Text ; rdfhtml:data ?line .
+}
+WHERE {
+  $this a arc:Totals .
+  OPTIONAL { SELECT (SUM(?c) AS ?all) (SUM(IF(?in, ?c, 0)) AS ?inMemory) (COUNT(?f) AS ?fragments)
+             WHERE { ?f ret:of arc:messages ; ret:count ?c ; ret:loaded ?in } }
+  OPTIONAL { SELECT (SUM(?s) AS ?starred) WHERE { ?g ret:of arc:messages ; arc:starredCount ?s } }
+  BIND(CONCAT(STR(COALESCE(?all, 0)), " messages in ", STR(COALESCE(?fragments, 0)), " fragments, ",
+       STR(COALESCE(?inMemory, 0)), " in memory; ", STR(COALESCE(?starred, 0)), " starred") AS ?line)
+  BIND(IRI(CONCAT(STR($this), "/~root")) AS ?root)
+  BIND(IRI(CONCAT(STR($this), "/~text")) AS ?text)
+}""" .
+
+# --- how it works ------------------------------------------------------------------------------------
+ui:ex-archive-how a c:Walkthrough ; c:label "How it works" , "Як це працює"@uk , "Wie es funktioniert"@de , "كيف يعمل"@ar ;
+    c:note "Scroll through the steps: the diagram follows, and each phrase in color points at its node. Click one to see its Turtle." ;
+    c:steps ( ui:ex-archive-w1 ui:ex-archive-w2 ui:ex-archive-w3 ui:ex-archive-w4 ) .
+
+ui:ex-archive-w1 a c:WalkthroughStep ; rdfs:label "A collection that says it may leave memory" ;
+    c:children ( ui:ex-archive-m-messages " is a " ui:ex-archive-m-Fragmented ": its members, minted under it, are in a graph of their own, kept in fragments of about 2,000 triples in the order of " ui:ex-archive-m-n ". Each fragment is written to IndexedDB soon after it changes; those writes are the archive's persistence. " ui:ex-archive-m-add " writes a thousand messages in the input graph, and the runtime moves them to the archive's." ) .
+ui:ex-archive-w2 a c:WalkthroughStep ; rdfs:label "A window brings back what it shows" ;
+    c:children ( ui:ex-archive-m-window " is a " ui:ex-archive-m-Window " of 30. The runtime brings in the fragments its range covers and writes " ui:ex-archive-m-shows "; " ui:ex-archive-m-members " places each message it shows, one at a time. " ui:ex-archive-m-older " grows its size; until the older fragments are in, the window keeps what it showed and says it is loading. " ui:ex-archive-m-star " reads only a message the window shows." ) .
+ui:ex-archive-w3 a c:WalkthroughStep ; rdfs:label "Figures from the fragments' nodes" ;
+    c:children ( "Each fragment keeps a node in memory: its range, its count, whether it is loaded, and " ui:ex-archive-m-figures ", the starred messages it holds, a " ui:ex-archive-m-Summary ". " ui:ex-archive-m-totals " sums those nodes, so it never reads a message, and stays right while most of them are in storage." ) .
+ui:ex-archive-w4 a c:WalkthroughStep ; rdfs:label "What leaves, and when" ;
+    c:children ( "Fragments no window needs leave memory, those needed longest ago first, past the site's " ui:ex-archive-m-keep ", and all of them when memory is critical (the Memory tool's Offload history). " ui:ex-archive-m-horizon " counts what is where. The messages are made up, so " ui:ex-archive-m-bestEffort " lets them leave for storage the browser has not promised to keep." ) .
+
+ui:ex-archive-m-messages a c:Mention ; c:label "arc:messages" ; c:mentions arc:messages .
+ui:ex-archive-m-Fragmented a c:Mention ; c:label "ret:Fragmented" ; c:mentions ret:Fragmented ; c:to ret:Fragmented .
+ui:ex-archive-m-n a c:Mention ; c:label "arc:n" ; c:mentions arc:n .
+ui:ex-archive-m-add a c:Mention ; c:label "arc:Add" ; c:mentions arc:Add .
+ui:ex-archive-m-window a c:Mention ; c:label "arc:window" ; c:mentions arc:window .
+ui:ex-archive-m-Window a c:Mention ; c:label "ret:Window" ; c:mentions ret:Window ; c:to ret:Window .
+ui:ex-archive-m-shows a c:Mention ; c:label "ret:shows" ; c:mentions ret:shows ; c:to ret:shows .
+ui:ex-archive-m-members a c:Mention ; c:label "arc:ListMembers" ; c:mentions arc:ListMembers-sparql .
+ui:ex-archive-m-older a c:Mention ; c:label "arc:Older" ; c:mentions arc:Older .
+ui:ex-archive-m-star a c:Mention ; c:label "arc:Star" ; c:mentions arc:Star .
+ui:ex-archive-m-figures a c:Mention ; c:label "arc:Figures" ; c:mentions arc:Figures .
+ui:ex-archive-m-Summary a c:Mention ; c:label "ret:Summary" ; c:mentions ret:Summary ; c:to ret:Summary .
+ui:ex-archive-m-totals a c:Mention ; c:label "arc:TotalsRendering" ; c:mentions arc:TotalsRendering-sparql .
+ui:ex-archive-m-keep a c:Mention ; c:label "ret:keepOwned" ; c:mentions ret:keepOwned ; c:to ret:keepOwned .
+ui:ex-archive-m-horizon a c:Mention ; c:label "The card on the right" ; c:mentions ui:ex-archive-horizon .
+ui:ex-archive-m-bestEffort a c:Mention ; c:label "ret:bestEffort" ; c:mentions ret:bestEffort ; c:to ret:bestEffort .

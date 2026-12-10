@@ -1,5 +1,5 @@
 import type { NamedNode, Quad, Quad_Graph, Term } from '@rdfjs/types'
-import { BEH, EVENTS_GRAPH, KEY, LDES, MOD, NS, RDF_TYPE, RDFS_SUBCLASS, SEM, XSD_BOOLEAN, XSD_INTEGER } from '../ns.ts'
+import { BEH, EVENTS_GRAPH, KEY, LDES, MOD, NS, RDF_TYPE, RDFS_SUBCLASS, RETENTION_GRAPH, SEM, XSD_BOOLEAN, XSD_INTEGER } from '../ns.ts'
 import { type Delta, MINT_SEPARATOR, owningFocus, parseDuration, quadKey, termKey } from '../rdf.ts'
 import { prefixesFor } from '../prefixes.ts'
 import { type DomRenderer, type ElementPlace, takeFocus } from '../render/dom.ts'
@@ -112,7 +112,9 @@ export class EventBus {
     this.clock = opts.clock ?? systemClock()
     const f = runtime.store.factory
     this.graph = f.namedNode(EVENTS_GRAPH)
-    this.graphs = [f.defaultGraph(), this.graph, projection.engine.graph]
+    // What reactions read: the input, the change log, what the projection derives, and retention's graph
+    // (a window's members, a fragmented collection's nodes, docs/RETENTION.md §9).
+    this.graphs = [f.defaultGraph(), this.graph, projection.engine.graph, f.namedNode(RETENTION_GRAPH)]
     // Reactions and the class hierarchy are read once and kept until the input changes
     // them (a reaction's triples, a type, a subclass link).
     runtime.onInput((graph, delta) => {
@@ -268,6 +270,16 @@ export class EventBus {
     // An effect's late answer (an upload, the host's full screen, a widget) after the runtime ended.
     if (this.runtime.ended) return { recorded: false, event: this.f.namedNode(BEH.ChangeLog), type, target: this.f.namedNode(target), reactions: [], delta: { add: [], remove: [] } }
     reactions ??= this.reactionsFor(type, target)
+    // A reaction that reads all of a fragmented collection waits until it is in memory, and events after it
+    // wait behind it, in order (docs/RETENTION.md §9.5).
+    if (!this.releasing) {
+      const wait = this.held.length ? undefined : this.runtime.fragments.reactionsWait(reactions)
+      if (this.held.length || wait) {
+        this.held.push([type, target, detail])
+        if (this.held.length === 1) void this.release(wait)
+        return { recorded: false, event: this.f.namedNode(BEH.ChangeLog), type, target: this.f.namedNode(target), reactions: [], delta: { add: [], remove: [] } }
+      }
+    }
     const runs = () => this.runtime.projections.reduce((n, p) => n + p.engine.stats.ruleRuns, 0)
     const before = runs()
     this.depth++
@@ -286,6 +298,31 @@ export class EventBus {
       performance.mark('sem:turn', { detail: { type, runs: runs() - before } })
     }
     return handled
+  }
+
+  /** Events waiting for a fragmented collection (emit), in order. */
+  private held: [string, string, EventDetail][] = []
+  private releasing = false
+
+  /** Emit the held events once what each needs is in memory. */
+  private async release(first: Promise<void> | undefined) {
+    if (first) await first.catch(() => {})
+    while (this.held.length && !this.runtime.ended) {
+      const [type, target] = this.held[0]!
+      const wait = this.runtime.fragments.reactionsWait(this.reactionsFor(type, target))
+      if (wait) {
+        await wait.catch(() => {})
+        continue
+      }
+      const [, , detail] = this.held.shift()!
+      this.releasing = true
+      try {
+        this.emit(type, target, detail)
+      } finally {
+        this.releasing = false
+      }
+    }
+    this.held = []
   }
 
   private emitWatched(type: string, target: string, detail: EventDetail, reactions: Reaction[]): Handled {

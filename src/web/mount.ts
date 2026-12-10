@@ -7,6 +7,7 @@ import { DomRenderer } from '../render/dom.ts'
 import type { HostContext, HostRenderer } from '../render/hosts.ts'
 import { RenderedState } from '../rendered.ts'
 import { indexedDbBackend } from '../persistence.ts'
+import { browserFragments } from './fragments.ts'
 import type { OffloadBackend } from '../retention/offload.ts'
 import { MemoryPressure, type OnRetention } from '../retention/pressure.ts'
 import { type Projection, Runtime } from '../runtime.ts'
@@ -325,6 +326,7 @@ export async function mount(element: HTMLElement, opts: MountOptions): Promise<M
   }
 
   const bus = new EventBus(runtime, projection, { functions: opts.reactions, prefer })
+  if (opts.retention?.storage !== false) browserFragments(runtime, bus)
   hostContext.bus = bus
   hostContext.onHandled = (h) => {
     flush()

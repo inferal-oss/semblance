@@ -20,6 +20,7 @@ import { compactIri, declaredPrefixes } from '../src/prefixes.ts'
 import { graphLanguages } from '../src/server/render.ts'
 import { indexedDeclaringGraphs, PAGE_GRAPHS_INDEX, type PageGraphsIndex, pageGraphs, serverRendered, serverStyled, takeOver } from '../src/web/takeover.ts'
 import { PageGraphs } from '../src/web/page-graphs.ts'
+import { browserFragments } from '../src/web/fragments.ts'
 import { CHANGES_GRAPH, carryInFragment, type CompileMode, prepareSite, recordSiteSources, ROOT, siteLayers, siteNamedGraphs, siteSources } from './site.ts'
 import { L10N, MOD, NS, SEM, STY } from '../src/ns.ts'
 import type { Delta } from '../src/rdf.ts'
@@ -395,6 +396,8 @@ runtime.apply = (delta) => {
 const prefixes = { ...NS, ...declaredPrefixes(store), ui: UI, ex: EX }
 const short = (iri: string) => compactIri(iri, prefixes)
 const bus = new EventBus(runtime, screen, { functions: todoReactions, prefer })
+// Fragmented collections (the Archive example's messages) in IndexedDB (docs/RETENTION.md §9).
+browserFragments(runtime, bus)
 // The memory budget (ui:memoryBudget): measured in idle time; above it, hidden pages' renderings are
 // evicted and history offloaded; the Memory tool shows it and simulates pressure (docs/RETENTION.md).
 new MemoryPressure(runtime, { bus, onChange: () => flush() }).attach()

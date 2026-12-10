@@ -319,5 +319,8 @@ lc:WithParts sem:version 1 ; sem:closure "55f5674640084adb" ; sem:internal "new"
 nav:ContainmentProperty sem:version 1 ; sem:closure "6107f25c832848e4" ; sem:internal "new" .
 nav:Location sem:version 2 ; sem:closure "87761f39728afec1" ; sem:changedBy change:links-to-dimension-values .
 per:Policy sem:version 1 ; sem:closure "0d9f7744daa6ef90" ; sem:internal "new" .
+ret:Fragmented sem:version 1 ; sem:closure "c14c44feff2a9c78" ; sem:internal "new" .
 ret:MemoryBudget sem:version 2 ; sem:closure "5dc3ff6020796e95" ; sem:changedBy change:toasts-undo-horizon .
+ret:Summary sem:version 1 ; sem:closure "83137998d972de8c" ; sem:internal "new" .
+ret:Window sem:version 1 ; sem:closure "bd4f04c6e88e63fe" ; sem:internal "new" .
 src:Source sem:version 1 ; sem:closure "0a4d62fbc46c87e5" ; sem:internal "new" .

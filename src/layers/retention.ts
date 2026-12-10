@@ -93,5 +93,8 @@ export const retentionReactions: Record<string, ReactionFn> = {
   'retention:crossed-offloaded': once(RET + 'crossed', RET + 'Offloaded'),
   'retention:crossed-dropped': once(RET + 'crossed', RET + 'Dropped'),
   'retention:pressure-warned': once(RET + 'warned', RET + 'Critical'),
+  'retention:crossed-unsaved': once(RET + 'crossed', RET + 'Pressure'),
+  'retention:crossed-lost': once(RET + 'crossed', RET + 'Lost'),
+  'retention:crossed-kept': once(RET + 'crossed', RET + 'KeptInMemory'),
   'retention:recall': recall,
 }

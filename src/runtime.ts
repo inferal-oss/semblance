@@ -7,6 +7,7 @@ import type { SafetyPolicy } from './safety.ts'
 import type { GraphStore } from './store/types.ts'
 import { EVENTS_GRAPH, FILES_GRAPH, NAV_GRAPH, NETWORK_GRAPH, NS, PERF_GRAPH, PERSIST_GRAPH, RENDERED_GRAPH, RETENTION_GRAPH, SEM } from './ns.ts'
 import { Retention } from './retention/offload.ts'
+import { Fragments } from './retention/fragments.ts'
 import { defaultPages, newRun, type OpenPages } from './pages.ts'
 import { docsFunctions } from './layers/docs.ts'
 import { persistenceFunctions } from './persistence.ts'
@@ -89,6 +90,18 @@ export class Runtime {
    */
   readonly retention: Retention
   /**
+   * Fragmented collections (docs/RETENTION.md §9): their members leave memory a fragment at a time and come
+   * back when a reader needs them. A host gives them storage (`fragments.use`).
+   */
+  readonly fragments: Fragments
+  /**
+   * Where writes about a fragmented collection's members go (the fragments set it while a collection is
+   * declared): what of a change to the input graph or a collection's graph applies now as asked; the rest
+   * it applies itself, in its collection's graph, now or once its fragment is in memory.
+   */
+  router?: (graph: string | undefined, delta: Delta) => Delta
+  private routing = 0
+  /**
    * This page's run: when it started and four random characters. What the page stores under a name
    * of its own (offloaded history, kept files) carries it, so a later page can tell whose it is.
    */
@@ -107,6 +120,15 @@ export class Runtime {
     // References to a leaving member in other graphs (ret:Reference) leave through the runtime, as any change does.
     this.retention = new Retention(store, (d) => void this.write(RETENTION_GRAPH, d), { run: this.run, pages: () => this.pages, loaded: () => this.graphsLoaded }, (graph, d) => void (graph === undefined ? this.apply(d) : this.write(graph, d)))
     this.onEnd(() => this.retention.stop())
+    this.fragments = new Fragments(this, { report: (m) => console.warn(`semblance: ${m}`) })
+    this.onEnd(() => this.fragments.stop())
+    this.fragments.scan()
+    // A collection or window declared, or a window moved: the fragments look again.
+    const declares = (q: Quad) =>
+      q.predicate.value.startsWith(NS.ret) ? FRAGMENT_TERMS.has(q.predicate.value) : q.predicate.value === NS.rdf + 'type' && (q.object.value === NS.ret + 'Fragmented' || q.object.value === NS.ret + 'Window')
+    this.onInput((graph, delta) => {
+      if (graph === undefined && (delta.add.some(declares) || delta.remove.some(declares))) this.fragments.scan()
+    })
     // A reaction asks for offloaded history back (`?stream ret:recall ?n`, Show older): the request is
     // performed, then removed.
     this.onInput((graph, delta) => {
@@ -117,7 +139,8 @@ export class Runtime {
         const done = () => {
           if (!this.ended) this.apply({ add: [], remove: this.store.match(q.subject, q.predicate, null, this.store.factory.defaultGraph()) })
         }
-        void (stream ? stream.recall(Number(q.object.value) || 50) : Promise.resolve(0)).then(done, done)
+        const n = Number(q.object.value) || 50
+        void (stream ? stream.recall(n) : this.fragments.recall(q.subject.value, n)).then(done, done)
       }
     })
     // A window's next expiry: a tick with no input.
@@ -497,6 +520,9 @@ export class Runtime {
       this.views.derivedGraph = engine.graph
       engine.onChange((d) => this.collectDerived(d))
     }
+    // A whole reader of a fragmented collection waits while some of it is out of memory (src/retention/fragments.ts).
+    engine.waits = (rule) => this.fragments.ruleWaits(rule)
+    this.fragments.engines.add(engine)
     engine.onStale = () => this.queueRefresh()
     if (opts.roots) {
       const roots = new Set(opts.roots)
@@ -561,6 +587,7 @@ export class Runtime {
    */
   write(graph: string, delta: Delta): Delta {
     if (this.disposed) return { add: [], remove: [] }
+    if (this.router && !this.routing && delta !== EMPTY) return this.routed(graph, delta)
     const effective = applyEffective(this.store, graph, delta)
     this.changed(graph, effective)
     return effective
@@ -799,9 +826,29 @@ export class Runtime {
   private isArriving = false
   private arrived = false
 
+  /** Run `fn` past the router: its writes apply as they are asked (the fragments' own). */
+  direct<T>(fn: () => T): T {
+    this.routing++
+    try {
+      return fn()
+    } finally {
+      this.routing--
+    }
+  }
+
+  /** A change the router sees first: what it leaves applies as asked, in one tick with what it routed. */
+  private routed(graph: string | undefined, delta: Delta): Delta {
+    return this.transaction(() => {
+      const rest = this.direct(() => this.router!(graph, delta))
+      if (!rest.add.length && !rest.remove.length) return EMPTY
+      return this.direct(() => (graph === undefined ? this.apply(rest) : this.write(graph, rest)))
+    })
+  }
+
   /** Apply a change to the input graph (default graph) and update every projection. */
   apply(delta: Delta): Delta {
     if (this.disposed) return { add: [], remove: [] }
+    if (this.router && !this.routing) return this.routed(undefined, delta)
     const effective = applyEffective(this.store, undefined, delta)
     this.changed(undefined, effective)
     return effective
@@ -845,3 +892,7 @@ const MAX_ROUNDS = 64
 /** Changes of structure per generation of Runtime.ownWarmth. */
 const GENERATION = 32
 const declaresWarmth = (q: Quad) => q.predicate.value === SEM.warm
+
+const EMPTY: Delta = { add: [], remove: [] }
+/** The retention terms whose change makes the fragments look at the graph again. */
+const FRAGMENT_TERMS = new Set(['graph', 'fragmentBy', 'fragmentTriples', 'follows', 'summary', 'bestEffort', 'over', 'size', 'endsAt'].map((t) => NS.ret + t))

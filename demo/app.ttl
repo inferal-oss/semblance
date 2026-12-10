@@ -501,7 +501,9 @@ ui:changeLog a c:Stack ; pos:direction pos:Column ; pos:gap tok:space-3 ;
 # in idle time and writes what it finds into urn:semblance:retention, which the metrics read.
 # The renderings of the pages shown or prepared most recently are kept; past 300k derived triples
 # (a few pages beyond what the first page prepares), those left longest ago go (#553).
-ui:memoryBudget a ret:MemoryBudget ; ret:maxFrom ui:memoryLimit ; ret:simulate ret:Measured ; ret:keepDerived 300000 .
+# Owned data no reader needs (the Archive example's older fragments) is kept up to 60k triples; past it,
+# the fragments needed longest ago leave for this browser's storage (docs/RETENTION.md §9.6).
+ui:memoryBudget a ret:MemoryBudget ; ret:maxFrom ui:memoryLimit ; ret:simulate ret:Measured ; ret:keepDerived 300000 ; ret:keepOwned 60000 .
 ui:memoryTab a c:Tab ; c:label "Memory" , "Пам’ять"@uk , "Speicher"@de , "الذاكرة"@ar ; c:content ui:memoryCard .
 ui:memoryCard a c:Flippable ; c:front ui:memoryPanel .
 ui:memoryPanel a c:Stack ; pos:direction pos:Column ; pos:gap tok:space-3 ;

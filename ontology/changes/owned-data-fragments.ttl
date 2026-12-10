@@ -1,0 +1,30 @@
+@prefix chg: <https://semblance.dev/ns/change#> .
+@prefix mig: <https://semblance.dev/ns/migration#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix change: <https://semblance.dev/change/> .
+@prefix c: <https://semblance.dev/ns/component#> .
+@prefix sem: <https://semblance.dev/ns/core#> .
+@prefix ret: <https://semblance.dev/ns/retention#> .
+
+# What changed for whoever has to move with it: AGENTS.md, "When a component changes".
+
+change:owned-data-fragments a chg:Change ;
+    rdfs:label "A collection's members can leave memory a fragment at a time"@en ;
+    chg:issue <https://github.com/inferal-oss/semblance/issues/668> ;
+    chg:motivation """Retention never drops owned data and persistence stores it, but the store held every triple of
+it: a large chat, sheet or document grew the page's memory without a ceiling, and the memory budget could only evict
+derived state around it (docs/RETENTION.md §9).""" ;
+    chg:substance """New, nothing changed for what exists. A collection declared ret:Fragmented keeps its members in a
+graph of its own (ret:graph, the collection's IRI by default), minted under it; they leave memory and come back a
+fragment at a time (ret:fragmentBy, ret:fragmentTriples), written to the browser's storage first. Readers reach them
+through a ret:Window (ret:over, ret:size, ret:endsAt; the effect writes ret:shows and ret:loading), through
+ret:Summary figures on each ret:Fragment node (ret:of, ret:first, ret:last, ret:count, ret:loaded, ret:holds,
+ret:lost), or read all of them and wait for them (a whole reader); ret:partial says a reader reads what memory holds.
+The budget's ret:keepOwned bounds owned triples no reader needs. ret:Pressure on a collection (a write storage
+refused), ret:Lost and ret:KeptInMemory are announced. ret:graph and ret:of lost their rdfs:domain: they are said of
+fragmented collections and fragments too.""" ;
+    chg:forwardGuide """Nothing to move. To let a collection's members leave memory: declare it ret:Fragmented, put
+its members in its graph, read them through GRAPH from a ret:Window's ret:shows (docs/RETENTION.md §9).""" ;
+    chg:backwardGuide """Going back, the terms go: a collection that declared ret:Fragmented stays in memory whole, and
+what its fragments hold in the browser's storage is not read; restore it from an export before going back.""" ;
+    chg:affects ret:Fragmented , ret:Summary , ret:Window .
