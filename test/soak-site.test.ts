@@ -90,17 +90,25 @@ describe('a site soak within the memory budget', () => {
     const before = owned()
 
     const first = new Map<Page, string>()
-    const passes: { seconds: number; peak: number; settled: number; wasm: number; triples: number; levels: Record<string, number>; compactions: number; differ: string[] }[] = []
+    const passes: { seconds: number; peak: number; at: string; settled: number; wasm: number; triples: number; levels: Record<string, number>; compactions: number; differ: string[] }[] = []
     for (let pass = 0; pass < PASSES; pass++) {
       const t = performance.now()
-      const x = { seconds: 0, peak: 0, settled: 0, wasm: 0, triples: 0, levels: {} as Record<string, number>, compactions: 0, differ: [] as string[] }
+      const x = { seconds: 0, peak: 0, at: '', settled: 0, wasm: 0, triples: 0, levels: {} as Record<string, number>, compactions: 0, differ: [] as string[] }
       for (const p of all) {
         const html = await show(site, p)
         if (!first.has(p)) first.set(p, html)
         else if (first.get(p) !== html) x.differ.push(name(p))
-        x.peak = Math.max(x.peak, used())
+        const now = used()
+        if (now > x.peak) {
+          // Where the peak is, and what makes it: the engine's memory and the estimate's two counts.
+          x.peak = now
+          x.at = `${name(p)}: wasm ${wasm().toFixed(0)} MiB, ${derived()} derived of ${triples()} triples`
+        }
         const memory = wasm()
+        const before = { used: now, wasm: memory, live: (s.liveBytes?.() ?? 0) / MIB, d: derived(), t: triples() }
         const level = await pressure.step()
+        // SOAK_TRACE=<file> writes each page's figures before and after its step.
+        if (process.env.SOAK_TRACE) appendFileSync(process.env.SOAK_TRACE, `${pass} ${name(p).padEnd(28)} used ${before.used.toFixed(0)} wasm ${before.wasm.toFixed(0)} live ${before.live.toFixed(0)} d ${before.d} t ${before.t} -> ${level} wasm ${wasm().toFixed(0)} used ${used().toFixed(0)} d ${derived()}\n`)
         x.levels[level] = (x.levels[level] ?? 0) + 1
         if (wasm() < memory) x.compactions++
         x.settled = Math.max(x.settled, used())
@@ -110,7 +118,7 @@ describe('a site soak within the memory budget', () => {
       x.seconds = (performance.now() - t) / 1000
       passes.push(x)
     }
-    const figures = passes.map((x, i) => `pass ${i}: ${x.seconds.toFixed(1)} s, peak ${x.peak.toFixed(0)} MiB, after a step ${x.settled.toFixed(0)} MiB, wasm ${x.wasm.toFixed(0)} MiB, ${x.triples} triples, ${JSON.stringify(x.levels)}, ${x.compactions} compactions`).join('\n')
+    const figures = passes.map((x, i) => `pass ${i}: ${x.seconds.toFixed(1)} s, peak ${x.peak.toFixed(0)} MiB (${x.at}), after a step ${x.settled.toFixed(0)} MiB, wasm ${x.wasm.toFixed(0)} MiB, ${x.triples} triples, ${JSON.stringify(x.levels)}, ${x.compactions} compactions`).join('\n')
     // SOAK_LOG=<file> writes the figures of each pass.
     if (process.env.SOAK_LOG) appendFileSync(process.env.SOAK_LOG, figures + '\n')
 
