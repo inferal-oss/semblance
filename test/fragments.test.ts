@@ -158,6 +158,23 @@ describe('fragmented collections', () => {
     expect(h.store.match(null, f.namedNode(EX + 'read'), f.literal('false', f.namedNode(NS.xsd + 'boolean')), f.namedNode(C))).toHaveLength(0)
     expect(h.store.match(null, f.namedNode(EX + 'read'), null, f.namedNode(C))).toHaveLength(200)
   })
+
+  it('a change the router passes on is one call of apply or write: what wraps them sees it once (#694)', () => {
+    const h = make({ members: 20 })
+    expect(h.runtime.router).toBeDefined()
+    const f = h.store.factory
+    const calls: string[] = []
+    const apply = h.runtime.apply.bind(h.runtime)
+    const write = h.runtime.write.bind(h.runtime)
+    h.runtime.apply = (d) => (calls.push('apply'), apply(d))
+    h.runtime.write = (g, d) => (calls.push('write'), write(g, d))
+    // Not about a member: the router leaves it, and it applies as asked.
+    const flag = f.quad(f.namedNode(EX + 'flag'), f.namedNode(EX + 'on'), f.literal('true'))
+    expect(h.runtime.apply({ add: [flag], remove: [] }).add).toHaveLength(1)
+    expect(h.store.has(flag)).toBe(true)
+    h.runtime.write(EX + 'notes', { add: [f.quad(f.namedNode(EX + 'flag'), f.namedNode(EX + 'note'), f.literal('n'))], remove: [] })
+    expect(calls).toEqual(['apply', 'write'])
+  })
 })
 
 describe('readers of a fragmented collection, by their SPARQL', () => {
