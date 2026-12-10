@@ -249,6 +249,29 @@ Read this file before starting work (AGENTS.md, "Self-improvement").
     worker (`kill -STOP`/`-CONT` on a timer) rather than waiting for a full run.
   - Check: `test/site-compaction.test.ts`. Learned on #670.
 
+- **Thread CPU time still held the VM's pauses, and chasing them through the code moved them.** The
+  same bound failed again under load (23 to 55 ms of CPU in one slice). Every step of the slice was
+  timed: the pause sat on one call's entry (the swap's `drop`, then the replay's first call), and each
+  time that call was split off or warmed, the pause moved to the next one. Major collections (70 to
+  115 ms) also landed inside slices. V8's tracing flags (`--cpu-prof`, `--trace-deopt`) made the pause
+  vanish, so they could not name it. Hours went on a cause in the code that was not there.
+  - Do: before changing code for a timing outlier, warm or move the call it lands on once; if the
+    pause moves, it is the VM's, and the check should count outliers (a few allowed, under a cap)
+    rather than bound the longest. Show that the counting check still fails a real overrun by
+    injecting one (a busy-wait in every slice) before shipping it. Reproduce load with two runs side
+    by side through the queue.
+  - Check: `test/site-compaction.test.ts` (`PAUSES`, `PAUSE_CAP`). Learned on #694.
+
+- **A test that reached into a private structure broke silently with the structure.** #679 made a
+  derived triple's `Ref` hold its terms rather than a quad; the rule-errors test's balance check
+  still read `Ref.q` and threw a `TypeError` in a full run, which read as #597's guarantee broken.
+  Likewise #687 routed `Runtime.apply` through itself again, which only a test wrapping `apply`
+  noticed, and a new `ret:Window` reordered a search test's matches.
+  - Do: when a change reshapes an internal structure, grep the tests for its fields (`\.q\b`,
+    `as unknown as {`) in the same PR; a public method that hands work on should call the private
+    step, not itself, so what wraps it sees one call.
+  - Check: `test/fragments.test.ts` ("a change the router passes on is one call"). Learned on #694.
+
 - **A check that read the file system passed or failed with the checkout.** The docs check took a
   path the docs named for missing when it was not on disk, so `packages/react/lib/` failed in every
   worktree that had not built the packages, and `rdf-engine/build/` passed only after

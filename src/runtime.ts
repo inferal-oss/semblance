@@ -588,6 +588,11 @@ export class Runtime {
   write(graph: string, delta: Delta): Delta {
     if (this.disposed) return { add: [], remove: [] }
     if (this.router && !this.routing && delta !== EMPTY) return this.routed(graph, delta)
+    return this.commitInput(graph, delta)
+  }
+
+  /** A change to an input graph (undefined: the default graph) made, and every projection told. */
+  private commitInput(graph: string | undefined, delta: Delta): Delta {
     const effective = applyEffective(this.store, graph, delta)
     this.changed(graph, effective)
     return effective
@@ -836,12 +841,15 @@ export class Runtime {
     }
   }
 
-  /** A change the router sees first: what it leaves applies as asked, in one tick with what it routed. */
+  /**
+   * A change the router sees first: what it leaves applies as asked, in one tick with what it routed. The
+   * rest is committed here, not through apply or write again: one change asked is one call of either (#694).
+   */
   private routed(graph: string | undefined, delta: Delta): Delta {
     return this.transaction(() => {
       const rest = this.direct(() => this.router!(graph, delta))
       if (!rest.add.length && !rest.remove.length) return EMPTY
-      return this.direct(() => (graph === undefined ? this.apply(rest) : this.write(graph, rest)))
+      return this.direct(() => this.commitInput(graph, rest))
     })
   }
 
@@ -849,9 +857,7 @@ export class Runtime {
   apply(delta: Delta): Delta {
     if (this.disposed) return { add: [], remove: [] }
     if (this.router && !this.routing) return this.routed(undefined, delta)
-    const effective = applyEffective(this.store, undefined, delta)
-    this.changed(undefined, effective)
-    return effective
+    return this.commitInput(undefined, delta)
   }
 
 }

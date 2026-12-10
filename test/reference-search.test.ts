@@ -185,14 +185,17 @@ describe.each(['sparql', 'function'] as const)('the reference search (wat, %s ru
     h.type('window')
     const [first, second, third] = h.shown()
     expect([first, second]).toEqual(['c:Window', 'c:windowTo']) // the shorter first
-    expect(third!.startsWith('c:window')).toBe(true)
+    // (Any vocabulary's term may come third: ret:Window, of the same length as c:windowTo, did with #687.)
+    expect(third!.toLowerCase()).toContain('window')
+    expect(third!.length).toBeGreaterThanOrEqual(second!.length)
     h.press('ArrowDown')
     h.press('ArrowDown')
     h.press('ArrowDown')
     expect(h.shown().slice(0, 3)).toEqual([first, second, '*' + third])
     expect(h.field().value).toBe(third)
     h.press('Enter')
-    expect(h.subject()).toBe(C + third!.slice(2))
+    const [prefix, local] = third!.split(':') as [keyof typeof NS, string]
+    expect(h.subject()).toBe(NS[prefix] + local)
     expect(h.heading()).toBe(third)
     // A prefixed name picks the term it names; a layer is selected as its branch.
     h.type('ann:layer')

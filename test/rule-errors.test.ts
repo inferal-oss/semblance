@@ -59,20 +59,22 @@ function fresh(kind: StoreKind, input: Quad[]) {
  * output holds it, and it is in the store; every recorded reference is a live one.
  */
 function balanced(engine: Engine, store: GraphStore) {
-  type Ref = { q: Quad; n: number }
+  // A Ref holds the triple's terms itself (its graph is the engine's), no quad (#679).
+  type Ref = { subject: Quad['subject']; predicate: Quad['predicate']; object: Quad['object']; n: number }
   const e = engine as unknown as { outputs: Map<unknown, Map<string, Ref[]>>; refs: Map<number, Ref | Ref[]>; viewerRefs: Map<string, Ref> }
+  const quadOf = (r: Ref) => store.factory.quad(r.subject, r.predicate, r.object, engine.graph)
   const held = new Map<Ref, number>()
   for (const byFocus of e.outputs.values()) for (const refs of byFocus.values()) for (const r of refs) held.set(r, (held.get(r) ?? 0) + 1)
   // (What the engine states about its viewer, the language and the prefixes, it holds itself.)
   for (const r of e.viewerRefs.values()) held.set(r, (held.get(r) ?? 0) + 1)
-  const live = new Set<{ q: Quad; n: number }>()
+  const live = new Set<Ref>()
   for (const v of e.refs.values()) for (const r of Array.isArray(v) ? v : [v]) live.add(r)
   const wrong: string[] = []
   for (const r of live) {
-    if (held.get(r) !== r.n) wrong.push(`${quadKey(r.q)}: counted ${r.n}, held by ${held.get(r) ?? 0}`)
-    if (!store.has(r.q)) wrong.push(`${quadKey(r.q)}: not in the store`)
+    if (held.get(r) !== r.n) wrong.push(`${quadKey(quadOf(r))}: counted ${r.n}, held by ${held.get(r) ?? 0}`)
+    if (!store.has(quadOf(r))) wrong.push(`${quadKey(quadOf(r))}: not in the store`)
   }
-  for (const r of held.keys()) if (!live.has(r)) wrong.push(`${quadKey(r.q)}: held, but released`)
+  for (const r of held.keys()) if (!live.has(r)) wrong.push(`${quadKey(quadOf(r))}: held, but released`)
   return wrong
 }
 
