@@ -259,6 +259,20 @@ Read this file before starting work (AGENTS.md, "Self-improvement").
     happens to hold; run it in a fresh worktree before shipping it.
   - Check: `test/facts.test.ts`. Learned on #667.
 
+- **The site soak measured an estimate two memory cuts out of date, and the allocator, not the
+  heap, made its peak.** In Node the soak's "used" is the engines' WebAssembly memory plus the JS
+  heap estimated per triple (`HEAP_ESTIMATE`). That estimate was measured before #554 and #671
+  halved a derived triple's bookkeeping, so those cuts could not move the soak at all. Its peak was
+  one page whose queries grew the WAT memory from 67 to 136 MiB while 54 MiB was live: freed tables
+  sat on size-class lists no other size could use. Growing a block in place at the top looked free
+  and made it worse (192 MiB): each new table stayed above the hole the last one left.
+  - Do: print what makes a budget's figure (which page, wasm against the estimate's counts) before
+    cutting anything, and re-fit `HEAP_ESTIMATE` (`scripts/memory-walk.ts --gc --json` on two walks
+    with different shares of derived triples) whenever the JS side changes. For engine memory, list
+    the allocator's free lists after the page (a debug export walking them) before changing policy.
+  - Check: `test/soak-site.test.ts` prints its peak's page and parts (`SOAK_TRACE=<file>` for each
+    step). Learned on #548.
+
 ## Ontology and vocabulary
 
 - **The translation check read only Turtle labels.** 45 English literals in SPARQL rules and their
