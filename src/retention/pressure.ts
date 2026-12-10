@@ -70,11 +70,13 @@ export interface Sample {
 }
 
 /**
- * What the JS heap holds per triple, where the browser does not say (WebKit, Firefox, Node):
- * measured on the site (scripts/memory-walk.ts, #552), a derived triple costs the engine's and the
- * HTML index's bookkeeping besides its terms; a loaded one much less.
+ * What the JS heap holds per triple, where the browser does not say (WebKit, Firefox, Node): measured
+ * on the site (scripts/memory-walk.ts, Chrome, the heap after a full collection at each step of a walk
+ * of the examples and of the components with every graph loaded), fitted to its derived and loaded
+ * triples: 281 and 311 bytes (#548, #679). A derived triple was 600 when first measured (#552), before
+ * the engine's and the HTML index's bookkeeping shrank (#554, #671, #679).
  */
-export const HEAP_ESTIMATE = { derivedTriple: 600, triple: 250 }
+export const HEAP_ESTIMATE = { derivedTriple: 300, triple: 300 }
 
 /** A sample's figures, each counted once: what the page uses, its JS part and its WebAssembly part. */
 export function usage(x: Sample, triples: number, derived: number): { used: number; js: number; wasm: number; estimated: boolean } {

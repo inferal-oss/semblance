@@ -658,8 +658,9 @@ effect (`src/retention/pressure.ts`, attached by `mount`) measures in idle time,
 - the JS heap, where the browser reports it (Chromium's `performance.memory`). Up to Chromium 143 its
   figure held the engines' memory too (151 and later leave it out), so each is counted once:
   `ret:heapMiB` is the JS part alone and `ret:usedMiB` the sum;
-- otherwise (WebKit, Firefox, Node), an estimate from the store's triples: 600 bytes of JS a derived
-  triple and 250 a loaded one, as measured on the site (`HEAP_ESTIMATE`, #552).
+- otherwise (WebKit, Firefox, Node), an estimate from the store's triples: 300 bytes of JS a triple,
+  derived or loaded, as measured on the site (`HEAP_ESTIMATE`, #548; 600 a derived triple before #554
+  and #679 cut the bookkeeping).
 
 The level is judged on what is retained: the engines' memory, and of the JS heap its lowest figure
 of the last 20 seconds. Between V8's major collections the heap figure also holds garbage, several
