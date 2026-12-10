@@ -369,7 +369,8 @@ ret:unsaved a owl:DatatypeProperty ; rdfs:domain ret:Horizon ; rdfs:range xsd:in
 # what it showed, with ret:loading true. A reaction moves it (ret:endsAt) or grows it (ret:size).
 ret:Window a owl:Class ;
     rdfs:comment "A run of a fragmented collection's members (ret:over), ret:size of them ending at ret:endsAt, in the collection's order."@en .
-ret:over a owl:ObjectProperty ; rdfs:domain ret:Window ; rdfs:range ret:Fragmented .
+ret:over a owl:ObjectProperty ; rdfs:domain ret:Window ; rdfs:range ret:Fragmented ;
+    rdfs:comment "The fragmented collection the window shows a run of (one, required)."@en .
 ret:size a owl:DatatypeProperty ; rdfs:domain ret:Window ; rdfs:range xsd:integer ; rdfs:comment "How many members the window shows (default 50)."@en .
 ret:endsAt a owl:ObjectProperty ; rdfs:domain ret:Window ;
     rdfs:comment "The member the window ends at, or ret:Newest (the default): the end of the collection's order."@en .
