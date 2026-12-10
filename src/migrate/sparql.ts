@@ -97,11 +97,15 @@ type Binding = Map<string, Node>
 /** Every way a pattern matches a graph of frozen triples. */
 function match(graph: string[], pattern: Triple[]): Binding[] {
   if (!pattern.length) return []
+  // Every IRI a pattern names must be in the graph for it to match: without one there is no row, and no store to make.
+  const text = graph.join('\n')
+  const named = pattern.flatMap((t) => [predicateIri(t), ...[t.s, t.o].map((n) => (n.k === 'iri' ? n.v : undefined))]).filter((x): x is string => x !== undefined)
+  if (named.some((iri) => !text.includes(`<${iri}>`))) return []
   // A store per match, disposed: an engine's memory is not collected, and a migration over a site
   // matches once per query it rewrites.
   const store = createStore('wat')
   try {
-    store.loadTurtle(graph.join('\n'))
+    store.loadTurtle(text)
     const rows = store.select(`SELECT * WHERE { ${pattern.map(patternTriple).join(' ')} }`, [store.factory.defaultGraph()])
     return rows.map((r) => new Map([...r].map(([k, v]) => [k, nodeOf(v as StoreTerm)])))
   } finally {
