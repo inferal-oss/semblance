@@ -219,6 +219,19 @@ Read this file before starting work (AGENTS.md, "Self-improvement").
     (`%HasFastProperties`) on main and on the branch.
   - Learned on #671.
 
+- **A cache keyed on a tag another store could take lost a list item, on both engine builds.** A list
+  dropped an item after its sort key went, on WAT and Rust alike, so it looked like an engine bug.
+  The cause was in the host they share. The engine store's `unknown` set (IRIs looked up before any
+  quad had them) relied on a term's id tag to say "now held". A term object holds two stores' ids, and
+  the from-scratch stores the test built took the slot of the first. The item was still in the engine,
+  but `match` no longer found it. Only the third store sharing the term objects showed it.
+  - Do: when WAT and Rust fail the same way, suspect `rdf-engine/host/` before the engines. Replay the
+    steps in a script, record the pair the engine left out (`linked`, `commit`) and compare
+    `store.match` with all terms bound against a match with the last one left open. A cache that
+    depends on a term's tag must stay right when another store takes the tag.
+  - Check: `test/host-caches.test.ts` ("finds what it holds after other stores take the same term
+    objects"), `test/list-sort-key.test.ts`. Learned on #682.
+
 - **"Quiet" meant no change at all, and one run of each nudge looked like a fix.** Idle compaction
   waiting for a store without changes never ran on the site: the pressure effect writes its own
   figures every 2 s. Buffers made to bring V8's collection of a dropped engine instance on freed it

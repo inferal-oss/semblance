@@ -394,6 +394,8 @@ export function engineStore(module: WebAssembly.Module, kind: string, options: E
         const sharedId = idIn(shared, ID)
         if (sharedId !== undefined) return sharedId
         id = intern ? e.iri(t.value) : e.lookupIri(t.value)
+        // Interned, it is no longer unknown: the tag that says so can be lost to other stores (#682).
+        if (intern) unknown.delete(t.value)
         if (id) {
           hold(shared, id)
           byId[id] ??= shared
@@ -492,9 +494,10 @@ export function engineStore(module: WebAssembly.Module, kind: string, options: E
     return q
   }
   /**
-   * IRIs the engine did not know when looked up. Every term a quad is added with is tagged
-   * first, so an IRI that is still untagged is in no quad, unless Turtle loaded since: for
-   * matching (and graph lists) it stays unknown without asking the engine again.
+   * IRIs the engine did not know when looked up. Every IRI a quad is added with is interned first,
+   * which takes it out of here (idOf), and a load or an update clears it: for matching (and graph
+   * lists) one still here stays unknown without asking the engine again. Not the tag: a term object
+   * holds the ids of two stores, and a third store's takes the slot of one of them (#682).
    */
   const unknown = new Set<string>()
   /** The engine id of a term to find quads by, or 0 if no quad can contain it. */
