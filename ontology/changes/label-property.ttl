@@ -4,6 +4,7 @@
 @prefix change: <https://semblance.dev/change/> .
 @prefix c: <https://semblance.dev/ns/component#> .
 @prefix sem: <https://semblance.dev/ns/core#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
 
 # What changed for whoever has to move with it: AGENTS.md, "When a component changes".
 
@@ -39,6 +40,7 @@ change:board-label-property a mig:Migration ;
     mig:of c:Board ; mig:from 5 ; mig:to 6 ;
     mig:forward  """DELETE { ?s c:cardTitle ?p } INSERT { ?s c:labelProperty ?p } WHERE { ?s a c:Board ; c:cardTitle ?p }""" ;
     mig:backward """DELETE { ?s c:labelProperty ?p } INSERT { ?s c:cardTitle ?p } WHERE { ?s a c:Board ; c:labelProperty ?p }""" ;
+    mig:discriminator rdf:type ;
     mig:example [
         mig:before """@prefix ex: <https://example.org/> .
 ex:board a c:Board ; c:property ex:stage ; c:cardTitle ex:title .
@@ -52,6 +54,7 @@ change:calendar-label-property a mig:Migration ;
     mig:of c:Calendar ; mig:from 3 ; mig:to 4 ;
     mig:forward  """DELETE { ?s c:entryTitle ?p } INSERT { ?s c:labelProperty ?p } WHERE { ?s a c:Calendar ; c:entryTitle ?p }""" ;
     mig:backward """DELETE { ?s c:labelProperty ?p } INSERT { ?s c:entryTitle ?p } WHERE { ?s a c:Calendar ; c:labelProperty ?p }""" ;
+    mig:discriminator rdf:type ;
     mig:example [
         mig:before """@prefix ex: <https://example.org/> .
 ex:week a c:Calendar ; c:dayProperty ex:day ; c:entryTitle ex:title .
@@ -65,6 +68,7 @@ change:outline-label-property a mig:Migration ;
     mig:of c:Outline ; mig:from 3 ; mig:to 4 ;
     mig:forward  """DELETE { ?s c:entryTitle ?p } INSERT { ?s c:labelProperty ?p } WHERE { ?s a c:Outline ; c:entryTitle ?p }""" ;
     mig:backward """DELETE { ?s c:labelProperty ?p } INSERT { ?s c:entryTitle ?p } WHERE { ?s a c:Outline ; c:labelProperty ?p }""" ;
+    mig:discriminator rdf:type ;
     mig:example [
         mig:before """@prefix ex: <https://example.org/> .
 ex:doc a c:Outline ; c:levelProperty ex:level ; c:entryTitle ex:text .""" ;
@@ -76,6 +80,7 @@ change:list-label-property a mig:Migration ;
     mig:of c:List ; mig:from 2 ; mig:to 3 ;
     mig:forward  """DELETE { ?s c:itemLabel ?p } INSERT { ?s c:labelProperty ?p } WHERE { ?s a c:List ; c:itemLabel ?p }""" ;
     mig:backward """DELETE { ?s c:labelProperty ?p } INSERT { ?s c:itemLabel ?p } WHERE { ?s a c:List ; c:labelProperty ?p }""" ;
+    mig:discriminator rdf:type ;
     mig:example [
         mig:before """@prefix ex: <https://example.org/> .
 ex:todos a c:List ; c:itemLabel ex:name ; c:item ex:a .

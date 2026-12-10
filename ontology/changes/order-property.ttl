@@ -4,6 +4,7 @@
 @prefix change: <https://semblance.dev/change/> .
 @prefix c: <https://semblance.dev/ns/component#> .
 @prefix sem: <https://semblance.dev/ns/core#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
 
 # What changed for whoever has to move with it: AGENTS.md, "When a component changes".
 
@@ -37,6 +38,7 @@ change:board-order-property a mig:Migration ;
     mig:of c:Board ; mig:from 6 ; mig:to 7 ;
     mig:forward  """DELETE { ?s c:cardOrder ?p } INSERT { ?s c:orderProperty ?p } WHERE { ?s a c:Board ; c:cardOrder ?p }""" ;
     mig:backward """DELETE { ?s c:orderProperty ?p } INSERT { ?s c:cardOrder ?p } WHERE { ?s a c:Board ; c:orderProperty ?p }""" ;
+    mig:discriminator rdf:type ;
     mig:example [
         mig:before """@prefix ex: <https://example.org/> .
 ex:board a c:Board ; c:property ex:stage ; c:cardOrder ex:rank .
@@ -50,6 +52,7 @@ change:list-order-property a mig:Migration ;
     mig:of c:List ; mig:from 3 ; mig:to 4 ;
     mig:forward  """DELETE { ?s c:sortBy ?p } INSERT { ?s c:orderProperty ?p } WHERE { ?s a c:List ; c:sortBy ?p }""" ;
     mig:backward """DELETE { ?s c:orderProperty ?p } INSERT { ?s c:sortBy ?p } WHERE { ?s a c:List ; c:orderProperty ?p }""" ;
+    mig:discriminator rdf:type ;
     mig:example [
         mig:before """@prefix ex: <https://example.org/> .
 ex:todos a c:List ; c:sortBy ex:created ; c:item ex:a .
@@ -63,6 +66,7 @@ change:outline-order-property a mig:Migration ;
     mig:of c:Outline ; mig:from 4 ; mig:to 5 ;
     mig:forward  """DELETE { ?s c:sortBy ?p } INSERT { ?s c:orderProperty ?p } WHERE { ?s a c:Outline ; c:sortBy ?p }""" ;
     mig:backward """DELETE { ?s c:orderProperty ?p } INSERT { ?s c:sortBy ?p } WHERE { ?s a c:Outline ; c:orderProperty ?p }""" ;
+    mig:discriminator rdf:type ;
     mig:example [
         mig:before """@prefix ex: <https://example.org/> .
 ex:doc a c:Outline ; c:levelProperty ex:level ; c:sortBy ex:rank .""" ;

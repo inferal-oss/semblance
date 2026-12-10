@@ -346,22 +346,39 @@ export function applyEdit(doc: Doc, edit: Edit): string {
 
   /** The entries of a node as text, each with what stood after it (a separator, and a comment if there was one). */
   const render = (n: Entries): string => {
-    const adds = n.entries.some((e) => e.objects.some((o) => removed.has(o))) ? addition(n.subject) : []
+    let adds = n.entries.some((e) => e.objects.some((o) => removed.has(o))) ? addition(n.subject) : []
+    // An entry whose objects all move to one other predicate keeps its place: only the predicate is rewritten.
+    const swapped = new Map<PredicateEntry, string>()
+    for (const e of n.entries) {
+      if (!e.objects.length || e.objects.some((o) => !removed.has(o) || o.nested || o.list)) continue
+      const want = e.objects.map((o) => termKey(o.term)).sort().join('\n')
+      const to = [...new Set(adds.map((a) => a.p))].find((p) => adds.filter((a) => a.p === p).map((a) => termKey(a.o)).sort().join('\n') === want)
+      if (to === undefined) continue
+      swapped.set(e, to)
+      adds = adds.filter((a) => a.p !== to)
+    }
     const out: { text: string; gap?: string }[] = []
     let placed = false
     n.entries.forEach((e, i) => {
+      const next = n.entries[i + 1]
+      const to = swapped.get(e)
+      if (to !== undefined) {
+        const predicate = /^\S+/.exec(doc.text.slice(e.at))![0]
+        out.push({ text: writeIri(to, doc.prefixes) + doc.text.slice(e.at + predicate.length, e.end), gap: next ? doc.text.slice(e.end, next.at) : undefined })
+        return
+      }
       const survivors = e.objects.filter((o) => !removed.has(o))
       if (survivors.length < e.objects.length && !placed) {
         placed = true
         out.push(...writeAdded(adds).map((text) => ({ text })))
       }
       if (!survivors.length) return
-      const next = n.entries[i + 1]
       const gap = next ? doc.text.slice(e.end, next.at) : undefined
       const changed = survivors.length !== e.objects.length || survivors.some((o) => o.nested && touches(o.nested))
       if (!changed) out.push({ text: doc.text.slice(e.at, e.end), gap })
       else out.push({ text: doc.text.slice(e.at, e.objects[0]!.at) + survivors.map((o) => (o.nested && touches(o.nested) ? `[ ${render(o.nested)} ]` : doc.text.slice(o.at, o.end))).join(' , '), gap })
     })
+    if (!placed && adds.length) out.push(...writeAdded(adds).map((text) => ({ text })))
     const fallback = n.entries.length > 1 && !doc.text.slice(n.entries[0]!.end, n.entries[1]!.at).includes('\n') ? ' ; ' : ' ;\n    '
     return out.map((x, i) => x.text + (i < out.length - 1 ? (x.gap ?? fallback) : '')).join('')
   }

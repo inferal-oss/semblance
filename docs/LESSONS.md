@@ -280,6 +280,16 @@ Read this file before starting work (AGENTS.md, "Self-improvement").
   - Do: follow the WAI-ARIA pattern for the widget, and test its roles and keys.
   - Check: #625. Learned on #613.
 
+- **A migration's round trip over the ontology failed on queries that meant the same.** `semblance
+  migrate` rewrote a whole block of triples to rename one predicate, so the Calendar's rules came back
+  reordered, and it respelled a subquery's projected `?this` as `$this`, which the engine substitutes
+  with the focus IRI (an invalid query). Data lines were joined the same way.
+  - Do: run a new change's migrations over the files it touches, back and forward, and diff the bytes
+    (`roundTrip` in `src/migrate/migrate.ts` compares graphs, and literals by text). A predicate that
+    only takes another name is now renamed where it is written.
+  - Check: `test/migrate.test.ts`, "a rename keyed on the class"; `test/reversibility.test.ts`.
+    Learned on #611.
+
 ## Packaging and release
 
 - **One fact stated in several places drifted apart.** The engine ABI was 3 in CHANGELOG, 2 in

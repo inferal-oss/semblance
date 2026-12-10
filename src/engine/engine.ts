@@ -1460,7 +1460,10 @@ export class Engine {
     const f = this.store.factory
     // (sem:watchesManyValued: its members are the nodes it says something about, kept by the engine.)
     if (rule.manyValued.length) for (const m of this.membersOf(rule)) (!keep || keep(focus + SEP + m)) && this.markDirty(rule, focus + SEP + m)
-    else {
+    else if ((rule.requires.length && !this.hasAny(focus, rule.requires)) || (rule.unless.length && this.hasAny(focus, rule.unless))) {
+      // A focus the rule does not run for has no members to visit (a board's cards, for the shapes layer's
+      // check of a c:validated component's items): only the pairs it had, below, which retract.
+    } else {
       for (const g of this.graphs) {
         for (const q of this.store.match(f.namedNode(focus), f.namedNode(rule.forEach), null, g)) {
           if (q.object.termType === 'NamedNode' && (!keep || keep(focus + SEP + q.object.value))) this.markDirty(rule, focus + SEP + q.object.value)

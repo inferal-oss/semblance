@@ -528,9 +528,10 @@ change:k1 a mig:Migration ; mig:of c:Board ; mig:from 1 ; mig:to 2 ; mig:forward
       expect(back.files[0]!.text).toBe(rule(q).text)
     })
     it('leaves another class\'s c:item alone', async () => {
-      const app = file(`ex:b a c:Board ; c:tile ex:t .\nex:l a c:List ; c:item ex:a .`)
+      const app = file(`ex:b a c:Board ; c:label "B" ;\n    c:tile ex:t , ex:u ;\n    c:rank 1 .\nex:l a c:List ; c:item ex:a .`)
       const there = await migrate({ files: [app], changes: keyed, from: '0' })
-      expect(there.files[0]!.text).toContain('ex:b a c:Board ; c:item ex:t .')
+      // The predicate is renamed where it stands: the statement keeps its layout.
+      expect(there.files[0]!.text).toBe(app.text.replace('c:tile', 'c:item'))
       const back = await migrate({ files: there.files, changes: keyed, direction: 'backward', applied: there.changes })
       expect(back.files[0]!.text).toBe(app.text)
     })

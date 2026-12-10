@@ -4,6 +4,7 @@
 @prefix change: <https://semblance.dev/change/> .
 @prefix c: <https://semblance.dev/ns/component#> .
 @prefix sem: <https://semblance.dev/ns/core#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
 
 # What changed for whoever has to move with it: AGENTS.md, "When a component changes".
 
@@ -41,6 +42,7 @@ change:board-items a mig:Migration ;
     mig:of c:Board ; mig:from 4 ; mig:to 5 ;
     mig:forward  """DELETE { ?s c:card ?o } INSERT { ?s c:item ?o } WHERE { ?s a c:Board ; c:card ?o }""" ;
     mig:backward """DELETE { ?s c:item ?o } INSERT { ?s c:card ?o } WHERE { ?s a c:Board ; c:item ?o }""" ;
+    mig:discriminator rdf:type ;
     mig:example [
         mig:before """@prefix ex: <https://example.org/> .
 ex:board a c:Board ; c:property ex:stage ; c:card ex:t1 , ex:t2 .
@@ -54,6 +56,7 @@ change:calendar-items a mig:Migration ;
     mig:of c:Calendar ; mig:from 2 ; mig:to 3 ;
     mig:forward  """DELETE { ?s c:entry ?o } INSERT { ?s c:item ?o } WHERE { ?s a c:Calendar ; c:entry ?o }""" ;
     mig:backward """DELETE { ?s c:item ?o } INSERT { ?s c:entry ?o } WHERE { ?s a c:Calendar ; c:item ?o }""" ;
+    mig:discriminator rdf:type ;
     mig:example [
         mig:before """@prefix ex: <https://example.org/> .
 ex:week a c:Calendar ; c:dayProperty ex:day ; c:entry ex:m1 , ex:m2 .
@@ -67,6 +70,7 @@ change:outline-items a mig:Migration ;
     mig:of c:Outline ; mig:from 2 ; mig:to 3 ;
     mig:forward  """DELETE { ?s c:entry ?o } INSERT { ?s c:item ?o } WHERE { ?s a c:Outline ; c:entry ?o }""" ;
     mig:backward """DELETE { ?s c:item ?o } INSERT { ?s c:entry ?o } WHERE { ?s a c:Outline ; c:item ?o }""" ;
+    mig:discriminator rdf:type ;
     mig:example [
         mig:before """@prefix ex: <https://example.org/> .
 ex:doc a c:Outline ; c:levelProperty ex:level ; c:entry ex:p1 , ex:p2 .
@@ -80,6 +84,7 @@ change:rdf-editor-items a mig:Migration ;
     mig:of c:RdfEditor ; mig:from 2 ; mig:to 3 ;
     mig:forward  """DELETE { ?s c:entry ?o } INSERT { ?s c:item ?o } WHERE { ?s a c:RdfEditor ; c:entry ?o }""" ;
     mig:backward """DELETE { ?s c:item ?o } INSERT { ?s c:entry ?o } WHERE { ?s a c:RdfEditor ; c:item ?o }""" ;
+    mig:discriminator rdf:type ;
     mig:example [
         mig:before """@prefix ex: <https://example.org/> .
 ex:editor a c:RdfEditor ; c:editable true ; c:entry ex:book , ex:author .
