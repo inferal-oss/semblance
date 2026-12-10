@@ -47,7 +47,7 @@ ui:ex-blocks-text-card a c:Card ; c:label "As RDF" ; c:badge "c:RdfEditor" ;
     c:note "The same graph: change a kind or a text here, and the block shows it." ;
     c:content ui:ex-blocks-rdf .
 ui:ex-blocks-rdf a c:RdfEditor ; c:label "Release notes as RDF"@en , "Примітки до випуску як RDF"@uk , "Versionshinweise als RDF"@de , "ملاحظات الإصدار بصيغة RDF"@ar ;
-    c:entry rn:notes , rn:c1 , rn:c2 , rn:c3 , rn:c4 ; c:editable true .
+    c:item rn:notes , rn:c1 , rn:c2 , rn:c3 , rn:c4 ; c:editable true .
 
 rn:notes a blk:Document ; po:contains rn:title , rn:intro , rn:c1 , rn:c2 , rn:c3 , rn:c4 .
 rn:title a blk:Heading2 ; rdf:value "Release 1.2" ; co:nextItem rn:intro .

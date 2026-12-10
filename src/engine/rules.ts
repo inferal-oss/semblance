@@ -75,7 +75,7 @@ export interface Rule {
   /**
    * Which of its member's predicates a member-wise SPARQL rule reads: these
    * (sem:memberWatches), and the values of these focus properties (sem:memberWatchesVia,
-   * for predicates the data names, such as a list's c:sortBy). Absent: all of them.
+   * for predicates the data names, such as a list's c:orderProperty). Absent: all of them.
    */
   memberWatches?: { predicates: Set<string>; via: string[] }
   /**

@@ -182,7 +182,7 @@ function checkOr(ctx: RuleContext, focus: NamedNode, shape: NamedNode): Violatio
 const validate: FnRule = (ctx, component, member) => {
   // The component itself, or (member-wise, val:EntryShapes) the entry of it being checked.
   const focus = member ?? component
-  if (member && !ctx.match(component, NS.c + 'entry', member).length) return []
+  if (member && !ctx.match(component, NS.c + 'item', member).length) return []
   const shapes = ctx.objects(focus, RDF_TYPE).flatMap((t) => shapesFor(ctx, t.value))
   if (!shapes.length) return []
   // sh:sourceShape names the node shape (property shapes are usually blank nodes,

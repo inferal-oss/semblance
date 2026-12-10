@@ -203,7 +203,7 @@ ui:doc-rdf-sides a c:Grid ; c:columns 2 ; c:minWidth "260px" ; pos:gap tok:space
 ui:doc-rdf-blocks a c:BlockEditor ; c:label "Recipe"@en , "Рецепт"@uk , "Rezept"@de , "وصفة"@ar ; c:of ui:dr-doc ; file:keepIn blk:Uploads ;
     c:editable true ; c:undoer ui:doc-rdf-undo ; c:redoer ui:doc-rdf-redo .
 ui:doc-rdf-triples a c:RdfEditor ; c:label "Recipe as RDF"@en , "Рецепт як RDF"@uk , "Rezept als RDF"@de , "الوصفة بصيغة RDF"@ar ;
-    c:entry ui:dr-doc , ui:dr-title , ui:dr-intro , ui:dr-steps , ui:dr-s1 , ui:dr-s2 ; c:editable true .
+    c:item ui:dr-doc , ui:dr-title , ui:dr-intro , ui:dr-steps , ui:dr-s1 , ui:dr-s2 ; c:editable true .
 ui:dr-doc a blk:Document ; schema:name "Bread" ; po:contains ui:dr-title , ui:dr-intro , ui:dr-steps .
 ui:dr-title a blk:Heading2 ; rdf:value "Bread" ; co:nextItem ui:dr-intro .
 ui:dr-intro a blk:Paragraph ; rdf:value "Flour, water, salt and time." ; blk:mark ui:dr-intro-time ; co:nextItem ui:dr-steps .
@@ -214,16 +214,16 @@ ui:dr-s2 a blk:ListItem ; rdf:value "Bake hot." .
 
 ui:doc-text-sides a c:Grid ; c:columns 2 ; c:minWidth "260px" ; pos:gap tok:space-4 ; c:children ( ui:doc-text-editor ui:doc-text-rdf ) .
 ui:doc-text-rdf a c:RdfEditor ; c:label "About blocks as RDF"@en , "About blocks як RDF"@uk , "About blocks als RDF"@de , "About blocks بصيغة RDF"@ar ;
-    c:entry ui:doc-text-doc , ui:dt-h , ui:dt-toc , ui:dt-p1 , ui:dt-h2 , ui:dt-p2 , ui:dt-quote , ui:dt-callout ; c:editable true .
+    c:item ui:doc-text-doc , ui:dt-h , ui:dt-toc , ui:dt-p1 , ui:dt-h2 , ui:dt-p2 , ui:dt-quote , ui:dt-callout ; c:editable true .
 
 ui:doc-structure-sides a c:Grid ; c:columns 2 ; c:minWidth "260px" ; pos:gap tok:space-4 ; c:children ( ui:doc-structure-editor ui:doc-structure-rdf ) .
 ui:doc-structure-rdf a c:RdfEditor ; c:label "Plan as RDF"@en , "Plan як RDF"@uk , "Plan als RDF"@de , "Plan بصيغة RDF"@ar ;
-    c:entry ui:doc-structure-doc , ui:ds-bullets , ui:ds-numbers , ui:ds-todos , ui:ds-toggle , ui:ds-hr , ui:ds-table , ui:ds-columns ; c:editable true .
+    c:item ui:doc-structure-doc , ui:ds-bullets , ui:ds-numbers , ui:ds-todos , ui:ds-toggle , ui:ds-hr , ui:ds-table , ui:ds-columns ; c:editable true .
 
 ui:doc-media-sides a c:Grid ; c:columns 2 ; c:minWidth "260px" ; pos:gap tok:space-4 ; c:children ( ui:doc-media-editor ui:doc-media-rdf ) .
 ui:doc-media-rdf a c:RdfEditor ; c:label "Attachments as RDF"@en , "Attachments як RDF"@uk , "Attachments als RDF"@de , "Attachments بصيغة RDF"@ar ;
-    c:entry ui:doc-media-doc , ui:dm-code , ui:dm-math , ui:dm-image , ui:dm-file , ui:dm-bookmark , ui:dm-link ; c:editable true .
+    c:item ui:doc-media-doc , ui:dm-code , ui:dm-math , ui:dm-image , ui:dm-file , ui:dm-bookmark , ui:dm-link ; c:editable true .
 
 ui:doc-custom-sides a c:Grid ; c:columns 2 ; c:minWidth "260px" ; pos:gap tok:space-4 ; c:children ( ui:doc-custom-editor ui:doc-custom-rdf ) .
 ui:doc-custom-rdf a c:RdfEditor ; c:label "Notes as RDF"@en , "Notes як RDF"@uk , "Notes als RDF"@de , "Notes بصيغة RDF"@ar ;
-    c:entry ui:doc-custom-doc , ui:dc-p , ui:dc-key , ui:dc-empty ; c:editable true .
+    c:item ui:doc-custom-doc , ui:dc-p , ui:dc-key , ui:dc-empty ; c:editable true .

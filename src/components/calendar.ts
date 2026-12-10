@@ -13,13 +13,13 @@ const SH = NS.sh
 const RDFS_RANGE = NS.rdfs + 'range'
 const P = {
   Calendar: c('Calendar'),
-  entry: c('entry'),
+  item: c('item'),
   dayProperty: c('dayProperty'),
   startProperty: c('startProperty'),
   durationProperty: c('durationProperty'),
   fromHour: c('fromHour'),
   toHour: c('toHour'),
-  entryTitle: c('entryTitle'),
+  labelProperty: c('labelProperty'),
   entryDetail: c('entryDetail'),
   exclusiveBy: c('exclusiveBy'),
   CalendarEntry: c('CalendarEntry'),
@@ -75,7 +75,7 @@ function calendarOf(ctx: Reader & { objects(s: Term, p: string): Term[] }, focus
   const from = Number(str(ctx.object(focus, P.fromHour)) ?? NaN)
   const to = Number(str(ctx.object(focus, P.toHour)) ?? NaN)
   const items: Placed[] = []
-  for (const item of objectsOf(ctx, focus, P.entry).filter(named)) {
+  for (const item of objectsOf(ctx, focus, P.item).filter(named)) {
     const day = ctx.object(item, dayP.value)
     const start = ctx.object(item, startP.value)
     if (!day || !start || !range || !ctx.match(day, RDF_TYPE, range).length) continue
@@ -182,7 +182,7 @@ const calendar: FnRule = (ctx, focus) => {
       o.t(slot, P.onDay, day).t(slot, P.atHour, ctx.f.literal(String(h), ctx.nn(XSD_INTEGER))).t(slot, RDFS_LABEL, `${plainLabel(ctx, day)} ${pad(h)}:00`)
     }
   }
-  const titleP = ctx.object(focus, P.entryTitle)
+  const titleP = ctx.object(focus, P.labelProperty)
   const detailP = ctx.object(focus, P.entryDetail)
   for (const p of cal.items) {
     const hour = Math.floor(p.start / 60)
@@ -215,7 +215,7 @@ const entry: FnRule = (ctx, focus) => {
   const start = named(startP) ? ctx.object(item, startP.value) : undefined
   if (!start) return []
   const durP = ctx.object(on, P.durationProperty)
-  const titleP = ctx.object(on, P.entryTitle)
+  const titleP = ctx.object(on, P.labelProperty)
   const detailP = ctx.object(on, P.entryDetail)
   const sm = minutes(start, 0)
   const em = sm + minutes(named(durP) ? ctx.object(item, durP.value) : undefined, 1)
@@ -295,7 +295,7 @@ const move: ReactionFn = (ctx: ReactionContext): Delta => {
   const hour = slot && ctx.object(slot, P.atHour)
   const dayP = ctx.object(ctx.target, P.dayProperty)
   const startP = ctx.object(ctx.target, P.startProperty)
-  if (!named(x) || !day || !hour || !named(dayP) || !named(startP) || !ctx.match(ctx.target, P.entry, x).length) return { add: [], remove: [] }
+  if (!named(x) || !day || !hour || !named(dayP) || !named(startP) || !ctx.match(ctx.target, P.item, x).length) return { add: [], remove: [] }
   const old = [...ctx.match(x, dayP.value, null), ...ctx.match(x, startP.value, null)]
   if (!ctx.match(x, dayP.value, null).length || !ctx.match(x, startP.value, null).length) return { add: [], remove: [] }
   const f = ctx.runtime.store.factory

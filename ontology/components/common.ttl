@@ -77,6 +77,21 @@ highlights its first shown option). On a row of an RDF editor (view state): the 
 highlighted under its adding field (Down and Up move it, Enter takes it)."""@en .
 c:menuOpen a owl:DatatypeProperty ; rdfs:range xsd:boolean ;
     rdfs:comment "Whether a menu of an editor is open. Derived on a c:BlockEditor: its / menu (the caret is after a / in its block); view state on a row of an RDF editor: the row's menu."@en .
+c:item a owl:ObjectProperty ;
+    rdfs:comment """A data item a component shows: an unordered set, which the component orders. A c:List's and a
+c:MessageList's items, a c:Board's cards, a c:Calendar's entries, a c:Outline's points, the resources
+an c:RdfEditor lists. The component's own vocabulary says what an item looks like there."""@en .
+c:labelProperty a owl:ObjectProperty ; rdfs:range rdf:Property ;
+    rdfs:comment """Property of a component's items (c:item) whose value is each item's title or text, in the viewer's
+language when it has one: a c:Board's card title, a c:Calendar's entry title, a c:Outline's point
+text, a c:List's item label (without one a list's items render nothing). It is also an item's name
+when it is dragged."""@en .
+c:orderProperty a owl:ObjectProperty ; rdfs:range rdf:Property ;
+    rdfs:comment """Property of a component's items (c:item) that orders them, ascending: a c:Board's cards within
+their lane, a c:List's items, a c:Outline's points. Each component keeps its own tie-break, which its
+comment states: a board puts the cards without a value last, a list breaks ties on the item's IRI.
+Not a c:DataGrid's c:sequenceProperty, a stream member's capture order, which decides which members
+are rows at all."""@en .
 c:startProperty a owl:ObjectProperty ; rdfs:range rdf:Property ;
     rdfs:comment "Property of an item that is its start: on a c:Calendar, in hours from midnight (9.5 is 09:30); for a time bar or duration column of a c:DataGrid, when a span starts (a number, e.g. ms)."@en .
 c:endProperty a owl:ObjectProperty ; rdfs:range rdf:Property ;

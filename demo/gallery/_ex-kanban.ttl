@@ -77,12 +77,12 @@ ui:ex-kanban a c:Stack ; pos:direction pos:Column ; pos:gap tok:space-4 ;
 ui:ex-kanban-intro a c:Text ;
     c:label "A board of the example's own cards, laid out by a c:Board from where each card's kb:column points. Drag a card to another column or to another place in its own, move it with ← and →, or focus one and use the arrow keys; Doing has a work-in-progress limit of three, a SHACL shape every move respects." .
 
-# The board: lanes from kb:column's range, cards from c:card, its look from the card's properties.
+# The board: lanes from kb:column's range, cards from c:item, its look from the card's properties.
 # As a dnd:Sortable its cards are draggables carrying the kb:Card, and each lane a drop zone.
 ui:ex-kanban-board a c:Board , dnd:Sortable ; c:label "Sprint 14" ;
-    c:property kb:column ; c:cardTitle kb:title ; c:cardTag kb:tag ; c:cardPerson kb:assignee ; c:cardOrder kb:rank ;
+    c:property kb:column ; c:labelProperty kb:title ; c:cardTag kb:tag ; c:cardPerson kb:assignee ; c:orderProperty kb:rank ;
     c:removable true ;
-    c:card kb:c1 , kb:c2 , kb:c3 , kb:c4 , kb:c5 , kb:c6 .
+    c:item kb:c1 , kb:c2 , kb:c3 , kb:c4 , kb:c5 , kb:c6 .
 
 # Adding a card: a field whose shape says what a title is, and a button gated on it (val:requires).
 kb:TitleShape a sh:PropertyShape ; sh:path kb:title ; sh:minCount 1 ; sh:maxLength 80 ;
@@ -137,7 +137,7 @@ WHERE { ui:ex-kanban-new c:value ?v FILTER NOT EXISTS { ui:ex-kanban-new val:inv
     beh:inserts """
 CONSTRUCT {
   ?card a kb:Card ; kb:title ?title ; kb:column kb:todo ; kb:rank ?rank ; kb:assignee ?who ; kb:tag ?tag .
-  ui:ex-kanban-board c:card ?card .
+  ui:ex-kanban-board c:item ?card .
 }
 WHERE {
   ui:ex-kanban-new c:value ?v FILTER NOT EXISTS { ui:ex-kanban-new val:invalid true }

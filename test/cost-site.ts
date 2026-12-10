@@ -186,7 +186,7 @@ export function siteInteractions(h: CostHarness, cards = 200) {
         f.quad(c, f.namedNode(KB + 'title'), f.literal(`Grown ${i}`)),
         f.quad(c, f.namedNode(KB + 'column'), f.namedNode(KB + 'done')),
         f.quad(c, f.namedNode(KB + 'rank'), f.literal(String(100 + i), f.namedNode('http://www.w3.org/2001/XMLSchema#integer'))),
-        f.quad(board, f.namedNode(NS_C + 'card'), c),
+        f.quad(board, f.namedNode(NS_C + 'item'), c),
       ]
     }).flat()
     runtime.apply({ remove: [], add })

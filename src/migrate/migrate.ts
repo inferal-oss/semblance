@@ -101,6 +101,10 @@ const fromStore = (t: Rdf, raws: Map<string, string>): Term => {
 
 /** Runs a SPARQL Update over the files' triples and edits only the triples it changed. */
 async function applyUpdate(files: SourceFile[], update: string, findings: Finding[], where: { change: string; migration: string }): Promise<SourceFile[]> {
+  // What deletes nothing the files name changes nothing: no store is made for them (a query's embedded
+  // Turtle, a file of another vocabulary). Its terms are looked for by local name, conservatively.
+  const deleted = deletedTermsOf(update)
+  if (deleted.length && !files.some((f) => TURTLE.test(f.path) && deleted.some((t) => f.text.includes(localOf(t))))) return files
   const docs = files.map((f, i): Doc | undefined => {
     if (!TURTLE.test(f.path)) return undefined
     try {
@@ -205,6 +209,14 @@ function select(opts: MigrateOptions): { active: LoadedChange[]; findings: Findi
 }
 
 /** The terms a SPARQL Update's DELETE names, other than rdf:type. */
+const localOf = (term: string) => term.slice(Math.max(term.lastIndexOf('#'), term.lastIndexOf('/')) + 1)
+const deletedCache = new Map<string, string[]>()
+function deletedTermsOf(update: string): string[] {
+  let terms = deletedCache.get(update)
+  if (!terms) deletedCache.set(update, (terms = deletedTerms(update)))
+  return terms
+}
+
 function deletedTerms(update: string | undefined): string[] {
   if (!update) return []
   try {
@@ -321,12 +333,16 @@ async function rewriteText(text: string, step: MigrationStep, back: boolean, inh
   const holders = doc ? holdersOf(doc.triples) : new Map<number, { classes: string[]; bindings: Triple[] }>()
   const edits: { at: number; end: number; text: string }[] = []
   const moved = new Map<number, { end: number; text: string }>()
+  // Lines counted as the tokens go by: a file's literals are many, and counting from its start for each was quadratic.
+  let line = baseLine
+  let counted = 0
   for (const t of lex(text)) {
     if (t.k !== 'str') continue
     const long = t.text.startsWith('"""') || t.text.startsWith("'''")
     const quote = long ? 3 : 1
     const body = t.text.slice(quote, -quote)
-    const line = baseLine + text.slice(0, t.at).split('\n').length - 1
+    for (let i = text.indexOf('\n', counted); i !== -1 && i < t.at; i = text.indexOf('\n', i + 1)) line++
+    counted = t.at
     let next = body
     if (looksLikeQuery(body) && !/^\s*(INSERT|DELETE|WITH)\b/i.test(body)) {
       const holder = holders.get(t.at)

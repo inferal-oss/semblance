@@ -830,7 +830,7 @@ Today the equivalent (`c:StreamStats`) re-reads every member.
 
 ### 9.2 The todo list's visible items, sorted, first 20
 
-(`ex:hideDone` is hypothetical; the todo app has `c:sortBy ex:priority`, lower
+(`ex:hideDone` is hypothetical; the todo app has `c:orderProperty ex:priority`, lower
 first, and `ex:done` on each item, `src/examples/todo.ts:48-53`.)
 
 ```turtle

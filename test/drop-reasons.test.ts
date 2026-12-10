@@ -21,11 +21,11 @@ ui:Shelf a <http://www.w3.org/2002/07/owl#Class> .
 ui:ShelfDrop a beh:Reaction ; beh:when dnd:Drop ; beh:sourceClass ui:Shelf ;
     beh:inserts "CONSTRUCT { $this c:item ?task } WHERE { $event dnd:carrying ?task }" .
 ui:root a c:Stack ; c:children ( ui:open ui:bugs ui:full ) .
-ui:open a c:List , dnd:Sortable , ui:Shelf ; c:label "Open" ; c:itemLabel rdfs:label ; c:sortBy ui:rank ;
+ui:open a c:List , dnd:Sortable , ui:Shelf ; c:label "Open" ; c:labelProperty rdfs:label ; c:orderProperty ui:rank ;
     dnd:members c:item ; dnd:orderBy ui:rank ; c:item ui:notes .
-ui:bugs a c:List , dnd:Sortable , ui:Shelf ; c:label "Bugs" ; c:itemLabel rdfs:label ; c:sortBy ui:rank ;
+ui:bugs a c:List , dnd:Sortable , ui:Shelf ; c:label "Bugs" ; c:labelProperty rdfs:label ; c:orderProperty ui:rank ;
     dnd:members c:item ; dnd:orderBy ui:rank ; dnd:accepts ui:BugShape ; c:item ui:crash .
-ui:full a c:List , dnd:Sortable , ui:Shelf ; c:label "Full" ; c:itemLabel rdfs:label ; c:sortBy ui:rank ;
+ui:full a c:List , dnd:Sortable , ui:Shelf ; c:label "Full" ; c:labelProperty rdfs:label ; c:orderProperty ui:rank ;
     dnd:members c:item ; dnd:orderBy ui:rank ; c:item ui:login .
 ui:FullLimit a sh:NodeShape ; sh:targetNode ui:full ; sh:property [ sh:path c:item ; sh:maxCount 1 ; sh:message "Full holds one at most." ] .
 ui:BugShape a sh:NodeShape ; sh:property [ sh:path ui:kind ; sh:hasValue ui:Bug ; sh:message "Only bugs go here." ] .

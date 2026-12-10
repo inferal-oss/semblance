@@ -7,9 +7,9 @@ import { named, RDFS_LABEL, str, text, plainLabel, encodeForUri, picked } from '
 
 const c = (local: string) => NS.c + local
 const P = {
-  entry: c('entry'),
-  sortBy: c('sortBy'),
-  entryTitle: c('entryTitle'),
+  item: c('item'),
+  orderProperty: c('orderProperty'),
+  labelProperty: c('labelProperty'),
   levelProperty: c('levelProperty'),
   presenceProperty: c('presenceProperty'),
   typingProperty: c('typingProperty'),
@@ -28,9 +28,9 @@ const outline: FnRule = (ctx, focus) => {
   const o = ctx.out(focus)
   const label = str(ctx.object(focus, L10N.label)) ?? (picked(ctx, focus, C.label) ?? ctx.objects(focus, C.label).find((t) => t.termType === 'Literal' && t.language === '')?.value)
   const root = o.el('root', 'Div', { role: 'list', 'aria-label': label })
-  const sortP = ctx.object(focus, P.sortBy)
+  const sortP = ctx.object(focus, P.orderProperty)
   const target = ctx.object(focus, P.property) ? ctx.object(focus, P.controls) : undefined
-  for (const item of ctx.objects(focus, P.entry).filter(named)) {
+  for (const item of ctx.objects(focus, P.item).filter(named)) {
     const placed = o.node('item-' + encodeForUri(item.value))
     const key = named(sortP) ? ctx.object(item, sortP.value) : undefined
     o.t(placed, RDF_TYPE, ctx.nn(P.OutlineItem)).t(placed, C.of, item).t(placed, P.inOutline, focus).t(placed, SEM.orderKey, key?.value ?? '￿')
@@ -53,7 +53,7 @@ const item: FnRule = (ctx, focus) => {
     const property = prop(p)
     return property ? ctx.object(it, property) : undefined
   }
-  const label = valueOf(P.entryTitle)?.value ?? localName(it)
+  const label = valueOf(P.labelProperty)?.value ?? localName(it)
   const levelValue = Number(valueOf(P.levelProperty)?.value)
   const level = Number.isFinite(levelValue) ? Math.trunc(levelValue) : 0
   const noteValue = valueOf(P.noteProperty)

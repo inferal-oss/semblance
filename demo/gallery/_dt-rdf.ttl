@@ -59,7 +59,7 @@ lib:PersonShape a sh:NodeShape ; sh:targetClass lib:Person ;
 
 ui:dt-rdf-editor a c:RdfEditor ;
     c:label "Library"@en , "Бібліотека"@uk , "Bibliothek"@de , "المكتبة"@ar ;
-    c:entry lib:dispossessed , lib:earthsea , lib:ursula ;
+    c:item lib:dispossessed , lib:earthsea , lib:ursula ;
     c:arrows c:ArrowsCurrent ;
     c:current lib:dispossessed .
 ui:dt-rdf-arrows-field a c:Field ; c:content ui:dt-rdf-arrows ;

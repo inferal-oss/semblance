@@ -504,6 +504,39 @@ ex:r sem:implements ex:R ; sem:construct """CONSTRUCT { ?root sem:renders $this 
     })
   })
 
+  describe('a rename keyed on the class (#611)', () => {
+    const f = `DELETE { ?s c:tile ?o } INSERT { ?s c:item ?o } WHERE { ?s a c:Board ; c:tile ?o }`
+    const b = `DELETE { ?s c:item ?o } INSERT { ?s c:tile ?o } WHERE { ?s a c:Board ; c:item ?o }`
+    const keyed = loadChanges([`${CHANGE}change:k a chg:Change ; ${body} ; chg:retires c:tile ; chg:migrations ( change:k1 ) .
+change:k1 a mig:Migration ; mig:of c:Board ; mig:from 1 ; mig:to 2 ; mig:forward """${f}""" ; mig:backward """${b}""" .`])
+    const rule = (q: string) => file(`ex:R sem:targets c:Board .\nex:r sem:implements ex:R ; sem:construct """${q}""" .`)
+    it('renames the predicate where it is written, and leaves the rest of the query as it was', async () => {
+      const q = `CONSTRUCT { $this c:shown ?n } WHERE {
+    $this c:tile ?x . ?x ?p ?v ; c:rank ?r .
+    LATERAL { OPTIONAL { SELECT ?this (COUNT(?y) AS ?n) WHERE { $this c:tile ?y , ?z FILTER(?y != ?z) } GROUP BY ?this } }
+}`
+      const there = await migrate({ files: [rule(q)], changes: keyed, from: '0' })
+      expect(there.files[0]!.text).toContain(q.replaceAll('c:tile', 'c:item'))
+      const back = await migrate({ files: there.files, changes: keyed, direction: 'backward', applied: there.changes })
+      expect(back.files[0]!.text).toBe(rule(q).text)
+    })
+    it('renames in a template, byte for byte both ways', async () => {
+      const q = `CONSTRUCT { ?s ?p ?o . $this c:tile ?x . ?x c:rank ?r } WHERE { $this c:of ?x }`
+      const there = await migrate({ files: [rule(q)], changes: keyed, from: '0' })
+      expect(there.files[0]!.text).toContain(q.replace('c:tile', 'c:item'))
+      const back = await migrate({ files: there.files, changes: keyed, direction: 'backward', applied: there.changes })
+      expect(back.files[0]!.text).toBe(rule(q).text)
+    })
+    it('leaves another class\'s c:item alone', async () => {
+      const app = file(`ex:b a c:Board ; c:label "B" ;\n    c:tile ex:t , ex:u ;\n    c:rank 1 .\nex:l a c:List ; c:item ex:a .`)
+      const there = await migrate({ files: [app], changes: keyed, from: '0' })
+      // The predicate is renamed where it stands: the statement keeps its layout.
+      expect(there.files[0]!.text).toBe(app.text.replace('c:tile', 'c:item'))
+      const back = await migrate({ files: there.files, changes: keyed, direction: 'backward', applied: there.changes })
+      expect(back.files[0]!.text).toBe(app.text)
+    })
+  })
+
   it('leaves every query on the site byte for byte when nothing matches', async () => {
     const files = readdirSync(root + 'demo/gallery').filter((x) => x.endsWith('.ttl')).map((x) => ({ path: x, text: readFileSync(root + 'demo/gallery/' + x, 'utf8') }))
     const none = shaping(`DELETE { ?a c:gone ?b } INSERT { ?a c:nowhere ?b } WHERE { ?a c:gone ?b }`, `DELETE { ?a c:nowhere ?b } INSERT { ?a c:gone ?b } WHERE { ?a c:nowhere ?b }`)

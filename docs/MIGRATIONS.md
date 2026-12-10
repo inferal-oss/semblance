@@ -316,6 +316,14 @@ old class would return both. So each old class gets its own migration, which wri
 was, as `c:variant "radio"` does above. That also makes the convergence reversible. Where the
 difference truly doesn't matter, the migration says so with `mig:loses`.
 
+When the class of what holds a property already tells the old names apart, nothing new is written:
+each component's migration states its class in the `WHERE` both ways, and `mig:discriminator
+rdf:type`. A board's, a calendar's and a list's items took one name, `c:item`, this way
+(`change:items-named-item`): a `c:Board`'s `c:item` goes back to the name a board used. A query is
+moved when it states the class, or is a rule targeting it; one that names the component without its
+class is reported. A predicate that only takes another name is renamed where it is written, in data
+and in queries, so the file keeps its layout both ways.
+
 ### What going back guarantees
 
 | what | guarantee |

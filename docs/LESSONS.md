@@ -171,7 +171,7 @@ Read this file before starting work (AGENTS.md, "Self-improvement").
 - **A cost that grows with a collection hides in a read that only asks whether something is there.**
   A board's move read six more quads per card in another lane; rule runs, SPARQL rows and writes were
   flat. Grouping the grown `match` reads by call site (a stack key per read, before and after the
-  growth) named both sources in one run: a path's guard ("does the board have a `c:card`?") read every
+  growth) named both sources in one run: a path's guard ("does the board have a `c:item`?") read every
   card to answer yes, and provenance listed every followed card.
   - Do: when a cost case grows in reads alone, wrap `store.match` to count quads by call site before
     and after, and read the difference. An existence test asks a kept count (the engine's step
@@ -279,6 +279,16 @@ Read this file before starting work (AGENTS.md, "Self-improvement").
   grid roles, toolbars no arrow keys, the DataGrid separator no `aria-valuemax`.
   - Do: follow the WAI-ARIA pattern for the widget, and test its roles and keys.
   - Check: #625. Learned on #613.
+
+- **A migration's round trip over the ontology failed on queries that meant the same.** `semblance
+  migrate` rewrote a whole block of triples to rename one predicate, so the Calendar's rules came back
+  reordered, and it respelled a subquery's projected `?this` as `$this`, which the engine substitutes
+  with the focus IRI (an invalid query). Data lines were joined the same way.
+  - Do: run a new change's migrations over the files it touches, back and forward, and diff the bytes
+    (`roundTrip` in `src/migrate/migrate.ts` compares graphs, and literals by text). A predicate that
+    only takes another name is now renamed where it is written.
+  - Check: `test/migrate.test.ts`, "a rename keyed on the class"; `test/reversibility.test.ts`.
+    Learned on #611.
 
 ## Packaging and release
 

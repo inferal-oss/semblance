@@ -99,7 +99,7 @@ describe('incremental updates', () => {
     ['clear the error', t.set('newTodo', C.error, undefined)],
     ['change density', t.set('page', STY.density, undefined)],
     ['relabel the list', t.set('todos', C.label, 'Things')],
-    ['change the sort key', { remove: t.set('todos', C.sortBy, undefined).remove, add: [] }],
+    ['change the sort key', { remove: t.set('todos', C.orderProperty, undefined).remove, add: [] }],
     ['remove a component from its stack', t.set('actions', C.children, undefined)],
   ]
 
@@ -139,12 +139,12 @@ describe('incremental updates', () => {
     expect(screen.engine.stats.ruleRuns - before.ruleRuns).toBe(1)
     const mid = { ...screen.engine.stats }
     // A label change re-runs the item's rendering and its member-wise list evaluation, which
-    // reads the label (c:itemLabel) for a sortable list's drag name (sem:memberWatchesVia).
+    // reads the label (c:labelProperty) for a sortable list's drag name (sem:memberWatchesVia).
     runtime.apply(t.set('t7', NS.rdfs + 'label', 'x'))
     expect(screen.engine.stats.ruleRuns - mid.ruleRuns).toBe(2)
     // A sort-key change re-places that one item (its member-wise list evaluation
     // reads the key). The item's rendering reads its data item's predicates as the
-    // list names them (c:itemLabel ...), not the key, so it does not re-run (#153).
+    // list names them (c:labelProperty ...), not the key, so it does not re-run (#153).
     const reorder = { ...screen.engine.stats }
     const added = screen.engine.stats.derivedAdded
     runtime.apply(t.set('t7', 'priority', 1000))

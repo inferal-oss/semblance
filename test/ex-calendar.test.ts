@@ -30,7 +30,7 @@ function bookings(prefer: 'sparql' | 'function' = 'sparql', kind: 'oxigraph' | '
         f.quad(m, nn(CAL + 'hours'), f.literal('1', nn(NS.xsd + 'integer'))),
         f.quad(m, nn(CAL + 'room'), nn(CAL + 'annex')),
         f.quad(m, nn(CAL + 'attendees'), f.literal('2', nn(NS.xsd + 'integer'))),
-        f.quad(nn(WEEK), nn(NS.c + 'entry'), m),
+        f.quad(nn(WEEK), nn(NS.c + 'item'), m),
       )
     }
     h.runtime.apply({ add, remove: [] })

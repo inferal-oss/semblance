@@ -1,0 +1,75 @@
+@prefix chg: <https://semblance.dev/ns/change#> .
+@prefix mig: <https://semblance.dev/ns/migration#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix change: <https://semblance.dev/change/> .
+@prefix c: <https://semblance.dev/ns/component#> .
+@prefix sem: <https://semblance.dev/ns/core#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+
+# What changed for whoever has to move with it: AGENTS.md, "When a component changes".
+
+change:order-property a chg:Change ;
+    rdfs:label "The property items are ordered by is c:orderProperty: c:cardOrder and c:sortBy are retired"@en ;
+    chg:issue <https://github.com/inferal-oss/semblance/issues/611> ;
+    chg:motivation """A c:Board's c:cardOrder and a c:List's or c:Outline's c:sortBy both named the property of an item
+that orders it, ascending. The components differ only in their tie-break, which is each component's
+behaviour, not a reason for two names. c:orderProperty joins the c:*Property family (c:labelProperty,
+c:levelProperty, c:startProperty).""" ;
+    chg:substance """c:cardOrder (c:Board) and c:sortBy (c:List, c:Outline) are retired; each is now c:orderProperty,
+declared once (common.ttl), without a domain. The order is unchanged: ascending, a board's cards
+without a value last (the Board's tie-break), a list's ties broken on the item's IRI (the List's),
+as the components' comments say; the rendered HTML is the same. A c:DataGrid's c:sequenceProperty
+stays: it is a stream member's capture order, which decides which members are rows, not a display
+order.""" ;
+    chg:forwardGuide """Run the migrations: on a resource typed c:Board, `c:cardOrder` becomes `c:orderProperty`; on one typed
+c:List or c:Outline, `c:sortBy`. A query or a reaction of your own whose pattern states the class (or
+is a rule targeting it) is moved with it; one that names the component without its class is reported:
+write c:orderProperty there by hand. A resource holding one of the old names without one of these
+classes is not moved: give it the class, or rename the property by hand.""" ;
+    chg:backwardGuide """The migrations move `c:orderProperty` back by the class of the resource that holds it: a c:Board's to
+`c:cardOrder`, a c:List's or c:Outline's to `c:sortBy`. A query that names the component without its
+class is reported, as going forward.""" ;
+    chg:affects c:Board , c:List , c:Outline ;
+    chg:retires c:cardOrder , c:sortBy ;
+    chg:after change:label-property ;
+    chg:migrations ( change:board-order-property change:list-order-property change:outline-order-property ) .
+
+change:board-order-property a mig:Migration ;
+    mig:of c:Board ; mig:from 6 ; mig:to 7 ;
+    mig:forward  """DELETE { ?s c:cardOrder ?p } INSERT { ?s c:orderProperty ?p } WHERE { ?s a c:Board ; c:cardOrder ?p }""" ;
+    mig:backward """DELETE { ?s c:orderProperty ?p } INSERT { ?s c:cardOrder ?p } WHERE { ?s a c:Board ; c:orderProperty ?p }""" ;
+    mig:discriminator rdf:type ;
+    mig:example [
+        mig:before """@prefix ex: <https://example.org/> .
+ex:board a c:Board ; c:property ex:stage ; c:cardOrder ex:rank .
+ex:list a c:List ; c:sortBy ex:rank .""" ;
+        mig:after """@prefix ex: <https://example.org/> .
+ex:board a c:Board ; c:property ex:stage ; c:orderProperty ex:rank .
+ex:list a c:List ; c:sortBy ex:rank ."""
+    ] .
+
+change:list-order-property a mig:Migration ;
+    mig:of c:List ; mig:from 3 ; mig:to 4 ;
+    mig:forward  """DELETE { ?s c:sortBy ?p } INSERT { ?s c:orderProperty ?p } WHERE { ?s a c:List ; c:sortBy ?p }""" ;
+    mig:backward """DELETE { ?s c:orderProperty ?p } INSERT { ?s c:sortBy ?p } WHERE { ?s a c:List ; c:orderProperty ?p }""" ;
+    mig:discriminator rdf:type ;
+    mig:example [
+        mig:before """@prefix ex: <https://example.org/> .
+ex:todos a c:List ; c:sortBy ex:created ; c:item ex:a .
+ex:board a c:Board ; c:orderProperty ex:rank .""" ;
+        mig:after """@prefix ex: <https://example.org/> .
+ex:todos a c:List ; c:orderProperty ex:created ; c:item ex:a .
+ex:board a c:Board ; c:orderProperty ex:rank ."""
+    ] .
+
+change:outline-order-property a mig:Migration ;
+    mig:of c:Outline ; mig:from 4 ; mig:to 5 ;
+    mig:forward  """DELETE { ?s c:sortBy ?p } INSERT { ?s c:orderProperty ?p } WHERE { ?s a c:Outline ; c:sortBy ?p }""" ;
+    mig:backward """DELETE { ?s c:orderProperty ?p } INSERT { ?s c:sortBy ?p } WHERE { ?s a c:Outline ; c:orderProperty ?p }""" ;
+    mig:discriminator rdf:type ;
+    mig:example [
+        mig:before """@prefix ex: <https://example.org/> .
+ex:doc a c:Outline ; c:levelProperty ex:level ; c:sortBy ex:rank .""" ;
+        mig:after """@prefix ex: <https://example.org/> .
+ex:doc a c:Outline ; c:levelProperty ex:level ; c:orderProperty ex:rank ."""
+    ] .

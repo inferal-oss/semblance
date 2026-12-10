@@ -92,8 +92,8 @@ ui:ex-calendar-conflicts a c:Alert ; c:valueQuery cal:qConflicts ;
 # The week: days from cal:day's range, hours 9 to 18, a meeting at its cal:start for cal:hours.
 ui:ex-calendar-week a c:Calendar ; c:label "Week 43" ;
     c:dayProperty cal:day ; c:startProperty cal:start ; c:durationProperty cal:hours ;
-    c:entryTitle cal:title ; c:entryDetail cal:room ; c:fromHour 9 ; c:toHour 18 ;
-    c:entry cal:m1 , cal:m2 , cal:m3 , cal:m4 , cal:m5 , cal:m6 , cal:m7 , cal:m8 , cal:m9 , cal:m10 , cal:m11 .
+    c:labelProperty cal:title ; c:entryDetail cal:room ; c:fromHour 9 ; c:toHour 18 ;
+    c:item cal:m1 , cal:m2 , cal:m3 , cal:m4 , cal:m5 , cal:m6 , cal:m7 , cal:m8 , cal:m9 , cal:m10 , cal:m11 .
 
 ui:ex-calendar-keys a c:Text ; sty:textStyle sty:Caption ;
     c:children ( "Tab to a meeting, " ui:ex-calendar-key-space " picks it up; the arrows carry it a day (" ui:ex-calendar-key-left " " ui:ex-calendar-key-right ") or an hour (" ui:ex-calendar-key-up " " ui:ex-calendar-key-down "), and " ui:ex-calendar-key-space2 " puts it down. " ui:ex-calendar-key-esc " puts it back." ) .

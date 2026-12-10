@@ -40,7 +40,7 @@ function app(kind: StoreKind, prefer: Prefer) {
   const bus = new EventBus(s.runtime, s.screen, { functions: todoReactions })
   const f = s.store.factory
   const todos = f.namedNode(list)
-  const sortBy = f.namedNode(C.sortBy)
+  const sortBy = f.namedNode(C.orderProperty)
   const steps: [string, () => void][] = [
     ['type a todo', () => bus.emit(NS.beh + 'Input', EX + 'newTodo', { value: 'Brand new' })],
     ['add it', () => bus.emit(NS.beh + 'Click', EX + 'add')],

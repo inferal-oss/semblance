@@ -153,7 +153,7 @@ any change on the member does."""@en .
 sem:memberWatchesVia a owl:ObjectProperty ;
     rdfs:range rdf:Property ;
     rdfs:comment """On a member-wise SPARQL rule: a property of the focus whose value is a predicate of the
-member the rule reads (a list's c:sortBy names the key it reads on each item)."""@en .
+member the rule reads (a list's c:orderProperty names the key it reads on each item)."""@en .
 
 # --- Rendering output -------------------------------------------------------
 

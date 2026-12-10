@@ -5,17 +5,17 @@
 # component shapes layer like ontology/shapes/components.ttl.
 
 c:OutlineShape a sh:NodeShape ; sh:targetClass c:Outline ;
-    sh:property c:OutlineShape-entryTitle ,
-                [ sh:path c:entry ; sh:nodeKind sh:IRI ] ,
-                [ sh:path c:sortBy ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ,
+    sh:property c:OutlineShape-labelProperty ,
+                [ sh:path c:item ; sh:nodeKind sh:IRI ] ,
+                [ sh:path c:orderProperty ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ,
                 [ sh:path c:levelProperty ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ,
                 [ sh:path c:presenceProperty ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ,
                 [ sh:path c:typingProperty ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ,
                 [ sh:path c:noteProperty ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ,
                 [ sh:path c:flagProperty ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ,
                 [ sh:path c:controls ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] .
-c:OutlineShape-entryTitle a sh:PropertyShape ; sh:path c:entryTitle ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ;
-    sh:message "An outline needs the property that is a point's text (c:entryTitle)." ,
-        "Структурі потрібна властивість, що є текстом пункту (c:entryTitle)."@uk ,
-        "Eine Gliederung braucht die Eigenschaft, die der Text eines Punkts ist (c:entryTitle)."@de ,
-        "تحتاج المخطط إلى الخاصية التي هي نص النقطة (c:entryTitle)."@ar .
+c:OutlineShape-labelProperty a sh:PropertyShape ; sh:path c:labelProperty ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ;
+    sh:message "An outline needs the property that is a point's text (c:labelProperty)." ,
+        "Структурі потрібна властивість, що є текстом пункту (c:labelProperty)."@uk ,
+        "Eine Gliederung braucht die Eigenschaft, die der Text eines Punkts ist (c:labelProperty)."@de ,
+        "تحتاج المخطط إلى الخاصية التي هي نص النقطة (c:labelProperty)."@ar .

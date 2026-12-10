@@ -92,7 +92,7 @@ ex:page a c:Stack ; pos:direction pos:Column ; pos:gap tok:space-4 ;
 ex:newTodo a c:TextField ; c:label "New todo" ; c:placeholder "What needs doing?" .
 ex:add a c:Button ; c:label "Add" ; sty:intent sty:Primary .
 ex:todos a c:List ; c:label "Todos" ;
-    c:sortBy ex:priority ; c:itemLabel rdfs:label ; c:itemChecked ex:done ;
+    c:orderProperty ex:priority ; c:labelProperty rdfs:label ; c:itemChecked ex:done ;
     c:item ex:t1 , ex:t2 , ex:t3 .
 
 ex:t1 rdfs:label "Write the core ontology" ; ex:priority 1 ; ex:done true .

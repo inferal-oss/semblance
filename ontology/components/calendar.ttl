@@ -16,7 +16,7 @@
 #
 # Like a board's lanes, the days are not configured: they are the individuals in the rdfs:range
 # of the property that says an item's day (c:dayProperty), by sem:order. The rows are the hours
-# from c:fromHour to c:toHour. An item (c:entry) sits in its day at its start (c:startProperty,
+# from c:fromHour to c:toHour. An item (c:item) sits in its day at its start (c:startProperty,
 # in hours: 9.5 is half past nine) for its length (c:durationProperty, in hours, default one).
 # Items that overlap in time share their day's width, side by side.
 #
@@ -38,22 +38,20 @@
 c:Calendar a owl:Class ;
     rdfs:subClassOf sem:Component , dnd:DropTarget ;
     rdfs:label "Calendar"@en , "Календар"@uk , "Kalender"@de , "تقويم"@ar ;
-    rdfs:comment """Data items (c:entry) in a week: the days are the individuals of c:dayProperty's rdfs:range,
+    rdfs:comment """Data items (c:item) in a week: the days are the individuals of c:dayProperty's rdfs:range,
 by sem:order; the rows the hours from c:fromHour (default 8) to c:toHour (default 18). An item starts
 at c:startProperty (hours) on its day and lasts c:durationProperty (hours, default 1); it shows its
-c:entryTitle, its time and its c:entryDetail (whose sty:tone tints it). Overlapping items share the
+c:labelProperty, its time and its c:entryDetail (whose sty:tone tints it). Overlapping items share the
 day side by side. A shape with c:exclusiveBy on the items' class makes overlaps that share its value
 conflicts: they are marked, and drops that would make one are refused with the shape's message.
 Items are dragged between cells (dnd); c:label names the calendar."""@en ;
     sem:slug "calendar" .
-c:entry a owl:ObjectProperty ; rdfs:comment "A data item shown by a calendar or an outline (an unordered set; the component orders it)."@en .
 c:dayProperty a owl:ObjectProperty ; rdfs:domain c:Calendar ; rdfs:range rdf:Property ;
     rdfs:comment "Property of an item that is its day: an individual of the property's rdfs:range (the calendar's columns, by sem:order)."@en .
 c:durationProperty a owl:ObjectProperty ; rdfs:domain c:Calendar ; rdfs:range rdf:Property ;
     rdfs:comment "Property of an item that is its length in hours (default 1)."@en .
 c:fromHour a owl:DatatypeProperty ; rdfs:domain c:Calendar ; rdfs:range xsd:integer ; rdfs:comment "The first hour shown (default 8)."@en .
 c:toHour a owl:DatatypeProperty ; rdfs:domain c:Calendar ; rdfs:range xsd:integer ; rdfs:comment "The hour the day ends (exclusive; default 18)."@en .
-c:entryTitle a owl:ObjectProperty ; rdfs:range rdf:Property ; rdfs:comment "Property of an item (c:entry) that is its title or text."@en .
 c:entryDetail a owl:ObjectProperty ; rdfs:domain c:Calendar ; rdfs:range rdf:Property ;
     rdfs:comment "Property of an item whose value (a node with an rdfs:label, or a literal) is shown under its time; the value's sty:tone tints the item."@en .
 
@@ -89,7 +87,7 @@ c:OverlapsPhrase a c:Phrase ; rdfs:label "Overlaps"@en , "Перетинаєть
 c:CalendarRendering a sem:Rendering ;
     sem:targets c:Calendar ;
     sem:stratum 0 ;
-    sem:follows c:entry .
+    sem:follows c:item .
 c:CalendarRendering-fn a sem:Rule ; sem:implements c:CalendarRendering ; sem:function "calendar" .
 c:CalendarRendering-sparql-screen a sem:Rule ;
     sem:implements c:CalendarRendering ;
@@ -188,14 +186,14 @@ WHERE {
   } UNION {
     # Each item, in the cell of its day and start hour: where it starts in it, how long it is,
     # and its lane among the items of that day it overlaps (those starting earlier go first).
-    $this c:entry ?item . ?item ?dayP ?itemDay ; ?startP ?start0 .
+    $this c:item ?item . ?item ?dayP ?itemDay ; ?startP ?start0 .
     ?dayP rdfs:range ?range . ?itemDay a ?range
     OPTIONAL { $this c:durationProperty ?durP . ?item ?durP ?dur0 }
     BIND(xsd:integer(ROUND(xsd:decimal(?start0) * 60)) AS ?sm)
     BIND(xsd:integer(ROUND(COALESCE(xsd:decimal(?dur0), 1) * 60)) AS ?dm)
     BIND(xsd:integer(FLOOR(?sm / 60)) AS ?startHour)
     LATERAL { OPTIONAL { SELECT ?this ?item ?itemDay ?sm ?dm (COUNT(?other) AS ?overlaps) (SUM(?earlier) AS ?ahead) WHERE {
-      $this c:entry ?other ; c:dayProperty ?dayP2 ; c:startProperty ?startP2 . ?other ?dayP2 ?itemDay ; ?startP2 ?otherStart0 FILTER(?other != ?item)
+      $this c:item ?other ; c:dayProperty ?dayP2 ; c:startProperty ?startP2 . ?other ?dayP2 ?itemDay ; ?startP2 ?otherStart0 FILTER(?other != ?item)
       OPTIONAL { $this c:durationProperty ?durP2 . ?other ?durP2 ?otherDur0 }
       BIND(xsd:integer(ROUND(xsd:decimal(?otherStart0) * 60)) AS ?osm)
       BIND(xsd:integer(ROUND(COALESCE(xsd:decimal(?otherDur0), 1) * 60)) AS ?odm)
@@ -206,7 +204,7 @@ WHERE {
     BIND(COALESCE(?overlaps, 0) + 1 AS ?lanes)
     BIND(CONCAT("--sem-start: ", STR(?sm - ?startHour * 60), "; --sem-span: ", STR(?dm), "; --sem-lane: ", STR(?lane), "; --sem-lanes: ", STR(?lanes)) AS ?placeStyle)
     BIND(STR(?lane) AS ?placeKey)
-    OPTIONAL { $this c:entryTitle ?titleP . ?item ?titleP ?title0 }
+    OPTIONAL { $this c:labelProperty ?titleP . ?item ?titleP ?title0 }
     OPTIONAL { $this c:entryDetail ?detailP . ?item ?detailP ?detail0 . ?detail0 sty:tone ?entryTone }
     BIND(STR(COALESCE(?title0, REPLACE(STR(?item), "^.*[#/]", ""))) AS ?entryName)
     BIND(ENCODE_FOR_URI(STR(?item)) AS ?itemKey)
@@ -215,7 +213,7 @@ WHERE {
     BIND(IRI(CONCAT(STR($this), "/~entry-", ?itemKey)) AS ?placed)
   } UNION {
     # Conflicts: two items that overlap while sharing the value of a c:exclusiveBy shape on their class.
-    $this c:entry ?held1 , ?rival FILTER(?held1 != ?rival)
+    $this c:item ?held1 , ?rival FILTER(?held1 != ?rival)
     ?shape c:exclusiveBy ?ex ; sh:targetClass ?cls .
     ?held1 a ?cls ; ?ex ?held ; ?dayP ?conflictDay ; ?startP ?start0 .
     ?rival a ?cls ; ?ex ?held ; ?dayP ?conflictDay ; ?startP ?rivalStart0 .
@@ -258,13 +256,13 @@ WHERE {
     BIND(IRI(CONCAT(STR($this), "/~day-", ENCODE_FOR_URI(STR(?day)))) AS ?dayEl)
     BIND(IRI(CONCAT(STR($this), "/~day-", ENCODE_FOR_URI(STR(?day)), "-line")) AS ?line)
   } UNION {
-    $this c:entry ?item . ?item ?dayP ?itemDay ; ?startP ?start0 .
+    $this c:item ?item . ?item ?dayP ?itemDay ; ?startP ?start0 .
     ?dayP rdfs:range ?range . ?itemDay a ?range
     BIND(STR(xsd:integer(ROUND(xsd:decimal(?start0) * 60))) AS ?entryKey)
     BIND(IRI(CONCAT(STR($this), "/~day-", ENCODE_FOR_URI(STR(?itemDay)))) AS ?entryDay)
     BIND(IRI(CONCAT(STR($this), "/~entry-", ENCODE_FOR_URI(STR(?item)))) AS ?placed)
   } UNION {
-    $this c:entry ?held1 , ?rival FILTER(?held1 != ?rival)
+    $this c:item ?held1 , ?rival FILTER(?held1 != ?rival)
     ?shape c:exclusiveBy ?ex ; sh:targetClass ?cls .
     ?held1 a ?cls ; ?ex ?held ; ?dayP ?conflictDay ; ?startP ?start0 .
     ?rival a ?cls ; ?ex ?held ; ?dayP ?conflictDay ; ?startP ?rivalStart0 .
@@ -310,11 +308,11 @@ WHERE {
   $this a c:CalendarEntry ; c:of ?item ; c:onCalendar ?cal .
   ?cal c:startProperty ?startP . ?item ?startP ?start0 .
   OPTIONAL { ?cal c:durationProperty ?durP . ?item ?durP ?dur0 }
-  OPTIONAL { ?cal c:entryTitle ?titleP . ?item ?titleP ?title0 }
+  OPTIONAL { ?cal c:labelProperty ?titleP . ?item ?titleP ?title0 }
   OPTIONAL { ?cal c:entryDetail ?detailP . ?item ?detailP ?detailValue . OPTIONAL { ?detailPlainAt l10n:of ?detailValue ; l10n:name ?detailPlain }
   OPTIONAL { ?detailValue rdfs:label ?detailPlain FILTER(lang(?detailPlain) = "") FILTER(NOT EXISTS { ?l10nAt l10n:of ?detailValue ; l10n:name ?l10nPick }) } }
   LATERAL { OPTIONAL { SELECT ?this ?cal (MIN(?rivalTitle) AS ?firstRival) (COUNT(DISTINCT ?rival) AS ?rivals) WHERE {
-    $this c:conflictsWith ?rival . OPTIONAL { ?cal c:entryTitle ?titleP2 . ?rival ?titleP2 ?rivalTitle0 }
+    $this c:conflictsWith ?rival . OPTIONAL { ?cal c:labelProperty ?titleP2 . ?rival ?titleP2 ?rivalTitle0 }
     BIND(STR(COALESCE(?rivalTitle0, REPLACE(STR(?rival), "^.*[#/]", ""))) AS ?rivalTitle)
   } GROUP BY ?this ?cal } }
   OPTIONAL { ?overlapsPhraseAt l10n:of c:OverlapsPhrase ; l10n:name ?overlapsPhrase }
@@ -359,11 +357,11 @@ WHERE {
   $this a c:CalendarEntry ; c:of ?item ; c:onCalendar ?cal .
   ?cal c:startProperty ?startP . ?item ?startP ?start0 .
   OPTIONAL { ?cal c:durationProperty ?durP . ?item ?durP ?dur0 }
-  OPTIONAL { ?cal c:entryTitle ?titleP . ?item ?titleP ?title0 }
+  OPTIONAL { ?cal c:labelProperty ?titleP . ?item ?titleP ?title0 }
   OPTIONAL { ?cal c:entryDetail ?detailP . ?item ?detailP ?detailValue . OPTIONAL { ?detailPlainAt l10n:of ?detailValue ; l10n:name ?detailPlain }
   OPTIONAL { ?detailValue rdfs:label ?detailPlain FILTER(lang(?detailPlain) = "") FILTER(NOT EXISTS { ?l10nAt l10n:of ?detailValue ; l10n:name ?l10nPick }) } }
   LATERAL { OPTIONAL { SELECT ?this ?cal (MIN(?rivalTitle) AS ?firstRival) (COUNT(DISTINCT ?rival) AS ?rivals) WHERE {
-    $this c:conflictsWith ?rival . OPTIONAL { ?cal c:entryTitle ?titleP2 . ?rival ?titleP2 ?rivalTitle0 }
+    $this c:conflictsWith ?rival . OPTIONAL { ?cal c:labelProperty ?titleP2 . ?rival ?titleP2 ?rivalTitle0 }
     BIND(STR(COALESCE(?rivalTitle0, REPLACE(STR(?rival), "^.*[#/]", ""))) AS ?rivalTitle)
   } GROUP BY ?this ?cal } }
   OPTIONAL { ?overlapsPhraseAt l10n:of c:OverlapsPhrase ; l10n:name ?overlapsPhrase }
@@ -407,7 +405,7 @@ c:CalendarObjections-sparql a sem:Rule ;
 CONSTRUCT { ?objection a dnd:Objection ; dnd:receptacle ?r ; dnd:against ?drag ; dnd:reason ?reason . }
 WHERE {
   $this dnd:offered ?drag . ?drag dnd:carrying ?x .
-  $this c:entry ?x ; c:dayProperty ?dayP ; c:startProperty ?startP .
+  $this c:item ?x ; c:dayProperty ?dayP ; c:startProperty ?startP .
   OPTIONAL { $this c:fromHour ?from0 }
   OPTIONAL { $this c:toHour ?to0 }
   BIND(COALESCE(xsd:integer(?from0), 8) AS ?from)
@@ -421,7 +419,7 @@ WHERE {
   OPTIONAL { $this c:durationProperty ?durP . ?x ?durP ?xDur0 }
   BIND(xsd:integer(ROUND(xsd:decimal(?xStart0) * 60)) AS ?xsm)
   BIND(xsd:integer(ROUND(COALESCE(xsd:decimal(?xDur0), 1) * 60)) AS ?xdm)
-  $this c:entry ?o FILTER(?o != ?x)
+  $this c:item ?o FILTER(?o != ?x)
   ?o a ?cls ; ?ex ?oHeld ; ?dayP ?oDay ; ?startP ?oStart0 .
   OPTIONAL { $this c:durationProperty ?durP2 . ?o ?durP2 ?oDur0 }
   BIND(xsd:integer(ROUND(xsd:decimal(?oStart0) * 60)) AS ?osm)
@@ -449,14 +447,14 @@ c:CalendarMove a beh:Reaction ;
 CONSTRUCT { ?x ?dayP ?oldDay ; ?startP ?oldStart }
 WHERE {
   $event dnd:carrying ?x ; dnd:into ?slot . ?slot c:onDay ?day ; c:atHour ?h .
-  $this c:entry ?x ; c:dayProperty ?dayP ; c:startProperty ?startP .
+  $this c:item ?x ; c:dayProperty ?dayP ; c:startProperty ?startP .
   ?x ?dayP ?oldDay ; ?startP ?oldStart .
 }""" ;
     beh:inserts """
 CONSTRUCT { ?x ?dayP ?day ; ?startP ?start }
 WHERE {
   $event dnd:carrying ?x ; dnd:into ?slot . ?slot c:onDay ?day ; c:atHour ?h .
-  $this c:entry ?x ; c:dayProperty ?dayP ; c:startProperty ?startP .
+  $this c:item ?x ; c:dayProperty ?dayP ; c:startProperty ?startP .
   ?x ?startP ?oldStart .
   BIND(xsd:integer(ROUND(xsd:decimal(?oldStart) * 60)) AS ?om)
   BIND(?om - xsd:integer(FLOOR(?om / 60)) * 60 AS ?minutes)

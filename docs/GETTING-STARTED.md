@@ -276,8 +276,8 @@ checkbox for another. Adding mints a new item from the event; removing deletes t
 triples:
 
 ```turtle
-ex:list a c:List ; c:label "Groceries" ; c:sortBy ex:added ;
-    c:itemLabel rdfs:label ; c:itemChecked ex:got ; c:item ex:bread , ex:milk .
+ex:list a c:List ; c:label "Groceries" ; c:orderProperty ex:added ;
+    c:labelProperty rdfs:label ; c:itemChecked ex:got ; c:item ex:bread , ex:milk .
 ex:bread rdfs:label "Bread" ; ex:added 1 ; ex:got false .
 ex:milk rdfs:label "Milk" ; ex:added 2 ; ex:got true .
 

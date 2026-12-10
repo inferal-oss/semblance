@@ -876,14 +876,14 @@ c:byteSpan a sem:Term .
 c:byteWrap a sem:Term .
 c:canvas a sem:Term .
 c:caption a sem:Term .
-c:card a sem:Term .
+c:card a sem:RetiredTerm .
 c:cardContent a sem:Term .
 c:cardHref a sem:Term .
 c:cardLocked a sem:Term .
-c:cardOrder a sem:Term .
+c:cardOrder a sem:RetiredTerm .
 c:cardPerson a sem:Term .
 c:cardTag a sem:Term .
-c:cardTitle a sem:Term .
+c:cardTitle a sem:RetiredTerm .
 c:caret a sem:Term .
 c:case a sem:Term .
 c:caseRetention a sem:Term .
@@ -984,12 +984,12 @@ c:endProperty a sem:Term .
 c:endValue a sem:Term .
 c:endVariable a sem:Term .
 c:entries a sem:Term .
-c:entry a sem:Term .
+c:entry a sem:RetiredTerm .
 c:entryDetail a sem:Term .
 c:entryFor a sem:Term .
 c:entryPageSize a sem:Term .
 c:entryProperty a sem:Term .
-c:entryTitle a sem:Term .
+c:entryTitle a sem:RetiredTerm .
 c:error a sem:Term .
 c:eventCount a sem:Term .
 c:exampleRoot a sem:Term .
@@ -1110,7 +1110,7 @@ c:isSelected a sem:Term .
 c:item a sem:Term .
 c:itemChecked a sem:Term .
 c:itemImage a sem:Term .
-c:itemLabel a sem:Term .
+c:itemLabel a sem:RetiredTerm .
 c:itemLevel a sem:Term .
 c:itemOf a sem:Term .
 c:items a sem:Term .
@@ -1138,6 +1138,7 @@ c:label a sem:Term .
 c:labelFrom a sem:Term .
 c:labelPart a sem:Term .
 c:labelPlacement a sem:Term .
+c:labelProperty a sem:Term .
 c:labelVariable a sem:Term .
 c:lane a sem:Term .
 c:laneCount a sem:Term .
@@ -1268,6 +1269,7 @@ c:optionRow a sem:Term .
 c:options a sem:Term .
 c:optionsFrom a sem:Term .
 c:optionsInUse a sem:Term .
+c:orderProperty a sem:Term .
 c:original a sem:Term .
 c:overViewport a sem:Term .
 c:ownOnly a sem:Term .
@@ -1414,7 +1416,7 @@ c:slot a sem:Term .
 c:slotPrefix a sem:Term .
 c:slotVariable a sem:Term .
 c:snapDistance a sem:Term .
-c:sortBy a sem:Term .
+c:sortBy a sem:RetiredTerm .
 c:sortColumn a sem:Term .
 c:sortDescending a sem:Term .
 c:sortable a sem:Term .

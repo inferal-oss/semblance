@@ -26,9 +26,9 @@ boolean property to prevent moving selected items. This also removes their
 move controls and drag handle; other cards on the board still move.
 
 ```turtle
-ex:board a c:Board ; c:property ex:stage ; c:cardTitle rdfs:label ;
+ex:board a c:Board ; c:property ex:stage ; c:labelProperty rdfs:label ;
     c:cardHref ex:page ; c:cardContent ex:details ; c:cardLocked ex:locked ;
-    c:card ex:one, ex:two .
+    c:item ex:one, ex:two .
 ex:one ex:stage ex:Open ; rdfs:label "First task" ;
     ex:page "/tasks/one" ; ex:details ex:oneDetails .
 ex:oneDetails a c:Text ; c:label "Due Friday" .
@@ -84,7 +84,7 @@ ex:chart a c:ColumnChart ; c:label "Sales" ; c:view ex:sales ; c:categoryVariabl
 ```
 
 `c:RdfEditor` shows an RDF document as structure, and edits it when `c:editable true`. The document
-is the resources it lists (`c:entry`); each is a tree item with its predicates beside their objects,
+is the resources it lists (`c:item`); each is a tree item with its predicates beside their objects,
 and what nests is nested under where it is used: a blank node, a list, the reifiers of a statement
 (RDF 1.2, `~ r {| … |}`), and any other IRI on its twisty. An object that is a resource of the
 document jumps to it (`c:current`, so a `nav:Dimension` over it gives Back and Forward); a class or a
@@ -99,7 +99,7 @@ or a `predicate value` statement, Delete removes, Escape leaves a field. Which f
 state (`beh:viewState`), which undo leaves alone. The Text modality is a Turtle-like outline.
 
 With `c:validated true` each resource is checked against the SHACL shapes of its classes (the shapes
-layer's own check, run member-wise over `c:entry` by `val:EntryShapes`, so an edit re-checks the
+layer's own check, run member-wise over `c:item` by `val:EntryShapes`, so an edit re-checks the
 resource it changed); a value's problems show on its row, count problems on the predicate's, a
 missing required predicate on the resource's, each label `aria-invalid` and described by them. An
 adding field lists what the shapes expect, narrowed as you type: a missing required predicate
@@ -120,14 +120,14 @@ renderings run only on rows that have `c:diff`, so an editor without it pays not
 page's "Editing a dataset" shows all of it.
 
 ```turtle
-ex:editor a c:RdfEditor ; c:label "Library" ; c:entry ex:book , ex:author ; c:editable true ; c:arrows c:ArrowsCurrent .
-ex:changes a c:RdfEditor ; c:label "What changed" ; c:entry ex:book , ex:author ; c:diff true .
+ex:editor a c:RdfEditor ; c:label "Library" ; c:item ex:book , ex:author ; c:editable true ; c:arrows c:ArrowsCurrent .
+ex:changes a c:RdfEditor ; c:label "What changed" ; c:item ex:book , ex:author ; c:diff true .
 ex:undo a c:Button , beh:Undoer ; c:label "Undo" .
 ```
 
 For large documents, set `c:entryPageSize` to render only one page of
 top-level resources. Set `c:page` on the editor to change pages. Page numbers
-start at 1 and resources sort by IRI. Keep the document's `c:entry` statements
+start at 1 and resources sort by IRI. Keep the document's `c:item` statements
 in the graph when changing pages. A page change costs the rows of the page, not
 the size of the document. Links jump only to resources of the page, and arrows
 join rows of the page. The editor has no pager of its own yet (#526): the

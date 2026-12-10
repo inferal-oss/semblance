@@ -10,14 +10,14 @@ const c = (local: string) => NS.c + local
 const SH = NS.sh
 const RDFS_RANGE = NS.rdfs + 'range'
 const P = {
-  card: c('card'),
-  cardTitle: c('cardTitle'),
+  item: c('item'),
+  labelProperty: c('labelProperty'),
   cardHref: c('cardHref'),
   cardContent: c('cardContent'),
   cardLocked: c('cardLocked'),
   cardTag: c('cardTag'),
   cardPerson: c('cardPerson'),
-  cardOrder: c('cardOrder'),
+  orderProperty: c('orderProperty'),
   BoardCard: c('BoardCard'),
   onBoard: c('onBoard'),
   previousLane: c('previousLane'),
@@ -62,7 +62,7 @@ const board: FnRule = (ctx, focus) => {
   if (!named(property)) return []
   const o = ctx.out(focus)
   const counts = new Map<string, number>()
-  for (const card of ctx.objects(focus, P.card)) for (const lane of ctx.objects(card, property.value)) counts.set(lane.value, (counts.get(lane.value) ?? 0) + 1)
+  for (const card of ctx.objects(focus, P.item)) for (const lane of ctx.objects(card, property.value)) counts.set(lane.value, (counts.get(lane.value) ?? 0) + 1)
   const lanes = lanesOf(ctx, property).map((lane) => {
     const key = laneKey(lane)
     const n = counts.get(lane.value) ?? 0
@@ -97,15 +97,15 @@ const board: FnRule = (ctx, focus) => {
   const root = o.el('root', 'Div', { role: 'group', 'aria-label': label })
   for (const lane of lanes) o.t(root, H.hasChild, lane)
   o.t(focus, DND.memberOf, property)
-  const order = ctx.object(focus, P.cardOrder)
+  const order = ctx.object(focus, P.orderProperty)
   if (order) o.t(focus, DND.orderBy, order)
   o.renders(root)
   return o.quads
 }
 
 /**
- * One card of a board (sem:forEach c:card): mints its c:BoardCard, names its neighbouring lanes,
- * and puts it in its lane by c:cardOrder. Moving a card re-runs this evaluation alone.
+ * One card of a board (sem:forEach c:item): mints its c:BoardCard, names its neighbouring lanes,
+ * and puts it in its lane by c:orderProperty. Moving a card re-runs this evaluation alone.
  */
 const boardCard: FnRule = (ctx, focus, item) => {
   if (!item) return []
@@ -123,20 +123,20 @@ const boardCard: FnRule = (ctx, focus, item) => {
   const locked = named(lockedProperty) && ctx.object(item, lockedProperty.value)?.value === 'true'
   if (!locked && ctx.match(focus, RDF_TYPE, DND.Sortable).length) {
     o.t(card, RDF_TYPE, ctx.nn(DND.Draggable)).t(card, DND.carries, item)
-    const titleProperty = ctx.object(focus, P.cardTitle)
+    const titleProperty = ctx.object(focus, P.labelProperty)
     const title = named(titleProperty) ? text(ctx, item, titleProperty.value) : undefined
     if (title !== undefined) o.t(card, DND.name, title)
   }
   if (at > 0) o.t(card, P.previousLane, lanes[at - 1]!)
   if (at < lanes.length - 1) o.t(card, P.nextLane, lanes[at + 1]!)
-  const orderBy = ctx.object(focus, P.cardOrder)
+  const orderBy = ctx.object(focus, P.orderProperty)
   const key = named(orderBy) ? ctx.object(item, orderBy.value) : undefined
   // Missing keys sort last.
   o.t(card, SEM.orderKey, key?.value ?? '￿')
   o.t(o.node(laneKey(lane!) + '-cards'), H.hasChild, card)
   return o.quads
 }
-boardCard.watches = () => new Set([RDF_TYPE, NS.c + 'property', P.cardOrder, P.cardTitle, P.cardLocked])
+boardCard.watches = () => new Set([RDF_TYPE, NS.c + 'property', P.orderProperty, P.labelProperty, P.cardLocked])
 
 // --- a card ---------------------------------------------------------------------------------------
 
@@ -144,7 +144,7 @@ const cardView: FnRule = (ctx, focus) => {
   const item = ctx.object(focus, C.of)
   const on = ctx.object(focus, P.onBoard)
   if (!item || !on) return []
-  const titleProperty = ctx.object(on, P.cardTitle)
+  const titleProperty = ctx.object(on, P.labelProperty)
   const title = named(titleProperty) ? text(ctx, item, titleProperty.value) : undefined
   if (title === undefined) return []
   const hrefProperty = ctx.object(on, P.cardHref)
@@ -294,7 +294,7 @@ const remove: ReactionFn = (ctx) => {
   }
   const on = ctx.object(ctx.target, P.onBoard)
   if (!item || !on) return none()
-  return { add: [], remove: [...ctx.match(on, P.card, item), ...ctx.match(item, null, null)] }
+  return { add: [], remove: [...ctx.match(on, P.item, item), ...ctx.match(item, null, null)] }
 }
 
 export const reactions: Record<string, ReactionFn> = {

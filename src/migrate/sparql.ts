@@ -97,11 +97,15 @@ type Binding = Map<string, Node>
 /** Every way a pattern matches a graph of frozen triples. */
 function match(graph: string[], pattern: Triple[]): Binding[] {
   if (!pattern.length) return []
+  // Every IRI a pattern names must be in the graph for it to match: without one there is no row, and no store to make.
+  const text = graph.join('\n')
+  const named = pattern.flatMap((t) => [predicateIri(t), ...[t.s, t.o].map((n) => (n.k === 'iri' ? n.v : undefined))]).filter((x): x is string => x !== undefined)
+  if (named.some((iri) => !text.includes(`<${iri}>`))) return []
   // A store per match, disposed: an engine's memory is not collected, and a migration over a site
   // matches once per query it rewrites.
   const store = createStore('wat')
   try {
-    store.loadTurtle(graph.join('\n'))
+    store.loadTurtle(text)
     const rows = store.select(`SELECT * WHERE { ${pattern.map(patternTriple).join(' ')} }`, [store.factory.defaultGraph()])
     return rows.map((r) => new Map([...r].map(([k, v]) => [k, nodeOf(v as StoreTerm)])))
   } finally {
@@ -352,7 +356,9 @@ function applyOp(
       const kept = template.filter((t) => !removed.has(key(t)))
       const text = writeTriples([...kept, ...added], merged, dollars)
       const open = full.indexOf(q.templateText!, q.select.at)
-      edits.push({ at: open, end: open + q.templateText!.length, text: `\n  ${text}\n` })
+      const swapped = appended.length ? undefined : swapInPlace(full, { at: open, end: open + q.templateText!.length, triples: template }, removed, added, merged)
+      if (swapped) edits.push(...swapped)
+      else edits.push({ at: open, end: open + q.templateText!.length, text: `\n  ${text}\n` })
       if (appended.length) edits.push({ at: q.select.where.end - 1, end: q.select.where.end - 1, text: `\n  ${appended.join('\n  ')}\n` })
     } else if (template.some((t) => deletedPredicates.includes(predicateIri(t) ?? ''))) {
       const guards = whereTriples.filter((t) => !write.del.some((d) => key(d) === key(t)))
@@ -460,7 +466,10 @@ function applyOp(
       const plain = add.filter((t) => (t.s as { v?: string }).v !== '__bind')
       const binds = add.filter((t) => (t.s as { v?: string }).v === '__bind').map((t) => (t.o as { value: string }).value)
       const parts = [remaining.length || plain.length ? writeTriples([...remaining, ...plain], merged, dollars) : '', union ?? '', ...binds].filter(Boolean)
-      edits.push({ at: block.at, end: block.end, text: parts.join('\n  ') })
+      // A predicate that only takes another name is renamed where it is written; the rest of the block stays as it was.
+      const swapped = union === undefined && !binds.length ? swapInPlace(full, block, gone, plain, merged) : undefined
+      if (swapped) edits.push(...swapped)
+      else edits.push({ at: block.at, end: block.end, text: parts.join('\n  ') })
     })
     // Patterns the holder alone satisfied: the discriminator goes into the WHERE.
     if (holder.length && !holderMoves.size) {
@@ -485,11 +494,46 @@ function applyOp(
 
   if (!edits.length) return undefined
   edits.sort((a, b) => b.at - a.at)
-  let text = full
-  for (const e of edits) text = text.slice(0, e.at) + e.text + text.slice(e.end)
-  let result = restoreDollars(text.slice(offset), dollars)
+  // The edits are made on the query as written ($x and ?x are one length): what they leave keeps its
+  // own spelling, so a ?this a subquery projects stays ?this, and only what they write is spelled anew.
+  let text = head + body
+  for (const e of edits) text = text.slice(0, e.at) + restoreDollars(e.text, dollars) + text.slice(e.end)
+  let result = text.slice(offset)
   result = removeDeadBinds(result, head, q)
   return result
+}
+
+/**
+ * The edits renaming a block's (or a template's) predicates in place, when that is all its rewrite does: each triple it
+ * takes out comes back with the same subject and object under one other predicate, every triple of the
+ * block with that predicate is taken, and the block names the predicate nowhere else. Otherwise none.
+ */
+function swapInPlace(full: string, block: { at: number; end: number; triples: Triple[] }, gone: Set<string>, plain: Triple[], prefixes: Map<string, string>): { at: number; end: number; text: string }[] | undefined {
+  if (block.triples.some((t) => !['link', 'var'].includes((t.p as { k: string }).k))) return undefined
+  const kept = new Set(plain.map(key))
+  const removed = block.triples.filter((t) => gone.has(key(t)) && !kept.has(key(t)))
+  const added = plain.filter((t) => !gone.has(key(t)))
+  if (!removed.length || added.length !== removed.length) return undefined
+  const names = new Map<string, string>()
+  for (const r of removed) {
+    const i = added.findIndex((a) => (a.p as { k: string }).k === 'link' && nodeKey(a.s) === nodeKey(r.s) && nodeKey(a.o) === nodeKey(r.o))
+    if (i < 0) return undefined
+    const [from, to] = [predicateIri(r)!, predicateIri(added.splice(i, 1)[0]!)!]
+    if ((names.get(from) ?? to) !== to) return undefined
+    names.set(from, to)
+  }
+  for (const t of block.triples) {
+    if (names.has(predicateIri(t) ?? '') && !gone.has(key(t))) return undefined
+    if ([t.s, t.o].some((n) => n.k === 'iri' && names.has(n.v))) return undefined
+  }
+  const out: { at: number; end: number; text: string }[] = []
+  for (const tok of lex(full.slice(block.at, block.end))) {
+    const prefix = tok.k === 'pname' ? tok.text.slice(0, tok.text.indexOf(':')) : undefined
+    const iri = tok.k === 'iri' ? tok.text.slice(1, -1) : prefix !== undefined && prefixes.has(prefix) ? prefixes.get(prefix)! + tok.text.slice(prefix.length + 1) : undefined
+    const to = iri === undefined ? undefined : names.get(iri)
+    if (to) out.push({ at: block.at + tok.at, end: block.at + tok.end, text: compactIri(to, prefixes, prefix) })
+  }
+  return out.length ? out : undefined
 }
 
 function restoreDollars(text: string, dollars: Set<string>): string {
