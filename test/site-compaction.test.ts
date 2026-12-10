@@ -17,10 +17,20 @@ const MiB = (n: number) => (n / 2 ** 20).toFixed(0) + ' MiB'
  * A slice is timed by its thread's CPU time where Node reports it (process.threadCpuUsage): the work
  * it does, not the time a loaded machine left the test waiting (one slice of 117 ms on the wall
  * clock in a full suite, 8.3 ms alone; #670).
+ *
+ * The thread's CPU time still holds what the VM does on that thread meanwhile. On a loaded machine
+ * (two of these runs side by side) one or two of the 40 to 60 slices take 20 to 80 ms of it: a major
+ * collection of the 1.4 GiB heap inside the slice (70 to 115 ms by V8's own count), or a pause no
+ * statement of the slice accounts for (each step timed: the pause lands on whichever call comes
+ * first at that moment, and moves when that call is warmed or split off; #694). So a few slices may
+ * pass their bound, up to PAUSES of them and none past PAUSE_CAP: an overrun of the slice's own
+ * work is in every slice it reaches, a pause in one.
  */
 const BUDGET = 8
 const CHUNK_OVERRUN = 6
 const GROWTH_OVERRUN = 20
+const PAUSES = 3
+const PAUSE_CAP = 150
 /** The main thread's CPU time in ms (Node 23.9 and later), else the wall clock. */
 const threadMs: () => number = typeof (process as { threadCpuUsage?: unknown }).threadCpuUsage === 'function'
   ? () => {
@@ -96,10 +106,12 @@ describe('the site after a visit of every page, compacted', () => {
     expect(c.after).toBe(store.memoryBytes())
     expect(c.after).toBeLessThan(visited)
     expect(graph()).toEqual(held)
-    // Each slice stays within its budget, but for the chunk it started last and the memory growth.
+    // Each slice stays within its budget, but for the chunk it started last and the memory growth,
+    // and for the VM's pauses on a loaded machine (above).
     const longest = (grew: boolean) => Math.max(0, ...slices.filter((x) => x.grew === grew).map((x) => x.ms))
-    expect(longest(false)).toBeLessThan(BUDGET + CHUNK_OVERRUN)
-    expect(longest(true)).toBeLessThan(BUDGET + GROWTH_OVERRUN)
+    const over = slices.filter((x) => x.ms >= BUDGET + (x.grew ? GROWTH_OVERRUN : CHUNK_OVERRUN))
+    expect(over.length, `over their bound: ${over.map((x) => x.ms.toFixed(1)).join(', ')} ms`).toBeLessThanOrEqual(PAUSES)
+    expect(Math.max(...slices.map((x) => x.ms))).toBeLessThan(PAUSE_CAP)
     expect(again.map(show)).toEqual(before)
     // Interaction goes on: every page again, then the estimate still matches what a fresh copy needs.
     for (const p of pages) show(p)
