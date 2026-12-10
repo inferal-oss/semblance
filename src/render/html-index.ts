@@ -44,7 +44,20 @@ export interface HNode {
   inputs?: SmallSet
 }
 
-/** Every field stated from the start, so every node has one shape, its fields held in the object. */
+/** The fields few nodes have, held apart from the node (#679): a node is nine fields, not fourteen. */
+class RareFields {
+  slot?: string = undefined
+  others?: Record<string, string[]> = undefined
+  island?: string = undefined
+  tag?: string = undefined
+  component?: string = undefined
+  inputs: SmallSet = undefined
+}
+
+/**
+ * Every field stated from the start, so every node has one shape, its fields held in the object. The
+ * rare ones are accessors on the prototype, kept in one object made when the first of them is set.
+ */
 class IndexNode implements HNode {
   cls?: string = undefined
   data?: string = undefined
@@ -52,17 +65,27 @@ class IndexNode implements HNode {
   attrNodes: SmallSet = undefined
   children: SmallSet = undefined
   parents: SmallSet = undefined
-  slot?: string = undefined
   orderKey?: string = undefined
   parsedKey?: ParsedKey = undefined
-  others?: Record<string, string[]> = undefined
-  island?: string = undefined
-  tag?: string = undefined
-  component?: string = undefined
-  inputs?: SmallSet = undefined
+  private rare?: RareFields = undefined
+  private put<K extends keyof RareFields>(k: K, v: RareFields[K]) {
+    if (v !== undefined || this.rare) (this.rare ??= new RareFields())[k] = v
+  }
+  get slot() { return this.rare?.slot }
+  set slot(v) { this.put('slot', v) }
+  get others() { return this.rare?.others }
+  set others(v) { this.put('others', v) }
+  get island() { return this.rare?.island }
+  set island(v) { this.put('island', v) }
+  get tag() { return this.rare?.tag }
+  set tag(v) { this.put('tag', v) }
+  get component() { return this.rare?.component }
+  set component(v) { this.put('component', v) }
+  get inputs() { return this.rare?.inputs }
+  set inputs(v) { this.put('inputs', v) }
 }
-/** An IndexNode's own bytes (src/small.ts): its 14 fields. */
-const NODE_BYTES = small.objectBytes(14)
+/** An IndexNode's own bytes (src/small.ts): its 9 fields, and its rare ones' 6 where it has them. */
+const nodeBytes = (n: HNode) => small.objectBytes(9) + ((n as { rare?: RareFields }).rare ? small.objectBytes(6) : 0)
 
 /** The current value of one input of an island (ext:input on its slot). */
 export interface IslandInput {
@@ -206,7 +229,7 @@ export class HtmlIndex {
   footprint(): Record<string, number> {
     let nodesBytes = small.mapBytes(this.nodes.size)
     for (const n of this.nodes.values()) {
-      nodesBytes += NODE_BYTES + small.setOfBytes(n.attrNodes) + small.setOfBytes(n.children) + small.setOfBytes(n.parents) + small.setOfBytes(n.inputs) + small.mapOfBytes(n.props)
+      nodesBytes += nodeBytes(n) + small.setOfBytes(n.attrNodes) + small.setOfBytes(n.children) + small.setOfBytes(n.parents) + small.setOfBytes(n.inputs) + small.mapOfBytes(n.props)
       for (const [, values] of small.entries(n.props)) nodesBytes += small.setOfBytes(values)
     }
     let attrsBytes = small.mapBytes(this.attrs.size)
