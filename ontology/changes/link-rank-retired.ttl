@@ -6,6 +6,7 @@
 # What changed for whoever has to move with it: AGENTS.md, "When a component changes".
 
 change:link-rank-retired a chg:Change ;
+    chg:release "0.1.0" ;
     rdfs:label "c:linkRank is retired"@en ;
     chg:issue <https://github.com/inferal-oss/semblance/issues/615> ;
     chg:motivation """c:linkRank was declared as a derived property of a c:ResultGraph's links (a link's place among

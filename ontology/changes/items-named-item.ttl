@@ -9,6 +9,7 @@
 # What changed for whoever has to move with it: AGENTS.md, "When a component changes".
 
 change:items-named-item a chg:Change ;
+    chg:release "0.1.0" ;
     rdfs:label "A component's data items are c:item: c:card and c:entry are retired"@en ;
     chg:issue <https://github.com/inferal-oss/semblance/issues/611> ;
     chg:motivation """A c:Board's c:card, a c:Calendar's, a c:Outline's and an c:RdfEditor's c:entry and a c:List's

@@ -6,6 +6,7 @@
 # What changed for whoever has to move with it: AGENTS.md, "When a component changes".
 
 change:component-shapes a chg:Change ;
+    chg:release "0.1.0" ;
     rdfs:label "Shapes for the components that had none"@en ;
     chg:issue <https://github.com/inferal-oss/semblance/issues/614> ;
     chg:motivation """About 75 component classes that people author had no SHACL shape of their own or of a superclass

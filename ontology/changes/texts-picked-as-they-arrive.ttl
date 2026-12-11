@@ -9,6 +9,7 @@
 # What changed for whoever has to move with it: AGENTS.md, "When a component changes".
 
 change:texts-picked-as-they-arrive a chg:Change ;
+    chg:release "0.1.0" ;
     rdfs:label "A text's translations are picked in the change that brings them, member by member"@en ;
     chg:issue <https://github.com/inferal-oss/semblance/issues/589> ;
     chg:motivation """A SPARQL rule reads a translated text as its twin (l10n:Terms), else the one value it has. While

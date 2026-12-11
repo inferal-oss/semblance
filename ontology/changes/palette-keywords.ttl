@@ -8,6 +8,7 @@
 # What changed for whoever has to move with it: AGENTS.md, "When a component changes".
 
 change:palette-keywords a chg:Change ;
+    chg:release "0.1.0" ;
     rdfs:label "A palette item is found by its c:keywords, and a disabled item is not listed"@en ;
     chg:issue <https://github.com/inferal-oss/semblance/issues/166> ;
     chg:motivation """A command palette matched only an item's label, so an item could be found by another name, or a

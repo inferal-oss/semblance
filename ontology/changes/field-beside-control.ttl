@@ -8,6 +8,7 @@
 # What changed for whoever has to move with it: AGENTS.md, "When a component changes".
 
 change:field-beside-control a chg:Change ;
+    chg:release "0.1.0" ;
     rdfs:label "What sits beside a field in a row is centred on its control"@en ;
     chg:issue <https://github.com/inferal-oss/semblance/issues/518> ;
     chg:motivation """In a row of a list (pos:Subgrid), a labelled field was one grid item, so a tag, a unit or a

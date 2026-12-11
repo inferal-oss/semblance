@@ -8,6 +8,7 @@
 # What changed for whoever has to move with it: AGENTS.md, "When a component changes".
 
 change:diff-view a chg:Change ;
+    chg:release "0.1.0" ;
     rdfs:label "A text diff view: c:DiffView over c:DiffLines"@en ;
     chg:issue <https://github.com/inferal-oss/semblance/issues/244> ;
     chg:motivation """Apps showing changes to source or other ordered text had to build the signs, colours and

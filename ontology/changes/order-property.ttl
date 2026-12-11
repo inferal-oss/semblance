@@ -9,6 +9,7 @@
 # What changed for whoever has to move with it: AGENTS.md, "When a component changes".
 
 change:order-property a chg:Change ;
+    chg:release "0.1.0" ;
     rdfs:label "The property items are ordered by is c:orderProperty: c:cardOrder and c:sortBy are retired"@en ;
     chg:issue <https://github.com/inferal-oss/semblance/issues/611> ;
     chg:motivation """A c:Board's c:cardOrder and a c:List's or c:Outline's c:sortBy both named the property of an item

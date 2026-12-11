@@ -9,34 +9,7 @@ and from `semblance changes`.
 
 ## Unreleased
 
-- Engine stores compact in idle time only once the store has been quiet for 3 s (fewer than 1024
-  changes; `compaction.quiet`), so a copy no longer starts while a page renders, to be outrun and
-  abandoned, and they compact when live state is below 0.7 of the memory, not half. The memory
-  pressure effect carries a compaction in flight on in idle callbacks until it swaps, also after idle
-  warming has stopped: a copy that took a slice every two seconds (a minute and more holding both
-  instances) now takes one quiet moment. `footprint()` reports the instances dropped and not yet
-  collected (`dropped`, `droppedBytes`). On the site's examples (Chrome 159, 5 s on each page, three
-  runs each) the engines' memory peaks at 412 MiB on average, not 451, and a minute after the walk
-  holds 75 MiB, not 95 (283 after a fast walk) (#555).
-- WAT: a zero-length path (`*`, `?`) with a constant end matches that constant when the other end
-  is a variable already bound to it (by `VALUES`, `BIND` or a join), in the graph or not, as on
-  Rust; only with both ends variables must the match be a node of the graph. Maintained views of
-  `sparql11/property-path#pp02` and `#pp28a` no longer lose the zero-length row (#619).
-- Cost cases for the site's interactions, on every store (`test/cost-site.ts`): removing,
-  moving, dragging, undoing and redoing a card, sorting a table, filtering and paging a data grid,
-  arrow keys in a tree and a combobox, expanding a tree, a dialog, typeahead, a sheet's formulas,
-  following links, and typing in a block editor, each the same after the app, its history and the
-  collections around it grew. A card's move costs the board's size (#651) (#617).
-- Constant cost is checked on every store: the cost harness (`test/cost-harness.ts`) runs the
-  interaction cost test on WAT, Rust and Oxigraph, and counts the engines' batched reads
-  (`matchBatch`) and prepared rule evaluation (`constructFor`) with `match`, `select` and
-  `construct`, calls as well as rows (#617).
-- Component shapes for the classes that had none: every series chart (one shared shape: a required `c:view` and its variables), the inputs and controls, overlays, feedback, actions, disclosure, navigation, data and layout components; `test/shape-coverage.test.ts` lists any component class left without one, unless allowed with a reason (#614).
-- The framework's own words are `c:Phrase`s in English, Ukrainian, German and Arabic, read alike by each SPARQL rule and its function twin (`util.say`): about 110 names, buttons, placeholders and statuses that stayed English in every language. The framework shapes' `sh:message`s are translated too (their property shapes are named), and `test/phrases.test.ts` finds words a rule or twin writes as a literal (#612).
-- The sheet is a WAI-ARIA grid (rows, column and row headers, `aria-rowindex`/`aria-colindex`, `aria-selected` on the selected range); toolbars take the arrow keys, Home and End with one tab stop for their buttons (`key:ToolbarNavigation`, used by `c:Toolbar`, `c:Taskbar`, the block editor's and the workbench's toolbars); a data grid column's separator says its maximum width (#613).
-- Component styles mirror in a right-to-left page: the theme files' physical sides are logical properties, or carry `sty:physical` with the reason, and `test/rtl-sides.test.ts` checks it; a blockquote's bar, a flip control, a switch's thumb and a stepper's connector move to the other side in Arabic (#616).
-
-## 0.1.0 (unreleased)
+## 0.1.0 (2026-12-11)
 
 Engine ABI: 4.
 
@@ -160,6 +133,12 @@ The first release. Node 22.12 or later; Vite 8 for the browser and the plugin.
   `ldes:amount` newest versions of each entity (`ldes:versionOfPath`); `ret:pinned true` keeps a
   member whatever the policies say, and memory pressure does not take it, until it is unpinned. An
   offload's trim and a recall of the same chunk do not race.
+  A collection marked `ret:Fragmented` keeps its owned data out of memory a fragment at a time, written
+  to IndexedDB before it leaves and read back when a rule, a view or the page needs it; what cannot be
+  stored stays and is announced (RETENTION.md §9). Engine stores compact in idle time once the store has
+  been quiet (`compaction.quiet`), at under 0.7 of their memory, and `footprint()` reports the instances
+  dropped and not yet collected (`dropped`, `droppedBytes`) (#555, #668). Pages load the graphs they
+  name as they need them (#553).
 - Maintained views (`iv:`): SPARQL views kept current by deltas, an interaction costing what it
   changes; templates (`iv:targets`, `iv:perReferrer`) may arrive at any time and hear of the
   referrers rules derive; a maintained rule whose view the one-time check rejects is evaluated
@@ -191,6 +170,20 @@ The first release. Node 22.12 or later; Vite 8 for the browser and the plugin.
   the rest of the graphs arrive takes in what the page reached names first, and the rest in slices.
 - Safe authoring: what an authored graph may render ([docs/SAFETY.md](docs/SAFETY.md)).
 - RDF Jelly, binary and streaming ([docs/JELLY.md](docs/JELLY.md)).
+- Constant cost is checked on every store (WAT, Rust, Oxigraph): the cost harness
+  (`test/cost-harness.ts`) counts batched reads and prepared rule evaluation as well as matches, and
+  the site's interactions (a card moved or undone, a table sorted, a grid filtered and paged, a tree
+  and a combobox by keyboard, a sheet's formulas, a block editor typed in) cost the same however the
+  app, its history and its collections grew (`test/cost-site.ts`) (#617, #651).
+- Every component class has a SHACL shape, and `test/shape-coverage.test.ts` names any left without
+  one (#614).
+- The framework's own words are `c:Phrase`s in English, Ukrainian, German and Arabic, read alike by
+  each SPARQL rule and its function twin, and the framework shapes' messages are translated (#612).
+- The sheet is a WAI-ARIA grid; toolbars take the arrow keys, Home and End with one tab stop
+  (`key:ToolbarNavigation`); a data grid column's separator says its maximum width (#613).
+- Component styles mirror in a right-to-left page: the themes use logical sides, or say why a side is
+  physical (`sty:physical`) (#616).
+- WAT and Rust agree on zero-length paths (`*`, `?`) whose other end is already bound (#619).
 - Versions and changes: each component has a version and a hash of what the ontology says about it;
   every change states why and what, with migrations forward and back
   ([docs/MIGRATIONS.md](docs/MIGRATIONS.md)). A retired term is reported at run time, and moved on

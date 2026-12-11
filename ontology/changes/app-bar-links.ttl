@@ -8,6 +8,7 @@
 # What changed for whoever has to move with it: AGENTS.md, "When a component changes".
 
 change:app-bar-links a chg:Change ;
+    chg:release "0.1.0" ;
     rdfs:label "Links and buttons with a logo in an app bar; a button's c:logo"@en ;
     chg:issue <https://github.com/inferal-oss/semblance/issues/550> ;
     chg:motivation """An app bar holds links as well as buttons (the app's source, its docs, a profile), but a c:Link

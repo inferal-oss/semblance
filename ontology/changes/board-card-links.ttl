@@ -8,6 +8,7 @@
 # What changed for whoever has to move with it: AGENTS.md, "When a component changes".
 
 change:board-card-links a chg:Change ;
+    chg:release "0.1.0" ;
     rdfs:label "Board cards can link their title, show a component and be locked in their lane"@en ;
     chg:issue <https://github.com/inferal-oss/semblance/issues/240> ;
     chg:motivation """A c:Board card showed only its title, tag and person, so a board of work items could not link

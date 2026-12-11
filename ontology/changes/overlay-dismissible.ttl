@@ -8,6 +8,7 @@
 # What changed for whoever has to move with it: AGENTS.md, "When a component changes".
 
 change:overlay-dismissible a chg:Change ;
+    chg:release "0.1.0" ;
     rdfs:label "An overlay can stay open until a required step is done (c:dismissible false)"@en ;
     chg:issue <https://github.com/inferal-oss/semblance/issues/87> ;
     chg:motivation """Every dialog and drawer closed by its ✕, a click on its scrim and Escape, so a panel that shows a

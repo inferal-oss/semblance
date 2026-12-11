@@ -8,6 +8,7 @@
 # What changed for whoever has to move with it: AGENTS.md, "When a component changes".
 
 change:shared-property-domains a chg:Change ;
+    chg:release "0.1.0" ;
     rdfs:label "Shared properties have no narrow rdfs:domain; the Reference lists a property under every class that uses it"@en ;
     chg:issue <https://github.com/inferal-oss/semblance/issues/611> ;
     chg:motivation """Properties many components use (c:property, c:controls, c:of, c:children, c:content, …) had the
