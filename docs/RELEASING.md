@@ -168,11 +168,14 @@ The repository cannot do this; an owner of the npm org does, on npmjs.com:
    the package's Settings → Trusted publishing → GitHub Actions, with the organization or user
    `inferal-oss`, the repository `semblance`, the workflow filename `release.yml`, and no environment.
    The workflow then publishes with its OIDC token, with provenance, and no npm token is stored.
-3. **The first publish.** npm attaches a trusted publisher to a package that exists. If npmjs.com
-   does not offer one for a name not yet published, the first release publishes each package once
-   with a granular access token limited to `@semblance-dev` (as the secret `NPM_TOKEN`, which the
-   workflow's npm reads as `NODE_AUTH_TOKEN`; add `env: { NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }} }`
-   to the publish step for that run), then step 2, then the secret is deleted.
+3. **The first publish.** npm attaches a trusted publisher to a package that exists, and a token
+   that bypasses 2FA no longer publishes directly (it stages). So a name is first made to exist by
+   staging: from a maintainer's machine, logged in (`npm login`), `npm stage publish --access public`
+   of a minimal manifest per package (the name, a `0.0.0-placeholder` version and `repository`).
+   npm publishes a public `0.0.0-stage` placeholder for a package that did not exist; the staged
+   version is rejected (Staged Packages on npmjs.com), never approved. Then step 2, and the tag:
+   a new trusted publisher must publish within two days, or it expires and is made again. 0.1.0 went
+   this way ([staged publishing](https://docs.npmjs.com/staged-publishing)).
 4. **Package settings.** Under each package's Settings → Publishing access: "Require two-factor
    authentication and disallow tokens" once trusted publishing works, so only the workflow publishes.
 
