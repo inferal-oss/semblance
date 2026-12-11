@@ -91,7 +91,8 @@ and push to `main` that touches what ships) is the consumer's view:
    wat, N3 and Oxigraph stores work, and a rust store says to install it.
 
 The Package workflow then runs the Release workflow's staging as `npm publish --dry-run` (staging packs
-the same tarball), package by package in its order. It prints the version and the engines' ABI, for the release notes. `--keep`
+the same tarball), package by package in its order; between releases, when the version is on npm
+already and npm refuses a dry run over it, as `npm pack --dry-run`. It prints the version and the engines' ABI, for the release notes. `--keep`
 leaves the tarballs and the projects in place to look at; `--no-build` packs the `lib/` already built.
 
 ## Versions
