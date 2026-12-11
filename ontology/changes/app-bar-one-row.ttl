@@ -8,6 +8,7 @@
 # What changed for whoever has to move with it: AGENTS.md, "When a component changes".
 
 change:app-bar-one-row a chg:Change ;
+    chg:release "0.1.0" ;
     rdfs:label "An app bar is one row while it fits: its actions and end actions in one group after the brand"@en ;
     chg:issue <https://github.com/inferal-oss/semblance/issues/570> ;
     chg:motivation """A bar with c:endActions was two rows on every screen wider than medium, however wide: a grid

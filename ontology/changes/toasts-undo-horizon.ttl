@@ -10,6 +10,7 @@
 # What changed for whoever has to move with it: AGENTS.md, "When a component changes".
 
 change:toasts-undo-horizon a chg:Change ;
+    chg:release "0.1.0" ;
     rdfs:label "Announcements that matter wait to be dismissed; an Undoer with nothing to undo is disabled and says where history starts"@en ;
     chg:issue <https://github.com/inferal-oss/semblance/issues/530> ;
     chg:motivation """An announced toast left as soon as newer announcements filled its region's c:limit, or when

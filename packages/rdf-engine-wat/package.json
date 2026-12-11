@@ -1,7 +1,6 @@
 {
   "name": "@semblance-dev/rdf-engine-wat",
   "version": "0.1.0",
-  "private": true,
   "license": "MIT OR Apache-2.0",
   "type": "module",
   "description": "Semblance's SPARQL engine, written in WebAssembly text: the build @semblance-dev/semblance's wat store runs",

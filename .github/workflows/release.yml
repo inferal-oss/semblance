@@ -45,6 +45,11 @@ jobs:
       # Builds every package's lib/ and checks the tarballs as a consumer installs them.
       - run: npm run pack:check
       - name: Publish, the engines first
+        # The first release only: npm attaches a trusted publisher to a package that exists, so 0.1.0
+        # publishes with a granular token limited to @semblance-dev (docs/RELEASING.md, "Set up on
+        # npmjs.com", step 3). Removed, with the secret, once the trusted publishers are set.
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           for dir in packages/rdf-engine-wat packages/rdf-engine-rust . packages/react; do
             name=$(node -p "require('./$dir/package.json').name")

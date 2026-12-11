@@ -8,6 +8,7 @@
 # What changed for whoever has to move with it: AGENTS.md, "When a component changes".
 
 change:code-says-its-language a chg:Change ;
+    chg:release "0.1.0" ;
     rdfs:label "Code says its language in its markup: language-… on a code editor's text area and on Turtle blocks"@en ;
     chg:issue <https://github.com/inferal-oss/semblance/issues/578> ;
     chg:motivation """What reads a page's RDF/HTML as code (its Markdown, toMarkdown, which the site's /llms/ pages

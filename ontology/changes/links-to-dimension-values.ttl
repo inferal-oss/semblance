@@ -9,6 +9,7 @@
 # What changed for whoever has to move with it: AGENTS.md, "When a component changes".
 
 change:links-to-dimension-values a chg:Change ;
+    chg:release "0.1.0" ;
     rdfs:label "A link to a value of a dimension goes where that value is shown; a key is sem:slug unless stated"@en ;
     chg:issue <https://github.com/inferal-oss/semblance/issues/564> ;
     chg:motivation """A link (c:to) reached a component that is shown, or a term that a dimension of terms shows (the

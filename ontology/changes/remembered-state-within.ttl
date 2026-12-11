@@ -6,6 +6,7 @@
 # What changed for whoever has to move with it: AGENTS.md, "When a component changes".
 
 change:remembered-state-within a chg:Change ;
+    chg:release "0.1.0" ;
     rdfs:label "per:retention is a ret:Within, measured from the data's age"@en ;
     chg:issue <https://github.com/inferal-oss/semblance/issues/530> ;
     chg:motivation """Remembered state is data a person owns, yet its retention was a one-off: an xsd:duration on a

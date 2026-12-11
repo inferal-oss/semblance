@@ -8,6 +8,7 @@
 # What changed for whoever has to move with it: AGENTS.md, "When a component changes".
 
 change:charts-on-shared-parts a chg:Change ;
+    chg:release "0.1.0" ;
     rdfs:label "The bar chart, heatmap and line chart are series charts, drawn from the shared chart parts"@en ;
     chg:issue <https://github.com/inferal-oss/semblance/issues/384> ;
     chg:motivation """Each of the three charts had a rule of its own that read the view's rows and repeated the series

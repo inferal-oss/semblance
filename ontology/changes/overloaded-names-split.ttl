@@ -8,6 +8,7 @@
 # What changed for whoever has to move with it: AGENTS.md, "When a component changes".
 
 change:overloaded-names-split a chg:Change ;
+    chg:release "0.1.0" ;
     rdfs:label "Names used for two things keep one: c:shareStart, c:onSecondaryAxis, c:lineNumber, c:goesToPage, c:LegendSeries"@en ;
     chg:issue <https://github.com/inferal-oss/semblance/issues/611> ;
     chg:motivation """c:from, c:secondary, c:line and c:goesTo each named two unrelated things, typed both as an object

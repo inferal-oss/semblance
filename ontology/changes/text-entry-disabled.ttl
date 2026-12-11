@@ -8,6 +8,7 @@
 # What changed for whoever has to move with it: AGENTS.md, "When a component changes".
 
 change:text-entry-disabled a chg:Change ;
+    chg:release "0.1.0" ;
     rdfs:label "A disabled text field is disabled, and no text entry takes typing while disabled"@en ;
     chg:issue <https://github.com/inferal-oss/semblance/issues/154> ;
     chg:motivation """c:TextArea rendered c:disabled on its native control, but c:TextField did not, and the one typing

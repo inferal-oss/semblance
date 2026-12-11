@@ -8,6 +8,7 @@
 # What changed for whoever has to move with it: AGENTS.md, "When a component changes".
 
 change:app-bar-end-actions a chg:Change ;
+    chg:release "0.1.0" ;
     rdfs:label "An app bar's end actions (c:endActions), pinned to its inline end"@en ;
     chg:issue <https://github.com/inferal-oss/semblance/issues/550> ;
     chg:motivation """A bar's corner link (the app's source, an account) belongs at the bar's inline end, after

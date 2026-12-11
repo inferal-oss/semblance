@@ -9,6 +9,7 @@
 # What changed for whoever has to move with it: AGENTS.md, "When a component changes".
 
 change:owned-data-fragments a chg:Change ;
+    chg:release "0.1.0" ;
     rdfs:label "A collection's members can leave memory a fragment at a time"@en ;
     chg:issue <https://github.com/inferal-oss/semblance/issues/668> ;
     chg:motivation """Retention never drops owned data and persistence stores it, but the store held every triple of

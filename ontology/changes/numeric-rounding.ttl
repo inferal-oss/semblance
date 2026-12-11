@@ -8,6 +8,7 @@
 # What changed for whoever has to move with it: AGENTS.md, "When a component changes".
 
 change:numeric-rounding a chg:Change ;
+    chg:release "0.1.0" ;
     rdfs:label "Numbers are read rounded once to their target, and shapes check numeric lexical forms"@en ;
     chg:issue <https://github.com/inferal-oss/semblance/issues/182> ;
     chg:motivation """Decimal text was not always read as the nearest binary64 or binary32 value: the Rust engine

@@ -8,6 +8,7 @@
 # What changed for whoever has to move with it: AGENTS.md, "When a component changes".
 
 change:board-lane-counts-maintained a chg:Change ;
+    chg:release "0.1.0" ;
     rdfs:label "A board's lane counts are a maintained view"@en ;
     chg:issue <https://github.com/inferal-oss/semblance/issues/651> ;
     chg:motivation """A board's rendering counted the cards of every lane each time it ran, and it ran on every

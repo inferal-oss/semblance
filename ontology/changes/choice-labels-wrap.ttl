@@ -6,6 +6,7 @@
 # What changed for whoever has to move with it: AGENTS.md, "When a component changes".
 
 change:choice-labels-wrap a chg:Change ;
+    chg:release "0.1.0" ;
     rdfs:label "Radio, check box and switch labels wrap inside their box"@en ;
     chg:issue <https://github.com/inferal-oss/semblance/issues/583> ;
     chg:motivation """A long unbroken string in a label, such as an email address, could not break: it spilled into

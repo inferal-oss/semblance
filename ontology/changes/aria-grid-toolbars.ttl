@@ -7,6 +7,7 @@
 # What changed for whoever has to move with it: AGENTS.md, "When a component changes".
 
 change:aria-grid-toolbars a chg:Change ;
+    chg:release "0.1.0" ;
     rdfs:label "The sheet is a WAI-ARIA grid; toolbars take arrow keys; a column's separator says its maximum"@en ;
     chg:issue <https://github.com/inferal-oss/semblance/issues/613> ;
     chg:motivation """A c:Sheet's grid was a <div> with an aria-label and no roles: a screen reader heard a flat list of

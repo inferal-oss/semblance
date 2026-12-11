@@ -6,6 +6,7 @@
 # What changed for whoever has to move with it: AGENTS.md, "When a component changes".
 
 change:values-own-direction a chg:Change ;
+    chg:release "0.1.0" ;
     rdfs:label "Table values read in their own direction in a right-to-left page"@en ;
     chg:issue <https://github.com/inferal-oss/semblance/issues/591> ;
     chg:motivation """In a right-to-left page (Arabic), a table's text joined its cell's right-to-left paragraph, so

@@ -8,6 +8,7 @@
 # What changed for whoever has to move with it: AGENTS.md, "When a component changes".
 
 change:search-field-disabled a chg:Change ;
+    chg:release "0.1.0" ;
     rdfs:label "A search field honours c:disabled"@en ;
     chg:issue <https://github.com/inferal-oss/semblance/issues/183> ;
     chg:motivation """A search field said nothing of c:disabled: while an index was loading, or a filter did not

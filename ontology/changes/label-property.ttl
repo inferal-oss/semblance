@@ -9,6 +9,7 @@
 # What changed for whoever has to move with it: AGENTS.md, "When a component changes".
 
 change:label-property a chg:Change ;
+    chg:release "0.1.0" ;
     rdfs:label "The property holding an item's title or text is c:labelProperty: c:cardTitle, c:entryTitle and c:itemLabel are retired"@en ;
     chg:issue <https://github.com/inferal-oss/semblance/issues/611> ;
     chg:motivation """A c:Board's c:cardTitle, a c:Calendar's and a c:Outline's c:entryTitle and a c:List's c:itemLabel

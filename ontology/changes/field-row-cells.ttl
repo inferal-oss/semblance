@@ -8,6 +8,7 @@
 # What changed for whoever has to move with it: AGENTS.md, "When a component changes".
 
 change:field-row-cells a chg:Change ;
+    chg:release "0.1.0" ;
     rdfs:label "In a row of fields, what is not a field sits in a cell of its own"@en ;
     chg:issue <https://github.com/inferal-oss/semblance/issues/522> ;
     chg:motivation """On a phone a row of fields (pos:FieldRow) wraps, and each line has tracks of its own: label,

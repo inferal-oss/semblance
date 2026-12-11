@@ -1,7 +1,6 @@
 {
   "name": "@semblance-dev/semblance",
   "version": "0.1.0",
-  "private": true,
   "license": "MIT OR Apache-2.0",
   "type": "module",
   "description": "An ontologically defined web UI framework: components, layers, styles and behaviour are RDF; SPARQL rules project the graph into the DOM",

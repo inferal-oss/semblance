@@ -8,6 +8,7 @@
 # What changed for whoever has to move with it: AGENTS.md, "When a component changes".
 
 change:card-title-link a chg:Change ;
+    chg:release "0.1.0" ;
     rdfs:label "A card with an address links its title"@en ;
     chg:issue <https://github.com/inferal-oss/semblance/issues/86> ;
     chg:motivation """A c:Card could not link to the resource it shows without becoming a c:LinkedCard, whose one

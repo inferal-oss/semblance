@@ -7,6 +7,7 @@
 # What changed for whoever has to move with it: AGENTS.md, "When a component changes".
 
 change:logical-sides a chg:Change ;
+    chg:release "0.1.0" ;
     rdfs:label "Component styles mirror in a right-to-left page"@en ;
     chg:issue <https://github.com/inferal-oss/semblance/issues/616> ;
     chg:motivation """Fifty-seven declarations in the theme files named a physical side (left, right, border-left,

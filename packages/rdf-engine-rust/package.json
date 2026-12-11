@@ -1,7 +1,6 @@
 {
   "name": "@semblance-dev/rdf-engine-rust",
   "version": "0.1.0",
-  "private": true,
   "license": "MIT OR Apache-2.0",
   "type": "module",
   "description": "Semblance's SPARQL engine, built from Rust: the build @semblance-dev/semblance's rust store runs (the same results as the wat build)",

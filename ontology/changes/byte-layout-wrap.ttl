@@ -4,6 +4,7 @@
 @prefix c: <https://semblance.dev/ns/component#> .
 
 change:byte-layout-wrap a chg:Change ;
+    chg:release "0.1.0" ;
     rdfs:label "Byte layouts flow across rows, and nest in a field"@en ;
     chg:issue <https://github.com/inferal-oss/semblance/issues/568> ;
     chg:motivation "A long byte diagram needs panning in a narrow column, on a phone above all; and a field can stand for another record, such as an LDLS directory entry, whose own layout belongs inside it." ;

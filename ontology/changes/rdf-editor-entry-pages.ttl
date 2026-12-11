@@ -6,6 +6,7 @@
 # What changed for whoever has to move with it: AGENTS.md, "When a component changes".
 
 change:rdf-editor-entry-pages a chg:Change ;
+    chg:release "0.1.0" ;
     rdfs:label "Page the RDF editor's top-level resources"@en ;
     chg:issue <https://github.com/inferal-oss/semblance/issues/525> ;
     chg:motivation """Large RDF documents can ask the editor to build thousands of rows before the reader can open a

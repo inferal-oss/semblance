@@ -8,6 +8,7 @@
 # What changed for whoever has to move with it: AGENTS.md, "When a component changes".
 
 change:lightbox-compact a chg:Change ;
+    chg:release "0.1.0" ;
     rdfs:label "A lightbox fits a phone's viewport, its Close button in reach"@en ;
     chg:issue <https://github.com/inferal-oss/semblance/issues/142> , <https://github.com/inferal-oss/semblance/issues/208> ;
     chg:motivation """At phone width the lightbox's panel took its content's minimum width (404 px in a 375 px

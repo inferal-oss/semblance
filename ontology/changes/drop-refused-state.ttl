@@ -9,6 +9,7 @@
 # What changed for whoever has to move with it: AGENTS.md, "When a component changes".
 
 change:drop-refused-state a chg:Change ;
+    chg:release "0.1.0" ;
     rdfs:label "A refused drop marks its draggable data-sem-drop-refused"@en ;
     chg:issue <https://github.com/inferal-oss/semblance/issues/405> ;
     chg:motivation """Two layers wrote one attribute for two things. The safety layer marks an element its policy

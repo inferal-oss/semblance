@@ -8,6 +8,7 @@
 # What changed for whoever has to move with it: AGENTS.md, "When a component changes".
 
 change:menu-item-links a chg:Change ;
+    chg:release "0.1.0" ;
     rdfs:label "A menu item with a destination is a link"@en ;
     chg:issue <https://github.com/inferal-oss/semblance/issues/105> ;
     chg:motivation """A menu often lists places as well as actions ("Open in…", "Go to the guide"). A menu item could only

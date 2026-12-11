@@ -11,6 +11,7 @@
 # What changed for whoever has to move with it: AGENTS.md, "When a component changes".
 
 change:framework-phrases a chg:Change ;
+    chg:release "0.1.0" ;
     rdfs:label "The framework's own words are phrases in four languages, its shapes' messages too"@en ;
     chg:issue <https://github.com/inferal-oss/semblance/issues/612> ;
     chg:motivation """Many rules and their function twins wrote words of their own as string literals: names of regions and
