@@ -24,11 +24,22 @@ import { semblance } from '../src/node/vite.ts'
 import { renderDocument } from '../src/server/document.ts'
 import { isMissingPackage } from '../src/store/engine-build.ts'
 
+/**
+ * Ends the process once stdout and stderr have written everything they hold. A pipe is asynchronous
+ * on macOS (and a socket everywhere): `process.exit` with output pending cuts it at the pipe's
+ * buffer, 64 KiB (#696). Every exit goes through here.
+ */
+async function exit(code: number): Promise<never> {
+  process.exitCode = code
+  await Promise.all([process.stdout, process.stderr].map((s) => new Promise<void>((done) => s.write('', () => done()))))
+  process.exit(code)
+}
+
 const [command, ...rest] = process.argv.slice(2)
 // Moving a project across framework versions needs no site description, only its files.
 if (command === 'migrate' || command === 'changes') {
   const { run } = await import('../src/migrate/cli.ts')
-  process.exit(await run(command, rest))
+  await exit(await run(command, rest))
 }
 const { values, positionals } = parseArgs({
   args: rest,
@@ -49,7 +60,7 @@ const { values, positionals } = parseArgs({
 const config = resolve(values.config!)
 if (command !== 'help' && command !== undefined && !existsSync(config)) {
   console.error(`semblance: no site description at ${config} (export default defineSite({ root, graphs }) from '@semblance-dev/semblance/node')`)
-  process.exit(1)
+  await exit(1)
 }
 
 if (command === 'build') {
@@ -62,7 +73,7 @@ if (command === 'build') {
     } catch (e) {
       if (!isMissingPackage(e, 'vite-plugin-singlefile')) throw e
       console.error('semblance: build --single needs vite-plugin-singlefile, which is not installed: npm install -D vite-plugin-singlefile')
-      process.exit(1)
+      return exit(1)
     }
   }
   await build({
@@ -103,5 +114,5 @@ semblance render <address> [--config semblance.config.ts] [--template dist/404.h
 semblance migrate [paths] [--check] [--verify] [--json] [--from <release>] [--to <release>] [--accept-loss] [--update]
 semblance changes [--json] [--since <release>]
 (semblance <command> --help for migrate and changes)`)
-  process.exit(command && command !== 'help' ? 1 : 0)
+  await exit(command && command !== 'help' ? 1 : 0)
 }

@@ -339,6 +339,13 @@ Read this file before starting work (AGENTS.md, "Self-improvement").
   - Do: check what runs from the packed tarball, not what the manifest lists.
   - Check: `npm run pack:check` (`scripts/package-graph.ts`). Learned on #605.
 
+- **A command's output was cut at 64 KiB, found only at the release.** `bin/semblance.ts` called
+  `process.exit` with stdout still draining into a pipe (asynchronous on macOS); the CLI's tests
+  printed a few KiB, so the release commit's larger `changes --json` was the first to lose its end.
+  - Do: end a command by setting `process.exitCode` or by waiting for stdout to drain; test output
+    larger than a pipe's buffer.
+  - Check: `test/migrate.test.ts` ("writes JSON longer than a pipe holds"). Learned on #696.
+
 ## Environment
 
 - **A stale engine build fails in odd ways after a rebase.** Engine work changes the ABI; a build
