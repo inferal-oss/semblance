@@ -346,6 +346,17 @@ Read this file before starting work (AGENTS.md, "Self-improvement").
     larger than a pipe's buffer.
   - Check: `test/migrate.test.ts` ("writes JSON longer than a pipe holds"). Learned on #696.
 
+- **Rejecting the staged placeholders deleted the packages.** For the first publish each name was
+  made to exist by staging a `0.0.0-placeholder`; the staged versions were rejected as cleanup before
+  the tag, which removed the four packages and their trusted publishers, and the Release run failed
+  with a 404. Re-staging and adding the trusted publishers again cost a run and eight more 2FA prompts.
+  After the publish, the new tarballs still answered 404 for minutes, and cached 404s failed the
+  install check after they had appeared.
+  - Do: keep a new package's staged placeholder until its first real version is public, then reject
+    it; before the install check, wait for each tarball URL to answer 200 and install with an empty
+    npm cache.
+  - Check: docs/RELEASING.md, "Set up on npmjs.com" step 3 and "Publishing" step 5 (#702). Learned on #596.
+
 ## Environment
 
 - **A stale engine build fails in odd ways after a rebase.** Engine work changes the ABI; a build

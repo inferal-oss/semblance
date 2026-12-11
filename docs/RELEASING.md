@@ -10,8 +10,8 @@ with one version (the GitHub repository is `inferal-oss/semblance`):
 | `@semblance-dev/semblance` | the framework: `.` (the core), `./web` (the browser: `mount`, `addEngine`), `./node` (Node: stores, sites, the Vite plugin), `./server` (server rendering), `./views` (maintained views on their own, `docs/VIEWS.md`; a `node` and a browser build), `./virtual` (types of the Vite plugin's module), `./ontology/*` (the Turtle), and the `semblance` command |
 | `@semblance-dev/semblance-react` | React as the library under Semblance (`docs/HOSTED.md`): `.`, `./server` and `./views` (the hooks over views) |
 
-Each release is a tag `v<version>`, which the Release workflow publishes from, and a GitHub release
-whose notes are the changelog's entry.
+Each release is a tag `v<version>`, which the Release workflow stages from and a maintainer approves
+with 2FA, and a GitHub release whose notes are the changelog's entry.
 
 ## The engines' packages
 
@@ -90,8 +90,8 @@ and push to `main` that touches what ships) is the consumer's view:
 8. In a second project, the core and its dependencies alone: npm leaves the rust engine out, the
    wat, N3 and Oxigraph stores work, and a rust store says to install it.
 
-The Package workflow then runs the Release workflow's publish as `npm publish --dry-run`, package by
-package in its order. It prints the version and the engines' ABI, for the release notes. `--keep`
+The Package workflow then runs the Release workflow's staging as `npm publish --dry-run` (staging packs
+the same tarball), package by package in its order. It prints the version and the engines' ABI, for the release notes. `--keep`
 leaves the tarballs and the projects in place to look at; `--no-build` packs the `lib/` already built.
 
 ## Versions
@@ -167,35 +167,53 @@ The repository cannot do this; an owner of the npm org does, on npmjs.com:
    `@semblance-dev/rdf-engine-rust`, `@semblance-dev/semblance` and `@semblance-dev/semblance-react`:
    the package's Settings → Trusted publishing → GitHub Actions, with the organization or user
    `inferal-oss`, the repository `semblance`, the workflow filename `release.yml`, and no environment.
-   The workflow then publishes with its OIDC token, with provenance, and no npm token is stored.
+   Allowed actions: staging only, "Allow npm publish" unticked. The workflow then stages with its
+   OIDC token, with provenance, no npm token is stored, and nothing is public until a maintainer
+   approves it with 2FA ([Publishing](#publishing)).
 3. **The first publish.** npm attaches a trusted publisher to a package that exists, and a token
    that bypasses 2FA no longer publishes directly (it stages). So a name is first made to exist by
    staging: from a maintainer's machine, logged in (`npm login`), `npm stage publish --access public`
    of a minimal manifest per package (the name, a `0.0.0-placeholder` version and `repository`).
-   npm publishes a public `0.0.0-stage` placeholder for a package that did not exist; the staged
-   version is rejected (Staged Packages on npmjs.com), never approved. Then step 2, and the tag:
-   a new trusted publisher must publish within two days, or it expires and is made again. 0.1.0 went
-   this way ([staged publishing](https://docs.npmjs.com/staged-publishing)).
+   npm publishes a public `0.0.0-stage` placeholder for a package that did not exist. Then step 2,
+   and the tag: a new trusted publisher must be used within two days, or it expires and is made
+   again. 0.1.0 went this way ([staged publishing](https://docs.npmjs.com/staged-publishing)).
+   **The staged `0.0.0-placeholder` stays staged until the first real version is public.** Never
+   approve it; reject it (Staged Packages on npmjs.com) only after that first publish. Rejecting it
+   before then deletes the package, and its trusted publisher with it: the first Release run of
+   0.1.0 failed with a 404 for this reason, and the placeholders and trusted publishers were made
+   again.
 4. **Package settings.** Under each package's Settings → Publishing access: "Require two-factor
-   authentication and disallow tokens" once trusted publishing works, so only the workflow publishes.
+   authentication and disallow tokens" once trusted publishing works: only the workflow stages, and
+   only a maintainer with 2FA approves. (0.1.0 itself was published directly, "Allow npm publish"
+   ticked; every release after it is staged.)
 
 In the repository, the Release workflow runs only once the Actions variable `NPM_PUBLISHING` is
-`enabled` (Settings → Secrets and variables → Actions → Variables); until then a tag publishes
+`enabled` (Settings → Secrets and variables → Actions → Variables); until then a tag stages
 nothing.
 
 ## Publishing
 
-The workflow is ready; publishing waits for the maintainer's go-ahead. A release:
+The workflow stages; publishing is the maintainer's approval. A release:
 
 1. On `main`, with [Before a publish](#before-a-publish) done: `npm run release:version --
    <version>`, date the changelog's entry, and, for the first release, drop `"private": true` from
    the four `package.json` files. Commit: `Release <version>`.
 2. Tag the commit `v<version>` and push the tag. The Release workflow
    (`.github/workflows/release.yml`) checks that every package is the tag's version and none is
-   private, runs the typecheck and the pack check, and publishes the four packages with provenance,
-   `npm publish --provenance --access public`, the engines first, then the core, then React. A
-   re-run skips the packages already on npm at that version.
-3. Publish a GitHub release for the tag, its notes the changelog's entry.
-4. Check: `npm view @semblance-dev/semblance version` (and the three others), the provenance on the
+   private, runs the typecheck and the pack check, and stages the four packages with provenance,
+   `npm stage publish --provenance --access public`, the engines first, then the core, then React.
+   A re-run skips the packages already public at that version; one staged by an earlier run fails
+   to stage again (the OIDC token cannot list what is staged), and the run says which.
+3. Approve: npmjs.com → your avatar → Staged Packages, the four versions added to one batch,
+   "Approve selected", 2FA. Only now are they public. Check each one's version and that it came from
+   this tag's run (Inspect) before approving; reject a version that is wrong, fix it, and tag again
+   with the next version.
+4. Publish a GitHub release for the tag, its notes the changelog's entry.
+5. Check: `npm view @semblance-dev/semblance version` (and the three others), the provenance on the
    packages' npm pages, and an empty project that installs `@semblance-dev/semblance` from the
-   registry and builds.
+   registry and builds. A new version's tarball can answer 404 for some minutes after the approval
+   while the registry's listing already names it: wait until
+   `https://registry.npmjs.org/@semblance-dev/<name>/-/<name>-<version>.tgz` answers 200 for each,
+   and install with an empty npm cache (`npm_config_cache=$(mktemp -d) npm i --prefer-online …`),
+   or the 404s cached by an earlier try fail the install. `npm audit signatures` in that project
+   reports the attestations.
