@@ -14,6 +14,8 @@ you type, with its reactions running. Docs → Recipes has more small examples; 
 
 ## Install
 
+From npm, in an empty folder (`npm init -y`) or your app's:
+
 ```bash
 npm install @semblance-dev/semblance
 npm install --save-dev vite

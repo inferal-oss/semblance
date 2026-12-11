@@ -371,3 +371,12 @@ Read this file before starting work (AGENTS.md, "Self-improvement").
   - Do: fall back to the test queue, as AGENTS.md says, and note it in the handover; don't retry
     the check in a loop.
   - Learned on #618.
+
+- **`scripts/layout-check.ts` found no browser it could run.** The cached Playwright Chromium was
+  missing its framework, and Puppeteer's headless shell is laid out differently from the
+  `chromium_headless_shell*` folders `scripts/cdp.ts` looks for. With the installed Google Chrome
+  (`SEMBLANCE_CHROME`), `--langs` fails: the page refuses `sessionStorage` to the script.
+  - Do: `SEMBLANCE_CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"`, and
+    check right to left with `--dir rtl` and the languages with `test/translations.test.ts`; the
+    findings print after the measurements, and none means none.
+  - Learned on #704.

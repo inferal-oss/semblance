@@ -2,6 +2,9 @@
 
 # Semblance
 
+[![npm](https://img.shields.io/npm/v/@semblance-dev/semblance?label=%40semblance-dev%2Fsemblance)](https://www.npmjs.com/package/@semblance-dev/semblance)
+[![provenance](https://img.shields.io/badge/npm-provenance-blue)](https://www.npmjs.com/package/@semblance-dev/semblance#provenance)
+
 An ontologically defined web UI framework. A UI is a graph of
 component instances described with RDF vocabularies. Rendering is an
 incremental, stratified rewrite of that graph into an
@@ -21,10 +24,23 @@ examples, each with a Markdown page of the site's own text projection (generated
 
 ## Use it
 
+Semblance is on npm. In a new project (`npm init -y`, or your app's folder):
+
 ```bash
 npm install @semblance-dev/semblance
 npm install --save-dev vite
 ```
+
+The packages, all one version, published from this repository's tags with provenance:
+
+| package | what |
+|---|---|
+| [`@semblance-dev/semblance`](https://www.npmjs.com/package/@semblance-dev/semblance) | the framework, its ontology and the `semblance` command |
+| [`@semblance-dev/rdf-engine-wat`](https://www.npmjs.com/package/@semblance-dev/rdf-engine-wat) | the default SPARQL engine; installed with the framework |
+| [`@semblance-dev/rdf-engine-rust`](https://www.npmjs.com/package/@semblance-dev/rdf-engine-rust) | the engine's Rust build, optional: install it for the `rust` store |
+| [`@semblance-dev/semblance-react`](https://www.npmjs.com/package/@semblance-dev/semblance-react) | React as the component library under Semblance ([HOSTED.md](https://github.com/inferal-oss/semblance/blob/main/docs/HOSTED.md)) |
+
+What changed in each version is in the [changelog](https://github.com/inferal-oss/semblance/blob/main/CHANGELOG.md) and on the site's [Changes](https://semblance.dev/changes/) page.
 
 The interface is data. Put it in a Turtle file:
 
