@@ -8,6 +8,7 @@
 # What changed for whoever has to move with it: AGENTS.md, "When a component changes".
 
 change:first-release-group a chg:Change ;
+    chg:release "0.1.0" ;
     rdfs:label "A change log shows the first release's changes as one collapsed group, \"Before the first release\""@en ;
     chg:issue <https://github.com/inferal-oss/semblance/issues/699> ;
     chg:motivation """The changes recorded before the first release step components between versions that were never
