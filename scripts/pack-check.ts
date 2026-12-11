@@ -324,6 +324,5 @@ if (values.keep) console.log(`The tarballs: ${tarballs}; the projects: ${app}, $
 else rmSync(work, { recursive: true, force: true })
 if (failures.length) {
   console.error(`\n${failures.length} check(s) failed`)
-  process.exit(1)
-}
-console.log('\nThe four packed packages install, build and render examples/hello')
+  process.exitCode = 1
+} else console.log('\nThe four packed packages install, build and render examples/hello')

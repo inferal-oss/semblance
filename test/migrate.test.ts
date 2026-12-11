@@ -338,6 +338,30 @@ change:r1 a mig:Migration ; mig:of c:Thing ; mig:from 1 ; mig:to 2 ; mig:renames
     expect(readFileSync(join(dir, 'app.ttl'), 'utf8')).toContain('c:currentValue 1')
   }, 60_000)
 
+  // #696: output longer than a pipe's buffer (64 KiB) reaches the reader whole; the command does not exit
+  // with stdout still draining.
+  it('writes JSON longer than a pipe holds, whole, from changes --json and migrate --json', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'semblance-migrate-'))
+    mkdirSync(join(dir, 'changes'))
+    const long = 'x'.repeat(4096)
+    writeFileSync(join(dir, 'changes/r.ttl'), `${CHANGE}change:r a chg:Change ; ${body.replace('"m"', `"${long}"`)} ; chg:migrations ( change:r1 ) .
+change:r1 a mig:Migration ; mig:of c:Thing ; mig:from 1 ; mig:to 2 ; mig:renames [ mig:old c:value ; mig:new c:currentValue ] .`)
+    for (let i = 0; i < 40; i++) writeFileSync(join(dir, `changes/c${i}.ttl`), `${CHANGE}change:c${i} a chg:Change ; ${body.replace('"m"', `"${long}"`)} .`)
+    // One finding per file it moves.
+    mkdirSync(join(dir, 'app'))
+    for (let i = 0; i < 500; i++) writeFileSync(join(dir, `app/${i}.ttl`), P + `ex:a${i} c:value ${i} .\n`)
+    const cli = (...args: string[]) => spawnSync(join(root, 'node_modules/.bin/tsx'), [join(root, 'bin/semblance.ts'), ...args, '--changes', 'changes'], { cwd: dir, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
+    const changes = cli('changes', '--json')
+    expect(changes.status, changes.stderr).toBe(0)
+    expect(changes.stdout.length).toBeGreaterThan(128 * 1024)
+    const listed = (JSON.parse(changes.stdout) as { iri: string }[]).map((c) => c.iri)
+    expect(listed).toEqual(expect.arrayContaining(['r', ...Array.from({ length: 40 }, (_, i) => `c${i}`)].map((s) => `https://semblance.dev/change/${s}`)))
+    const migrated = cli('migrate', '--check', '--json', 'app')
+    expect(migrated.status, migrated.stderr).toBe(1)
+    expect(migrated.stdout.length).toBeGreaterThan(128 * 1024)
+    expect((JSON.parse(migrated.stdout) as { changes: string[] }).changes).toContain('https://semblance.dev/change/r')
+  }, 60_000)
+
   it('records what a release does not include, and goes back to a release without undoing what it includes', async () => {
     const files = [file('ex:a c:value 1 .')]
     const unreleased = renaming()
