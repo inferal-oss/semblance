@@ -15,6 +15,7 @@ const MIG = NS.mig
 const RDF_NIL = NS.rdf + 'nil'
 /** The terms these rules read and mint. */
 const K = {
+  AccordionItem: c + 'AccordionItem',
   Alert: c + 'Alert',
   Badge: c + 'Badge',
   Card: c + 'Card',
@@ -133,7 +134,16 @@ const log: FnRule = (ctx, focus) => {
     }
     const cards = o.node(base + '-cards')
     o.t(cards, RDF_TYPE, ctx.nn(H.ns + 'Div')).t(cards, H.ns + 'class', 'sem-change-cards')
-    place(o, section, cards, '3')
+    if (str(ctx.object(release, CHG + 'first')) === 'true') {
+      // The first release's changes came before anything was published: one collapsed group.
+      const group = mint(ctx, o, o.node(base + '-group'), K.AccordionItem, [
+        [K.label, say(ctx, 'BeforeFirstReleasePhrase')],
+        [K.help, fill(say(ctx, 'FirstReleaseNotePhrase'), 'version', version ?? '')],
+        [K.content, cards],
+      ])
+      place(o, section, group, '3')
+      o.t(cards, SEM.orderKey, '3')
+    } else place(o, section, cards, '3')
     for (const change of changes) {
       const linked = o.node('change-' + md5Key(change.value))
       const kinds = (migrates(ctx, change) ? say(ctx, 'MigratesKindPhrase') : say(ctx, 'MeaningKindPhrase')) + (lossy(ctx, change) ? ' · ' + say(ctx, 'LossyKindPhrase') : '')

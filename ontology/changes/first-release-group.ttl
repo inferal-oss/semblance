@@ -1,0 +1,34 @@
+@prefix chg: <https://semblance.dev/ns/change#> .
+@prefix mig: <https://semblance.dev/ns/migration#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix change: <https://semblance.dev/change/> .
+@prefix c: <https://semblance.dev/ns/component#> .
+@prefix sem: <https://semblance.dev/ns/core#> .
+
+# What changed for whoever has to move with it: AGENTS.md, "When a component changes".
+
+change:first-release-group a chg:Change ;
+    rdfs:label "A change log shows the first release's changes as one collapsed group, \"Before the first release\""@en ;
+    chg:issue <https://github.com/inferal-oss/semblance/issues/699> ;
+    chg:motivation """The changes recorded before the first release step components between versions that were never
+published. Listed as that release's changes, one card each, they read as moves to make, while a project that
+starts at the first release has nothing to move across any of them.""" ;
+    chg:substance """The earliest release of a change log is marked chg:first true (src/changes/records.ts sets it on the
+earliest v<version> tag). c:ChangeLog shows that release's heading and caption as before, then, in place of its
+cards, one c:AccordionItem, closed: its label is c:BeforeFirstReleasePhrase ("Before the first release"), its help
+c:FirstReleaseNotePhrase (recorded while the framework was developed, before the release was published; a project
+that starts at it has nothing to move across them), and its content the release's cards (the div with class
+sem-change-cards), as they were. A first release without changes says so, as any release does. The other
+releases, and the unreleased changes, are shown as before. The text rendering follows the accordion item's: the
+label, and the cards only while it is open.
+
+`semblance changes` prints the changes of the earliest release any change states last, under "Before the first
+release (<version>)" and the same line; `--since` that release leaves them out, as before. The index of changes
+for agents (/llms/changes.md) lists them under "### Before the first release" in that release's section.""" ;
+    chg:forwardGuide """Nothing in the graph moves. A log of your own gets the group when its earliest release states
+chg:first true. A style or a test of your own that selects a first release's cards as the section's children finds
+them in the accordion item's panel: [data-sem-c=change-log] .sem-release [data-sem-c=accordion-item]
+.sem-change-cards.""" ;
+    chg:backwardGuide """Nothing in the graph moves. Going back, chg:first is not read: the first release's cards are the
+section's children again, one card per change, with no group and no line about them.""" ;
+    chg:affects c:ChangeLog .

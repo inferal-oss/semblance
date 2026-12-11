@@ -21,7 +21,9 @@ c:ChangeLog a owl:Class ;
     rdfs:comment """A change log (c:of a chg:Log): its releases by sem:order (the unreleased one first, then
 from the latest to the earliest), each a heading, when it was released (or the release it follows)
 and how many changes it has, then a linked card per change (c:ChangeSummary), newest first; a
-release without changes says so. With c:bindFrom and c:bindProperty, when what that property
+release without changes says so. The first release's changes (chg:first) were recorded before
+anything was published: they are one collapsed group (a c:AccordionItem), "Before the first
+release", which says that a project starting at that release has nothing to move across them. With c:bindFrom and c:bindProperty, when what that property
 holds is a chg:Change, it shows that change instead (c:ChangeEntry)."""@en ;
     sem:slug "change-log" .
 c:ChangeSummary a owl:Class ;
@@ -58,6 +60,11 @@ c:ReleasedOnPhrase a c:Phrase ; rdfs:label "Released {date}, tag {tag}"@en , "В
 c:ChangeCountOnePhrase a c:Phrase ; rdfs:label "1 change"@en , "1 зміна"@uk , "1 Änderung"@de , "تغيير واحد"@ar .
 c:ChangesCountPhrase a c:Phrase ; rdfs:label "{n} changes"@en , "змін: {n}"@uk , "{n} Änderungen"@de , "التغييرات: {n}"@ar .
 c:NoReleaseChangesPhrase a c:Phrase ; rdfs:label "No component changes in this release."@en , "У цьому випуску компоненти не змінювалися."@uk , "In diesem Release haben sich keine Komponenten geändert."@de , "لا تغييرات في المكونات في هذا الإصدار."@ar .
+c:BeforeFirstReleasePhrase a c:Phrase ; rdfs:label "Before the first release"@en , "До першого випуску"@uk , "Vor dem ersten Release"@de , "قبل الإصدار الأول"@ar .
+c:FirstReleaseNotePhrase a c:Phrase ; rdfs:label "Recorded while the framework was developed, before {version} was published. A project that starts at {version} has nothing to move across them."@en ,
+    "Записані під час розробки, до публікації {version}. Проєкту, що починається з {version}, нічого не треба переносити через них."@uk ,
+    "Während der Entwicklung verzeichnet, bevor {version} veröffentlicht wurde. Ein Projekt, das mit {version} beginnt, muss über keine davon migrieren."@de ,
+    "سُجّلت أثناء تطوير الإطار، قبل نشر {version}. المشروع الذي يبدأ من {version} لا يحتاج إلى نقل أي شيء عبرها."@ar .
 c:NoChangesPhrase a c:Phrase ; rdfs:label "No changes recorded."@en , "Змін не записано."@uk , "Keine Änderungen verzeichnet."@de , "لا تغييرات مسجلة."@ar .
 c:MeaningKindPhrase a c:Phrase ; rdfs:label "meaning"@en , "зміст"@uk , "Bedeutung"@de , "المعنى"@ar .
 c:MigratesKindPhrase a c:Phrase ; rdfs:label "migrates"@en , "мігрує"@uk , "migriert"@de , "يُرحَّل"@ar .
@@ -97,7 +104,10 @@ CONSTRUCT {
   ?root a rdfhtml:Div ; sem:renders $this ; rdfhtml:hasChild ?entry , ?section , ?empty .
   ?entry a c:ChangeEntry ; c:of ?selected .
   ?empty a c:Text ; c:label ?emptyWords .
-  ?section a rdfhtml:Section ; rdfhtml:class "sem-release" ; sem:orderKey ?releaseOrder ; rdfhtml:hasChild ?heading , ?caption , ?none , ?cards .
+  ?section a rdfhtml:Section ; rdfhtml:class "sem-release" ; sem:orderKey ?releaseOrder ; rdfhtml:hasChild ?heading , ?caption , ?none , ?group .
+  ?group a c:AccordionItem ; c:label ?groupLabel ; c:help ?groupHelp ; sem:orderKey "3" .
+  ?cardsIn rdfhtml:hasChild ?cards .
+  ?groupOf c:content ?cards .
   ?heading a c:Heading ; c:level 2 ; c:label ?releaseName ; sem:orderKey "1" .
   ?caption a c:Text ; sty:textStyle sty:Caption ; c:label ?captionWords ; sem:orderKey "2" .
   ?none a c:Text ; c:label ?noneWords ; sem:orderKey "3" .
@@ -132,6 +142,10 @@ WHERE {
     OPTIONAL { ?oneAt l10n:of c:ChangeCountOnePhrase ; l10n:name ?one0 } OPTIONAL { c:ChangeCountOnePhrase rdfs:label ?one1 FILTER(langMatches(lang(?one1), "en")) }
     OPTIONAL { ?manyAt l10n:of c:ChangesCountPhrase ; l10n:name ?many0 } OPTIONAL { c:ChangesCountPhrase rdfs:label ?many1 FILTER(langMatches(lang(?many1), "en")) }
     OPTIONAL { ?noneAt l10n:of c:NoReleaseChangesPhrase ; l10n:name ?none0 } OPTIONAL { c:NoReleaseChangesPhrase rdfs:label ?none1 FILTER(langMatches(lang(?none1), "en")) }
+    OPTIONAL { ?beforeAt l10n:of c:BeforeFirstReleasePhrase ; l10n:name ?before0 } OPTIONAL { c:BeforeFirstReleasePhrase rdfs:label ?before1 FILTER(langMatches(lang(?before1), "en")) }
+    OPTIONAL { ?noteAt l10n:of c:FirstReleaseNotePhrase ; l10n:name ?note0 } OPTIONAL { c:FirstReleaseNotePhrase rdfs:label ?note1 FILTER(langMatches(lang(?note1), "en")) }
+    # The first release's changes are one collapsed group.
+    BIND(EXISTS { ?release chg:first ?first FILTER(STR(?first) = "true") } AS ?isFirst)
     BIND(STR(COALESCE(?order0, 0)) AS ?releaseOrder)
     BIND(COALESCE(STR(?version), STR(COALESCE(?unreleased0, ?unreleased1))) AS ?releaseName)
     BIND(IF(BOUND(?version), REPLACE(REPLACE(STR(COALESCE(?released0, ?released1)), "\\\\{date\\\\}", STR(?date)), "\\\\{tag\\\\}", STR(?tag)),
@@ -143,6 +157,9 @@ WHERE {
     BIND(IRI(CONCAT(STR(?section), "-heading")) AS ?heading)
     BIND(IRI(CONCAT(STR(?section), "-caption")) AS ?caption)
     BIND(IF(?n = 0, IRI(CONCAT(STR(?section), "-none")), ?unbound) AS ?none)
+    BIND(IF(?isFirst && ?n > 0, IRI(CONCAT(STR(?section), "-group")), ?unbound) AS ?group)
+    BIND(IF(BOUND(?group), STR(COALESCE(?before0, ?before1)), ?unbound) AS ?groupLabel)
+    BIND(IF(BOUND(?group), REPLACE(STR(COALESCE(?note0, ?note1)), "\\\\{version\\\\}", STR(?version)), ?unbound) AS ?groupHelp)
   } UNION {
     # Each change, as a linked card in its release.
     $this a c:ChangeLog ; c:of ?log .
@@ -163,6 +180,10 @@ WHERE {
     BIND(COALESCE(STR(?changeLabel0), ?changeLabel1, REPLACE(STR(?change), "^.*[#/]", "")) AS ?changeLabel)
     BIND(IRI(CONCAT(STR($this), "/~release-", ENCODE_FOR_URI(COALESCE(STR(?version), "unreleased")))) AS ?section)
     BIND(IRI(CONCAT(STR(?section), "-cards")) AS ?cards)
+    # In the first release, the cards are the content of its group.
+    BIND(EXISTS { ?release chg:first ?first FILTER(STR(?first) = "true") } AS ?isFirst)
+    BIND(IF(?isFirst, ?unbound, ?section) AS ?cardsIn)
+    BIND(IF(?isFirst, IRI(CONCAT(STR(?section), "-group")), ?unbound) AS ?groupOf)
     BIND(IRI(CONCAT(STR($this), "/~change-", SUBSTR(MD5(STR(?change)), 1, 8))) AS ?linked)
     BIND(IRI(CONCAT(STR(?linked), "-card")) AS ?card)
     BIND(IRI(CONCAT(STR(?linked), "-summary")) AS ?summary)
