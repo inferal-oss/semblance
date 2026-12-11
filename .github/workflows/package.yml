@@ -45,9 +45,18 @@ jobs:
       - run: npm run engine:build
       - run: npm run layout:build
       - run: npm run pack:check
-      # What the Release workflow publishes, in its order, with npm's own checks and nothing sent.
+      # What the Release workflow stages, in its order, with npm's own checks and nothing sent. Between
+      # releases the version is on npm already, and npm refuses a dry run over it: then the tarball is
+      # packed (npm pack --dry-run), and the publish's own checks wait for the next version.
       - name: npm publish --dry-run, the engines first
         run: |
           for dir in packages/rdf-engine-wat packages/rdf-engine-rust . packages/react; do
-            (cd "$dir" && npm publish --dry-run --access public --ignore-scripts)
+            name=$(node -p "require('./$dir/package.json').name")
+            version=$(node -p "require('./$dir/package.json').version")
+            if [ "$(npm view "$name@$version" version 2>/dev/null)" = "$version" ]; then
+              echo "$name@$version is on npm already: packing it"
+              (cd "$dir" && npm pack --dry-run --ignore-scripts)
+            else
+              (cd "$dir" && npm publish --dry-run --access public --ignore-scripts)
+            fi
           done
