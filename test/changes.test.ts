@@ -66,6 +66,9 @@ describe('the change log, from the records', () => {
     expect(compareVersions('0.10.0', '0.9.0')).toBeGreaterThan(0)
     expect(compareVersions('1.0.0-rc.1', '1.0.0')).toBeLessThan(0)
     expect(records).toContain('<https://semblance.dev/release/0.3.0> a chg:Release')
+    // The earliest release is the first: its changes came before anything was published.
+    expect(records).toMatch(/<https:\/\/semblance\.dev\/release\/0\.1\.0> a chg:Release ; [^\n]* ; chg:first true \./)
+    expect(records.match(/a chg:Release ;[^\n]*chg:first true/g)).toHaveLength(1)
     expect(records).toMatch(/<https:\/\/semblance\.dev\/changes\/unreleased> a chg:Release ; [^\n]*chg:previous <https:\/\/semblance\.dev\/release\/0\.3\.0>/)
     expect(records).toMatch(/<https:\/\/semblance\.dev\/change\/charts-on-shared-parts> sem:slug "charts-on-shared-parts" ; sem:order 0 ; chg:releasedIn <https:\/\/semblance\.dev\/release\/0\.1\.0>/)
     expect(records).toMatch(/<https:\/\/semblance\.dev\/change\/example-window-size> [^\n]*chg:releasedIn <https:\/\/semblance\.dev\/changes\/unreleased>/)
@@ -104,6 +107,11 @@ for (const kind of ['wat', 'oxigraph'] as const)
       const sparql = mount(kind, 'sparql', 'ar')
       expect(sparql.html()).toBe(fn.html())
       expect(fn.html()).toContain('غير منشور')
+      // The first release's group speaks Arabic on both sides (parity alone would not show it).
+      for (const side of [fn, sparql]) {
+        expect(side.html()).toContain('قبل الإصدار الأول')
+        expect(side.html()).toContain('المشروع الذي يبدأ من 0.1.0')
+      }
     })
   })
 
@@ -117,6 +125,29 @@ describe('changes as a page: what it shows', () => {
     expect(log.textContent).toContain('Since 0.3.0')
     expect(log.textContent).toContain('Released 2026-11-11, tag v0.1.0 · 1 change')
     expect(log.querySelectorAll('a[href]').length).toBeGreaterThan(3)
+  })
+
+  it("shows the first release's changes as one collapsed group, and the later releases' as they are", () => {
+    for (const prefer of ['sparql', 'function'] as const) {
+      const { document } = mount(kind, prefer)
+      const log = document.querySelector('[data-sem-c=change-log]')!
+      const groups = [...log.querySelectorAll('[data-sem-c=accordion-item]')]
+      expect(groups, prefer).toHaveLength(1)
+      const [group] = groups
+      const first = group!.closest('section')!
+      expect(first.querySelector('h2')!.textContent).toBe('0.1.0')
+      expect(group!.textContent).toContain('Before the first release')
+      expect(group!.textContent).toContain('A project that starts at 0.1.0 has nothing to move across them.')
+      expect(group!.getAttribute('data-expanded')).toBe('false')
+      expect(group!.querySelector('button')!.getAttribute('aria-expanded')).toBe('false')
+      // Its change is inside the group, not beside it.
+      expect(group!.querySelectorAll('[data-sem-c=linked-card]')).toHaveLength(1)
+      expect(first.querySelectorAll('[data-sem-c=linked-card]')).toHaveLength(1)
+      // The unreleased changes are not grouped.
+      const unreleased = [...log.querySelectorAll('section')].find((s) => s.querySelector('h2')?.textContent === 'Unreleased')!
+      expect(unreleased.querySelector('[data-sem-c=accordion-item]')).toBeNull()
+      expect(unreleased.querySelectorAll('[data-sem-c=linked-card]').length).toBeGreaterThan(1)
+    }
   })
 
   it('shows a change with its migrations: renames, a diff, the SPARQL and what going back loses', () => {

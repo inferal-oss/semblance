@@ -4,7 +4,7 @@ import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import { frameworkChanges, LOCK_FILE, lockAfter, readLock, readSources, retiredTerms, writeLock } from './index.ts'
-import { type Finding, includes, migrate, type MigrateResult, updateScript, verify } from './migrate.ts'
+import { compareVersions, type Finding, includes, migrate, type MigrateResult, updateScript, verify } from './migrate.ts'
 
 /** The framework's own version: its package.json is two levels up in the repository, three in the package (lib/src/migrate/). */
 function frameworkVersion(): string {
@@ -63,7 +63,17 @@ export async function run(command: string, args: string[]): Promise<number> {
     const since = values.since
     const listed = changes.filter((c) => !includes(since, c))
     if (values.json) console.log(JSON.stringify(listed, null, 2))
-    else for (const c of listed) console.log(`${c.iri.replace('https://semblance.dev/change/', 'change:')}${c.release ? ` (${c.release})` : ' (unreleased)'}\n  ${c.label}\n\n  Why: ${c.motivation}\n\n  What: ${c.substance}\n\n  Forward: ${c.forwardGuide}\n\n  Back: ${c.backwardGuide}\n`)
+    else {
+      // The changes of the first release (the earliest any change states) came before anything was published.
+      const first = changes.flatMap((c) => (c.release === undefined ? [] : [c.release])).sort(compareVersions)[0]
+      const before = listed.filter((c) => first !== undefined && c.release === first)
+      const show = (c: (typeof listed)[number]) => console.log(`${c.iri.replace('https://semblance.dev/change/', 'change:')}${c.release ? ` (${c.release})` : ' (unreleased)'}\n  ${c.label}\n\n  Why: ${c.motivation}\n\n  What: ${c.substance}\n\n  Forward: ${c.forwardGuide}\n\n  Back: ${c.backwardGuide}\n`)
+      for (const c of listed) if (!before.includes(c)) show(c)
+      if (before.length) {
+        console.log(`Before the first release (${first})\n  Recorded while the framework was developed, before ${first} was published. A project that starts at ${first} has nothing to move across them.\n`)
+        for (const c of before) show(c)
+      }
+    }
     return 0
   }
   const lockPath = resolve(LOCK_FILE)

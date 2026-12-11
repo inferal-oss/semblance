@@ -264,6 +264,7 @@ chg:applied a sem:Term .
 chg:backwardGuide a sem:Term .
 chg:commit a sem:Term .
 chg:date a sem:Term .
+chg:first a sem:Term .
 chg:forwardGuide a sem:Term .
 chg:issue a sem:Term .
 chg:log a sem:Term .

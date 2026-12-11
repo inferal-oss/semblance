@@ -362,6 +362,27 @@ change:r1 a mig:Migration ; mig:of c:Thing ; mig:from 1 ; mig:to 2 ; mig:renames
     expect((JSON.parse(migrated.stdout) as { changes: string[] }).changes).toContain('https://semblance.dev/change/r')
   }, 60_000)
 
+  // #699: the first release's changes came before anything was published, and are listed under a heading of their own.
+  it('lists the first release\'s changes under "Before the first release", and leaves them out with --since', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'semblance-migrate-'))
+    mkdirSync(join(dir, 'changes'))
+    const stated = (slug: string, release?: string) => `${CHANGE}change:${slug} a chg:Change ; ${body}${release ? ` ; chg:release "${release}"` : ''} .`
+    writeFileSync(join(dir, 'changes/a.ttl'), stated('a', '0.1.0'))
+    writeFileSync(join(dir, 'changes/b.ttl'), stated('b', '0.1.0'))
+    writeFileSync(join(dir, 'changes/c.ttl'), stated('c', '0.2.0'))
+    writeFileSync(join(dir, 'changes/d.ttl'), stated('d'))
+    const cli = (...args: string[]) => spawnSync(join(root, 'node_modules/.bin/tsx'), [join(root, 'bin/semblance.ts'), ...args, '--changes', 'changes'], { cwd: dir, encoding: 'utf8' })
+    const all = cli('changes')
+    expect(all.status, all.stderr).toBe(0)
+    // The framework's own changes are listed too (none states a release before the first is cut): only these four are read.
+    const heads = all.stdout.split('\n').filter((l) => /^(change:[a-d] |Before)/.test(l))
+    expect(heads).toEqual(['change:c (0.2.0)', 'change:d (unreleased)', 'Before the first release (0.1.0)', 'change:a (0.1.0)', 'change:b (0.1.0)'])
+    expect(all.stdout).toContain('A project that starts at 0.1.0 has nothing to move across them.')
+    const since = cli('changes', '--since', '0.1.0')
+    expect(since.stdout).not.toMatch(/^Before the first release/m)
+    expect(since.stdout.split('\n').filter((l) => /^change:[a-d] /.test(l))).toEqual(['change:c (0.2.0)', 'change:d (unreleased)'])
+  }, 60_000)
+
   it('records what a release does not include, and goes back to a release without undoing what it includes', async () => {
     const files = [file('ex:a c:value 1 .')]
     const unreleased = renaming()

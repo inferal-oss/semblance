@@ -407,6 +407,7 @@ export function generateLlms(options: LlmsOptions = {}): Map<string, string> {
       date: g.literal(t, NS.chg + 'date'),
       tag: g.literal(t, NS.chg + 'tag'),
       previous: g.object(t, NS.chg + 'previous'),
+      first: g.literal(t, NS.chg + 'first') === 'true',
     }))
     .sort((a, b) => a.order - b.order)
   const code = (t: Term) => '`' + g.pname(t) + '`'
@@ -434,7 +435,9 @@ export function generateLlms(options: LlmsOptions = {}): Map<string, string> {
       ...releases.flatMap((r) => {
         const members = changes.filter((x) => g.object(x.term, NS.chg + 'releasedIn')?.equals(r.term)).sort((a, b) => a.order - b.order || a.slug.localeCompare(b.slug))
         const count = members.length === 1 ? '1 change' : `${members.length} changes`
-        return [`## ${r.version ?? 'Unreleased'}`, `${released(r)} ${members.length ? count + '.' : 'No component changes in this release.'}`, ...(members.length ? [members.map(changeLine).join('\n')] : [])]
+        // The first release's changes came before anything was published: under a heading of their own, as the page groups them.
+        const before = r.first && members.length ? ['### Before the first release', `Recorded while the framework was developed, before ${r.version} was published. A project that starts at ${r.version} has nothing to move across them.`] : []
+        return [`## ${r.version ?? 'Unreleased'}`, `${released(r)} ${members.length ? count + '.' : 'No component changes in this release.'}`, ...before, ...(members.length ? [members.map(changeLine).join('\n')] : [])]
       }),
       '---',
       generatedIndex,

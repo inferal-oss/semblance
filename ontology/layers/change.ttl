@@ -75,6 +75,8 @@ chg:date a owl:DatatypeProperty ; rdfs:domain chg:Release ; rdfs:range xsd:date 
     rdfs:comment "When it was released: the tag's date."@en .
 chg:unreleased a owl:DatatypeProperty ; rdfs:domain chg:Release ; rdfs:range xsd:boolean ;
     rdfs:comment "True on the release that stands for what is not released yet."@en .
+chg:first a owl:DatatypeProperty ; rdfs:domain chg:Release ; rdfs:range xsd:boolean ;
+    rdfs:comment "True on the earliest release: its changes were recorded before anything was published, so a project that starts at it has nothing to move across them."@en .
 chg:previous a owl:ObjectProperty ; rdfs:domain chg:Release ; rdfs:range chg:Release ;
     rdfs:comment "The release before this one: what a project is written against when it moves across this one's changes."@en .
 chg:releasedIn a owl:ObjectProperty ; rdfs:range chg:Release ;

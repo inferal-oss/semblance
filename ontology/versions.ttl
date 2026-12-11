@@ -99,7 +99,7 @@ c:Canvas sem:version 3 ; sem:closure "5fc794efd6bd23a3" ; sem:changedBy change:c
 c:CanvasItem sem:version 1 ; sem:closure "ecda9dc74d7abbf0" ; sem:internal "new" .
 c:Card sem:version 4 ; sem:closure "b4de00c625d8e3f1" ; sem:changedBy change:framework-phrases .
 c:ChangeEntry sem:version 2 ; sem:closure "21dcbec59a4c06e1" ; sem:internal "A zero-length path step inside EXISTS written as its fast form, (p/rdf:first|p/rdf:rest+/rdf:first): the same members, without Oxigraph scanning the store (#670)" .
-c:ChangeLog sem:version 3 ; sem:closure "f005f5d63a2a2ec3" ; sem:internal "A zero-length path step inside EXISTS written as its fast form, (p/rdf:first|p/rdf:rest+/rdf:first): the same members, without Oxigraph scanning the store (#670)" .
+c:ChangeLog sem:version 4 ; sem:closure "7f2b5bf5d0e92e8e" ; sem:changedBy change:first-release-group .
 c:ChangeSummary sem:version 1 ; sem:closure "326003b12dad132b" ; sem:internal "new" .
 c:Charset sem:version 1 ; sem:closure "e0bd36111a8206a5" ; sem:internal "new" .
 c:Chart sem:version 1 ; sem:closure "c4cbf309f649c5a7" ; sem:internal "new" .

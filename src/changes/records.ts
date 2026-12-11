@@ -2,7 +2,8 @@
 // say (ontology/changes/*.ttl) and what git knows about them. When each change was recorded and by
 // which commit (the commit that added its file), which release it shipped in (the change's own
 // chg:release, else the earliest v<version> tag whose history holds that commit, else none yet),
-// the releases themselves (the tags, by version), and every version step of every component (the
+// the releases themselves (the tags, by version; the earliest is chg:first: its changes came before
+// anything was published), and every version step of every component (the
 // history of ontology/versions.ttl). The site shows it (c:ChangeLog), as a page and as Markdown;
 // nothing in it is written by hand. Node only: it runs git. A checkout without history (a shallow
 // clone) would place every change in no release, so in CI that is an error.
@@ -187,7 +188,7 @@ export function changeRecords(options: RecordsOptions = {}): string {
     `${releaseIri(undefined)} a chg:Release ; chg:log <${CHANGE_LOG}> ; chg:unreleased true ; sem:order 0${tags[0] ? ` ; chg:previous ${releaseIri(tags[0].version)}` : ''} .`,
     ...tags.map(
       (t, i) =>
-        `${releaseIri(t.version)} a chg:Release ; chg:log <${CHANGE_LOG}> ; chg:version ${lit(t.version)} ; chg:tag ${lit('v' + t.version)} ; chg:date ${date_(t.date)} ; chg:commit ${commitIri(t.commit)} ; sem:order ${i + 1}${tags[i + 1] ? ` ; chg:previous ${releaseIri(tags[i + 1]!.version)}` : ''} .`,
+        `${releaseIri(t.version)} a chg:Release ; chg:log <${CHANGE_LOG}> ; chg:version ${lit(t.version)} ; chg:tag ${lit('v' + t.version)} ; chg:date ${date_(t.date)} ; chg:commit ${commitIri(t.commit)} ; sem:order ${i + 1}${tags[i + 1] ? ` ; chg:previous ${releaseIri(tags[i + 1]!.version)}` : ' ; chg:first true'} .`,
     ),
   ]
   // Each release's changes, newest first (then by name): sem:order within it.

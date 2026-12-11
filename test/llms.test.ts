@@ -140,6 +140,9 @@ describe('llms.txt', () => {
     expect(index.match(/^## .*/gm)).toEqual(['## Unreleased', '## 0.2.0', '## 0.1.0'])
     expect(index).toContain('Since 0.2.0, not released yet.')
     expect(index).toContain('Released 2026-11-11 as `v0.1.0`. 1 change.')
+    // The first release's changes, under a heading of their own; the later releases' are not.
+    expect(index.match(/^### .*/gm)).toEqual(['### Before the first release'])
+    expect(index).toMatch(/## 0\.1\.0\n\n[^\n]*\n\n### Before the first release\n\nRecorded while the framework was developed, before 0\.1\.0 was published\. A project that starts at 0\.1\.0 has nothing to move across them\.\n\n- \[/)
     for (const slug of ['example-label-hidden', 'example-window-size', 'example-radio-into-choice']) {
       expect(index).toContain(`(https://semblance.dev/llms/changes/${slug}.md)`)
       expect(more.has(`llms/changes/${slug}.md`), slug).toBe(true)
