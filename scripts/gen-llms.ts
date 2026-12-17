@@ -1,6 +1,7 @@
 // llms.txt (llmstxt.org) for the site, generated from the graph that runs it: the ontology
 // (ONTOLOGY_FILES) and the site (demo/app.ttl, demo/gallery/*.ttl). Besides /llms.txt and
-// /llms-full.txt it writes one Markdown page per component, layer, doc section and example under
+// /llms-full.txt it writes the guide for who builds an app (/llms/guide/, the files the package carries,
+// scripts/gen-guide.ts) and one Markdown page per component, layer, doc section and example under
 // /llms/, which a crawler reads as Markdown (the site's own pages are rendered at build time too).
 // A page body is the site's own page for that part of the graph (a doc section, an example, a
 // component's ontology and specimens, a change), its screen projection read as Markdown (toMarkdown,
@@ -16,6 +17,7 @@ import type { Term } from '@rdfjs/types'
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { generateGuide } from './gen-guide.ts'
 import { todoApp } from '../src/examples/todo.ts'
 import { changeRecords, type RecordsOptions } from '../src/changes/records.ts'
 import { addressOf, linkAddress, readAddress, readLocations, spellAddress } from '../src/navigation.ts'
@@ -44,7 +46,7 @@ const GUIDES: [string, string, string][] = [
   ['Design', 'DESIGN.md', 'the design system: tokens, components, themes'],
   ['Persistence', 'PERSISTENCE.md', 'what is remembered, where, and for how long'],
   ['Retention and memory', 'docs/RETENTION.md', 'what is kept, offloaded and evicted, the memory budget and its pressure'],
-  ['Agents', 'AGENTS.md', 'ground rules for building Semblance or building with it'],
+  ['Agents', 'AGENTS.md', 'ground rules for working on Semblance itself'],
 ]
 
 export interface LlmsOptions {
@@ -222,6 +224,8 @@ export function generateLlms(options: LlmsOptions = {}): Map<string, string> {
 
   // --- the pages --------------------------------------------------------------------------------
   const out = new Map<string, string>()
+  const guide = generateGuide()
+  const inGuide = new Map(guide.components.map((c) => [c.iri, page(`llms/guide/${c.file}`)]))
   const fence = (lang: string, body: string) => {
     const ticks = '`'.repeat(Math.max(3, ...[...body.matchAll(/`+/g)].map((m) => m[0].length + 1)))
     return `${ticks}${lang}\n${body}\n${ticks}`
@@ -254,6 +258,7 @@ export function generateLlms(options: LlmsOptions = {}): Map<string, string> {
         mixins.length ? `- Mixins: ${mixins.map((s) => '`' + g.pname(s) + '`').join(', ')}` : '',
         c.gallery ? `- Gallery: ${c.gallery}` : '',
         c.reference ? `- Reference: ${c.reference}` : '',
+        inGuide.has(c.term.value) ? `- In short, to use it: ${inGuide.get(c.term.value)}` : '',
       ]
         .filter(Boolean)
         .join('\n'),
@@ -333,6 +338,15 @@ export function generateLlms(options: LlmsOptions = {}): Map<string, string> {
   for (const d of docs) out.set(`llms/docs/${d.key}.md`, markdownPage(d.label, md(d.content.value, 1), route(d.content)))
   for (const e of examples) out.set(`llms/examples/${e.key}.md`, markdownPage(e.label, md(e.content.value, 2, true), route(e.content)))
 
+  // --- the guide ------------------------------------------------------------------------------------
+  // As the package carries it, its links made whole.
+  const guideAt = (path: string) => `llms/guide/${path}`
+  for (const [path, text] of guide.files)
+    out.set(
+      guideAt(path),
+      path.endsWith('.md') ? text.replace(/\]\((?!https?:|#)([^)\s#]+)(#[^)\s]*)?\)/g, (_, to: string, at = '') => `](${new URL(to, page(guideAt(path))).href}${at})`) : text,
+    )
+
   // --- llms.txt ---------------------------------------------------------------------------------
   const pkg = JSON.parse(read('package.json')) as { name: string; description: string }
   const head = [
@@ -346,9 +360,19 @@ export function generateLlms(options: LlmsOptions = {}): Map<string, string> {
       '- **Events as data.** Interaction becomes RDF events in a bounded change log (an LDES stream); reactions (CONSTRUCT pairs of deletes and inserts) turn each event into one change of the graph. The host only performs the effects the graph asks for (the address, storage, timers, the network).',
       '- **Identity and order.** Rules mint IRIs as `<focus>/~<local>`, never blank nodes; siblings are ordered with an ordering vocabulary.',
       '',
-      'Every component class is listed by its group (sem:group), with its page, its specimen in the gallery and its entry in the Reference; the layers and the complete examples follow.',
+      `To build an app, read the guide first (${page(guideAt('README.md'))}): which component is for what, a page to start from, and what to say instead of CSS. Its pages are short: what a component is for, its properties, an example.`,
+      '',
+      'Every component class, parts too, is listed by its group (sem:group), with its page, its specimen in the gallery and its entry in the Reference; the layers and the complete examples follow.',
       '',
       `Every page linked below is Markdown generated from the graph that runs ${SITE}: its body is the site's own page for that part of the graph, as Markdown. The site itself routes by path (\`/components/...\`); each of its pages is rendered at build time, so those links work without scripts too.`,
+    ].join('\n'),
+  ]
+  const buildSection = [
+    '## Build an app',
+    [
+      `- [Guide](${page(guideAt('README.md'))}): every component by what it is for, a whole page to start from, how components are wired to data, what to say instead of CSS`,
+      `- [Components](${page(guideAt('components/README.md'))}): the ${guide.components.length} components an app writes, each with its properties and an example`,
+      `- [What every component takes](${page(guideAt('components/_every-component.md'))}): the properties they share`,
     ].join('\n'),
   ]
   const docsSection = [
@@ -452,15 +476,16 @@ export function generateLlms(options: LlmsOptions = {}): Map<string, string> {
     [
       `- [Source on GitHub](${REPO}): the framework, the ontologies (ontology/), the site (demo/) and Semblance's own SPARQL engines (rdf-engine/)`,
       `- [README](${repo('README.md')}): the architecture`,
-      `- [npm package ${pkg.name}](https://www.npmjs.com/package/${pkg.name}): not published yet`,
+      `- [npm package ${pkg.name}](https://www.npmjs.com/package/${pkg.name}): the framework, with this guide (guide/) for the version installed and the semblance command (semblance check)`,
       `- [Full listing](${page('llms-full.txt')}): every component with its description, properties and an example, and every doc section as text`,
     ].join('\n'),
   ]
-  out.set('llms.txt', [...head, ...docsSection, ...componentsSection, ...layersSection, ...examplesSection, ...changesSection, ...optional].join('\n\n') + '\n')
+  out.set('llms.txt', [...head, ...buildSection, ...docsSection, ...componentsSection, ...layersSection, ...examplesSection, ...changesSection, ...optional].join('\n\n') + '\n')
   out.set(
     'llms-full.txt',
     [
       ...head,
+      ...buildSection,
       ...docsSection,
       ...componentsInFull,
       ...layersSection,

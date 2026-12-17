@@ -63,8 +63,10 @@ package before the ones that import it:
   runs `bin/semblance.ts` where it is there (in the package it runs `lib/bin/semblance.js`). The two
   engine packages are npm workspaces, so `npm ci` takes the core's dependency on them from the
   repository; `lib/` is never read by the repository's own dev server or tests and is not committed.
-- **The tarball carries what runs, nothing else:** `lib/` (and the core's `bin/semblance.mjs`),
-  `package.json`, the README and the two licence texts. `npm pack --dry-run` lists it. The types a
+- **The tarball carries what runs, and how to build with it:** `lib/` (and the core's
+  `bin/semblance.mjs`), `package.json`, the README and the two licence texts; and the core's `guide/`,
+  which the build writes from `docs/USING.md`, the ontology and the gallery (`scripts/gen-guide.ts`):
+  agents read what is installed, not the site (#706). `npm pack --dry-run` lists it. The types a
   public declaration names (`@rdfjs/types`, `@types/n3`) are dependencies, not dev dependencies.
 
 `npm pack` runs the build first (`prepack`: the engines, the layout solver, then the packages).

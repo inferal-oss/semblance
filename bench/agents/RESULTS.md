@@ -1,0 +1,49 @@
+# Results, 2026-12-17
+
+Before and after the guide, the check and the fixes they led to (#706). *Needs* is what the brief asks for
+that a built-in component meets; *CSS* is lines of the app's own; *host* is lines of its scripts (the
+starting project has 17); *own* is component classes it wrote; *restyled* is rules reaching into the
+framework's components. One run a row: compare the rows, not the digits.
+
+| agent | brief | package | needs | component classes | CSS | host | own | restyled |
+|---|---|---|---|---|---|---|---|---|
+| Codex | sharing | before | 0 of 15 | 1 | 140 | 165 | 0 | 0 |
+| | | guide | 12 | 32 | 0 | 17 | 0 | 0 |
+| | | and fixes | 12 | 30 | 1 | 17 | 0 | 0 |
+| | | last | 12, 13 | 31, 34 | 1, 1 | 17, 17 | 0, 0 | 0, 0 |
+| Codex | jobs | before | 0 of 18 | 0 | 120 | 184 | 0 | 0 |
+| | | guide | 17 | 33 | 0 | 17 | 1 | 0 |
+| | | and fixes | **0** | 1 | 158 | 255 | 0 | 4 |
+| | | last | 16, 16, 16 | 29, 31, 30 | 1, 1, 1 | 17, 17, 17 | 1, 0, 1 | 0, 0, 0 |
+| Codex | intake (held out) | before | 0 of 19 | 1 | 116 | 265 | 0 | 6 |
+| | | and fixes | 14 | 21 | 149 | 281 | 0 | 26 |
+| Sonnet 5.5 | sharing | before | 13 of 15 | 25 | 0 | 17 | 0 | 0 |
+| | | guide | 14 | 33 | 0 | 17 | 0 | 0 |
+| | | and fixes | 12 | 31 | 0 | 17 | 0 | 0 |
+| Sonnet 5.5 | jobs | before | 8 of 18 | 12 | 196 | 25 | 8 | 6 |
+| | | guide | 15 | 26 | 0 | 18 | 0 | 0 |
+| | | and fixes | 16 | 29 | 1 | 18 | 0 | 0 |
+| Opus 5.5 | sharing | before | 13 of 15 | 32 | 5 | 18 | 14 | 1 |
+| | | guide | 13 | 30 | 0 | 17 | 1 | 0 |
+| Opus 5.5 | langref | before | 5 of 12 | 8 | 272 | 18 | 16 | 0 |
+| | | guide | 11 | 32 | 0 | 18 | 0 | 0 |
+| Opus 5.5 | jobs | before | 17 of 18 | 32 | 4 | 24 | 0 | 2 |
+| | | guide | 17 | 34 | 0 | 17 | 0 | 0 |
+| Opus 5.5 | intake (held out) | before | 17 of 19 | 26 | 213 | 44 | 4 | 1 |
+| | | guide | 18 | 30 | 0 | 43 | 1 | 0 |
+
+*guide*: the guide and the check. *and fixes*: also a page to start from, a corrected chart recipe, and
+styles the package lacked. *last*: also an error, not a warning, for a page built in host code, and
+without the example of other libraries' widgets.
+
+**The bold row** is a page built in host code again, with the guide installed. It searched the guide for
+"custom component", found that example, and built all of it that way; it reported the check's warnings
+and left them. The *last* package answers it, and five of five runs since are made of components.
+
+**Cost.** Opus: $22.57 for the four briefs before, $14.68 with the guide. Sonnet: $5.79 for its two, then
+$2.52 and $2.24. Codex reads more than before (0.65 to 1 million tokens, then 0.5 to 2.4 million, nearly
+all cached): it used to read little and write a page by hand.
+
+**Still missed.** A visit's steps as a timeline (no run, #709) and a date range (one run; most offer
+a choice of periods instead, which may be as good). On the held-out brief Codex uses the components and
+still writes a stylesheet over them.

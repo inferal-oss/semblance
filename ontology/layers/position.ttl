@@ -48,7 +48,7 @@ pos:Columns a pos:Layout ; sem:slug "columns" ;
                  [ sty:property "grid-template-columns" ; sty:raw "repeat(auto-fit, minmax(min(100%, 420px), 1fr))" ] ,
                  [ sty:property "align-items" ; sty:raw "start" ] .
 pos:Sidebar a pos:Layout ; sem:slug "sidebar" ;
-    rdfs:comment "A wide main column and a narrower side column, stacking when narrow."@en ;
+    rdfs:comment "Two columns of one width, stacking when narrow. For a narrow one beside a wide one: pos:Aside, pos:AsideEnd."@en ;
     sty:declares [ sty:property "display" ; sty:raw "grid" ] ,
                  [ sty:property "grid-template-columns" ; sty:raw "repeat(auto-fit, minmax(min(100%, 380px), 1fr))" ] ,
                  [ sty:property "align-items" ; sty:raw "start" ] .

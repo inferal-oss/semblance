@@ -28,7 +28,7 @@ function llms(): Plugin {
     name: 'semblance-llms',
     configureServer(server) {
       server.watcher.on('change', (path) => {
-        if (path.endsWith('.ttl')) files = undefined
+        if (path.endsWith('.ttl') || path.endsWith('docs/USING.md')) files = undefined
       })
       server.middlewares.use(async (req, res, next) => {
         const path = decodeURIComponent((req.url ?? '').split(/[?#]/)[0]!).slice(1)

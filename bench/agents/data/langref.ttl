@@ -1,0 +1,54 @@
+@prefix ex: <https://example.org/app#> .
+@prefix d: <https://example.org/data#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+d:gProgram a d:Production ; rdfs:label "Program" ; d:definition "(Rule | Fact)*" ; d:uses d:gRule, d:gFact .
+d:gRule a d:Production ; rdfs:label "Rule" ; d:definition "Head \":-\" Body \".\"" ; d:uses d:gHead, d:gBody .
+d:gFact a d:Production ; rdfs:label "Fact" ; d:definition "Atom \".\"" ; d:uses d:gAtom .
+d:gHead a d:Production ; rdfs:label "Head" ; d:definition "Atom" ; d:uses d:gAtom .
+d:gBody a d:Production ; rdfs:label "Body" ; d:definition "Literal (\",\" Literal)*" ; d:uses d:gLiteral .
+d:gLiteral a d:Production ; rdfs:label "Literal" ; d:definition "\"not\"? Atom | Comparison" ; d:uses d:gAtom, d:gComparison .
+d:gAtom a d:Production ; rdfs:label "Atom" ; d:definition "Name \"(\" Term (\",\" Term)* \")\"" ; d:uses d:gName, d:gTerm .
+d:gComparison a d:Production ; rdfs:label "Comparison" ; d:definition "Term (\"<\" | \"=\" | \">\") Term" ; d:uses d:gTerm .
+d:gTerm a d:Production ; rdfs:label "Term" ; d:definition "Name | Number | Text" ; d:uses d:gName, d:gNumber, d:gText .
+d:gName a d:Production , d:Terminal ; rdfs:label "Name" .
+d:gNumber a d:Production , d:Terminal ; rdfs:label "Number" .
+d:gText a d:Production , d:Terminal ; rdfs:label "Text" .
+d:m-text a d:Module ; rdfs:label "text" .
+d:f-split a d:Function ; d:module d:m-text ; rdfs:label "split" ; d:signature "split(text, by) -> list" ; rdfs:comment "Cuts a text at every separator." ; d:since "0.1" ; d:deprecated false .
+d:p-split-text a d:Parameter ; d:function d:f-split ; rdfs:label "text" ; d:type "Text" ; d:required true ; rdfs:comment "the text to cut" ; d:order 1 .
+d:p-split-by a d:Parameter ; d:function d:f-split ; rdfs:label "by" ; d:type "Text" ; d:required true ; rdfs:comment "the separator" ; d:order 2 .
+d:p-split-limit a d:Parameter ; d:function d:f-split ; rdfs:label "limit" ; d:type "Number" ; d:required false ; rdfs:comment "at most this many parts" ; d:order 3 .
+d:f-lower a d:Function ; d:module d:m-text ; rdfs:label "lower" ; d:signature "lower(text) -> text" ; rdfs:comment "The text in lower case." ; d:since "0.1" ; d:deprecated false .
+d:p-lower-text a d:Parameter ; d:function d:f-lower ; rdfs:label "text" ; d:type "Text" ; d:required true ; rdfs:comment "any text" ; d:order 1 .
+d:f-find a d:Function ; d:module d:m-text ; rdfs:label "find" ; d:signature "find(text, part) -> number" ; rdfs:comment "Where a part first occurs, or -1." ; d:since "0.2" ; d:deprecated true .
+d:p-find-text a d:Parameter ; d:function d:f-find ; rdfs:label "text" ; d:type "Text" ; d:required true ; rdfs:comment "where to look" ; d:order 1 .
+d:p-find-part a d:Parameter ; d:function d:f-find ; rdfs:label "part" ; d:type "Text" ; d:required true ; rdfs:comment "what to look for" ; d:order 2 .
+d:m-math a d:Module ; rdfs:label "math" .
+d:f-round a d:Function ; d:module d:m-math ; rdfs:label "round" ; d:signature "round(x, digits) -> number" ; rdfs:comment "Rounds half to even." ; d:since "0.1" ; d:deprecated false .
+d:p-round-x a d:Parameter ; d:function d:f-round ; rdfs:label "x" ; d:type "Number" ; d:required true ; rdfs:comment "the number" ; d:order 1 .
+d:p-round-digits a d:Parameter ; d:function d:f-round ; rdfs:label "digits" ; d:type "Number" ; d:required false ; rdfs:comment "digits after the point, 0 if not given" ; d:order 2 .
+d:f-clamp a d:Function ; d:module d:m-math ; rdfs:label "clamp" ; d:signature "clamp(x, low, high) -> number" ; rdfs:comment "Keeps a number within bounds." ; d:since "0.3" ; d:deprecated false .
+d:p-clamp-x a d:Parameter ; d:function d:f-clamp ; rdfs:label "x" ; d:type "Number" ; d:required true ; rdfs:comment "the number" ; d:order 1 .
+d:p-clamp-low a d:Parameter ; d:function d:f-clamp ; rdfs:label "low" ; d:type "Number" ; d:required true ; rdfs:comment "the lower bound" ; d:order 2 .
+d:p-clamp-high a d:Parameter ; d:function d:f-clamp ; rdfs:label "high" ; d:type "Number" ; d:required true ; rdfs:comment "the upper bound" ; d:order 3 .
+d:m-time a d:Module ; rdfs:label "time" .
+d:f-now a d:Function ; d:module d:m-time ; rdfs:label "now" ; d:signature "now() -> time" ; rdfs:comment "The time of the transaction." ; d:since "0.2" ; d:deprecated false .
+d:f-between a d:Function ; d:module d:m-time ; rdfs:label "between" ; d:signature "between(t, from, to) -> bool" ; rdfs:comment "Whether a time falls in a period." ; d:since "0.3" ; d:deprecated false .
+d:p-between-t a d:Parameter ; d:function d:f-between ; rdfs:label "t" ; d:type "Time" ; d:required true ; rdfs:comment "the time" ; d:order 1 .
+d:p-between-from a d:Parameter ; d:function d:f-between ; rdfs:label "from" ; d:type "Time" ; d:required true ; rdfs:comment "the start, included" ; d:order 2 .
+d:p-between-to a d:Parameter ; d:function d:f-between ; rdfs:label "to" ; d:type "Time" ; d:required true ; rdfs:comment "the end, not included" ; d:order 3 .
+d:example1 a d:Example ; rdfs:label "Rill" ; d:code "ancestor(X, Y) :- parent(X, Y).\nancestor(X, Z) :- parent(X, Y), ancestor(Y, Z)." ; d:order 1 .
+d:example2 a d:Example ; rdfs:label "SQL" ; d:code "WITH RECURSIVE ancestor(x, y) AS (\n  SELECT x, y FROM parent\n  UNION\n  SELECT p.x, a.y FROM parent p JOIN ancestor a ON p.y = a.x\n) SELECT * FROM ancestor;" ; d:order 2 .
+d:example3 a d:Example ; rdfs:label "Datalog" ; d:code "ancestor(X, Y) <- parent(X, Y).\nancestor(X, Z) <- parent(X, Y), ancestor(Y, Z)." ; d:order 3 .
+d:faq1 a d:Question ; rdfs:label "Does the order of rules matter?" ; d:answer "No. Every rule that applies does, until nothing new follows." ; d:order 1 .
+d:faq2 a d:Question ; rdfs:label "Why is my rule refused as unsafe?" ; d:answer "A variable in the head or under not must also occur in a positive atom of the body." ; d:order 2 .
+d:faq3 a d:Question ; rdfs:label "Can rules be recursive?" ; d:answer "Yes, as long as the recursion does not go through not." ; d:order 3 .
+d:release1 a d:Release ; rdfs:label "0.3" ; d:date "2026-11-20"^^xsd:date ; rdfs:comment "Adds clamp and between. find is deprecated." .
+d:release2 a d:Release ; rdfs:label "0.2" ; d:date "2026-08-02"^^xsd:date ; rdfs:comment "Adds find and now. Errors name the rule." .
+d:release3 a d:Release ; rdfs:label "0.1" ; d:date "2026-04-11"^^xsd:date ; rdfs:comment "First release." .
+d:key-jumpanything a d:Shortcut ; d:keys "Ctrl+K" ; rdfs:label "Jump to anything" .
+d:key-copyexample a d:Shortcut ; d:keys "Ctrl+C" ; rdfs:label "Copy the example" .
+d:key-previousfunction a d:Shortcut ; d:keys "[" ; rdfs:label "Previous function" .
+d:key-nextfunction a d:Shortcut ; d:keys "]" ; rdfs:label "Next function" .

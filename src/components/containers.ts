@@ -291,7 +291,7 @@ export const progress: FnRule = (ctx, focus) => {
   const value = Number(str(ctx.object(focus, C.value)) ?? 0)
   const max = Number(str(ctx.object(focus, C.max)) ?? 1) || 1
   const label = text(ctx, focus, C.label) ?? ''
-  const active = str(ctx.object(focus, C.active)) === 'true'
+  const active = str(ctx.object(focus, C.active)) !== 'false'
   const share = Math.max(0, Math.min(1, value / max))
   const o = ctx.out(focus)
   if (ctx.modality === MOD.Text) {

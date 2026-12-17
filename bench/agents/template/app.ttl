@@ -1,0 +1,5 @@
+@prefix c: <https://semblance.dev/ns/component#> .
+@prefix ex: <https://example.org/app#> .
+
+ex:page a c:Stack ; c:children ( ex:title ) .
+ex:title a c:Heading ; c:level 1 ; c:label "App" .

@@ -72,7 +72,11 @@ Each rule names the check that fails when it is broken, or the issue that will b
     `test/reference.test.ts` fails on any left out). A class that is a part, a key binding or a value
     rather than a component of its own is listed among that test's shared or part classes instead.
     *Check:* `test/reference.test.ts`.
-12. **A component's change is recorded.** Every edit under `ontology/` that alters what the
+12. **A component is findable.** A component an app writes is in the tables of
+    [docs/USING.md](docs/USING.md) under what it is for, which gives it a page in the package's guide:
+    agents use what they find there, and build by hand what they do not (#706).
+    *Check:* `test/guide.test.ts`.
+13. **A component's change is recorded.** Every edit under `ontology/` that alters what the
     ontology says about a component is a version step with a stated reason (below, "When a component
     changes"). A consumer's move is written for them: going forward and back returns what was there.
     *Check:* `npm run versions -- --check`, `test/versions.test.ts`, `test/reversibility.test.ts`,
@@ -299,6 +303,8 @@ npm run pack:check     # the npm packages as a consumer gets them (docs/RELEASIN
 | `src/retention/`, `ontology/layers/retention.ttl` | retention: every stream's policies and horizon, offload to IndexedDB and recall, the memory budget and its pressure (`docs/RETENTION.md`) |
 | `src/migrate/`, `ontology/changes/`, `ontology/versions.ttl`, `ontology/terms.ttl` | versions and their check, changes, `semblance migrate` (`docs/MIGRATIONS.md`); `src/retired.ts` is what a page does with a retired term |
 | `src/changes/`, `ontology/components/changes.ttl`, `demo/gallery/_changes.ttl` | the change log from the change files, the release tags and the versions' history (`records.ts`), shown at /changes/ and on each Reference entry (History), as Markdown for agents and as Atom |
+| `docs/USING.md`, `scripts/gen-guide.ts`, `src/check/` | how to build with Semblance, shipped in the package as `guide/` (a page per component, from the ontology and the gallery); `semblance check`, what an app says that has no effect or that a component already does |
+| `bench/agents/` | the benchmark of what a fresh agent makes of Semblance: briefs, what each needs, the score |
 | `src/safety.ts`, `ontology/layers/safety.ttl` | safe authoring: what an authored graph may render (`docs/SAFETY.md`) |
 | `src/store/` | store adapters (Oxigraph, N3, hybrid); `rdf-engine/` has Semblance's own engines |
 | `demo/` | the site (`app.ttl`, `gallery/`, `main.ts` is the host) |

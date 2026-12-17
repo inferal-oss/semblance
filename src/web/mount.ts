@@ -192,7 +192,8 @@ const mark = (step: string) => globalThis.performance?.mark?.('sem:mount:' + ste
 let authoredBoxes = 0
 
 /**
- * Mount a component graph into an element: load the store, compile the theme, project the
+ * Mount a component graph into an element. (What to put in the graph - every component by what it is
+ * for, with examples - is in the package's guide/README.md.) Load the store, compile the theme, project the
  * root on screen, patch it into `element` and route the element's events to reactions.
  * Hidden parts are evaluated in idle time; connectors (c:Connector) are drawn where their ends
  * are; picked, dropped and uploaded files go through the files effect (opts.files), and what is

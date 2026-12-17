@@ -59,6 +59,7 @@
   },
   "files": [
     "lib",
+    "guide",
     "bin/semblance.mjs",
     "CHANGELOG.md",
     "LICENSE-APACHE",

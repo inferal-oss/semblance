@@ -49,7 +49,7 @@ mkdirSync(tarballs)
 const packages = [
   { dir: join(repo, 'packages/rdf-engine-wat'), engine: 'wat', allowed: [/^lib\//] },
   { dir: join(repo, 'packages/rdf-engine-rust'), engine: 'rust', allowed: [/^lib\//] },
-  { dir: repo, allowed: [/^lib\//, /^bin\/semblance\.mjs$/, /^CHANGELOG\.md$/] },
+  { dir: repo, allowed: [/^lib\//, /^guide\//, /^bin\/semblance\.mjs$/, /^CHANGELOG\.md$/] },
   { dir: join(repo, 'packages/react'), allowed: [/^lib\//] },
 ]
 const files: Record<string, string> = {}
@@ -80,7 +80,7 @@ for (const { dir, allowed, engine } of packages) {
   if (dir === repo) {
     // The layout solver's WebAssembly (when built) and the ontology; the engines' builds are theirs.
     const wasm = globSync('layout-solver/build/*.wasm', { cwd: repo }).map((f) => 'lib/' + f)
-    for (const f of [...wasm, 'lib/ontology/core.ttl']) check(paths.includes(f), `${manifest.name}: ${f}`)
+    for (const f of [...wasm, 'lib/ontology/core.ttl', 'guide/README.md', 'guide/components/README.md', 'guide/components/data-grid.md', 'guide/examples/dashboard.ttl']) check(paths.includes(f), `${manifest.name}: ${f}`)
     check(!paths.some((p) => p.startsWith('lib/ontology/vendor/')), `${manifest.name}: not the build-time vocabularies (ontology/vendor)`)
     check(!paths.some((p) => p.startsWith('lib/rdf-engine/build/')), `${manifest.name}: not the engine builds (their packages carry them)`)
   }

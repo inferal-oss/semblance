@@ -122,9 +122,9 @@ c:ComponentHistory sem:version 2 ; sem:closure "0f268afde7952f84" ; sem:changedB
 c:Connector sem:version 2 ; sem:closure "7e41322a4ebdb483" ; sem:changedBy change:component-shapes .
 c:CountBadge sem:version 2 ; sem:closure "4502ae749095dcfb" ; sem:changedBy change:framework-phrases .
 c:DataGrid sem:version 3 ; sem:closure "7902cc335cce2953" ; sem:changedBy change:aria-grid-toolbars .
-c:DateField sem:version 2 ; sem:closure "40773d2c2e3d597e" ; sem:changedBy change:framework-phrases .
+c:DateField sem:version 3 ; sem:closure "d807553657c67ade" ; sem:changedBy change:stack-is-a-column .
 c:DateRangeField sem:version 2 ; sem:closure "83210c7416eedbc8" ; sem:changedBy change:framework-phrases .
-c:DescriptionList sem:version 3 ; sem:closure "8d046bc086366ae6" ; sem:changedBy change:component-shapes .
+c:DescriptionList sem:version 4 ; sem:closure "bfab6d498076e9fa" ; sem:changedBy change:stack-is-a-column .
 c:Desktop sem:version 3 ; sem:closure "7e7124319724da2c" ; sem:changedBy change:logical-sides .
 c:Dialog sem:version 4 ; sem:closure "2d8453b2ecc60435" ; sem:changedBy change:component-shapes .
 c:DiffLine sem:version 3 ; sem:closure "7d3ae1db0147cca5" ; sem:changedBy change:component-shapes .
@@ -162,7 +162,7 @@ c:HexView sem:version 3 ; sem:closure "5d48fc7bbb64f641" ; sem:changedBy change:
 c:Highlight sem:version 2 ; sem:closure "7fa07e8ed40a84e5" ; sem:changedBy change:component-shapes .
 c:Histogram sem:version 3 ; sem:closure "67e86e3b801cab3b" ; sem:changedBy change:component-shapes .
 c:HorizonList sem:version 2 ; sem:closure "ebe9b5a24dc048ff" ; sem:changedBy change:component-shapes .
-c:HostSlot sem:version 2 ; sem:closure "1d05ae86a3269052" ; sem:changedBy change:framework-phrases .
+c:HostSlot sem:version 3 ; sem:closure "90a4bf029048d5ae" ; sem:changedBy change:stack-is-a-column .
 c:IconButton sem:version 2 ; sem:closure "48d43096fb8c0b92" ; sem:changedBy change:framework-phrases .
 c:ImageBrowser sem:version 1 ; sem:closure "2b2687106c923092" ; sem:internal "new" .
 c:ImageView sem:version 2 ; sem:closure "ab72f9bb2123d862" ; sem:changedBy change:framework-phrases .
@@ -205,7 +205,7 @@ c:PieChart sem:version 2 ; sem:closure "22e8813c7b97bddc" ; sem:changedBy change
 c:PolicyList sem:version 1 ; sem:closure "3a5c4ac424c2dbce" ; sem:internal "new" .
 c:Popover sem:version 3 ; sem:closure "65d5a25bbdd7960c" ; sem:changedBy change:component-shapes .
 c:Pressable sem:version 1 ; sem:closure "cab55db78f97b72e" ; sem:internal "new" .
-c:Progress sem:version 2 ; sem:closure "2dca850a058636c3" ; sem:changedBy change:framework-phrases .
+c:Progress sem:version 3 ; sem:closure "e435a58347973c14" ; sem:changedBy change:progress-shown .
 c:ProjectionView sem:version 2 ; sem:closure "a7c9e87772727e02" ; sem:changedBy change:logical-sides .
 c:QueryEditor sem:version 1 ; sem:closure "87abc3a0a40e6af1" ; sem:internal "new" .
 c:QueryResultView sem:version 2 ; sem:closure "24aae852a58f00d8" ; sem:changedBy change:framework-phrases .
@@ -228,7 +228,7 @@ c:RowChart sem:version 4 ; sem:closure "f534384961ec7527" ; sem:changedBy change
 c:RunQueryButton sem:version 2 ; sem:closure "1b0be0bd0378fab4" ; sem:changedBy change:framework-phrases .
 c:ScatterChart sem:version 1 ; sem:closure "1342bf38f2800d75" ; sem:internal "new" .
 c:ScatterPoint sem:version 2 ; sem:closure "746a7a24419f1f96" ; sem:changedBy change:overloaded-names-split .
-c:SearchField sem:version 3 ; sem:closure "46010b507db05234" ; sem:changedBy change:framework-phrases .
+c:SearchField sem:version 4 ; sem:closure "023d48ce0a3a59bc" ; sem:changedBy change:stack-is-a-column .
 c:Segmented sem:version 2 ; sem:closure "fba7f99e5a465f4c" ; sem:changedBy change:framework-phrases .
 c:Selector sem:version 1 ; sem:closure "ec774feecdfa9139" ; sem:internal "new" .
 c:SeriesChart sem:version 4 ; sem:closure "3ff3be6217a0e6c6" ; sem:changedBy change:overloaded-names-split .
@@ -250,14 +250,14 @@ c:Sparkline sem:version 2 ; sem:closure "d6ecbb21aa6b652a" ; sem:changedBy chang
 c:Specimen sem:version 4 ; sem:closure "348c918e2cba8365" ; sem:changedBy change:logical-sides .
 c:Spinner sem:version 2 ; sem:closure "3142bd5bd2503a31" ; sem:changedBy change:framework-phrases .
 c:SplitView sem:version 3 ; sem:closure "9b1aa21d80529bec" ; sem:changedBy change:logical-sides .
-c:Stack sem:version 3 ; sem:closure "61f10601262f7916" ; sem:changedBy change:component-shapes .
+c:Stack sem:version 4 ; sem:closure "42f62daba8885e6e" ; sem:changedBy change:stack-is-a-column .
 c:StallReport sem:version 3 ; sem:closure "2f58fab8a5ace529" ; sem:changedBy change:component-shapes .
-c:Stat sem:version 2 ; sem:closure "4f3cf46d69fe1ebf" ; sem:changedBy change:component-shapes .
+c:Stat sem:version 3 ; sem:closure "40467d5bc3f98179" ; sem:changedBy change:stack-is-a-column .
 c:StatusBar sem:version 3 ; sem:closure "270f4e2cc495b714" ; sem:changedBy change:component-shapes .
 c:Stepper sem:version 4 ; sem:closure "4a158375839b7c16" ; sem:changedBy change:component-shapes .
 c:StreamMembers sem:version 3 ; sem:closure "53ec0444754e55bc" ; sem:changedBy change:component-shapes .
 c:StreamStats sem:version 3 ; sem:closure "c02b8b3cf2845fc4" ; sem:changedBy change:component-shapes .
-c:Surface sem:version 3 ; sem:closure "29cd8f88d6e75558" ; sem:changedBy change:component-shapes .
+c:Surface sem:version 4 ; sem:closure "c55480820b9aa04b" ; sem:changedBy change:stack-is-a-column .
 c:Swatches sem:version 2 ; sem:closure "63143831c0120453" ; sem:changedBy change:component-shapes .
 c:Switch sem:version 2 ; sem:closure "023b4f96df7078ae" ; sem:changedBy change:component-shapes .
 c:Tab sem:version 1 ; sem:closure "aa36c64217cdde1b" ; sem:internal "new" .
@@ -281,8 +281,8 @@ c:TextEntry sem:version 2 ; sem:closure "200e9791f11f4707" ; sem:changedBy chang
 c:TextField sem:version 3 ; sem:closure "8b0972956752449f" ; sem:changedBy change:framework-phrases .
 c:ThemeSwitcher sem:version 1 ; sem:closure "72c569ac05a2934c" ; sem:internal "new" .
 c:TiledWorkspace sem:version 2 ; sem:closure "59ad1c26e012faa5" ; sem:changedBy change:framework-phrases .
-c:TimeAxis sem:version 2 ; sem:closure "f68b607de7a094c1" ; sem:changedBy change:framework-phrases .
-c:TimeField sem:version 2 ; sem:closure "ad1b2a1e15897aa0" ; sem:changedBy change:framework-phrases .
+c:TimeAxis sem:version 3 ; sem:closure "7916f9796e7bf5f2" ; sem:changedBy change:stack-is-a-column .
+c:TimeField sem:version 3 ; sem:closure "c6920a43ce7cf241" ; sem:changedBy change:stack-is-a-column .
 c:Timeline sem:version 3 ; sem:closure "48cf4e07bae1fe21" ; sem:changedBy change:component-shapes .
 c:TimelineItem sem:version 3 ; sem:closure "483446a6089517ff" ; sem:changedBy change:logical-sides .
 c:Toast sem:version 6 ; sem:closure "6e1f40d1f4a5ffdb" ; sem:changedBy change:component-shapes .
@@ -310,7 +310,7 @@ dnd:DropTarget sem:version 2 ; sem:closure "97b8e23cc03d5401" ; sem:changedBy ch
 file:File sem:version 1 ; sem:closure "78d0814a1e0a37a2" ; sem:internal "new" .
 file:Receiver sem:version 2 ; sem:closure "a5162262126f9104" ; sem:changedBy change:framework-phrases .
 ext:Hosted sem:version 1 ; sem:closure "7b1090fd6f5f4aeb" ; sem:internal "new" .
-ext:Island sem:version 1 ; sem:closure "c092bb53b7b10c6c" ; sem:internal "new" .
+ext:Island sem:version 2 ; sem:closure "1d879411f86f6de2" ; sem:internal "Say on ext:Island that it is not the way to build a page (#706)" .
 fs:Fullscreenable sem:version 1 ; sem:closure "d7256845e53ee530" ; sem:internal "new" .
 key:Command sem:version 1 ; sem:closure "0a246ca552288591" ; sem:internal "new" .
 l10n:Dated sem:version 2 ; sem:closure "6d2d07811d4ef585" ; sem:changedBy change:framework-phrases .

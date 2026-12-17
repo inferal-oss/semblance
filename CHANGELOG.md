@@ -9,6 +9,19 @@ and from `semblance changes`.
 
 ## Unreleased
 
+- **A guide in the package** (`guide/`): every component by what it is for, its properties and an example
+  that loads, how components are wired to data, and what to say instead of CSS. Its first page is
+  [docs/USING.md](docs/USING.md). The site has the same for the latest version, first in
+  <https://semblance.dev/llms.txt>.
+- **`semblance check`**: terms that do not exist or no longer do, shapes not met by any component (also those
+  not on the first screen), a data grid none of whose members can
+  be a row, a chart whose view is not maintained, components restyled or built by hand, a page inside an
+  island. `semblance build` says the same, shorter, when it is done; it never fails the build.
+- **Boxes include their padding in every page** (`box-sizing: border-box` is in the framework's styles),
+  a `c:Stack` that says no arrangement is a column whose gap holds, a search field or a key figure in a
+  column keeps its own height, and names and values stay readable in a narrow one.
+- **A `c:Progress` is shown unless `c:active` is false.** One to be hidden until something starts says so.
+
 ## 0.1.0 (2026-12-11)
 
 Engine ABI: 4.

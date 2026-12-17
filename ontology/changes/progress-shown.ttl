@@ -1,0 +1,18 @@
+@prefix chg: <https://semblance.dev/ns/change#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix change: <https://semblance.dev/change/> .
+@prefix c: <https://semblance.dev/ns/component#> .
+
+# What changed for whoever has to move with it: AGENTS.md, "When a component changes".
+
+change:progress-shown a chg:Change ;
+    rdfs:label "A progress bar is shown unless it is inactive"@en ;
+    chg:issue <https://github.com/inferal-oss/semblance/issues/706> ;
+    chg:motivation """A c:Progress with a label, a value and a maximum rendered as hidden, and nothing said why: it
+was shown only with c:active true. Pages were built, and shipped, with a meter nobody could see.""" ;
+    chg:substance """A c:Progress without c:active is shown. Only c:active false hides it. With c:active true or
+false nothing changed. A c:ElementMarkup is still shown only with c:active true.""" ;
+    chg:forwardGuide """A progress bar that is to be hidden until something starts says c:active false from the
+start, where it said nothing. One that says c:active true may leave it out.""" ;
+    chg:backwardGuide """Say c:active true on every c:Progress that is to be shown.""" ;
+    chg:affects c:Progress .

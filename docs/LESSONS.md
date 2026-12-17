@@ -357,6 +357,25 @@ Read this file before starting work (AGENTS.md, "Self-improvement").
     npm cache.
   - Check: docs/RELEASING.md, "Set up on npmjs.com" step 3 and "Publishing" step 5 (#702). Learned on #596.
 
+- **The site's own CSS hid what the package lacked.** `demo/chrome.css` set `box-sizing: border-box` and
+  the package did not, so every padded component overflowed its place in a consumer's page while the
+  site looked right. A stack without a direction ignored its gap, a search field in a column was 224px
+  tall, a progress bar without `c:active` was hidden: each taught whoever used the package to write CSS
+  over it, and none was visible from inside the repository.
+  - Do: look at a component in an empty project with the packed package installed
+    (`bench/agents/template/`, pictures with `bench/agents/shot.ts`), written the shortest way its
+    description allows, not only in its specimen.
+  - Check: `test/package-styles.test.ts`. Learned on #706.
+
+- **Guidance was wrong until it was run.** Two of the guide's first recipes, written from reading the
+  ontology, drew nothing: a grid without a sequence, a chart without a maintained view. An agent copied
+  the second into its page. A failed run also showed what reading could not: the agent searched the
+  guide for "custom component", found the example of other libraries' widgets, and built the page so.
+  - Do: render every example a document gives and look for what it should show, not only for no error;
+    measure guidance by fresh agents (`bench/agents/README.md`), more than one run each, and read the
+    trace of the worst one.
+  - Check: `test/guide.test.ts`. Learned on #706.
+
 ## Environment
 
 - **A stale engine build fails in odd ways after a rebase.** Engine work changes the ABI; a build

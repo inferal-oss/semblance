@@ -1,0 +1,123 @@
+@prefix ex: <https://example.org/app#> .
+@prefix d: <https://example.org/data#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+d:deck a d:Document ; rdfs:label "Series A deck" ; d:folder d:investors ; d:pages 18 .
+d:investors a d:Folder ; rdfs:label "Investors" ; d:folder d:fundraising .
+d:fundraising a d:Folder ; rdfs:label "Fundraising" .
+d:totals d:visits 24 ; d:visitsBefore 17 ; d:visitors 9 ; d:visitorsBefore 8 ; d:averageMinutes 6.4 ; d:averageMinutesBefore 7.1 ; d:completion 71 ; d:completionBefore 64 .
+d:storage d:usedGB 8.6 ; d:limitGB 10 .
+d:day1 a d:Day ; d:date "2026-12-03"^^xsd:date ; d:count 1 .
+d:day2 a d:Day ; d:date "2026-12-04"^^xsd:date ; d:count 1 .
+d:day3 a d:Day ; d:date "2026-12-05"^^xsd:date ; d:count 2 .
+d:day4 a d:Day ; d:date "2026-12-06"^^xsd:date ; d:count 3 .
+d:day5 a d:Day ; d:date "2026-12-07"^^xsd:date ; d:count 0 .
+d:day6 a d:Day ; d:date "2026-12-08"^^xsd:date ; d:count 0 .
+d:day7 a d:Day ; d:date "2026-12-09"^^xsd:date ; d:count 4 .
+d:day8 a d:Day ; d:date "2026-12-10"^^xsd:date ; d:count 2 .
+d:day9 a d:Day ; d:date "2026-12-11"^^xsd:date ; d:count 0 .
+d:day10 a d:Day ; d:date "2026-12-12"^^xsd:date ; d:count 1 .
+d:day11 a d:Day ; d:date "2026-12-13"^^xsd:date ; d:count 2 .
+d:day12 a d:Day ; d:date "2026-12-14"^^xsd:date ; d:count 0 .
+d:day13 a d:Day ; d:date "2026-12-15"^^xsd:date ; d:count 2 .
+d:day14 a d:Day ; d:date "2026-12-16"^^xsd:date ; d:count 1 .
+d:visit1 a d:Visit ; d:visitor "Maya Okafor" ; d:company "Northwind Ventures" ; d:city "Lagos" ; d:at "2026-12-16T09:37:00Z"^^xsd:dateTime ; d:minutes 2 ; d:pagesRead 3 .
+d:visit2 a d:Visit ; d:visitor "Daniel Reyes" ; d:company "Harbor Capital" ; d:city "Madrid" ; d:at "2026-12-16T09:25:00Z"^^xsd:dateTime ; d:minutes 14 ; d:pagesRead 15 .
+d:visit3 a d:Visit ; d:visitor "Ines Duarte" ; d:company "Alder Partners" ; d:city "Lisbon" ; d:at "2026-12-15T16:37:00Z"^^xsd:dateTime ; d:minutes 3 ; d:pagesRead 4 .
+d:visit4 a d:Visit ; d:visitor "Tom Becker" ; d:company "Harbor Capital" ; d:city "Berlin" ; d:at "2026-12-14T17:17:00Z"^^xsd:dateTime ; d:minutes 2 ; d:pagesRead 3 .
+d:visit5 a d:Visit ; d:visitor "Yuki Tanaka" ; d:company "Kite Fund" ; d:city "Osaka" ; d:at "2026-12-13T18:50:00Z"^^xsd:dateTime ; d:minutes 8 ; d:pagesRead 9 .
+d:visit6 a d:Visit ; d:visitor "Priya Nair" ; d:company "Northwind Ventures" ; d:city "Bengaluru" ; d:at "2026-12-13T17:47:00Z"^^xsd:dateTime ; d:minutes 2 ; d:pagesRead 3 .
+d:visit7 a d:Visit ; d:visitor "Lena Vogel" ; d:company "Fjord Seed" ; d:city "Oslo" ; d:at "2026-12-12T08:24:00Z"^^xsd:dateTime ; d:minutes 13 ; d:pagesRead 14 .
+d:visit8 a d:Visit ; d:visitor "Omar Haddad" ; d:company "Kite Fund" ; d:city "Amman" ; d:at "2026-12-11T16:18:00Z"^^xsd:dateTime ; d:minutes 2 ; d:pagesRead 3 .
+d:visit9 a d:Visit ; d:visitor "Maya Okafor" ; d:company "Northwind Ventures" ; d:city "Lagos" ; d:at "2026-12-10T14:19:00Z"^^xsd:dateTime ; d:minutes 10 ; d:pagesRead 11 .
+d:visit10 a d:Visit ; d:visitor "Daniel Reyes" ; d:company "Harbor Capital" ; d:city "Madrid" ; d:at "2026-12-10T17:29:00Z"^^xsd:dateTime ; d:minutes 4 ; d:pagesRead 5 .
+d:visit11 a d:Visit ; d:visitor "Ines Duarte" ; d:company "Alder Partners" ; d:city "Lisbon" ; d:at "2026-12-09T09:47:00Z"^^xsd:dateTime ; d:minutes 6 ; d:pagesRead 7 .
+d:visit12 a d:Visit ; d:visitor "Tom Becker" ; d:company "Harbor Capital" ; d:city "Berlin" ; d:at "2026-12-08T13:16:00Z"^^xsd:dateTime ; d:minutes 7 ; d:pagesRead 8 .
+d:visit13 a d:Visit ; d:visitor "Yuki Tanaka" ; d:company "Kite Fund" ; d:city "Osaka" ; d:at "2026-12-07T17:13:00Z"^^xsd:dateTime ; d:minutes 3 ; d:pagesRead 4 .
+d:visit14 a d:Visit ; d:visitor "Priya Nair" ; d:company "Northwind Ventures" ; d:city "Bengaluru" ; d:at "2026-12-07T15:53:00Z"^^xsd:dateTime ; d:minutes 7 ; d:pagesRead 8 .
+d:visit15 a d:Visit ; d:visitor "Lena Vogel" ; d:company "Fjord Seed" ; d:city "Oslo" ; d:at "2026-12-06T20:30:00Z"^^xsd:dateTime ; d:minutes 14 ; d:pagesRead 15 .
+d:visit16 a d:Visit ; d:visitor "Omar Haddad" ; d:company "Kite Fund" ; d:city "Amman" ; d:at "2026-12-05T17:39:00Z"^^xsd:dateTime ; d:minutes 15 ; d:pagesRead 16 .
+d:visit1-step1 a d:Step ; d:visit d:visit1 ; rdfs:label "Opened the link" ; d:minute 0 ; d:order 1 .
+d:visit1-step2 a d:Step ; d:visit d:visit1 ; rdfs:label "Entered their email" ; d:minute 2 ; d:order 2 .
+d:visit1-step3 a d:Step ; d:visit d:visit1 ; rdfs:label "Read pages 1 to 6" ; d:minute 4 ; d:order 3 .
+d:visit1-step4 a d:Step ; d:visit d:visit1 ; rdfs:label "Spent 3 minutes on page 7, Pricing" ; d:minute 6 ; d:order 4 .
+d:visit2-step1 a d:Step ; d:visit d:visit2 ; rdfs:label "Opened the link" ; d:minute 0 ; d:order 1 .
+d:visit2-step2 a d:Step ; d:visit d:visit2 ; rdfs:label "Entered their email" ; d:minute 2 ; d:order 2 .
+d:visit2-step3 a d:Step ; d:visit d:visit2 ; rdfs:label "Read pages 1 to 6" ; d:minute 4 ; d:order 3 .
+d:visit2-step4 a d:Step ; d:visit d:visit2 ; rdfs:label "Spent 3 minutes on page 7, Pricing" ; d:minute 6 ; d:order 4 .
+d:visit2-step5 a d:Step ; d:visit d:visit2 ; rdfs:label "Downloaded the deck" ; d:minute 8 ; d:order 5 .
+d:visit3-step1 a d:Step ; d:visit d:visit3 ; rdfs:label "Opened the link" ; d:minute 0 ; d:order 1 .
+d:visit3-step2 a d:Step ; d:visit d:visit3 ; rdfs:label "Entered their email" ; d:minute 2 ; d:order 2 .
+d:visit3-step3 a d:Step ; d:visit d:visit3 ; rdfs:label "Read pages 1 to 6" ; d:minute 4 ; d:order 3 .
+d:visit3-step4 a d:Step ; d:visit d:visit3 ; rdfs:label "Spent 3 minutes on page 7, Pricing" ; d:minute 6 ; d:order 4 .
+d:visit3-step5 a d:Step ; d:visit d:visit3 ; rdfs:label "Downloaded the deck" ; d:minute 8 ; d:order 5 .
+d:visit3-step6 a d:Step ; d:visit d:visit3 ; rdfs:label "Forwarded the link" ; d:minute 10 ; d:order 6 .
+d:visit4-step1 a d:Step ; d:visit d:visit4 ; rdfs:label "Opened the link" ; d:minute 0 ; d:order 1 .
+d:visit4-step2 a d:Step ; d:visit d:visit4 ; rdfs:label "Entered their email" ; d:minute 2 ; d:order 2 .
+d:visit4-step3 a d:Step ; d:visit d:visit4 ; rdfs:label "Read pages 1 to 6" ; d:minute 4 ; d:order 3 .
+d:visit4-step4 a d:Step ; d:visit d:visit4 ; rdfs:label "Spent 3 minutes on page 7, Pricing" ; d:minute 6 ; d:order 4 .
+d:visit4-step5 a d:Step ; d:visit d:visit4 ; rdfs:label "Downloaded the deck" ; d:minute 8 ; d:order 5 .
+d:visit4-step6 a d:Step ; d:visit d:visit4 ; rdfs:label "Forwarded the link" ; d:minute 10 ; d:order 6 .
+d:visit4-step7 a d:Step ; d:visit d:visit4 ; rdfs:label "Closed the document" ; d:minute 12 ; d:order 7 .
+d:visit5-step1 a d:Step ; d:visit d:visit5 ; rdfs:label "Opened the link" ; d:minute 0 ; d:order 1 .
+d:visit5-step2 a d:Step ; d:visit d:visit5 ; rdfs:label "Entered their email" ; d:minute 2 ; d:order 2 .
+d:visit5-step3 a d:Step ; d:visit d:visit5 ; rdfs:label "Read pages 1 to 6" ; d:minute 4 ; d:order 3 .
+d:visit6-step1 a d:Step ; d:visit d:visit6 ; rdfs:label "Opened the link" ; d:minute 0 ; d:order 1 .
+d:visit6-step2 a d:Step ; d:visit d:visit6 ; rdfs:label "Entered their email" ; d:minute 2 ; d:order 2 .
+d:visit6-step3 a d:Step ; d:visit d:visit6 ; rdfs:label "Read pages 1 to 6" ; d:minute 4 ; d:order 3 .
+d:visit6-step4 a d:Step ; d:visit d:visit6 ; rdfs:label "Spent 3 minutes on page 7, Pricing" ; d:minute 6 ; d:order 4 .
+d:visit7-step1 a d:Step ; d:visit d:visit7 ; rdfs:label "Opened the link" ; d:minute 0 ; d:order 1 .
+d:visit7-step2 a d:Step ; d:visit d:visit7 ; rdfs:label "Entered their email" ; d:minute 2 ; d:order 2 .
+d:visit7-step3 a d:Step ; d:visit d:visit7 ; rdfs:label "Read pages 1 to 6" ; d:minute 4 ; d:order 3 .
+d:visit7-step4 a d:Step ; d:visit d:visit7 ; rdfs:label "Spent 3 minutes on page 7, Pricing" ; d:minute 6 ; d:order 4 .
+d:visit7-step5 a d:Step ; d:visit d:visit7 ; rdfs:label "Downloaded the deck" ; d:minute 8 ; d:order 5 .
+d:visit8-step1 a d:Step ; d:visit d:visit8 ; rdfs:label "Opened the link" ; d:minute 0 ; d:order 1 .
+d:visit8-step2 a d:Step ; d:visit d:visit8 ; rdfs:label "Entered their email" ; d:minute 2 ; d:order 2 .
+d:visit8-step3 a d:Step ; d:visit d:visit8 ; rdfs:label "Read pages 1 to 6" ; d:minute 4 ; d:order 3 .
+d:visit8-step4 a d:Step ; d:visit d:visit8 ; rdfs:label "Spent 3 minutes on page 7, Pricing" ; d:minute 6 ; d:order 4 .
+d:visit8-step5 a d:Step ; d:visit d:visit8 ; rdfs:label "Downloaded the deck" ; d:minute 8 ; d:order 5 .
+d:visit8-step6 a d:Step ; d:visit d:visit8 ; rdfs:label "Forwarded the link" ; d:minute 10 ; d:order 6 .
+d:visit9-step1 a d:Step ; d:visit d:visit9 ; rdfs:label "Opened the link" ; d:minute 0 ; d:order 1 .
+d:visit9-step2 a d:Step ; d:visit d:visit9 ; rdfs:label "Entered their email" ; d:minute 2 ; d:order 2 .
+d:visit9-step3 a d:Step ; d:visit d:visit9 ; rdfs:label "Read pages 1 to 6" ; d:minute 4 ; d:order 3 .
+d:visit9-step4 a d:Step ; d:visit d:visit9 ; rdfs:label "Spent 3 minutes on page 7, Pricing" ; d:minute 6 ; d:order 4 .
+d:visit9-step5 a d:Step ; d:visit d:visit9 ; rdfs:label "Downloaded the deck" ; d:minute 8 ; d:order 5 .
+d:visit9-step6 a d:Step ; d:visit d:visit9 ; rdfs:label "Forwarded the link" ; d:minute 10 ; d:order 6 .
+d:visit9-step7 a d:Step ; d:visit d:visit9 ; rdfs:label "Closed the document" ; d:minute 12 ; d:order 7 .
+d:visit10-step1 a d:Step ; d:visit d:visit10 ; rdfs:label "Opened the link" ; d:minute 0 ; d:order 1 .
+d:visit10-step2 a d:Step ; d:visit d:visit10 ; rdfs:label "Entered their email" ; d:minute 2 ; d:order 2 .
+d:visit10-step3 a d:Step ; d:visit d:visit10 ; rdfs:label "Read pages 1 to 6" ; d:minute 4 ; d:order 3 .
+d:visit11-step1 a d:Step ; d:visit d:visit11 ; rdfs:label "Opened the link" ; d:minute 0 ; d:order 1 .
+d:visit11-step2 a d:Step ; d:visit d:visit11 ; rdfs:label "Entered their email" ; d:minute 2 ; d:order 2 .
+d:visit11-step3 a d:Step ; d:visit d:visit11 ; rdfs:label "Read pages 1 to 6" ; d:minute 4 ; d:order 3 .
+d:visit11-step4 a d:Step ; d:visit d:visit11 ; rdfs:label "Spent 3 minutes on page 7, Pricing" ; d:minute 6 ; d:order 4 .
+d:visit12-step1 a d:Step ; d:visit d:visit12 ; rdfs:label "Opened the link" ; d:minute 0 ; d:order 1 .
+d:visit12-step2 a d:Step ; d:visit d:visit12 ; rdfs:label "Entered their email" ; d:minute 2 ; d:order 2 .
+d:visit12-step3 a d:Step ; d:visit d:visit12 ; rdfs:label "Read pages 1 to 6" ; d:minute 4 ; d:order 3 .
+d:visit12-step4 a d:Step ; d:visit d:visit12 ; rdfs:label "Spent 3 minutes on page 7, Pricing" ; d:minute 6 ; d:order 4 .
+d:visit12-step5 a d:Step ; d:visit d:visit12 ; rdfs:label "Downloaded the deck" ; d:minute 8 ; d:order 5 .
+d:visit13-step1 a d:Step ; d:visit d:visit13 ; rdfs:label "Opened the link" ; d:minute 0 ; d:order 1 .
+d:visit13-step2 a d:Step ; d:visit d:visit13 ; rdfs:label "Entered their email" ; d:minute 2 ; d:order 2 .
+d:visit13-step3 a d:Step ; d:visit d:visit13 ; rdfs:label "Read pages 1 to 6" ; d:minute 4 ; d:order 3 .
+d:visit13-step4 a d:Step ; d:visit d:visit13 ; rdfs:label "Spent 3 minutes on page 7, Pricing" ; d:minute 6 ; d:order 4 .
+d:visit13-step5 a d:Step ; d:visit d:visit13 ; rdfs:label "Downloaded the deck" ; d:minute 8 ; d:order 5 .
+d:visit13-step6 a d:Step ; d:visit d:visit13 ; rdfs:label "Forwarded the link" ; d:minute 10 ; d:order 6 .
+d:visit14-step1 a d:Step ; d:visit d:visit14 ; rdfs:label "Opened the link" ; d:minute 0 ; d:order 1 .
+d:visit14-step2 a d:Step ; d:visit d:visit14 ; rdfs:label "Entered their email" ; d:minute 2 ; d:order 2 .
+d:visit14-step3 a d:Step ; d:visit d:visit14 ; rdfs:label "Read pages 1 to 6" ; d:minute 4 ; d:order 3 .
+d:visit14-step4 a d:Step ; d:visit d:visit14 ; rdfs:label "Spent 3 minutes on page 7, Pricing" ; d:minute 6 ; d:order 4 .
+d:visit14-step5 a d:Step ; d:visit d:visit14 ; rdfs:label "Downloaded the deck" ; d:minute 8 ; d:order 5 .
+d:visit14-step6 a d:Step ; d:visit d:visit14 ; rdfs:label "Forwarded the link" ; d:minute 10 ; d:order 6 .
+d:visit14-step7 a d:Step ; d:visit d:visit14 ; rdfs:label "Closed the document" ; d:minute 12 ; d:order 7 .
+d:visit15-step1 a d:Step ; d:visit d:visit15 ; rdfs:label "Opened the link" ; d:minute 0 ; d:order 1 .
+d:visit15-step2 a d:Step ; d:visit d:visit15 ; rdfs:label "Entered their email" ; d:minute 2 ; d:order 2 .
+d:visit15-step3 a d:Step ; d:visit d:visit15 ; rdfs:label "Read pages 1 to 6" ; d:minute 4 ; d:order 3 .
+d:visit16-step1 a d:Step ; d:visit d:visit16 ; rdfs:label "Opened the link" ; d:minute 0 ; d:order 1 .
+d:visit16-step2 a d:Step ; d:visit d:visit16 ; rdfs:label "Entered their email" ; d:minute 2 ; d:order 2 .
+d:visit16-step3 a d:Step ; d:visit d:visit16 ; rdfs:label "Read pages 1 to 6" ; d:minute 4 ; d:order 3 .
+d:visit16-step4 a d:Step ; d:visit d:visit16 ; rdfs:label "Spent 3 minutes on page 7, Pricing" ; d:minute 6 ; d:order 4 .
+d:link1 a d:ShareLink ; d:for "Northwind Ventures" ; d:status "active" ; d:expires "2027-01-15"^^xsd:date ; d:url "https://share.example/1x7f" .
+d:link2 a d:ShareLink ; d:for "Harbor Capital" ; d:status "expiring" ; d:expires "2026-12-18"^^xsd:date ; d:url "https://share.example/2x7f" .
+d:link3 a d:ShareLink ; d:for "Alder Partners" ; d:status "active" ; d:expires "2027-02-01"^^xsd:date ; d:url "https://share.example/3x7f" .
+d:link4 a d:ShareLink ; d:for "Kite Fund" ; d:status "revoked" ; d:expires "2026-12-01"^^xsd:date ; d:url "https://share.example/4x7f" .

@@ -1,0 +1,75 @@
+@prefix ex: <https://example.org/app#> .
+@prefix d: <https://example.org/data#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+d:country-argentina a d:Country ; rdfs:label "Argentina" .
+d:country-australia a d:Country ; rdfs:label "Australia" .
+d:country-austria a d:Country ; rdfs:label "Austria" .
+d:country-belgium a d:Country ; rdfs:label "Belgium" .
+d:country-brazil a d:Country ; rdfs:label "Brazil" .
+d:country-canada a d:Country ; rdfs:label "Canada" .
+d:country-chile a d:Country ; rdfs:label "Chile" .
+d:country-colombia a d:Country ; rdfs:label "Colombia" .
+d:country-croatia a d:Country ; rdfs:label "Croatia" .
+d:country-czechia a d:Country ; rdfs:label "Czechia" .
+d:country-denmark a d:Country ; rdfs:label "Denmark" .
+d:country-egypt a d:Country ; rdfs:label "Egypt" .
+d:country-estonia a d:Country ; rdfs:label "Estonia" .
+d:country-finland a d:Country ; rdfs:label "Finland" .
+d:country-france a d:Country ; rdfs:label "France" .
+d:country-germany a d:Country ; rdfs:label "Germany" .
+d:country-ghana a d:Country ; rdfs:label "Ghana" .
+d:country-greece a d:Country ; rdfs:label "Greece" .
+d:country-hungary a d:Country ; rdfs:label "Hungary" .
+d:country-iceland a d:Country ; rdfs:label "Iceland" .
+d:country-india a d:Country ; rdfs:label "India" .
+d:country-indonesia a d:Country ; rdfs:label "Indonesia" .
+d:country-ireland a d:Country ; rdfs:label "Ireland" .
+d:country-israel a d:Country ; rdfs:label "Israel" .
+d:country-italy a d:Country ; rdfs:label "Italy" .
+d:country-japan a d:Country ; rdfs:label "Japan" .
+d:country-kenya a d:Country ; rdfs:label "Kenya" .
+d:country-latvia a d:Country ; rdfs:label "Latvia" .
+d:country-lithuania a d:Country ; rdfs:label "Lithuania" .
+d:country-luxembourg a d:Country ; rdfs:label "Luxembourg" .
+d:country-malaysia a d:Country ; rdfs:label "Malaysia" .
+d:country-mexico a d:Country ; rdfs:label "Mexico" .
+d:country-morocco a d:Country ; rdfs:label "Morocco" .
+d:country-netherlands a d:Country ; rdfs:label "Netherlands" .
+d:country-nigeria a d:Country ; rdfs:label "Nigeria" .
+d:country-norway a d:Country ; rdfs:label "Norway" .
+d:country-peru a d:Country ; rdfs:label "Peru" .
+d:country-philippines a d:Country ; rdfs:label "Philippines" .
+d:country-poland a d:Country ; rdfs:label "Poland" .
+d:country-portugal a d:Country ; rdfs:label "Portugal" .
+d:country-romania a d:Country ; rdfs:label "Romania" .
+d:country-singapore a d:Country ; rdfs:label "Singapore" .
+d:country-slovakia a d:Country ; rdfs:label "Slovakia" .
+d:country-slovenia a d:Country ; rdfs:label "Slovenia" .
+d:country-spain a d:Country ; rdfs:label "Spain" .
+d:country-sweden a d:Country ; rdfs:label "Sweden" .
+d:country-switzerland a d:Country ; rdfs:label "Switzerland" .
+d:country-thailand a d:Country ; rdfs:label "Thailand" .
+d:country-turkey a d:Country ; rdfs:label "Turkey" .
+d:country-ukraine a d:Country ; rdfs:label "Ukraine" .
+d:country-uruguay a d:Country ; rdfs:label "Uruguay" .
+d:country-vietnam a d:Country ; rdfs:label "Vietnam" .
+d:topic-0 a d:Topic ; rdfs:label "Payroll" .
+d:topic-1 a d:Topic ; rdfs:label "VAT" .
+d:topic-2 a d:Topic ; rdfs:label "Year-end accounts" .
+d:topic-3 a d:Topic ; rdfs:label "Grants" .
+d:topic-4 a d:Topic ; rdfs:label "Hiring abroad" .
+d:topic-5 a d:Topic ; rdfs:label "Invoicing" .
+d:topic-6 a d:Topic ; rdfs:label "Audit" .
+d:paper1 a d:Paper ; rdfs:label "Certificate of incorporation" ; rdfs:comment "PDF, the one the registry issued" ; d:required true ; d:order 1 .
+d:paper2 a d:Paper ; rdfs:label "Last year's accounts" ; rdfs:comment "PDF or spreadsheet" ; d:required true ; d:order 2 .
+d:paper3 a d:Paper ; rdfs:label "Articles of association" ; rdfs:comment "PDF" ; d:required true ; d:order 3 .
+d:paper4 a d:Paper ; rdfs:label "Shareholder list" ; rdfs:comment "Any format" ; d:required false ; d:order 4 .
+d:level1 a d:ServiceLevel ; rdfs:label "Essential" ; d:pricePerMonth 90 ; d:currency "EUR" ; d:order 1 ; d:includes "Year-end accounts", "Email support" .
+d:level2 a d:ServiceLevel ; rdfs:label "Standard" ; d:pricePerMonth 240 ; d:currency "EUR" ; d:order 2 ; d:includes "Year-end accounts", "Monthly bookkeeping", "VAT returns", "Email support" .
+d:level3 a d:ServiceLevel ; rdfs:label "Complete" ; d:pricePerMonth 520 ; d:currency "EUR" ; d:order 3 ; d:includes "Everything in Standard", "Payroll", "A named accountant", "Calls whenever you need" .
+d:contact a d:Person ; rdfs:label "Sofia Lindqvist" ; d:role "Client lead" ; d:email "sofia@firm.example" ; d:online true .
+d:message1 a d:Message ; d:from "Sofia Lindqvist" ; d:text "Welcome! I will look after your account. Ask me anything here." ; d:at "2026-12-16T14:00:00Z"^^xsd:dateTime ; d:order 1 .
+d:message2 a d:Message ; d:from "You" ; d:text "Thanks. Do you need the accounts of both years?" ; d:at "2026-12-16T14:04:00Z"^^xsd:dateTime ; d:order 2 .
+d:message3 a d:Message ; d:from "Sofia Lindqvist" ; d:text "Only last year's. A draft is fine too." ; d:at "2026-12-16T14:08:00Z"^^xsd:dateTime ; d:order 3 .
