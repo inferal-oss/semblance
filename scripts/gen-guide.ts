@@ -5,6 +5,8 @@
 //
 //   npx tsx scripts/gen-guide.ts [outDir]     (default guide/)
 //
+// The site serves the same files under /llms/guide/, linked first in /llms.txt (scripts/gen-llms.ts).
+//
 // Why it ships: agents read what is installed, not the site (#706). Why it is generated: what the
 // ontology and the gallery say cannot drift from what the guide says. test/guide.test.ts loads every
 // example and checks that each component of the guide is there.
@@ -40,6 +42,8 @@ const SHOWN: Record<string, string[]> = {
   // Records one filters, sorts and selects, with the controls of its filters.
   DataGrid: ['dt-grid-logGrid', 'dt-grid-filterText', 'dt-grid-filterLevel'],
 }
+/** A tag a description names, as text: Markdown would take it for HTML. */
+const prose = (s: string) => s.replace(/`[^`]*`|<(?=\/?[a-z])/g, (m) => (m === '<' ? '\\<' : m))
 const firstSentence = (s: string) => /^(.+?(?<!\b(?:e\.g|i\.e))[.!?])(\s|$)/.exec(oneLine(s))?.[1] ?? oneLine(s)
 export const guideFile = (name: string) => name.replace(/([a-z0-9])([A-Z])/g, '$1-$2').toLowerCase()
 
@@ -172,7 +176,7 @@ export function generateGuide(): { components: GuideComponent[]; files: Map<stri
     const hit = Object.entries(NS).find(([, ns]) => i.startsWith(ns) && !/[#/]/.test(i.slice(ns.length)))
     return hit ? `${hit[0]}:${i.slice(hit[1].length)}` : `<${i}>`
   }
-  const propertyLines = (props: [string, string][], required: Set<string>) => props.map(([p, what]) => `- \`${pname(p)}\`${required.has(p) ? ' (required)' : ''}${what ? `: ${firstSentence(what)}` : ''}`).join('\n')
+  const propertyLines = (props: [string, string][], required: Set<string>) => props.map(([p, what]) => `- \`${pname(p)}\`${required.has(p) ? ' (required)' : ''}${what ? `: ${prose(firstSentence(what))}` : ''}`).join('\n')
 
   const components: GuideComponent[] = []
   const files = new Map<string, string>()
@@ -198,7 +202,7 @@ export function generateGuide(): { components: GuideComponent[]; files: Map<stri
       c.file,
       [
         `# c:${name}`,
-        c.comment,
+        prose(c.comment),
         ...(props.length ? ['## Properties', propertyLines(props, required) + '\n\nAnd those of [every component](_every-component.md).'] : []),
         ...(example ? ['## Example', '```turtle\n' + example.trim() + '\n```'] : []),
       ].join('\n\n') + '\n',
@@ -208,7 +212,23 @@ export function generateGuide(): { components: GuideComponent[]; files: Map<stri
   for (const f of galleryFiles().filter((f) => f.startsWith('_ex-') && f !== '_ex-foreign.ttl')) files.set('examples/' + f.slice(4), texts['demo/gallery/' + f]!)
   const every = properties([NS.sem + 'Component'])
   files.set('components/_every-component.md', `# What every component takes\n\n${propertyLines(every.props, every.required)}\n`)
-  files.set('README.md', read('docs/USING.md'))
+  files.set(
+    'components/README.md',
+    [
+      '# Components',
+      'Every component an app writes, from the ontology: what it is, and its page with properties and an example. By what you need instead: [the guide](../README.md#what-you-need-and-what-it-is).',
+      [...components]
+        .sort((a, b) => a.name.localeCompare(b.name))
+        .map((c) => `- [c:${c.name}](${guideFile(c.name)}.md): ${prose(firstSentence(c.comment))}`)
+        .join('\n'),
+    ].join('\n\n') + '\n',
+  )
+  // In the tables of needs, each component's name links its page.
+  const pages = new Map(components.map((c) => [c.name, c.file]))
+  files.set(
+    'README.md',
+    read('docs/USING.md').replace(/^\|.*$/gm, (row) => row.replace(/`c:([A-Z]\w+)`/g, (code, name: string) => (pages.has(name) ? `[${code}](${pages.get(name)})` : code))),
+  )
   return { components, files }
 }
 

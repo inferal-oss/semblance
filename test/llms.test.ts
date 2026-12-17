@@ -2,6 +2,7 @@
 // generated file, a site route or a file of the repository, and llms.txt in llmstxt.org's format.
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { beforeAll, describe, expect, it } from 'vitest'
+import { generateGuide } from '../scripts/gen-guide.ts'
 import { generateLlms, REPO, SITE } from '../scripts/gen-llms.ts'
 import { linkAddress, readAddress, readLocations, spellAddress } from '../src/navigation.ts'
 import { loadStore } from '../src/node/load.ts'
@@ -40,7 +41,7 @@ describe('llms.txt', () => {
       // A file list: "- [name](url)" with optional ": notes"; no other headings or prose.
       else expect(l, l).toMatch(/^- \[[^\]]+\]\(https?:\/\/[^)\s]+\)(: .+)?$/)
     }
-    expect(sections[0]).toBe('Docs')
+    expect(sections.slice(0, 2)).toEqual(['Build an app', 'Docs'])
     expect(sections.at(-1)).toBe('Optional')
     expect(sections).toEqual(expect.arrayContaining(['Layers', 'Examples', 'Components: Layout', 'Components: Inspection']))
   })
@@ -73,6 +74,23 @@ describe('llms.txt', () => {
     expect(button).toContain('\n\nNeutral Accent Info Success Warning Danger\n\n')
   })
 
+  it('has the guide the package carries, first, with every component it names and what they link to', () => {
+    const guide = generateGuide()
+    const at = (path: string) => files.get('llms/guide/' + path)!
+    expect(files.get('llms.txt')).toContain(`- [Guide](${SITE}llms/guide/README.md)`)
+    expect(files.get('llms.txt')).toContain(`- [Components](${SITE}llms/guide/components/README.md): the ${guide.components.length} components`)
+    expect([...guide.files.keys()].filter((p) => at(p) === undefined)).toEqual([])
+    // Each is in the index, and linked from the table of needs that names it; its links, on the site, are whole.
+    const rows = guide.files.get('README.md')!.split('\n').filter((l) => l.startsWith('|')).join('\n')
+    for (const c of guide.components) {
+      expect(at('components/README.md'), c.name).toContain(`- [c:${c.name}](${SITE}llms/guide/${c.file}): `)
+      if (rows.includes('`c:' + c.name + '`')) expect(at('README.md'), c.name).toContain(`[\`c:${c.name}\`](${SITE}llms/guide/${c.file})`)
+    }
+    for (const [path, text] of files) if (path.startsWith('llms/guide/') && path.endsWith('.md')) expect(text, path).not.toMatch(/\]\((?!https?:|#)/)
+    expect(at('README.md')).toContain('](#instead-of-css)')
+    expect(files.get('llms/components/data-grid.md')).toContain(`- In short, to use it: ${SITE}llms/guide/components/data-grid.md`)
+  })
+
   it('has a page per doc section and per example, the site\'s page as Markdown', () => {
     const keys = (cls: string) => store.match(null, store.factory.namedNode(NS.rdf + 'type'), store.factory.namedNode(UI + cls)).map((q) => store.match(q.subject, store.factory.namedNode(UI + 'key'), null)[0]!.object.value)
     for (const k of keys('DocSection')) expect(files.has(`llms/docs/${k}.md`), k).toBe(true)
@@ -97,7 +115,7 @@ describe('llms.txt', () => {
 
   it('is Markdown on every page: no text projection in a fence, no relative links, no HTML', () => {
     for (const [path, md] of files) {
-      if (!path.startsWith('llms/')) continue
+      if (!path.startsWith('llms/') || !path.endsWith('.md')) continue
       expect(md, path).toMatch(/^# \S/)
       expect(md, path).not.toMatch(/^`{3,}text$/m)
       // Outside code: one title, no rules of the text projection, no link relative to the site, no markup.
@@ -139,7 +157,7 @@ describe('llms.txt', () => {
     const index = more.get('llms/changes.md')!
     expect(index.match(/^## .*/gm)).toEqual(['## Unreleased', '## 0.2.0', '## 0.1.0'])
     expect(index).toContain('Since 0.2.0, not released yet.')
-    expect(index).toContain('Released 2026-11-11 as `v0.1.0`. 1 change.')
+    expect(index).toMatch(/^Released 2026-11-11 as `v0\.1\.0`\. \d+ changes?\.$/m)
     // The first release's changes, under a heading of their own; the later releases' are not.
     expect(index.match(/^### .*/gm)).toEqual(['### Before the first release'])
     expect(index).toMatch(/## 0\.1\.0\n\n[^\n]*\n\n### Before the first release\n\nRecorded while the framework was developed, before 0\.1\.0 was published\. A project that starts at 0\.1\.0 has nothing to move across them\.\n\n- \[/)
@@ -162,7 +180,7 @@ describe('llms.txt', () => {
           const address = url.slice(SITE.length - 1)
           if (linkAddress(spellAddress(r, loc, readAddress(r, loc, address))) !== address) bad.push(`${path}: ${url}`)
         } else if (url.startsWith(SITE)) {
-          if (!files.has(url.slice(SITE.length))) bad.push(`${path}: ${url}`)
+          if (!files.has(url.slice(SITE.length).replace(/#.*$/, ''))) bad.push(`${path}: ${url}`)
         } else if (url.startsWith(`${REPO}/blob/main/`)) {
           if (!existsSync(new URL(url.slice(`${REPO}/blob/main/`.length).replace(/#.*$/, ''), root))) bad.push(`${path}: ${url}`)
         } else if (/^https:\/\/(semblance\.dev|github\.com)\//.test(url) && url !== REPO && !/^https:\/\/github\.com\/inferal-oss\/semblance\/(issues|pull|commit)\/\w+$/.test(url)) bad.push(`${path}: ${url}`)

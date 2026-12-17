@@ -1,9 +1,11 @@
 # Using Semblance
 
 For whoever builds an app with Semblance, a person or an agent. In the installed package this is
-`guide/README.md`; beside it, `components/<name>.md` has each component below with its properties and
-a complete example (`c:DataGrid` is `components/data-grid.md`), and `examples/` has whole apps. Read
-this page, then the pages of the components you pick. You should not need to read `lib/`.
+`guide/README.md`, for the version you have; on the web, for the latest,
+<https://semblance.dev/llms/guide/README.md>. Beside it, `components/<name>.md` has each component below
+with its properties and a complete example (`c:DataGrid` is `components/data-grid.md`),
+`components/README.md` lists them all, and `examples/` has whole apps. Read this page, then the pages of
+the components you pick. You should not need to read `lib/`.
 
 ## Three rules
 

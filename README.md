@@ -9,6 +9,8 @@
 first.** It is in the installed package, with a page and an example for each of over a hundred components,
 found by what they are for. The page is made of those, in Turtle: not of HTML, CSS or widgets written in
 host code and put in an island, which is a page without Semblance. `npx semblance check` says which it is.
+On the web, <https://semblance.dev/llms.txt> is the index for language models: the same guide and
+[every component](https://semblance.dev/llms/guide/components/README.md) first, then the docs and examples.
 
 An ontologically defined web UI framework. A UI is a graph of
 component instances described with RDF vocabularies. Rendering is an
@@ -23,9 +25,8 @@ a Linked Data Event Stream, and declarative reactions turn events into state.
 benchmark matrix, running in your browser, itself a Semblance app. GitHub Pages cannot send
 COOP/COEP headers, so the page is not cross-origin isolated: timings are coarser (~100 µs) and the
 heap meter may read n/a. For precise numbers run the site locally ([below](#working-on-semblance)).
-For language models, <https://semblance.dev/llms.txt> lists the docs, every component and the
-examples, each with a Markdown page of the site's own text projection (generated at build by
-`scripts/gen-llms.ts`).
+Its [`llms.txt`](https://semblance.dev/llms.txt), and the Markdown page behind each of its lines, are
+generated from the ontology, the gallery and the docs at every build (`scripts/gen-llms.ts`).
 
 ## Use it
 

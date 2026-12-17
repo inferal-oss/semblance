@@ -60,6 +60,12 @@ describe('the guide', () => {
     expect(checkApp({ ontology, graphs: { example: c.example } }).findings.filter((f) => f.severity === 'error')).toEqual([])
   })
 
+  it('links only to its own files', () => {
+    for (const [path, text] of files)
+      if (path.endsWith('.md'))
+        for (const [, to] of text.replace(/^```[\s\S]*?^```$/gm, '').matchAll(/\]\((?!https?:|#)([^)#\s]+)/g)) expect(files.has(new URL(to!, 'file:///' + path).pathname.slice(1)), `${path}: ${to}`).toBe(true)
+  })
+
   it('carries the whole apps it lists', () => {
     const listed = [...using.slice(using.indexOf('## Whole apps')).matchAll(/`([\w-]+\.ttl)`/g)].map((m) => 'examples/' + m[1])
     expect(listed.length).toBeGreaterThan(8)
