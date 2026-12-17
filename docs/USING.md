@@ -1,0 +1,277 @@
+# Using Semblance
+
+For whoever builds an app with Semblance, a person or an agent. In the installed package this is
+`guide/README.md`; beside it, `components/<name>.md` has each component below with its properties and
+a complete example (`c:DataGrid` is `components/data-grid.md`), and `examples/` has whole apps. Read
+this page, then the pages of the components you pick. You should not need to read `lib/`.
+
+## Three rules
+
+1. **Look for the component first.** Semblance has over a hundred, and they carry the keyboard,
+   accessibility, languages, themes and phone widths with them. Go through what the page must do and
+   find each thing in [the table](#what-you-need-and-what-it-is). A page of `c:Stack`, `c:Text`,
+   `c:Card` and `c:Button` alone is nearly always a page that missed its table, filter, timeline,
+   stepper or description list.
+2. **Do not restyle them.** No CSS file, no `sty:StyleRule` on a `c:` class, no selector that reaches
+   into one (`[data-sem-c=…]`, `.sem-…`). The theme styles every component, in ten themes, light and
+   dark. What you would change has a property: spacing and layout in `pos:`, colour and weight in
+   `sty:` ([the table](#instead-of-css)). A brand is a theme, not overrides.
+3. **The page is in the graph, not in host code.** Components are data, in Turtle. `main.ts` mounts them
+   and talks to the network; it does not build elements, add listeners or hold state. Controls write
+   properties of nodes, what depends on them reads those, and a reaction (`beh:Reaction`) says what a
+   click means. An `ext:Island` or a `c:HostSlot` is for something that exists already (an editor, a
+   map), never for the page or a part of it: inside one there is no component, theme or language.
+
+**How to work.** Write down each thing the page must do. Beside each, the component that does it.
+Open those components' pages and start from their examples. Build, then run `npx semblance check`: it
+reports terms that do not exist (a misspelled property is silently ignored otherwise), shapes not met,
+and styling or markup a component already covers. Fix what it says, and look at the page.
+
+## What you need, and what it is
+
+**The frame of an app**
+
+| need | component |
+|---|---|
+| a top bar: name, logo, navigation, actions | `c:AppBar` |
+| which area, page or section, each with its own content | `c:Switch` shows the case of a property; `c:NavList` (vertical), `c:Segmented` (a few, in a bar) or `c:Tabs` chooses it |
+| where one is in a hierarchy, and back up | `c:Breadcrumbs` |
+| a table of contents, folders, any hierarchy to browse | `c:Tree` |
+| steps to go through | `c:Stepper` with a `c:Switch` |
+| jump to anything or run any command by typing (⌘K) | `c:CommandPalette` |
+| pages of a long list | `c:Pagination` |
+| arranging parts | `c:Stack` (with `pos:`), `c:Grid` (equal tiles that wrap), `c:SplitView` (two panes, resizable), `c:Divider`, `c:Spacer`, `c:Surface` |
+| a titled group | `c:Card`; a whole card that is a link: `c:LinkedCard` |
+| a row of controls over something | `c:Toolbar` |
+| status along the bottom | `c:StatusBar` |
+| a panel docked to an edge; panes one rearranges | `c:DockPanel`; `c:TiledWorkspace` |
+| light or dark | `c:ThemeSwitcher` |
+| movable windows | `c:Desktop` with `c:Window`, `c:Palette`, `c:Taskbar` |
+
+**Showing data**
+
+| need | component |
+|---|---|
+| records to scan, sort, filter, select, hide columns of; hundreds of them | `c:DataGrid`, with `c:TextFilter`, `c:ValueFilter`, `c:FlagFilter` |
+| the rows of a query, sortable | `c:Table` |
+| one record: names and values | `c:DescriptionList`; a compact row of them: `c:Metrics` |
+| a short list of items, with check boxes | `c:List` |
+| a key figure, with its change | `c:Stat`, in a `c:Grid`; a trend in it: `c:Sparkline` |
+| so much of a limit (storage, quota, progress) | `c:Progress` |
+| over time, compared, distributed | `c:LineChart`, `c:AreaChart`, `c:ColumnChart`, `c:BarChart`, `c:PieChart`, `c:DonutChart`, `c:ScatterChart`, `c:Histogram`, `c:BoxPlot`, `c:Heatmap`; a limit on one: `c:Threshold`; a key to the colours of several: `c:Legend` |
+| what happened, in order | `c:Timeline` |
+| when things ran, relative to one another | `c:GanttChart`; a week of appointments: `c:Calendar` |
+| cards that move through stages | `c:Board` |
+| messages between people | `c:MessageList` |
+| boxes and arrows: what uses what | `c:Canvas` with `c:Connector`; explained step by step: `c:Walkthrough` with `c:Mention` |
+| an editable spreadsheet | `c:Sheet` |
+| a person | `c:Avatar`, `c:AvatarGroup` |
+| an amount of money | `c:Money` |
+| pictures | `c:Gallery` and `c:Lightbox`; one: `c:ImageView` |
+| code, a command, a log | `c:Code` with `c:block true`; a key: `c:Kbd`; all the app's shortcuts: `c:ShortcutList` |
+| JSON; a payload of any type | `c:JsonTree`; `c:BodyViewer` |
+| what changed between two texts | `c:DiffView` |
+| how many are in a collection | `c:CountBadge` |
+
+**Showing RDF, and Semblance itself**
+
+| need | component |
+|---|---|
+| write and run SPARQL; the results of a query | `c:QueryWorkbench`; `c:ResultTable`, `c:ResultGraph`, `c:ResultTurtle` |
+| a resource to read or edit as a tree; its triples | `c:RdfEditor`; `c:TriplesView` |
+| what an ontology says of a term; its terms to browse | `c:TermOverview`, `c:ClassDoc`; `c:TermTree` |
+| the newest members of an event stream, as RDF | `c:StreamMembers` |
+| points under points | `c:Outline` |
+| bytes; the fields of a binary format | `c:HexView`; `c:ByteLayout` |
+| an example that runs and can be edited | `c:LiveExample` |
+| what the page remembers, and forgetting it | `c:PolicyList` |
+
+**Asking for something**
+
+| need | component |
+|---|---|
+| a line of text; several | `c:TextField`; `c:TextArea` |
+| search | `c:SearchField` |
+| one of two to five, all visible | `c:Segmented` (a mode), `c:RadioGroup` (an answer, with help for each) |
+| one of more | `c:Choice`; of many, found by typing: `c:Combobox` |
+| several of a few; several of many, or new ones | `c:Chips`; `c:TagInput` |
+| yes or no | `c:ToggleSwitch` (takes effect now), `c:Checkbox` (part of a form), `c:Toggle` (a button that stays pressed) |
+| a number in a range | `c:Slider` |
+| a date; a period; a time; a month shown | `c:DateField`; `c:DateRangeField`; `c:TimeField`; `c:MonthGrid` |
+| a one-time code | `c:CodeInput` |
+| files, with each one's progress | `c:FileDrop` |
+| a label, help and an error for any other control | `c:Field` |
+| a whole form from a SHACL shape | `c:ShapeForm` |
+| code to edit; a document to write | `c:CodeEditor`; `c:BlockEditor` |
+
+**Acting and answering**
+
+| need | component |
+|---|---|
+| do it | `c:Button` (one `sty:intent sty:Primary` per view); a glyph alone: `c:IconButton`; two or three that belong together: `c:ButtonGroup` |
+| several things one can do with a row or a card | `c:Menu` of `c:MenuItem` |
+| ask before something that cannot be undone; a short task | `c:Dialog` |
+| details or filters beside the page | `c:Drawer`; a small panel at a button: `c:Popover` |
+| copy a link, a command, a text | a `c:IconButton` that is also a `clip:Copier` ([how](#how-they-are-wired)) |
+| say that it is done | `c:ToastRegion`, from reactions that `ann:announces`; a `c:Toast` |
+| something that must not be missed | `c:Alert` |
+| a state, a category, a version | `c:Badge`; one that can be removed or chosen: `c:Tag` |
+| nothing here, and what to do about it | `c:EmptyState` (a list, table or grid has `c:emptyText`) |
+| waiting; whether something is live | `c:Skeleton`, `c:Spinner`; `c:LiveIndicator` |
+| sections that open when needed (questions, advanced settings) | `c:Accordion` of `c:AccordionItem` |
+| text and its parts | `c:Heading`, `c:Text` (inline links, keys and code as its `c:children`), `c:Link`, `c:Blockquote` |
+
+Your own React or web component (an editor, a map) goes in an `ext:Island`, not in a hole in the page:
+<https://github.com/inferal-oss/semblance/blob/main/docs/FOREIGN.md>.
+
+## How they are wired
+
+**A control edits a property of a node**: `c:controls` the node, `c:property` the property. Its
+options are the instances of the property's `rdfs:range`, in `sem:order`, by their `rdfs:label`
+(or a list, `c:options`). Two controls of one property agree without more.
+
+```turtle
+ex:filters ex:state ex:Any .
+ex:state a owl:ObjectProperty ; rdfs:label "State" ; rdfs:range ex:State .
+ex:Any a ex:State ; rdfs:label "All" ; sem:order 1 .
+ex:Running a ex:State ; rdfs:label "Running" ; sem:order 2 .
+ex:by-state a c:Segmented ; c:label "State" ; c:controls ex:filters ; c:property ex:state .
+```
+
+Areas of an app are the same thing, with a `c:Switch` that shows the case of the value:
+
+```turtle
+ex:areas a c:Switch ; c:controls ex:app ; c:property ex:area ; c:cases ( ex:in-jobs ex:in-settings ) .
+ex:in-jobs c:when ex:Jobs ; c:content ex:jobs-page .
+ex:in-settings c:when ex:Settings ; c:content ex:settings-page .
+```
+
+**Records** are members of a collection. A grid takes them as they are in your data, but each needs a
+number that orders it, named by the collection's `ldes:sequencePath` (or the grid's `c:sequenceProperty`):
+**a member without one is not a row**, so a grid that shows nothing usually lacks it. A column names the
+property it shows; a filter is a node that controls edit:
+
+```turtle
+ex:jobs a ldes:EventStream ; ldes:sequencePath ex:number ; tree:member ex:job1 , ex:job2 .
+ex:job1 ex:number 1 . ex:job2 ex:number 2 .
+ex:grid a c:DataGrid ; c:label "Jobs" ; c:collection ex:jobs ; c:gridColumns ( ex:col-name ex:col-state ) ;
+    c:filteredBy ex:find ; c:emptyText "No job matches. Clear the search to see them all." .
+ex:col-name a c:GridColumn ; c:label "Name" ; c:cellProperty rdfs:label .
+ex:col-state a c:GridColumn ; c:label "State" ; c:cellProperty ex:state ; c:cellAs c:BadgeCell .
+ex:find a c:TextFilter ; c:searches rdfs:label .
+ex:search a c:SearchField ; c:label "Find a job" ; c:controls ex:find ; c:property c:filterText .
+```
+
+The chosen row is `c:selectedRow` of the grid. What shows it beside the list binds to that, with no
+reaction: `ex:details a c:DescriptionList ; c:bindFrom ex:grid ; c:bindProperty c:selectedRow ; c:fields ( … )`.
+
+**Charts and tables** draw the rows of a `sem:View`, a SPARQL `SELECT` over your data:
+
+```turtle
+ex:per-day a sem:View ; sem:select """SELECT ?day ?n WHERE { ?d a ex:Day ; ex:date ?day ; ex:count ?n } ORDER BY ?day""" .
+ex:visits a c:ColumnChart ; c:label "Visits per day" ; c:view ex:per-day ; c:categoryVariable "day" ; c:valueVariable "n" .
+```
+
+Declare your own prefixes once for every query (`ex:prefixes sh:declare [ sh:prefix "ex" ; sh:namespace
+"https://example.org/app#"^^xsd:anyURI ]`). Name in `c:dataset` the nodes a query's answer depends on (the
+filters), so the chart or table follows them.
+
+**A dialog, drawer or palette** is opened by a button that `c:opens` it and closed by one that
+`c:closes` it. Put it among the page's children.
+
+```turtle
+ex:stop a c:Button ; c:label "Stop the job" ; sty:tone sty:Danger ; c:opens ex:confirm .
+ex:confirm a c:Dialog ; c:label "Stop this job?" ; c:help "Its output so far is kept." ; c:actions ( ex:keep ex:do-stop ) .
+ex:keep a c:Button ; c:label "Keep it running" ; c:closes ex:confirm .
+ex:do-stop a c:Button ; c:label "Stop it" ; sty:intent sty:Danger ; c:closes ex:confirm .
+```
+
+**What a click means** is a reaction: what to delete and what to insert, as `CONSTRUCT`s. It says so
+in a toast with `ann:announces`:
+
+```turtle
+ex:Stop a beh:Reaction ; beh:when beh:Click ; beh:source ex:do-stop ;
+    beh:deletes """CONSTRUCT { ?job ex:state ?s } WHERE { ex:grid c:selectedRow ?job . ?job ex:state ?s }""" ;
+    beh:inserts """CONSTRUCT { ?job ex:state ex:Stopped } WHERE { ex:grid c:selectedRow ?job }""" ;
+    ann:announces "Job stopped" ; ann:tone sty:Success .
+ex:toasts a c:ToastRegion ; ann:from beh:ChangeLog .
+```
+
+**Copying** is a mixin: a button that is a `clip:Copier` copies the value of a property of a node, shows
+that it did and says so in a toast.
+
+```turtle
+ex:copy a c:IconButton , clip:Copier ; c:label "Copy the link" ; clip:copies ex:link1 ; clip:property ex:url .
+```
+
+**A timeline** shows a stream of events, newest first. The page's own is `beh:ChangeLog`. For your data's
+history, say each event with its class (whose `rdfs:label` is what happened), its time, its subject and
+its place in the order:
+
+```turtle
+ex:history a ldes:EventStream ; tree:member ex:e1 , ex:e2 ; beh:latest ex:e2 .
+ex:e1 a ex:Opened ; beh:sequence 1 ; beh:at "2026-03-02T09:12:00Z"^^xsd:dateTime ; beh:target ex:link1 .
+ex:e2 a ex:Renewed ; beh:sequence 2 ; beh:at "2026-03-04T16:40:00Z"^^xsd:dateTime ; beh:target ex:link1 ; beh:previous ex:e1 .
+ex:Opened rdfs:label "Opened" . ex:Renewed rdfs:label "Renewed" .
+ex:what-happened a c:Timeline ; c:label "What happened" ; c:of ex:history ; c:limit 10 .
+```
+
+**A form is checked by SHACL.** `val:validates` a property shape on the field shows its message there;
+`val:requires` on the button keeps it disabled until the fields conform.
+
+```turtle
+ex:email a c:TextField ; c:label "Email" ; val:validates ex:EmailShape .
+ex:next a c:Button ; c:label "Continue" ; sty:intent sty:Primary ; val:requires ( ex:email ) .
+ex:EmailShape a sh:PropertyShape ; sh:path c:value ; sh:minCount 1 ; sh:pattern "^[^@ ]+@[^@ ]+$" ; sh:message "Enter an email address." .
+```
+
+## Instead of CSS
+
+| you would write | say |
+|---|---|
+| `display: flex; flex-direction` | `pos:direction pos:Row` or `pos:Column` (a row wraps) |
+| `gap`, `padding` | `pos:gap`, `pos:inset` with `tok:space-1` … `tok:space-8` |
+| `align-items`, `justify-content` | `pos:align pos:Start`, `pos:Center`, `pos:End`, `pos:Baseline`; `pos:justify pos:SpaceBetween`, `pos:PackEnd` |
+| `max-width; margin: auto` | `pos:measure pos:PageMeasure`, `pos:WideMeasure` (dashboards), `pos:ReadingMeasure` (prose) |
+| `grid-template-columns` | `c:Grid` with `c:minWidth`, `c:columns`; `pos:layout pos:Aside` (navigation beside the page), `pos:Sidebar` (a side column), `pos:Columns`; cards whose headers and bodies line up: `pos:AlignedColumns`; fields on a line: `pos:FieldRow` |
+| `overflow: auto; max-height` | `pos:scroll pos:ScrollPane` |
+| `position: sticky` | `pos:sticky pos:StickToTop` |
+| `text-align` | `pos:textAlign pos:TextEnd`; a column of numbers: `c:align` on the column |
+| `color`, `background` for a meaning | `sty:tone sty:Info`, `sty:Success`, `sty:Warning`, `sty:Danger`, `sty:Accent`, `sty:Neutral` |
+| how loud a button or badge is | `sty:intent sty:Primary`; `sty:emphasis sty:Solid`, `sty:Soft`, `sty:Outline`, `sty:Ghost` |
+| `font-size`, `font-weight` | `sty:textStyle sty:Display`, `sty:Title`, `sty:Subtitle`, `sty:Body`, `sty:Caption`, `sty:Overline`, `sty:Mono`; `c:level` of a heading |
+| a smaller control; a denser page | `sty:size sty:Small`; `sty:density sty:Compact` |
+| `box-shadow` | `sty:elevation sty:Raised` on a `c:Surface` |
+| `@media (max-width)` | nothing: rows wrap, grids reflow, asides stack; `c:compactAs c:Picker` for a long `c:Segmented` |
+| dark mode | nothing: every theme has it; `sty:colorScheme` on the page |
+| brand colours and fonts | a theme: `sty:theme` on the page with one of the ten, or your own that gives the tokens values |
+
+If it still looks wrong, the likely cause is the wrong component or a missing container, not missing
+CSS: a page without `pos:measure` and `pos:inset` runs edge to edge, a column without `pos:gap` sticks
+together, a list of `c:Text` wants to be a table.
+
+## A component of your own
+
+When nothing above does it, after looking: your domain's own figure, not a table, a badge or a button.
+First try to compose: a component's content is any component (`c:content`, `c:children`), and an
+instance of a class of yours that is `rdfs:subClassOf c:Card` is still a card. When you do write one,
+its rule renders your part of it and its style rules apply to your class only, with tokens
+(`sty:token tok:…`), not raw values:
+<https://github.com/inferal-oss/semblance/blob/main/docs/COMPONENTS.md>.
+
+## Whole apps to start from
+
+In `examples/`: each a complete page in one file, with comments. Take the one nearest to yours.
+
+| page | file |
+|---|---|
+| figures, charts and a table that follow filters | `dashboard.ttl`, `warehouse.ttl`, `budget.ttl` |
+| a list with a viewer, files dropped in | `files.ttl` |
+| several steps, with validation and a summary | `checkout.ttl` |
+| settings: a draft, save, discard | `settings.ttl` |
+| signing in, with a code | `signin.ttl` |
+| messages, people, threads | `chat.ttl` |
+| stages; a week | `kanban.ttl`; `calendar.ttl` |
+| a document to read, with its contents | `reader.ttl` |
+| what happened, live | `activity.ttl` |
+| pictures | `photos.ttl` |

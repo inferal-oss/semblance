@@ -18,6 +18,7 @@
 import { execFileSync } from 'node:child_process'
 import { cpSync, existsSync, globSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
+import { writeGuide } from './gen-guide.ts'
 import { type Manifest, targets } from './package-exports.ts'
 
 const repo = join(import.meta.dirname, '..')
@@ -183,6 +184,10 @@ for (const file of globSync('layout-solver/build/*.wasm', { cwd: repo })) {
   cpSync(join(repo, file), join(lib, file))
 }
 for (const file of globSync('src/**/*.d.ts', { cwd: repo })) cpSync(join(repo, file), join(lib, file))
+// How to build with it, for who opens the package, agents first (scripts/gen-guide.ts); and where who
+// opens the ontology instead finds it.
+writeGuide(join(repo, 'guide'))
+writeFileSync(join(lib, 'ontology/README.md'), 'Every component by what it is for, its properties and an example: ../../guide/README.md\n')
 verify(core, repo)
 
 // --- @semblance-dev/semblance-react -------------------------------------------------------------

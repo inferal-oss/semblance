@@ -135,7 +135,25 @@ The components you can use, with live specimens and their ontology, are on the s
 [Components](https://semblance.dev/#components) page; [Reference](https://semblance.dev/#reference)
 has every term.
 
+## Find the component first
+
+Semblance has over a hundred components, and they carry the keyboard, accessibility, languages, themes
+and phone widths with them. Before you make one, or a table out of stacks and texts, go through what the
+page must do and find each thing in [Using Semblance](USING.md): components by what they are for, how
+they are wired to your data, and what to say instead of CSS. The installed package has it as
+`guide/README.md`, with a page and an example for each component. Then let the tool look:
+
+```bash
+npx semblance check
+```
+
+It reports what has no effect (a term that does not exist, a shape not met, a grid with no rows) and
+what a component already does: one restyled, a table or a dialog built by hand, a page inside an island.
+`semblance build` says the same, shorter, when it is done.
+
 ## A component of your own
+
+For what is your domain's own figure, and no component's.
 
 A component is an OWL class under `sem:Component`, a rendering slot that targets it, and a rule
 that implements the slot. Write the rule in SPARQL:

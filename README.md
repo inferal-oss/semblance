@@ -5,6 +5,10 @@
 [![npm](https://img.shields.io/npm/v/@semblance-dev/semblance?label=%40semblance-dev%2Fsemblance)](https://www.npmjs.com/package/@semblance-dev/semblance)
 [![provenance](https://img.shields.io/badge/npm-provenance-blue)](https://www.npmjs.com/package/@semblance-dev/semblance#provenance)
 
+**Building an app with it (a person or an agent)? Read [`guide/README.md`](https://github.com/inferal-oss/semblance/blob/main/docs/USING.md)
+first**: it is in the installed package, with a page and an example for each of over a hundred components,
+found by what they are for, and what to say instead of CSS. Then `npx semblance check`.
+
 An ontologically defined web UI framework. A UI is a graph of
 component instances described with RDF vocabularies. Rendering is an
 incremental, stratified rewrite of that graph into an
@@ -66,6 +70,16 @@ import app from './app.ttl?raw'
 await mount(document.getElementById('app')!, { root: 'https://example.org/hello#page', graphs: [app] })
 ```
 
+**Agents do not look in `node_modules` unasked.** For one that works on your app, put this in the project's
+`AGENTS.md` (or `CLAUDE.md`):
+
+```markdown
+The interface is built with Semblance. Before any work on it, read
+`node_modules/@semblance-dev/semblance/guide/README.md`: find the component for each need there, and
+open its page under `guide/components/`. Pages are components in Turtle, not HTML or CSS from host
+code. Finish with `npx semblance check` and leave nothing it reports.
+```
+
 Without more, `mount` loads all of Semblance's ontology. [Getting started](https://github.com/inferal-oss/semblance/blob/main/docs/GETTING-STARTED.md)
 goes on from here: the Vite configuration and Semblance's plugin (which ships only the part of the
 ontology your app uses, `virtual:semblance/ontology`), a component of your own, reactions, recipes.
@@ -80,7 +94,7 @@ The packages:
   the browser), `./node`, `./server` (server-side rendering), `./views` (SPARQL views without the
   framework), `./migrate` (Node: moving a graph between component versions), `./virtual` (the type of the
   Vite plugin's `virtual:semblance/ontology`), `./ontology/*` (the Turtle), and the `semblance` CLI
-  (`build`, `serve`, `render`, `subset`, `migrate`, `changes`).
+  (`build`, `check`, `serve`, `render`, `subset`, `migrate`, `changes`), and `guide/`, how to build with it.
 - `@semblance-dev/rdf-engine-wat`: Semblance's own SPARQL engine, the default store, installed with it.
 - `@semblance-dev/rdf-engine-rust`: the engine's other build (the same results, a larger file),
   an optional peer.

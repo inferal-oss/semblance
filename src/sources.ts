@@ -70,7 +70,9 @@ export function turtleSpans(text: string): SubjectSpan[] {
   let start = true
   let depth = 0
   let current: SubjectSpan | undefined
-  for (const t of tokenizeSparql(text)) {
+  // The tokenizer knows SPARQL's and Turtle's """ strings: a ''' one (a text that holds """) is read as one.
+  const plain = text.replace(/"""[\s\S]*?"""|'''[\s\S]*?'''/g, (s) => (s.startsWith("'") ? `"""${s.slice(3, -3).replace(/["\\]/g, ' ')}"""` : s))
+  for (const t of tokenizeSparql(plain)) {
     const lines = t.text.split('\n').length - 1
     if (t.kind === 'comment') {
       line += lines

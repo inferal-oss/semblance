@@ -9,6 +9,13 @@ and from `semblance changes`.
 
 ## Unreleased
 
+- **A guide in the package** (`guide/`): every component by what it is for, its properties and an example
+  that loads, how components are wired to data, and what to say instead of CSS. Its first page is
+  [docs/USING.md](docs/USING.md).
+- **`semblance check`**: terms that do not exist, shapes not met, a data grid none of whose members can
+  be a row, components restyled or built by hand, a page inside an island. `semblance build` says the
+  same, shorter, when it is done; it never fails the build.
+
 ## 0.1.0 (2026-12-11)
 
 Engine ABI: 4.

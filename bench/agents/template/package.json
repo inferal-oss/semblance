@@ -1,0 +1,6 @@
+{
+  "name": "app",
+  "private": true,
+  "type": "module",
+  "scripts": { "dev": "vite", "build": "semblance build" }
+}

@@ -40,7 +40,9 @@ ext:Island a owl:Class ;
     rdfs:subClassOf sem:Component ;
     rdfs:label "Foreign component"@en , "Зовнішній компонент"@uk , "Fremdkomponente"@de , "مكوّن خارجي"@ar ;
     rdfs:comment """A component whose content is owned by something else: a custom element, a framework
-component or a vanilla widget, mounted by the islands effect in a host-owned slot. Subclass it and say
+component or a vanilla widget, mounted by the islands effect in a host-owned slot. For something that
+exists already (an editor, a map), not for a page or a part of one written for the app: what is inside has
+none of Semblance's components, themes, keyboard or languages. Subclass it and say
 ext:adapter, ext:tag or ext:widget, ext:input and ext:output on the subclass (or on one instance)."""@en ;
     sem:slug "sem-island" .
 

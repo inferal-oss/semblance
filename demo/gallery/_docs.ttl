@@ -1187,12 +1187,12 @@ ui:doc-styling a c:Stack ; pos:direction pos:Column ; pos:gap tok:space-4 ;
     c:children ( ui:doc-st-h ui:doc-st-1 ui:st-live ui:doc-st-1b ui:doc-st-2 ui:doc-st-3 ) .
 ui:doc-st-h a c:Heading ; c:level 1 ; c:label "Styling and themes" .
 ui:doc-st-1 a c:Text ; c:label "Styles compile from the ontology into cascade layers: tokens become custom properties, hookable properties (tone, emphasis, size, text style, layout) become data-sem-* attributes, and sty:StyleRules declare what each value looks like - once, for every component that has the axis." .
-ui:doc-st-1b a c:Text ; c:label "Tone and emphasis are axes every component that has them shares: the same values, the same look. The style rule at the end is the example's own: a rule for c:Badge in your app styles every badge, but in a sandbox only that sandbox's." .
-ui:st-live a c:LiveExample ; c:label "Variants and a style rule" ; c:exampleRoot <https://example.org/styles#page> ; c:sources ( ui:st-live-app ) .
+ui:doc-st-1b a c:Text ; c:label "Say how a component looks on the component: tone and emphasis are axes every component that has them shares, a text style is a place in the type scale, gaps and insets are steps of one space scale. Each holds in every theme, light and dark, at every width. A style rule of your own is for a class of your own (Getting started makes one): one that applies to c:Badge, or a stylesheet that reaches into it, overrides every theme and breaks with the next. To give an app its own look, state a theme. npx semblance check finds the rules that reach too far, and says what to write instead." .
+ui:st-live a c:LiveExample ; c:label "Variants and a theme" ; c:exampleRoot <https://example.org/styles#page> ; c:sources ( ui:st-live-app ) .
 ui:st-live-app a c:CodeEditor ; c:language "turtle" ; c:label "app.ttl" ; c:original '''@prefix ex: <https://example.org/styles#> .
 
 ex:page a c:Stack ; pos:direction pos:Column ; pos:gap tok:space-3 ;
-    c:children ( ex:badges ex:buttons ) .
+    c:children ( ex:badges ex:buttons ex:themed ) .
 ex:badges a c:Stack ; pos:direction pos:Row ; pos:gap tok:space-2 ;
     c:children ( ex:info ex:done ex:failed ) .
 ex:info a c:Badge ; c:label "Queued" ; sty:tone sty:Info .
@@ -1204,9 +1204,9 @@ ex:solid a c:Button ; c:label "Solid" ; sty:tone sty:Accent ; sty:emphasis sty:S
 ex:soft a c:Button ; c:label "Soft" ; sty:tone sty:Accent ; sty:emphasis sty:Soft .
 ex:ghost a c:Button ; c:label "Ghost" ; sty:tone sty:Accent ; sty:emphasis sty:Ghost .
 
-[] a sty:StyleRule ; sty:appliesTo c:Badge ;
-    sty:declares [ sty:property "text-transform" ; sty:raw "uppercase" ] ,
-                 [ sty:property "letter-spacing" ; sty:raw "0.06em" ] .''' .
+# The same components in another theme: nothing about them is said again.
+ex:themed a c:Card ; c:label "On paper" ; sty:theme sty:Paper ; c:content ex:note .
+ex:note a c:Text ; c:label "A theme on any part of a page re-values every token there." ; sty:textStyle sty:Caption .''' .
 ui:doc-st-3 a c:Text ; c:children ( "Themes for part of a page, with a picker, are a " ui:doc-st-recipe "." ) .
 ui:doc-st-recipe a c:Link , c:Setter ; c:label "recipe" ; c:href "/docs/recipes/" ; c:controls ui:app ; c:property ui:docSection ; c:value ui:DocRecipes .
 ui:doc-st-2 a c:Text ; c:label "A theme (sty:theme on any subtree) re-values every token; structural themes add rules narrowed to themselves that rebuild title bars, controls and docks. Contrast, motion and density compose with every theme." .

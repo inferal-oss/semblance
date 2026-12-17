@@ -14,6 +14,8 @@
 //   The changes, each with its motivation, substance and guides.
 // semblance render <address> [--config semblance.config.ts] [--template dist/404.html]
 //   Print one address's page (or its root's HTML alone, without a template).
+// semblance check [--json] [--strict] [--config semblance.config.ts]
+//   What the app says that has no effect, or that a component already does (src/check/, #706).
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { parseArgs } from 'node:util'
@@ -40,6 +42,10 @@ const [command, ...rest] = process.argv.slice(2)
 if (command === 'migrate' || command === 'changes') {
   const { run } = await import('../src/migrate/cli.ts')
   await exit(await run(command, rest))
+}
+if (command === 'check') {
+  const { run } = await import('../src/check/cli.ts')
+  await exit(await run(rest))
 }
 const { values, positionals } = parseArgs({
   args: rest,
@@ -87,6 +93,9 @@ if (command === 'build') {
       semblance({ config, single: values.single }),
     ],
   })
+  // Said where everyone who builds reads it, an agent too; it never fails the build.
+  const { afterBuild } = await import('../src/check/cli.ts')
+  await afterBuild(config, (line) => console.log(line))
 } else if (command === 'serve') {
   const site = await loadSite(config)
   const handler = createHandler({ site, assets: values.assets!, embed: values.embed, base: values.base, template: values.template, warm: values.warm })
@@ -111,6 +120,7 @@ if (command === 'build') {
 semblance serve [--assets dist] [--port 3000] [--embed] [--warm] [--config semblance.config.ts]
 semblance subset [--out ontology.ttl] [--config semblance.config.ts]
 semblance render <address> [--config semblance.config.ts] [--template dist/404.html]
+semblance check [--json] [--strict] [--config semblance.config.ts]
 semblance migrate [paths] [--check] [--verify] [--json] [--from <release>] [--to <release>] [--accept-loss] [--update]
 semblance changes [--json] [--since <release>]
 (semblance <command> --help for migrate and changes)`)

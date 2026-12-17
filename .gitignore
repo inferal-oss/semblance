@@ -10,6 +10,7 @@ rdf-engine/rust/target/
 layout-solver/build/
 layout-solver/rust/target/
 lib/
+guide/
 packages/*/lib/
 packages/*/LICENSE-APACHE
 packages/*/LICENSE-MIT

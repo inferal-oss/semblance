@@ -310,7 +310,7 @@ dnd:DropTarget sem:version 2 ; sem:closure "97b8e23cc03d5401" ; sem:changedBy ch
 file:File sem:version 1 ; sem:closure "78d0814a1e0a37a2" ; sem:internal "new" .
 file:Receiver sem:version 2 ; sem:closure "a5162262126f9104" ; sem:changedBy change:framework-phrases .
 ext:Hosted sem:version 1 ; sem:closure "7b1090fd6f5f4aeb" ; sem:internal "new" .
-ext:Island sem:version 1 ; sem:closure "c092bb53b7b10c6c" ; sem:internal "new" .
+ext:Island sem:version 2 ; sem:closure "1d879411f86f6de2" ; sem:internal "Say on ext:Island that it is not the way to build a page (#706)" .
 fs:Fullscreenable sem:version 1 ; sem:closure "d7256845e53ee530" ; sem:internal "new" .
 key:Command sem:version 1 ; sem:closure "0a246ca552288591" ; sem:internal "new" .
 l10n:Dated sem:version 2 ; sem:closure "6d2d07811d4ef585" ; sem:changedBy change:framework-phrases .
