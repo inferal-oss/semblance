@@ -53,9 +53,11 @@ export interface SubjectSpan {
 /**
  * The statements of a Turtle text, by subject: each statement whose subject is an IRI (not a
  * blank node, not a directive), with the lines it spans. Prefixed names are expanded with the
- * text's own @prefix declarations. A text that is not Turtle has none.
+ * text's own @prefix (or PREFIX) declarations. A text that is not Turtle has none.
  */
 export function turtleSpans(text: string): SubjectSpan[] {
+  // A SPARQL-style PREFIX line (Turtle 1.1) is read as the @prefix it says, on the same line.
+  text = text.replace(/^([ \t]*)PREFIX(\s+[\w-]*:\s*<[^>\n]*>)[ \t]*$/gim, '$1@prefix$2 .')
   if (!/@prefix\s/.test(text)) return []
   const prefixes = new Map<string, string>()
   for (const m of text.matchAll(/@prefix\s+([\w-]*):\s*<([^>]*)>/g)) prefixes.set(m[1]!, m[2]!)

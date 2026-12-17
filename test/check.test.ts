@@ -1,9 +1,11 @@
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { checkApp, type CheckFinding } from '../src/check/check.ts'
 import { checkSite, pageSources, reportLines } from '../src/check/cli.ts'
+import { KINDS } from '../src/check/check.ts'
+import { writeGuide } from '../scripts/gen-guide.ts'
 import { ontologySources } from '../src/node/load.ts'
 import { completeSource } from '../src/sandbox.ts'
 import { defineSite } from '../src/server/site.ts'
@@ -13,7 +15,7 @@ import { appGraph, galleryFiles } from './harness.ts'
 
 const ontology = ontologySources()
 const EX = '@prefix ex: <https://example.org/app#> .\n'
-const check = (turtle: string, sources: Record<string, string> = {}) => checkApp({ ontology, graphs: { 'app.ttl': completeSource(EX + turtle) }, sources })
+const check = (turtle: string, sources: Record<string, string> = {}) => checkApp({ ontology, graphs: { 'app.ttl': completeSource(EX + turtle) }, sources, root: 'https://example.org/app#page' })
 const of = (findings: CheckFinding[], kind: CheckFinding['kind']) => findings.filter((f) => f.kind === kind)
 
 describe('terms', () => {
@@ -34,6 +36,19 @@ describe('terms', () => {
     expect(check('ex:a a ex:Job ; ex:state ex:Running .').findings).toEqual([])
   })
 
+  it('reports a term that went, with its name now', () => {
+    const { findings } = check('ex:t a c:DataGrid ; c:label "Jobs" ; c:sortBy ex:p .')
+    expect(findings).toMatchObject([{ kind: 'retired', severity: 'error', message: expect.stringContaining('c:sortBy is no longer a term') }])
+    // Nor is one suggested for a misspelling.
+    expect(check('ex:t a c:DataGrid ; c:label "Jobs" ; c:sortByy ex:p .').findings[0]!.message).not.toContain('c:sortBy?')
+    // A change that retires it names it.
+    expect(check('ex:x a chg:Change ; chg:retires c:sortBy ; chg:migrations ( ex:m ) . ex:m mig:forward "DELETE { ?g c:sortBy ?c } WHERE { ?g c:sortBy ?c }" .').findings).toEqual([])
+  })
+
+  it("reads a query's own PREFIX before the framework's", () => {
+    expect(check('ex:r a beh:Reaction ; beh:inserts "PREFIX net: <https://my.org/net#> CONSTRUCT { ?x net:router true } WHERE { ?x a net:Host }" .').findings).toEqual([])
+  })
+
   it('reports Turtle that does not parse', () => {
     expect(check('ex:a a c:Button ; c:label "Go" ex:b .').findings[0]).toMatchObject({ kind: 'syntax', severity: 'error' })
   })
@@ -50,6 +65,8 @@ describe('what has no effect', () => {
     expect(of(check(grid).findings, 'no-rows')[0]!.message).toContain('ldes:sequencePath')
     expect(of(check(grid + ' ex:jobs ldes:sequencePath ex:m .').findings, 'no-rows')[0]!.message).toContain('no member of ex:jobs has ex:m')
     expect(check(grid + ' ex:jobs ldes:sequencePath ex:n .').findings).toEqual([])
+    // The order is a number, as the grid reads it: not a text or a date.
+    expect(of(check(grid.replace('ex:n 1', 'ex:n "1"') + ' ex:jobs ldes:sequencePath ex:n .').findings, 'no-rows')[0]!.message).toContain('is not a number ("1")')
   })
 })
 
@@ -89,6 +106,11 @@ describe('what a component already does', () => {
     })
     expect(of(findings, 'island')).toMatchObject([{ severity: 'error', message: expect.stringContaining('not built with Semblance') }])
     expect(of(check('ex:page a ext:Island ; c:label "Editor" .', { 'app.ts': 'openEditor(el)' }).findings, 'island')).toMatchObject([{ severity: 'warning' }])
+    // An editor's adapter that makes a button is an app around something that exists; an island at the root is the page.
+    const editor = 'ex:page a c:Stack ; c:children ( ex:h ex:e ) . ex:h a c:Heading ; c:label "Notes" . ex:e a ext:Island ; ext:adapter ext:Widget ; ext:widget "editor" ; c:label "Editor" .'
+    const adapter = { 'editor.ts': "host.append(document.createElement('button'))" }
+    expect(of(check(editor, adapter).findings, 'island')).toMatchObject([{ severity: 'warning' }])
+    expect(of(check('ex:page a ext:Island ; c:label "App" .', adapter).findings, 'island')).toMatchObject([{ severity: 'error' }])
     expect(of(findings, 'by-hand')[0]!.message).toMatch(/<table>.*<dialog>|<dialog>.*<table>/)
     expect(of(findings, 'css')[0]!.message).toContain('1 of them reaching')
   })
@@ -107,6 +129,46 @@ describe("Semblance's own site", () => {
 })
 
 describe('the command', () => {
+  it('reports every kind of finding', () => {
+    const report = { used: [], findings: KINDS.map((kind) => ({ kind, severity: 'error' as const, message: kind })) }
+    expect(reportLines(report).map((l) => l.trim().replace(/^error\s+/, ''))).toEqual([...KINDS])
+  })
+
+  const site = (turtle: string, more = {}) => defineSite({ root: 'https://example.org/app#page', graphs: () => [turtle], ...more })
+  const config = join(mkdtempSync(join(tmpdir(), 'semblance-check-')), 'semblance.config.ts')
+
+  it('checks the shapes of what the page hides, written in any style of Turtle', async () => {
+    const page = completeSource(EX + `ex:app ex:area ex:A . ex:area rdfs:range ex:Area . ex:A a ex:Area . ex:B a ex:Area .
+ex:page a c:Switch ; c:controls ex:app ; c:property ex:area ; c:cases ( ex:a ex:b ) .
+ex:a c:when ex:A ; c:content ex:t . ex:b c:when ex:B ; c:content ex:btn .
+ex:t a c:Text ; c:label "x" . ex:btn a c:Button . ex:spare a c:Button .`)
+    for (const turtle of [page, page.replace(/@prefix\s+([^>]*>)\s*\./g, 'PREFIX $1')]) {
+      const shapes = of((await checkSite(config, site(turtle))).findings, 'shape')
+      expect(shapes.map((f) => f.message.split(':')[1]).sort(), turtle.slice(0, 20)).toEqual(['btn', 'spare'])
+    }
+  })
+
+  it('keeps what it found when the page does not render', async () => {
+    const report = await checkSite(config, site(completeSource(EX + 'ex:page a c:Stack ; c:lable "x" .'), { prepare: () => { throw new Error('boom') } }))
+    expect(report.findings.map((f) => f.kind).sort()).toEqual(['render', 'unknown-term'])
+  })
+
+  it('writes the guide only where there is none, or nothing', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'semblance-guide-'))
+    try {
+      writeFileSync(join(dir, 'notes.md'), 'mine')
+      expect(() => writeGuide(dir)).toThrow(/not empty and holds no guide/)
+      expect(existsSync(join(dir, 'notes.md'))).toBe(true)
+      const guide = join(dir, 'guide')
+      mkdirSync(guide)
+      writeGuide(guide)
+      writeGuide(guide)
+      expect(existsSync(join(guide, 'components/data-grid.md'))).toBe(true)
+    } finally {
+      rmSync(dir, { recursive: true })
+    }
+  }, 120_000)
+
   it("names the files, reads what the page loads, and adds the shapes' results", async () => {
     const dir = mkdtempSync(join(tmpdir(), 'semblance-check-'))
     try {

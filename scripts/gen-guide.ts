@@ -10,7 +10,7 @@
 // Why it ships: agents read what is installed, not the site (#706). Why it is generated: what the
 // ontology and the gallery say cannot drift from what the guide says. test/guide.test.ts loads every
 // example and checks that each component of the guide is there.
-import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { Parser, type Quad } from 'n3'
 import { NS } from '../src/ns.ts'
@@ -232,9 +232,12 @@ export function generateGuide(): { components: GuideComponent[]; files: Map<stri
   return { components, files }
 }
 
+/** Write the guide into `dir`: a new or empty directory, or one that holds an earlier guide, which it replaces. */
 export function writeGuide(dir: string): number {
-  rmSync(dir, { recursive: true, force: true })
   const { files } = generateGuide()
+  if (existsSync(dir) && readdirSync(dir).length && !existsSync(join(dir, 'components/_every-component.md')))
+    throw new Error(`${dir} is not empty and holds no guide: give a new or an empty directory`)
+  rmSync(dir, { recursive: true, force: true })
   for (const [path, text] of files) {
     mkdirSync(dirname(join(dir, path)), { recursive: true })
     writeFileSync(join(dir, path), text)

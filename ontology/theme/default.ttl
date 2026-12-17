@@ -15,6 +15,12 @@
 # any rule that says otherwise wins.
 [] a sty:StyleRule ; sty:part ":where([data-sem-c], [data-sem-c] *)" ;
     sty:declares [ sty:property "box-sizing" ; sty:raw "border-box" ] .
+# What a foreign component or the host mounts is not the framework's: it keeps the browser's box sizing,
+# which it was written for.
+[] a sty:StyleRule ; sty:part ".sem-island-mount *" ;
+    sty:declares [ sty:property "box-sizing" ; sty:raw "revert" ] .
+[] a sty:StyleRule ; sty:appliesTo c:HostSlot ; sty:part "*" ;
+    sty:declares [ sty:property "box-sizing" ; sty:raw "revert" ] .
 
 # --- spacing ----------------------------------------------------------------------
 

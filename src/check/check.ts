@@ -8,8 +8,11 @@ import { Parser } from 'n3'
 import { NS, RDF_TYPE, RDFS_SUBCLASS, SEM, STY } from '../ns.ts'
 import { turtleSpans } from '../sources.ts'
 
+/** Every kind of finding, in the order a report gives them: what has no effect, then what matters most to change. */
+export const KINDS = ['syntax', 'render', 'unknown-term', 'retired', 'shape', 'no-rows', 'view', 'island', 'few-components', 'rows', 'frame', 'by-hand', 'restyle', 'css', 'not-a-property'] as const
+
 export interface CheckFinding {
-  kind: 'syntax' | 'unknown-term' | 'shape' | 'not-a-property' | 'restyle' | 'css' | 'island' | 'by-hand' | 'rows' | 'no-rows' | 'view' | 'frame' | 'few-components'
+  kind: (typeof KINDS)[number]
   /** An error is something said that has no effect or does not hold; a warning, something a component or property covers. */
   severity: 'error' | 'warning'
   message: string
@@ -24,6 +27,8 @@ export interface CheckInput {
   graphs: Record<string, string>
   /** The scripts, stylesheets and pages the app's own page loads, by path. */
   sources?: Record<string, string>
+  /** The page's root component, when known. */
+  root?: string
 }
 
 export interface CheckReport {
@@ -35,6 +40,8 @@ export interface CheckReport {
 const SEMBLANCE = 'https://semblance.dev/ns/'
 const NAMESPACES: [prefix: string, ns: string][] = Object.entries(NS)
 const DOMAIN = NS.rdfs + 'domain'
+/** The datatypes SPARQL's isNumeric holds, which are those an order is read from. */
+const NUMERIC = new Set(['integer', 'decimal', 'double', 'float', 'nonPositiveInteger', 'negativeInteger', 'long', 'int', 'short', 'byte', 'nonNegativeInteger', 'unsignedLong', 'unsignedInt', 'unsignedShort', 'unsignedByte', 'positiveInteger'].map((t) => NS.xsd + t))
 /** The classes any page is made of; a page of these alone uses none of the library. */
 export const BASIC = new Set(['Stack', 'Text', 'Button', 'Heading', 'Link', 'Card', 'HostSlot', 'Surface'])
 
@@ -98,7 +105,10 @@ const parsedOntology = new WeakMap<string[], ReturnType<typeof readOntology>>()
 
 function readOntology(texts: string[]) {
   const quads = texts.flatMap((t) => new Parser().parse(t)) as Quad[]
-  const terms = new Set(quads.map((q) => q.subject.value))
+  // A term that went (ontology/layers/retired.ttl) is described, but is no term: it has no effect.
+  const retired = new Set(quads.filter((q) => q.predicate.value === RDF_TYPE && q.object.value === NS.sem + 'RetiredTerm').map((q) => q.subject.value))
+  const renamed = new Map(quads.filter((q) => q.predicate.value === NS.mig + 'renamedTo').map((q) => [q.subject.value, q.object.value]))
+  const terms = new Set(quads.map((q) => q.subject.value).filter((t) => !retired.has(t)))
   const supers = new Map<string, string[]>()
   const domains = new Map<string, string[]>()
   const push = (m: Map<string, string[]>, k: string, v: string) => void (m.get(k) ?? m.set(k, []).get(k)!).push(v)
@@ -119,10 +129,10 @@ function readOntology(texts: string[]) {
   }
   // The framework's own collections (net:Capture) say what orders their members here.
   const sequences = new Map(quads.filter((q) => q.predicate.value === NS.ldes + 'sequencePath').map((q) => [q.subject.value, q.object.value]))
-  return { terms, supers, domains, rendered, themes, sequences }
+  return { terms, retired, renamed, supers, domains, rendered, themes, sequences }
 }
 
-export function checkApp({ ontology, graphs, sources = {} }: CheckInput): CheckReport {
+export function checkApp({ ontology, graphs, sources = {}, root }: CheckInput): CheckReport {
   const findings: CheckFinding[] = []
   const add = (kind: CheckFinding['kind'], severity: CheckFinding['severity'], message: string, at?: { file?: string; line?: number }) =>
     void findings.push({ kind, severity, message, ...(at?.file !== undefined && { file: at.file }), ...(at?.line !== undefined && { line: at.line }) })
@@ -174,18 +184,28 @@ export function checkApp({ ontology, graphs, sources = {} }: CheckInput): CheckR
   // --- terms that do not exist ---------------------------------------------------------------------
   const unknown = new Map<string, { file?: string; line?: number }>()
   const missing = (iri: string) => iri.startsWith(SEMBLANCE) && /[#/][\w-]+$/.test(iri) && !known.terms.has(iri) && !defined.has(iri) && NAMESPACES.some(([, ns]) => iri.startsWith(ns) && !/[#/]/.test(iri.slice(ns.length)))
+  // What a change or a migration says (chg:, mig:) names the terms of other versions, as it should.
+  const history = (p: string) => p.startsWith(NS.chg) || p.startsWith(NS.mig)
   for (const { q, file } of quads) {
+    if (history(q.predicate.value)) continue
     for (const t of [q.predicate, q.object]) if (t.termType === 'NamedNode' && missing(t.value) && !unknown.has(t.value)) unknown.set(t.value, at(q.subject, file))
     // A rule's or a reaction's query names terms too.
     if (q.object.termType === 'Literal' && !SHOWN.has(q.predicate.value) && /\b(CONSTRUCT|SELECT|WHERE|ASK)\b/.test(q.object.value)) {
+      // A query's own PREFIX lines come before the framework's prefixes.
+      const local = new Map([...q.object.value.matchAll(/\bPREFIX\s+([\w-]*):\s*<([^>]*)>/gi)].map((m) => [m[1]!, m[2]!]))
       const query = q.object.value.replace(/"""[\s\S]*?"""|"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|<[^<>\s]*>|(^|\s)#[^\n]*/g, ' ')
       for (const m of query.matchAll(/(?<![\w:?$/.-])([a-zA-Z][\w-]*):([A-Za-z][\w-]*)/g)) {
-        const ns = prefixes.get(m[1]!)
+        const ns = local.get(m[1]!) ?? prefixes.get(m[1]!)
         if (ns && missing(ns + m[2]!) && !unknown.has(ns + m[2]!)) unknown.set(ns + m[2]!, at(q.subject, file))
       }
     }
   }
   for (const [iri, where] of unknown) {
+    if (known.retired.has(iri)) {
+      const now = known.renamed.get(iri)
+      add('retired', 'error', `${short(iri)} is no longer a term of Semblance: it has no effect${now ? `. It is ${short(now)} now` : ''}; npx semblance migrate moves a graph to the names of today`, where)
+      continue
+    }
     const ns = NAMESPACES.map(([, n]) => n).filter((n) => iri.startsWith(n)).sort((a, b) => b.length - a.length)[0]!
     const name = iri.slice(ns.length)
     const most = Math.max(1, Math.floor(name.length / 3))
@@ -242,8 +262,16 @@ export function checkApp({ ontology, graphs, sources = {} }: CheckInput): CheckR
     if (!collection) continue
     const members = values(collection, values(s, NS.c + 'memberProperty')[0]?.value ?? NS.tree + 'member')
     const order = (values(s, NS.c + 'sequenceProperty')[0] ?? values(collection, NS.ldes + 'sequencePath')[0])?.value ?? known.sequences.get(collection)
-    if (members.length && !members.some((m) => order !== undefined && values(m.value, order).length))
-      add('no-rows', 'error', `${short(s)} shows no rows: ${order ? `no member of ${short(collection)} has ${short(order)}, the number that orders them` : `${short(collection)} says no ldes:sequencePath, the property whose number orders its members`}`, spans.get(s))
+    // A member is a row only with a number for its order (as the grid's query reads it, isNumeric).
+    const said = order === undefined ? [] : members.flatMap((m) => values(m.value, order))
+    if (members.length && !said.some((v) => v.termType === 'Literal' && NUMERIC.has(v.datatype.value))) {
+      const why = !order
+        ? `${short(collection)} says no ldes:sequencePath, the property whose number orders its members`
+        : said.length
+          ? `the members' ${short(order)} is not a number (${list([...new Set(said.map((v) => (v.termType === 'Literal' ? `"${v.value}"` : short(v.value))))], 2)}): write it as one, 1 rather than "1"`
+          : `no member of ${short(collection)} has ${short(order)}, the number that orders them`
+      add('no-rows', 'error', `${short(s)} shows no rows: ${why}`, spans.get(s))
+    }
   }
 
   // A chart of a query nothing maintains: it draws a sentence saying so.
@@ -296,6 +324,8 @@ export function checkApp({ ontology, graphs, sources = {} }: CheckInput): CheckR
 
   // --- what the host code makes by hand ------------------------------------------------------------
   const css: { file: string; text: string }[] = []
+  /** Every kind of element the host code makes that a component is. */
+  const madeByHand = new Set<string>()
   for (const [file, text] of Object.entries(sources)) {
     if (file.endsWith('.css')) css.push({ file, text })
     else if (file.endsWith('.html')) for (const m of text.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)) css.push({ file, text: m[1]! })
@@ -303,7 +333,8 @@ export function checkApp({ ontology, graphs, sources = {} }: CheckInput): CheckR
       const tags = new Set<string>()
       for (const m of text.matchAll(/createElement(?:NS)?\((?:[^,()]*,\s*)?['"`](\w+)['"`]/g)) tags.add(m[1]!.toLowerCase())
       for (const m of text.matchAll(/<(\w+)(?=[\s>])/g)) if (/innerHTML|insertAdjacentHTML|outerHTML|createContextualFragment/.test(text) || /\.[jt]sx$/.test(file)) tags.add(m[1]!.toLowerCase())
-      const made = [...tags].filter((t) => t in BUILT_IN)
+      const made = [...tags].filter((t) => Object.hasOwn(BUILT_IN, t))
+      for (const t of made) madeByHand.add(t)
       if (made.length) add('by-hand', 'warning', `builds ${list(made.map((t) => `<${t}>`), 8)} in host code. Semblance has ${made.slice(0, 5).map((t) => `${BUILT_IN[t]} for <${t}>`).join('; ')}`, { file })
     }
   }
@@ -321,7 +352,7 @@ export function checkApp({ ontology, graphs, sources = {} }: CheckInput): CheckR
     if (q.predicate.value !== SEM.construct) continue
     const rendering = values(q.subject.value, SEM.implements)[0]?.value
     const target = rendering && values(rendering, SEM.targets)[0]?.value
-    const tags = new Set([...q.object.value.split(/\bWHERE\b/)[0]!.matchAll(/\ba\s+rdfhtml:(\w+)/g)].map((m) => m[1]!.toLowerCase()).filter((t) => t in BUILT_IN && t !== 'pre'))
+    const tags = new Set([...q.object.value.split(/\bWHERE\b/)[0]!.matchAll(/\ba\s+rdfhtml:(\w+)/g)].map((m) => m[1]!.toLowerCase()).filter((t) => Object.hasOwn(BUILT_IN, t) && t !== 'pre'))
     if (tags.size) add('by-hand', 'warning', `${target ? short(target) : short(q.subject.value)} renders ${list([...tags].map((t) => `<${t}>`))} of its own. Semblance has ${[...tags].slice(0, 3).map((t) => `${BUILT_IN[t]} for <${t}>`).join('; ')}: compose one, or subclass it`, at(q.subject, file))
   }
 
@@ -329,8 +360,9 @@ export function checkApp({ ontology, graphs, sources = {} }: CheckInput): CheckR
   const holes = components.filter((s) => types(s).some((t) => ancestors(t).has(NS.ext + 'Island') || t === NS.c + 'HostSlot'))
   const others = used.filter(([c]) => !BASIC.has(c))
   if (holes.length && others.length < 3) {
-    // With markup made in host code it is the page that is in there; without, it can be an app around one editor.
-    const page = findings.some((f) => f.kind === 'by-hand' && f.file && f.file in sources)
+    // The page is in there when the host code makes what several kinds of component are, or makes some and
+    // the island is the page's root; an editor's or a map's adapter makes a button or two, beside the page.
+    const page = madeByHand.size >= 3 || (madeByHand.size > 0 && root !== undefined && holes.includes(root))
     add('island', page ? 'error' : 'warning', `${page ? 'this page is not built with Semblance: it' : 'the interface'} is inside ${list(holes.map(short), 3)}, built in host code. An ext:Island or c:HostSlot is for something that exists already (an editor, a map). Make the page of components: they are data here, and carry the keyboard, languages, themes and phone widths`, spans.get(holes[0]!))
   }
   const total = used.reduce((n, [, k]) => n + k, 0)

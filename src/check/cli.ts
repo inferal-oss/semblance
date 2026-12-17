@@ -3,13 +3,14 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
-import { NS } from '../ns.ts'
+import { MOD, NS, VAL } from '../ns.ts'
 import { ontologySources } from '../node/load.ts'
 import { loadSite, namedGraphs, renderSite } from '../node/site.ts'
 import type { Site } from '../server/site.ts'
 import { compactIri } from '../prefixes.ts'
 import { turtleSpans } from '../sources.ts'
-import { checkApp, type CheckFinding, type CheckReport } from './check.ts'
+import { Parser } from 'n3'
+import { checkApp, KINDS, type CheckFinding, type CheckReport } from './check.ts'
 
 export const USAGE = `semblance check [--config semblance.config.ts] [--json] [--strict]
   What the app's graphs and host code say that Semblance does not hear, or has already: terms that do
@@ -67,19 +68,36 @@ export async function checkSite(config: string, site?: Site): Promise<CheckRepor
   const dir = dirname(config)
   site ??= await loadSite(config)
   const graphs = inFiles(await namedGraphs(site), dir)
-  const report = checkApp({ ontology: ontologySources(), graphs, sources: pageSources(dir) })
+  const report = checkApp({ ontology: ontologySources(), graphs, sources: pageSources(dir), root: site.root })
   if (report.findings.some((f) => f.kind === 'syntax')) return report
-  const rendered = await renderSite(site, '/', { styles: false })
+  let rendered: Awaited<ReturnType<typeof renderSite>>
+  try {
+    rendered = await renderSite(site, '/', { styles: false })
+  } catch (e) {
+    // What was found without rendering still holds.
+    report.findings.push({ kind: 'render', severity: 'error', message: `the page did not render, so its shapes were not checked: ${(e as Error).message}` })
+    return report
+  }
   try {
     const store = rendered.runtime.store
     const f = store.factory
+    // The page shows the first screen only; the shapes hold for every component, also another case of a
+    // switch, a closed panel or one that is not on the page yet: a projection with no root evaluates them all.
+    try {
+      rendered.runtime.project({ modality: MOD.Screen, layers: [VAL.ShapesLayer], prefer: site.prefer ?? 'sparql', functions: site.functions, languages: ['en'], name: 'check' }, () => {})
+    } catch {
+      // What the first screen said is still there.
+    }
+    // What the app wrote, whatever its Turtle's style; where it is, as far as the spans can tell.
+    const written = new Map<string, string>()
+    for (const [file, text] of Object.entries(graphs)) for (const q of new Parser().parse(text)) if (!written.has(q.subject.value)) written.set(q.subject.value, file)
     const spans = new Map(Object.entries(graphs).flatMap(([file, text]) => turtleSpans(text).map((s) => [s.subject, { file, line: s.from }] as const)))
     const prefixes = Object.fromEntries(Object.values(graphs).flatMap((t) => [...t.matchAll(/@prefix\s+([\w-]+):\s*<([^>]*)>/g)].map((m) => [m[1]!, m[2]!])))
     const seen = new Set<string>()
     for (const q of store.match(null, f.namedNode(NS.sh + 'resultMessage'), null)) {
       const focus = store.match(q.subject, f.namedNode(NS.sh + 'focusNode'), null)[0]?.object.value
       // Only what the app wrote: not a part a rule of the framework made.
-      const where = focus === undefined ? undefined : spans.get(focus)
+      const where = focus === undefined || !written.has(focus) ? undefined : (spans.get(focus) ?? { file: written.get(focus)! })
       const message = `${focus === undefined ? '' : compactIri(focus, { ...NS, ...prefixes }) + ': '}${q.object.value}`
       if (!where || seen.has(message)) continue
       seen.add(message)
@@ -96,9 +114,7 @@ const MOST = 12
 export function reportLines(report: CheckReport, most = MOST): string[] {
   const line = (f: CheckFinding) => `  ${f.severity === 'error' ? 'error' : 'warn '}  ${f.file ? `${f.file}${f.line ? ':' + f.line : ''}: ` : ''}${f.message}`
   const out: string[] = []
-  // What has no effect, then what matters most to change.
-  const order: CheckFinding['kind'][] = ['syntax', 'unknown-term', 'shape', 'no-rows', 'island', 'few-components', 'rows', 'by-hand', 'restyle', 'css', 'not-a-property']
-  const kinds = order.filter((k) => report.findings.some((f) => f.kind === k))
+  const kinds = KINDS.filter((k) => report.findings.some((f) => f.kind === k))
   for (const kind of kinds) {
     const of = report.findings.filter((f) => f.kind === kind)
     out.push(...of.slice(0, most).map(line))

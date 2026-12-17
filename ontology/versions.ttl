@@ -162,7 +162,7 @@ c:HexView sem:version 3 ; sem:closure "5d48fc7bbb64f641" ; sem:changedBy change:
 c:Highlight sem:version 2 ; sem:closure "7fa07e8ed40a84e5" ; sem:changedBy change:component-shapes .
 c:Histogram sem:version 3 ; sem:closure "67e86e3b801cab3b" ; sem:changedBy change:component-shapes .
 c:HorizonList sem:version 2 ; sem:closure "ebe9b5a24dc048ff" ; sem:changedBy change:component-shapes .
-c:HostSlot sem:version 2 ; sem:closure "1d05ae86a3269052" ; sem:changedBy change:framework-phrases .
+c:HostSlot sem:version 3 ; sem:closure "90a4bf029048d5ae" ; sem:changedBy change:stack-is-a-column .
 c:IconButton sem:version 2 ; sem:closure "48d43096fb8c0b92" ; sem:changedBy change:framework-phrases .
 c:ImageBrowser sem:version 1 ; sem:closure "2b2687106c923092" ; sem:internal "new" .
 c:ImageView sem:version 2 ; sem:closure "ab72f9bb2123d862" ; sem:changedBy change:framework-phrases .

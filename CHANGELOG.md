@@ -13,7 +13,8 @@ and from `semblance changes`.
   that loads, how components are wired to data, and what to say instead of CSS. Its first page is
   [docs/USING.md](docs/USING.md). The site has the same for the latest version, first in
   <https://semblance.dev/llms.txt>.
-- **`semblance check`**: terms that do not exist, shapes not met, a data grid none of whose members can
+- **`semblance check`**: terms that do not exist or no longer do, shapes not met by any component (also those
+  not on the first screen), a data grid none of whose members can
   be a row, a chart whose view is not maintained, components restyled or built by hand, a page inside an
   island. `semblance build` says the same, shorter, when it is done; it never fails the build.
 - **Boxes include their padding in every page** (`box-sizing: border-box` is in the framework's styles),

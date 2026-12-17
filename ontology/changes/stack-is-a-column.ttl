@@ -19,10 +19,11 @@ column (a stack or a surface) is as tall as its content. In a row nothing change
 c:DescriptionList have at least half its width: in a narrow column they broke at every letter beside names
 that kept theirs. Besides, the
 framework's styles now set box-sizing: border-box on every component and what it holds, as its theme
-assumed: padding no longer adds to a width.""" ;
+assumed: padding no longer adds to a width. What an ext:Island mounts and what the host puts in a
+c:HostSlot keep the browser's own box sizing.""" ;
     chg:forwardGuide """Nothing to change in the graph. Remove a rule of your own that was added for this: a margin or a
 gap between the children of a stack, a height on a search field, box-sizing on the page. A stack that
 relied on being a plain block (inline children running on one line) says pos:direction pos:Row.""" ;
     chg:backwardGuide """Nothing to change in the graph. On the earlier version say pos:direction pos:Column on each stack
 that says no direction, and set box-sizing: border-box in a stylesheet of your own.""" ;
-    chg:affects c:Stack , c:Surface , c:DescriptionList , c:Stat , c:SearchField , c:DateField , c:TimeField , c:TimeAxis .
+    chg:affects c:Stack , c:Surface , c:DescriptionList , c:Stat , c:SearchField , c:DateField , c:TimeField , c:TimeAxis , c:HostSlot .

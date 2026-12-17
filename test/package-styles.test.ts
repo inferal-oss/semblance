@@ -14,6 +14,9 @@ const rules = css.split('\n').map((l) => l.trim())
 it('sizes every component with its padding and border, at no specificity', () => {
   const i = rules.indexOf(':where([data-sem-c], [data-sem-c] *) { box-sizing: border-box; }')
   expect(i).toBeGreaterThan(0)
+  // What an island mounts and what the host puts in a slot keep the browser's: a class or an attribute
+  // outweighs the rule above, which has none.
+  for (const selector of ['.sem-island-mount *', '[data-sem-c="host-slot"] *']) expect(rules.find((r) => r.split(' {')[0]!.split(', ').includes(selector)), selector).toContain('{ box-sizing: revert; }')
 })
 
 it('makes a stack that says no arrangement a column, so that its gap holds', () => {
