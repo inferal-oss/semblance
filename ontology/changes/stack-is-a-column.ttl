@@ -1,0 +1,26 @@
+@prefix chg: <https://semblance.dev/ns/change#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix change: <https://semblance.dev/change/> .
+@prefix c: <https://semblance.dev/ns/component#> .
+
+# What changed for whoever has to move with it: AGENTS.md, "When a component changes".
+
+change:stack-is-a-column a chg:Change ;
+    rdfs:label "A stack is a column, and what stands in one keeps its own height"@en ;
+    chg:issue <https://github.com/inferal-oss/semblance/issues/706> ;
+    chg:motivation """Apps built on Semblance restyled it to make up for two of its defaults. A c:Stack that said
+no pos:direction laid nothing out, so its pos:gap was ignored without a word and cards touched. And a
+key figure, a search field, a date or a time field in a column took the width it asks for in a row as
+its height: a search field was 224 pixels tall.""" ;
+    chg:substance """A c:Stack with neither pos:direction nor pos:layout (nor rows of a grid it spans) is now a
+column, as a c:Surface already was: its children are laid out one under another, as wide as it is, and
+its pos:gap holds. A c:Stat, c:SearchField, c:DateField, c:TimeField or c:TimeAxis that is a child of a
+column (a stack or a surface) is as tall as its content. In a row nothing changed. Besides, the
+framework's styles now set box-sizing: border-box on every component and what it holds, as its theme
+assumed: padding no longer adds to a width.""" ;
+    chg:forwardGuide """Nothing to change in the graph. Remove a rule of your own that was added for this: a margin or a
+gap between the children of a stack, a height on a search field, box-sizing on the page. A stack that
+relied on being a plain block (inline children running on one line) says pos:direction pos:Row.""" ;
+    chg:backwardGuide """Nothing to change in the graph. On the earlier version say pos:direction pos:Column on each stack
+that says no direction, and set box-sizing: border-box in a stylesheet of your own.""" ;
+    chg:affects c:Stack , c:Surface , c:Stat , c:SearchField , c:DateField , c:TimeField , c:TimeAxis .

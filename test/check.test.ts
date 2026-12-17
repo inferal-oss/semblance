@@ -65,6 +65,18 @@ describe('what a component already does', () => {
     expect(check('ex:Gauge rdfs:subClassOf sem:Component . [] a sty:StyleRule ; sty:appliesTo ex:Gauge ; sty:declares [ sty:property "color" ; sty:raw "red" ] .').findings).toEqual([])
   })
 
+  it('reports a chart whose view is not maintained', () => {
+    const chart = 'ex:c a c:LineChart ; c:label "CPU" ; c:view ex:v . ex:v sem:select "SELECT ?category ?value WHERE { ?s ex:at ?category ; ex:cpu ?value }" ; a sem:View'
+    expect(of(check(chart + ' .').findings, 'view')[0]).toMatchObject({ severity: 'error', message: expect.stringContaining('iv:materialize iv:Graph') })
+    expect(of(check(chart + ' , iv:View ; iv:materialize iv:Graph .').findings, 'view')).toEqual([])
+  })
+
+  it('reports a frame in a frame', () => {
+    const stat = ' ex:s a c:Stat ; c:label "Late" ; c:value 6 .'
+    expect(of(check('ex:k a c:Card ; c:content ex:s .' + stat).findings, 'frame')[0]!.message).toContain('ex:k is a card around')
+    expect(of(check('ex:g a c:Grid ; c:children ( ex:s ) .' + stat).findings, 'frame')).toEqual([])
+  })
+
   it('reports rows of texts', () => {
     const row = (n: number) => `ex:r${n} a c:Stack ; c:children ( ex:a${n} ex:b${n} ex:c${n} ) . ${['a', 'b', 'c'].map((x) => `ex:${x}${n} a c:Text ; c:label "x" .`).join(' ')}`
     expect(of(check(`ex:t a c:Stack ; c:children ( ex:r1 ex:r2 ex:r3 ) . ${[1, 2, 3].map(row).join(' ')}`).findings, 'rows')[0]!.message).toContain('c:DataGrid')

@@ -9,7 +9,7 @@ import { NS, RDF_TYPE, RDFS_SUBCLASS, SEM, STY } from '../ns.ts'
 import { turtleSpans } from '../sources.ts'
 
 export interface CheckFinding {
-  kind: 'syntax' | 'unknown-term' | 'shape' | 'not-a-property' | 'restyle' | 'css' | 'island' | 'by-hand' | 'rows' | 'no-rows' | 'few-components'
+  kind: 'syntax' | 'unknown-term' | 'shape' | 'not-a-property' | 'restyle' | 'css' | 'island' | 'by-hand' | 'rows' | 'no-rows' | 'view' | 'frame' | 'few-components'
   /** An error is something said that has no effect or does not hold; a warning, something a component or property covers. */
   severity: 'error' | 'warning'
   message: string
@@ -245,6 +245,20 @@ export function checkApp({ ontology, graphs, sources = {} }: CheckInput): CheckR
     if (members.length && !members.some((m) => order !== undefined && values(m.value, order).length))
       add('no-rows', 'error', `${short(s)} shows no rows: ${order ? `no member of ${short(collection)} has ${short(order)}, the number that orders them` : `${short(collection)} says no ldes:sequencePath, the property whose number orders its members`}`, spans.get(s))
   }
+
+  // A chart of a query nothing maintains: it draws a sentence saying so.
+  for (const s of components) {
+    if (!types(s).some((t) => ancestors(t).has(NS.c + 'Chart'))) continue
+    for (const { value: view } of values(s, NS.c + 'view'))
+      if (values(view, NS.sem + 'select').length && !(types(view).includes(NS.iv + 'View') && values(view, NS.iv + 'materialize').length))
+        add('view', 'error', `${short(s)} draws nothing: its view ${short(view)} is not maintained, say it is also an iv:View with iv:materialize iv:Graph`, spans.get(view) ?? spans.get(s))
+  }
+
+  // A frame in a frame: a figure or a card in a card.
+  const framed = (t: string) => [NS.c + 'Card', NS.c + 'Stat'].some((f) => ancestors(t).has(f))
+  const double = components.filter((s) => types(s).some((t) => ancestors(t).has(NS.c + 'Card')) && values(s, NS.c + 'content').some((x) => types(x.value).some(framed)))
+  if (double.length)
+    add('frame', 'warning', `${list(double.map(short), 3)} ${double.length === 1 ? 'is a card around' : 'are cards around'} another card or a c:Stat, which has its own frame: put it straight into the c:Grid or c:Stack`, spans.get(double[0]!))
 
   // Rows of texts by hand.
   const child = NS.c + 'children'

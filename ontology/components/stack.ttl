@@ -6,7 +6,7 @@
 
 c:Stack a owl:Class ;
     rdfs:subClassOf sem:Component ;
-    rdfs:comment "An ordered container. Arrangement comes from the positioning layer."@en ;
+    rdfs:comment "An ordered container: a column, unless pos:direction or pos:layout says otherwise; pos:gap sets its children apart."@en ;
     sem:slug "stack" .
 
 c:children a owl:ObjectProperty ; rdfs:range rdf:List ;

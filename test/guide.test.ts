@@ -67,8 +67,24 @@ describe('the guide', () => {
   })
 })
 
+const blocks = (text: string) => [...text.matchAll(/```turtle\n([\s\S]*?)```/g)].map((m) => m[1]!)
+const wiring = using.indexOf('## How they are wired')
+
+describe('the page to start from', () => {
+  const page = completeSource(blocks(using.slice(0, wiring)).join('\n'))
+
+  it('is complete, and nothing in it is objected to', async () => {
+    expect(checkApp({ ontology, graphs: { page } }).findings).toEqual([])
+    const { html, errors, violations } = await render(page, 'https://example.org/app#page')
+    expect(errors).toEqual([])
+    expect(violations).toEqual([])
+    for (const text of ['Depot', 'Drivers', '128', 'A piano', 'Harbour Street 4']) expect(html).toContain(text)
+    expect(html).not.toContain('No drivers yet')
+  })
+})
+
 describe('its recipes', () => {
-  const recipes = [...using.matchAll(/```turtle\n([\s\S]*?)```/g)].map((m) => m[1]!).join('\n')
+  const recipes = blocks(using.slice(wiring)).join('\n')
   // What the recipes leave to the reader.
   const around = `@prefix ex: <https://example.org/app#> .
 ex:prefixes sh:declare [ sh:prefix "ex" ; sh:namespace "https://example.org/app#"^^xsd:anyURI ] .
@@ -93,6 +109,9 @@ ex:page a c:Stack ; pos:direction pos:Column ; c:children ( ex:by-state ex:areas
     expect(violations).toEqual([])
     for (const text of ['Running', 'the jobs', 'Nightly build', 'Find a job', 'Stop the job', 'Renewed', 'Copy the link', 'Continue']) expect(html).toContain(text)
     expect(html).not.toContain('the settings')
+    // A chart that cannot draw says so in its place.
+    expect(html).not.toMatch(/is not a maintained view|No view\./)
+    expect(html).toContain('2026-03-02: 9')
     expect(html.indexOf('Renewed')).toBeLessThan(html.indexOf('Opened'))
     expect(html).toMatch(/<button[^>]*disabled[^>]*>[^<]*(<[^>]*>)*Continue/)
   })

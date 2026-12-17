@@ -23,7 +23,7 @@ this page, then the pages of the components you pick. You should not need to rea
    map), never for the page or a part of it: inside one there is no component, theme or language.
 
 **How to work.** Write down each thing the page must do. Beside each, the component that does it.
-Open those components' pages and start from their examples. Build, then run `npx semblance check`: it
+Start from [the page below](#a-page-to-start-from) and open the pages of the components you picked. Build, then run `npx semblance check`: it
 reports terms that do not exist (a misspelled property is silently ignored otherwise), shapes not met,
 and styling or markup a component already covers. Fix what it says, and look at the page.
 
@@ -124,6 +124,76 @@ and styling or markup a component already covers. Fix what it says, and look at 
 Your own React or web component (an editor, a map) goes in an `ext:Island`, not in a hole in the page:
 <https://github.com/inferal-oss/semblance/blob/main/docs/FOREIGN.md>.
 
+## A page to start from
+
+A bar, then a column as wide as a page reads well; figures in a grid; what one works with beside what is
+chosen in it. It is complete, needs no CSS, and stacks on a phone. Keep its frame and change what is in it.
+
+```turtle
+@prefix ex: <https://example.org/app#> .
+ex:prefixes sh:declare [ sh:prefix "ex" ; sh:namespace "https://example.org/app#"^^xsd:anyURI ] .
+
+ex:page a c:Stack ; sty:colorScheme sty:System ; c:children ( ex:bar ex:main ) .
+ex:bar a c:AppBar ; c:label "Depot" ; c:actions ( ex:nav ) ; c:moreActions ( ex:scheme ) .
+ex:nav a c:Segmented ; c:label "Area" ; c:controls ex:app ; c:property ex:area ; c:compactAs c:Picker .
+ex:scheme a c:ThemeSwitcher ; c:label "Light or dark" ; c:controls ex:page ; c:property sty:colorScheme .
+ex:app ex:area ex:Today .
+ex:area a owl:ObjectProperty ; rdfs:range ex:Area .
+ex:Today a ex:Area ; rdfs:label "Today" ; sem:order 1 .
+ex:Drivers a ex:Area ; rdfs:label "Drivers" ; sem:order 2 .
+
+ex:main a c:Switch ; c:controls ex:app ; c:property ex:area ; c:cases ( ex:in-today ex:in-drivers ) .
+ex:in-today c:when ex:Today ; c:content ex:today .
+ex:in-drivers c:when ex:Drivers ; c:content ex:drivers .
+
+# Every area is a column with the same width, inset and gap.
+ex:today a c:Stack ; pos:measure pos:PageMeasure ; pos:inset tok:space-5 ; pos:gap tok:space-5 ;
+    c:children ( ex:title ex:figures ex:work ) .
+ex:title a c:Heading ; c:level 1 ; c:label "Today" .
+ex:drivers a c:Stack ; pos:measure pos:PageMeasure ; pos:inset tok:space-5 ; pos:gap tok:space-5 ; c:children ( ex:no-drivers ) .
+ex:no-drivers a c:EmptyState ; c:label "No drivers yet" .
+
+ex:figures a c:Grid ; c:minWidth "180px" ; c:columns 3 ; pos:gap tok:space-4 ; c:children ( ex:sent ex:late ex:load ) .
+ex:sent a c:Stat ; c:label "Delivered" ; c:value 128 ; c:delta 12 .
+ex:late a c:Stat ; c:label "Late" ; c:value 6 ; c:delta -2 ; c:lowerIsBetter true .
+ex:load a c:Stat ; c:label "Van load" ; c:value 74 ; c:unit "%" .
+
+ex:work a c:Stack ; pos:layout pos:Sidebar ; pos:gap tok:space-4 ; c:children ( ex:list ex:chosen ) .
+ex:list a c:Card ; c:label "Deliveries" ; c:content ex:list-body .
+ex:list-body a c:Stack ; pos:gap tok:space-3 ; c:children ( ex:search ex:grid ) .
+ex:search a c:SearchField ; c:label "Find a delivery" ; c:controls ex:find ; c:property c:filterText .
+ex:find a c:TextFilter ; c:searches ex:what , ex:to .
+ex:grid a c:DataGrid ; c:label "Deliveries" ; c:collection ex:deliveries ; c:gridColumns ( ex:col-what ex:col-to ex:col-state ) ;
+    c:filteredBy ex:find ; c:selectedRow ex:d1 ; c:emptyText "Nothing matches. Clear the search to see them all." .
+ex:col-what a c:GridColumn ; c:label "What" ; c:cellProperty ex:what .
+ex:col-to a c:GridColumn ; c:label "To" ; c:cellProperty ex:to .
+ex:col-state a c:GridColumn ; c:label "State" ; c:cellProperty ex:state ; c:cellAs c:BadgeCell .
+ex:chosen a c:Card ; c:label "Chosen" ; c:content ex:details .
+ex:details a c:DescriptionList ; c:bindFrom ex:grid ; c:bindProperty c:selectedRow ; c:fields ( ex:what ex:to ex:state ) ;
+    c:emptyText "Choose a delivery." .
+
+ex:deliveries a ldes:EventStream ; ldes:sequencePath ex:number ; tree:member ex:d1 , ex:d2 .
+ex:d1 ex:number 1 ; ex:what "Two desks" ; ex:to "Harbour Street 4" ; ex:state ex:Done .
+ex:d2 ex:number 2 ; ex:what "A piano" ; ex:to "Mill Lane 19" ; ex:state ex:Delayed .
+ex:what rdfs:label "What" . ex:to rdfs:label "To" . ex:state rdfs:label "State" .
+ex:Done rdfs:label "Delivered" ; sty:tone sty:Success .
+ex:Delayed rdfs:label "Late" ; sty:tone sty:Danger .
+```
+
+**What makes a page look composed:**
+
+- Every column, row and grid with more than one child says `pos:gap`: `tok:space-5` between the parts of a
+  page, `tok:space-4` between cards and figures, `tok:space-2` or `tok:space-3` between controls.
+- One frame around a thing. A `c:Stat`, `c:DataGrid` or `c:Surface` has its own: figures go straight into
+  a `c:Grid`, not into cards; a card does not go into a card.
+- A `c:Grid` says `c:columns`, as many as there are tiles (up to four or so), and they fill the row; with
+  `c:minWidth` alone a few tiles stand at its start. They go below one another where it is narrow.
+- One `c:level 1` heading for a page. A card's `c:label` is its heading; a section inside it is level 3.
+- `pos:Sidebar` makes two columns of one width; beside a wide list, `pos:AsideEnd` a narrow one after it.
+  Names and values (`c:DescriptionList`) need the wider kind.
+- Text people read: "09:29", "in 3 days", "Two desks", not a whole `xsd:dateTime` or an identifier.
+- `<style>body { margin: 0 }</style>` in `index.html`, so that the bar reaches the edges.
+
 ## How they are wired
 
 **A control edits a property of a node**: `c:controls` the node, `c:property` the property. Its
@@ -165,10 +235,13 @@ ex:search a c:SearchField ; c:label "Find a job" ; c:controls ex:find ; c:proper
 The chosen row is `c:selectedRow` of the grid. What shows it beside the list binds to that, with no
 reaction: `ex:details a c:DescriptionList ; c:bindFrom ex:grid ; c:bindProperty c:selectedRow ; c:fields ( … )`.
 
-**Charts and tables** draw the rows of a `sem:View`, a SPARQL `SELECT` over your data:
+**Charts and tables** draw the rows of a `sem:View`, a SPARQL `SELECT` over your data (a table's
+`c:query`, a chart's `c:view`). A chart's view is also maintained, `iv:View ; iv:materialize iv:Graph`:
+without it the chart is a line of text saying so. Keep what goes along the axis short ("09:05", "Mon"),
+a whole date and time does not fit:
 
 ```turtle
-ex:per-day a sem:View ; sem:select """SELECT ?day ?n WHERE { ?d a ex:Day ; ex:date ?day ; ex:count ?n } ORDER BY ?day""" .
+ex:per-day a sem:View , iv:View ; iv:materialize iv:Graph ; sem:select """SELECT ?day ?n WHERE { ?d a ex:Day ; ex:date ?day ; ex:count ?n } ORDER BY ?day""" .
 ex:visits a c:ColumnChart ; c:label "Visits per day" ; c:view ex:per-day ; c:categoryVariable "day" ; c:valueVariable "n" .
 ```
 
@@ -229,11 +302,11 @@ ex:EmailShape a sh:PropertyShape ; sh:path c:value ; sh:minCount 1 ; sh:pattern 
 
 | you would write | say |
 |---|---|
-| `display: flex; flex-direction` | `pos:direction pos:Row` or `pos:Column` (a row wraps) |
+| `display: flex; flex-direction` | a `c:Stack` is a column; `pos:direction pos:Row` makes it a row, which wraps |
 | `gap`, `padding` | `pos:gap`, `pos:inset` with `tok:space-1` … `tok:space-8` |
 | `align-items`, `justify-content` | `pos:align pos:Start`, `pos:Center`, `pos:End`, `pos:Baseline`; `pos:justify pos:SpaceBetween`, `pos:PackEnd` |
 | `max-width; margin: auto` | `pos:measure pos:PageMeasure`, `pos:WideMeasure` (dashboards), `pos:ReadingMeasure` (prose) |
-| `grid-template-columns` | `c:Grid` with `c:minWidth`, `c:columns`; `pos:layout pos:Aside` (navigation beside the page), `pos:Sidebar` (a side column), `pos:Columns`; cards whose headers and bodies line up: `pos:AlignedColumns`; fields on a line: `pos:FieldRow` |
+| `grid-template-columns` | `c:Grid` with `c:minWidth`, `c:columns`; `pos:layout pos:Aside` (navigation beside the page), `pos:Sidebar` (two columns of one width), `pos:AsideEnd` (a narrow column after the page), `pos:Columns`; cards whose headers and bodies line up: `pos:AlignedColumns`; fields on a line: `pos:FieldRow` |
 | `overflow: auto; max-height` | `pos:scroll pos:ScrollPane` |
 | `position: sticky` | `pos:sticky pos:StickToTop` |
 | `text-align` | `pos:textAlign pos:TextEnd`; a column of numbers: `c:align` on the column |

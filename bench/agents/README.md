@@ -13,6 +13,7 @@ installed and a brief that says what the page is for, never which components to 
 | `template/` | the project the agent starts in |
 | `run.sh` | one run: `run.sh <claude\|codex> <brief> <new directory> <directory of tarballs> [model]` |
 | `score.ts` | a built app: needs met, component classes, own components, style rules, CSS, host code, invented terms |
+| `shot.ts` | pictures of the built pages, wide and at phone width: `npx tsx bench/agents/shot.ts <out> <run…>` |
 | `cost.py` | what the run took, and how much of it was reading the package |
 
 ```bash
@@ -31,6 +32,6 @@ learned on the others carries over. `needs.json` was written before the guide, a
 brief does.
 
 **What it does not say.** A run is one sample, and a score counts classes: a component can be there and
-badly used, or rightly absent. Look at the pages too. The agents can not open a browser. Codex reads the
+badly used, or rightly absent. Look at the pages too (`shot.ts`). The agents can not open a browser. Codex reads the
 operator's own global instructions (`~/.codex`); Claude reads none. A run costs a few dollars and takes
 about ten minutes.

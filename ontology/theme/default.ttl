@@ -8,6 +8,14 @@
 # pseudo-classes, part selectors and sty:raw escape hatches. Colors use
 # light-dark() so the theme follows the viewer's color scheme.
 
+# --- boxes ------------------------------------------------------------------------
+
+# A size said here includes the padding and the border, in every page that mounts a component: the
+# theme is written so, and a page has no reset of its own to rely on (#706). Of no specificity, so
+# any rule that says otherwise wins.
+[] a sty:StyleRule ; sty:part ":where([data-sem-c], [data-sem-c] *)" ;
+    sty:declares [ sty:property "box-sizing" ; sty:raw "border-box" ] .
+
 # --- spacing ----------------------------------------------------------------------
 
 tok:space-1 a sty:Token ; sty:scale sty:Space ; sem:slug "space-1" ; sty:value "4px" .
