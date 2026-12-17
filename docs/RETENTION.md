@@ -468,8 +468,30 @@ client with every graph shows:
 
 The texts of every graph are fetched in idle time after the first page, so taking a graph in costs
 a parse and the change, not a fetch. What is loaded stays loaded: unloading was tried as cold graphs
-(#545) and gave about 1 MiB back. Anticipation (`sem:anticipatesNear`) prepares what is near with
-the graphs loaded; a page's own graphs come with the move to it.
+(#545) and gave about 1 MiB back.
+
+**Graphs ahead of need.** Taking graphs in costs the change, and it is paid in the change that shows
+them: on the site, a first click on the Reference took its 137 graphs in (72 thousand triples, 1.2 s),
+however long the visitor had waited. `ret:loadAhead` on the memory budget says how far ahead of need
+graphs come instead (#712):
+
+- **`ret:WhenNeeded`** (the default): as above, the least memory.
+- **`ret:Near`**: before anticipation (`sem:anticipates`, `sem:anticipatesNear`) prepares an option,
+  it takes in what that option would need (`PageGraphs.ahead`: the index's graphs for the address the
+  choice would have, `Navigation.pathWith`, what its content needs, every graph for content that
+  declares `ret:needs ret:AllGraphs`), in idle time.
+- **`ret:Eager`**: every graph, in idle time once the first page is quiet, then as Near. Above Normal
+  pressure, as Near.
+
+`PageGraphs.takeAhead` takes them in as several changes (src/slices.ts `arrive`), reading as many
+graphs per idle period as fit; what the page shown needs of them meanwhile goes in at once. The site
+is Eager. A click-through of its sections and pages (`scripts/journey.ts --journey`, Chrome, a
+production build) went from 3,650 ms in all to 2,059 (median click 167 → 50 ms, the Reference 676 →
+60), for about 40 MB more after load (84 → 126 MB of heap and WebAssembly memory, after a collection);
+every graph is in about 2.6 s after the first page. Pointing (on intent) halves a small page's click
+with 150 ms of hover but cannot cover the Reference's, and added nothing to Near or Eager; parsing in
+a worker would save at most the parse, about 5%. On a slow device (4× CPU) Eager takes about 10 s,
+and clicks meanwhile wait for its slices.
 
 ## 7. Plan, and what is built
 

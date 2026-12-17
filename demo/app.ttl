@@ -503,7 +503,10 @@ ui:changeLog a c:Stack ; pos:direction pos:Column ; pos:gap tok:space-3 ;
 # (a few pages beyond what the first page prepares), those left longest ago go (#553).
 # Owned data no reader needs (the Archive example's older fragments) is kept up to 60k triples; past it,
 # the fragments needed longest ago leave for this browser's storage (docs/RETENTION.md §9.6).
-ui:memoryBudget a ret:MemoryBudget ; ret:maxFrom ui:memoryLimit ; ret:simulate ret:Measured ; ret:keepDerived 300000 ; ret:keepOwned 60000 .
+# Every graph comes in once the first page is quiet (ret:loadAhead ret:Eager, #712): a first click on
+# the Reference took them all in on the click (1.2 s); about 40 MB more after load.
+ui:memoryBudget a ret:MemoryBudget ; ret:maxFrom ui:memoryLimit ; ret:simulate ret:Measured ; ret:keepDerived 300000 ; ret:keepOwned 60000 ;
+    ret:loadAhead ret:Eager .
 ui:memoryTab a c:Tab ; c:label "Memory" , "Пам’ять"@uk , "Speicher"@de , "الذاكرة"@ar ; c:content ui:memoryCard .
 ui:memoryCard a c:Flippable ; c:front ui:memoryPanel .
 ui:memoryPanel a c:Stack ; pos:direction pos:Column ; pos:gap tok:space-3 ;

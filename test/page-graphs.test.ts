@@ -12,7 +12,7 @@ import { encodePageGraphs, graphIndex, placedGraphs } from '../src/server/page-g
 import type { Site } from '../src/server/site.ts'
 import { graphLanguages } from '../src/server/render.ts'
 import { sourceQuads } from '../src/sources.ts'
-import { PageGraphs } from '../src/web/page-graphs.ts'
+import { loadAhead, PageGraphs } from '../src/web/page-graphs.ts'
 import { type PageGraphsIndex, takeOver } from '../src/web/takeover.ts'
 import { prepareSite, ROOT, siteLayers, siteSources, UI } from '../demo/site.ts'
 
@@ -259,4 +259,79 @@ describe('graphs loaded when a page needs them', () => {
     }, (d) => set(d, UI + 'tools', NS.c + 'open', yes(d)))
     c.runtime.dispose()
   }, 300_000)
+})
+
+describe('graphs ahead of need (ret:loadAhead, #712)', () => {
+  /** Idle time without waiting: each period has time left. */
+  const pace = (c: { renderer: DomRenderer }) => ({ period: async () => ({ timeRemaining: () => 50 }), flush: () => c.renderer.flush() })
+
+  it('the site asks for every graph ahead of need', async () => {
+    const c = await takenOver('/docs/')
+    expect(loadAhead(c.runtime)).toBe('eager')
+    c.runtime.dispose()
+  }, 120_000)
+
+  it("a choice's graphs: its page's, what its content needs, every graph for what declares ret:needs ret:AllGraphs", async () => {
+    const c = await takenOver('/docs/')
+    const loaded = new Set(c.graphs.graphs)
+    const todo = c.graphs.ahead([UI + 'examples'], '/examples/todo/')
+    expect(todo.length).toBeGreaterThan(0)
+    expect(todo.filter((n) => loaded.has(n))).toEqual([])
+    expect(c.graphs.ahead([UI + 'reference'], '/reference/')).toEqual(c.graphs.missing())
+    // The path a choice not made yet would have.
+    const nav = new Navigation(c.store, { root: ROOT, location: { pathname: '/docs/', search: '', hash: '' }, history: { pushState() {}, replaceState() {} }, events: new EventTarget(), links: new EventTarget() })
+    expect(nav.pathWith(UI + 'app', UI + 'page', c.store.factory.namedNode(UI + 'Reference'))).toMatch(/^\/reference\//)
+    c.runtime.dispose()
+  }, 120_000)
+
+  it('a page whose graphs came ahead takes none in on the click, and is the page loaded directly', async () => {
+    const c = await takenOver('/docs/')
+    const took = await c.graphs.takeAhead(() => c.graphs.ahead([UI + 'examples'], '/examples/todo/'), pace(c))
+    expect(took.length).toBeGreaterThan(0)
+    idle(c)
+    const before = c.graphs.graphs.size
+    await direct('/examples/todo/', (to, want) => {
+      follow(c, to, '/examples/todo/')
+      expect(c.graphs.graphs.size).toBe(before)
+      idle(c)
+      expect(difference(shown(c.host), want)).toBe('')
+      expect(c.errors).toEqual([])
+    })
+    c.runtime.dispose()
+  }, 300_000)
+
+  it('every graph taken in ahead (ret:Eager): the Reference takes none in on the click, and is the page loaded directly', async () => {
+    const c = await takenOver('/docs/')
+    await c.graphs.takeAhead(() => c.graphs.missing(), pace(c))
+    expect(c.graphs.whole).toBe(true)
+    idle(c)
+    await direct('/reference/', (to, want) => {
+      follow(c, to, '/reference/')
+      idle(c)
+      expect(difference(shown(c.host), want)).toBe('')
+      expect(c.errors).toEqual([])
+    })
+    c.runtime.dispose()
+  }, 300_000)
+
+  it('a graph that cannot be fetched is skipped, and the rest come in', async () => {
+    const c = await takenOver('/docs/')
+    const missing = c.graphs.missing()
+    // A client whose texts are not at hand: one of them fails to arrive.
+    const bad = missing[0]!
+    const g = new PageGraphs({
+      names,
+      loaded: c.graphs.graphs,
+      read: (n) => (n === bad ? undefined : parseTurtle(named[n]!, c.store.factory)),
+      fetch: async (ns) => (ns.includes(bad) ? Promise.reject(new Error('offline')) : undefined),
+      path: () => '/docs/',
+      shown: () => false,
+    })
+    c.graphs.attach(c.runtime)()
+    g.attach(c.runtime)
+    g.useIndex(index)
+    const took = await g.takeAhead(() => missing.slice(0, 3), pace(c))
+    expect(took).toEqual(missing.slice(1, 3))
+    c.runtime.dispose()
+  }, 120_000)
 })

@@ -1044,6 +1044,19 @@ export class Navigation {
     return (loc.paths ? path : this.url.pathname) + (search ? '?' + search : '') + fragment
   }
 
+  /**
+   * The path the location would have were `property` of `subject` `value` (a choice not made yet: a
+   * page anticipation prepares, whose graphs come ahead of it), or undefined where it has no paths.
+   */
+  pathWith(subject: string, property: string, value: Term): string | undefined {
+    const loc = this.location()
+    if (!loc?.paths) return undefined
+    const f = this.store.factory
+    const set = f.quad(f.namedNode(subject), f.namedNode(property), value as Quad['object'])
+    const r: Reader = { f: this.r.f, match: (s, p, o) => (s?.value === subject && p === property && !o ? [set] : this.r.match(s, p, o)) }
+    return spellAddress(r, loc, currentValues(r, loc)).path
+  }
+
   /** Spell the graph's location in the URL. Whether it is at another place than it was (nav:scroll). */
   private write(asStep: boolean): boolean {
     const loc = this.location()

@@ -2351,6 +2351,7 @@ ret:Critical a sem:Term .
 ret:DefaultGraph a sem:Term .
 ret:Drop a sem:Term .
 ret:Dropped a sem:Term .
+ret:Eager a sem:Term .
 ret:Elevated a sem:Term .
 ret:Evict a sem:Term .
 ret:Exit a sem:Term .
@@ -2362,10 +2363,12 @@ ret:Horizon a sem:Term .
 ret:KeptInMemory a sem:Term .
 ret:Latest a sem:Term .
 ret:Level a sem:Term .
+ret:LoadAhead a sem:Term .
 ret:Lost a sem:Term .
 ret:Measure a sem:Term .
 ret:Measured a sem:Term .
 ret:MemoryBudget a sem:Term .
+ret:Near a sem:Term .
 ret:Newest a sem:Term .
 ret:Normal a sem:Term .
 ret:Offload a sem:Term .
@@ -2378,6 +2381,7 @@ ret:StructureUsage a sem:Term .
 ret:Summary a sem:Term .
 ret:UntilAcknowledged a sem:Term .
 ret:Usage a sem:Term .
+ret:WhenNeeded a sem:Term .
 ret:Window a sem:Term .
 ret:Within a sem:Term .
 ret:acknowledged a sem:Term .
@@ -2410,6 +2414,7 @@ ret:keepOwned a sem:Term .
 ret:last a sem:Term .
 ret:level a sem:Term .
 ret:liveMiB a sem:Term .
+ret:loadAhead a sem:Term .
 ret:loaded a sem:Term .
 ret:loading a sem:Term .
 ret:lost a sem:Term .

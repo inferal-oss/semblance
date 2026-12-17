@@ -16,12 +16,46 @@
 import type { Quad } from '@rdfjs/types'
 import { H, NS, RDF_TYPE } from '../ns.ts'
 import type { Runtime } from '../runtime.ts'
+import { arrive, sliceAddition } from '../slices.ts'
 import { indexedNodeGraphs, indexedPageGraphs, type PageGraphsIndex } from './takeover.ts'
 
 /** `ret:needs` (docs/RETENTION.md §6.5): what a node, or each instance of a class, needs while it is shown. */
 export const NEEDS = NS.ret + 'needs'
 /** Every graph the app can load. */
 export const ALL_GRAPHS = NS.ret + 'AllGraphs'
+/** `ret:loadAhead` (docs/RETENTION.md §6.5): how far ahead of need graphs come in, on the memory budget. */
+export const LOAD_AHEAD = NS.ret + 'loadAhead'
+
+/** How far ahead of need graphs come in (ret:WhenNeeded, ret:Near, ret:Eager). */
+export type LoadAhead = 'when-needed' | 'near' | 'eager'
+
+/** The app's ret:loadAhead, on its memory budget ('when-needed' when it states none). */
+export function loadAhead(runtime: Runtime): LoadAhead {
+  const store = runtime.store
+  const f = store.factory
+  for (const { subject } of store.match(null, f.namedNode(RDF_TYPE), f.namedNode(NS.ret + 'MemoryBudget'), f.defaultGraph())) {
+    const mode = store.match(subject, f.namedNode(LOAD_AHEAD), null)[0]?.object.value
+    if (mode === NS.ret + 'Eager') return 'eager'
+    if (mode === NS.ret + 'Near') return 'near'
+    if (mode) return 'when-needed'
+  }
+  return 'when-needed'
+}
+
+/** A period of time to work in (an idle period, or a task's share). */
+export interface Period {
+  timeRemaining(): number
+}
+
+/** How taking graphs in ahead of need is paced. */
+export interface AheadPacing {
+  /** The next period to read and take graphs in (idle time). */
+  period(): Promise<Period>
+  /** A task once the browser has had its turn: what a page shown meanwhile needs goes a few slices per task. */
+  task?(): Promise<Period>
+  /** Patch the page after a change. */
+  flush(): void
+}
 
 export interface PageGraphsOptions {
   /** Every graph the app can load, by name, in load order. */
@@ -153,6 +187,77 @@ export class PageGraphs {
     this.stated.clear()
     this.bring(true)
   }
+
+  /**
+   * The graphs, not loaded nor being taken in, that showing `contents` at the address `path` would
+   * need: the page's own (the index's for that address; every graph for one it does not name), what
+   * the contents need when placed, and every graph for contents that declare ret:needs ret:AllGraphs.
+   * Nothing until the build's index is in.
+   */
+  ahead(contents: Iterable<string>, path: string | undefined): string[] {
+    if (!this.index || !this.runtime) return []
+    const declared = (this.declared ??= this.declarations())
+    const want = new Set<string>(path === undefined ? [] : (this.pathGraphs(path) ?? this.opts.names))
+    for (const c of contents) {
+      if (declared.some((d) => d.all && d.node === c)) return this.missing()
+      for (const n of indexedNodeGraphs(this.index, c) ?? []) want.add(n)
+    }
+    return this.missing().filter((n) => want.has(n))
+  }
+
+  /** The graphs not loaded, nor being taken in. */
+  missing(): string[] {
+    return this.opts.names.filter((n) => !this.loaded.has(n) && !this.incoming.has(n))
+  }
+
+  /**
+   * Take graphs in ahead of need (ret:loadAhead), over several changes, none a long task: each
+   * period reads as many graphs as fit in it, then the triples go in sliced (src/slices.ts arrive).
+   * What the page shown needs of them meanwhile goes in at once. `which` is asked when it starts (after
+   * what was asked before it) and again after reading, so what came in meanwhile is not taken twice.
+   * Resolves with the graphs it took in.
+   */
+  takeAhead(which: () => readonly string[], pace: AheadPacing): Promise<string[]> {
+    const run = async (): Promise<string[]> => {
+      const runtime = this.runtime
+      if (!runtime || runtime.ended) return []
+      const read = new Map<string, Quad[]>()
+      let period: Period | undefined
+      for (const n of which()) {
+        // (One graph read per period made the site's every graph take 8.7 s of idle time, against 2.6.)
+        if (!period || period.timeRemaining() <= 8) period = await pace.period()
+        if (this.loaded.has(n) || this.incoming.has(n)) continue
+        // (A graph whose text cannot be fetched is left to settle, which fetches what is needed when it is.)
+        if (!this.opts.read(n)) await this.opts.fetch([n]).catch((e) => console.warn('[semblance] could not fetch graphs', [n], e))
+        const q = this.opts.read(n)
+        if (q) read.set(n, q)
+      }
+      const names = which().filter((n) => read.has(n))
+      if (!names.length || runtime.ended) return []
+      this.arriving(names)
+      const tests = new Map<string, (q: Quad) => boolean>()
+      const urgent = () => {
+        const now = this.wantedOf(names)
+        if (!now.length) return false
+        const key = now.join(' ')
+        if (!tests.has(key)) {
+          const quads = new Set(now.flatMap((n) => read.get(n)!))
+          tests.set(key, (q) => quads.has(q))
+        }
+        return tests.get(key)!
+      }
+      await pace.period()
+      await arrive(sliceAddition(names.flatMap((n) => read.get(n)!), 150), { runtime, idle: pace.period, task: pace.task, urgent, flush: pace.flush })
+      this.arrived(names)
+      this.opts.arrived?.(names, true)
+      return names
+    }
+    const next = this.ahead_.then(run)
+    this.ahead_ = next.catch(() => [])
+    return next
+  }
+  /** What takeAhead does now: one taking-in after another. */
+  private ahead_: Promise<unknown> = Promise.resolve()
 
   /** Take in every graph not loaded yet (a page that needs them all, a test). */
   async loadAll(): Promise<string[]> {
