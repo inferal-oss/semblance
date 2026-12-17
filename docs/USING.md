@@ -334,6 +334,22 @@ its rule renders your part of it and its style rules apply to your class only, w
 (`sty:token tok:…`), not raw values:
 <https://github.com/inferal-oss/semblance/blob/main/docs/COMPONENTS.md>.
 
+## A site of many pages
+
+`npx semblance build` renders every address beforehand, and each page can name the graphs its client
+needs first (`pageGraphs` in `semblance.config.ts`), so it is interactive sooner. The rest then come in
+when a page needs them, on the click that shows it, which makes that click slow. Say on your memory
+budget how far ahead of need they come, and choose this by default:
+
+```turtle
+ex:memory a ret:MemoryBudget ; ret:loadAhead ret:Near .   # ret:Eager where memory allows
+```
+
+`ret:Near` takes in the graphs of the pages next to the current one before they are prepared;
+`ret:Eager` takes in every graph once the first page is quiet, for more memory. Without it,
+`ret:WhenNeeded`. A host that loads graphs as pages need them wires it (docs/SSR.md, "Bytes";
+semblance.dev's `demo/main.ts`).
+
 ## Whole apps to start from
 
 In `examples/`: each a complete page in one file, with comments. Take the one nearest to yours.
