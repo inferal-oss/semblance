@@ -204,7 +204,8 @@ export function generateGuide(): { components: GuideComponent[]; files: Map<stri
       ].join('\n\n') + '\n',
     )
   }
-  for (const f of galleryFiles().filter((f) => f.startsWith('_ex-'))) files.set('examples/' + f.slice(4), texts['demo/gallery/' + f]!)
+  // Not the app of other libraries' widgets: looking for how to make a page, an agent copied it (#706).
+  for (const f of galleryFiles().filter((f) => f.startsWith('_ex-') && f !== '_ex-foreign.ttl')) files.set('examples/' + f.slice(4), texts['demo/gallery/' + f]!)
   const every = properties([NS.sem + 'Component'])
   files.set('components/_every-component.md', `# What every component takes\n\n${propertyLines(every.props, every.required)}\n`)
   files.set('README.md', read('docs/USING.md'))

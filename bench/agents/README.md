@@ -25,6 +25,8 @@ npx tsx bench/agents/score.ts jobs /tmp/runs/jobs
 python3 bench/agents/cost.py /tmp/runs/jobs
 ```
 
+What it measured so far: [RESULTS.md](RESULTS.md).
+
 An `AGENTS.md` beside the tarballs is copied into the project: the instruction README.md suggests for one.
 
 **`intake` is held out.** Do not read an intake run to improve the guide: it says whether what was

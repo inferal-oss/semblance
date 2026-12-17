@@ -11,11 +11,13 @@ change:stack-is-a-column a chg:Change ;
     chg:motivation """Apps built on Semblance restyled it to make up for two of its defaults. A c:Stack that said
 no pos:direction laid nothing out, so its pos:gap was ignored without a word and cards touched. And a
 key figure, a search field, a date or a time field in a column took the width it asks for in a row as
-its height: a search field was 224 pixels tall.""" ;
+its height: a search field was 224 pixels tall. Names and values in a narrow column read one letter a line.""" ;
     chg:substance """A c:Stack with neither pos:direction nor pos:layout (nor rows of a grid it spans) is now a
 column, as a c:Surface already was: its children are laid out one under another, as wide as it is, and
 its pos:gap holds. A c:Stat, c:SearchField, c:DateField, c:TimeField or c:TimeAxis that is a child of a
-column (a stack or a surface) is as tall as its content. In a row nothing changed. Besides, the
+column (a stack or a surface) is as tall as its content. In a row nothing changed. The values of a
+c:DescriptionList have at least half its width: in a narrow column they broke at every letter beside names
+that kept theirs. Besides, the
 framework's styles now set box-sizing: border-box on every component and what it holds, as its theme
 assumed: padding no longer adds to a width.""" ;
     chg:forwardGuide """Nothing to change in the graph. Remove a rule of your own that was added for this: a margin or a
@@ -23,4 +25,4 @@ gap between the children of a stack, a height on a search field, box-sizing on t
 relied on being a plain block (inline children running on one line) says pos:direction pos:Row.""" ;
     chg:backwardGuide """Nothing to change in the graph. On the earlier version say pos:direction pos:Column on each stack
 that says no direction, and set box-sizing: border-box in a stylesheet of your own.""" ;
-    chg:affects c:Stack , c:Surface , c:Stat , c:SearchField , c:DateField , c:TimeField , c:TimeAxis .
+    chg:affects c:Stack , c:Surface , c:DescriptionList , c:Stat , c:SearchField , c:DateField , c:TimeField , c:TimeAxis .

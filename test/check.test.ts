@@ -87,7 +87,8 @@ describe('what a component already does', () => {
       'app.ts': 'el.innerHTML = `<table ><tr><td>1</td></tr></table>`; document.createElement("dialog")',
       'app.css': '.a { color: red } .b { padding: 1px } .c { display: flex } [data-sem-c=button] { color: blue }',
     })
-    expect(of(findings, 'island')).toHaveLength(1)
+    expect(of(findings, 'island')).toMatchObject([{ severity: 'error', message: expect.stringContaining('not built with Semblance') }])
+    expect(of(check('ex:page a ext:Island ; c:label "Editor" .', { 'app.ts': 'openEditor(el)' }).findings, 'island')).toMatchObject([{ severity: 'warning' }])
     expect(of(findings, 'by-hand')[0]!.message).toMatch(/<table>.*<dialog>|<dialog>.*<table>/)
     expect(of(findings, 'css')[0]!.message).toContain('1 of them reaching')
   })

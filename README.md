@@ -5,9 +5,10 @@
 [![npm](https://img.shields.io/npm/v/@semblance-dev/semblance?label=%40semblance-dev%2Fsemblance)](https://www.npmjs.com/package/@semblance-dev/semblance)
 [![provenance](https://img.shields.io/badge/npm-provenance-blue)](https://www.npmjs.com/package/@semblance-dev/semblance#provenance)
 
-**Building an app with it (a person or an agent)? Read [`guide/README.md`](https://github.com/inferal-oss/semblance/blob/main/docs/USING.md)
-first**: it is in the installed package, with a page and an example for each of over a hundred components,
-found by what they are for, and what to say instead of CSS. Then `npx semblance check`.
+**Building an app with it (a person or an agent)? Read all of [`guide/README.md`](https://github.com/inferal-oss/semblance/blob/main/docs/USING.md)
+first.** It is in the installed package, with a page and an example for each of over a hundred components,
+found by what they are for. The page is made of those, in Turtle: not of HTML, CSS or widgets written in
+host code and put in an island, which is a page without Semblance. `npx semblance check` says which it is.
 
 An ontologically defined web UI framework. A UI is a graph of
 component instances described with RDF vocabularies. Rendering is an

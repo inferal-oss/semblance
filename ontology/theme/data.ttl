@@ -113,9 +113,11 @@
                  [ sty:property "color" ; sty:token tok:muted ] .
 
 # --- description list ---
+# The names are as wide as the longest, the values have at least half: in a narrow column the names wrap
+# at their words rather than the values at every letter.
 [] a sty:StyleRule ; sty:appliesTo c:DescriptionList ;
     sty:declares [ sty:property "display" ; sty:raw "grid" ] ,
-                 [ sty:property "grid-template-columns" ; sty:raw "minmax(7rem, max-content) minmax(0, 1fr)" ] ,
+                 [ sty:property "grid-template-columns" ; sty:raw "minmax(min(7rem, 25%), max-content) minmax(50%, 1fr)" ] ,
                  [ sty:property "margin" ; sty:raw "0" ] ,
                  [ sty:property "font-family" ; sty:token tok:font ] ,
                  [ sty:property "font-size" ; sty:token tok:text-sm ] .

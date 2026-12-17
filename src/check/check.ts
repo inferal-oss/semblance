@@ -328,8 +328,11 @@ export function checkApp({ ontology, graphs, sources = {} }: CheckInput): CheckR
   // --- how much of the library the page uses -------------------------------------------------------
   const holes = components.filter((s) => types(s).some((t) => ancestors(t).has(NS.ext + 'Island') || t === NS.c + 'HostSlot'))
   const others = used.filter(([c]) => !BASIC.has(c))
-  if (holes.length && others.length < 3)
-    add('island', 'warning', `the interface is inside ${list(holes.map(short), 3)}, built in host code: an ext:Island or c:HostSlot is for something that exists already (an editor, a map). Make the page of components: they are data here, and carry the keyboard, languages, themes and phone widths`, spans.get(holes[0]!))
+  if (holes.length && others.length < 3) {
+    // With markup made in host code it is the page that is in there; without, it can be an app around one editor.
+    const page = findings.some((f) => f.kind === 'by-hand' && f.file && f.file in sources)
+    add('island', page ? 'error' : 'warning', `${page ? 'this page is not built with Semblance: it' : 'the interface'} is inside ${list(holes.map(short), 3)}, built in host code. An ext:Island or c:HostSlot is for something that exists already (an editor, a map). Make the page of components: they are data here, and carry the keyboard, languages, themes and phone widths`, spans.get(holes[0]!))
+  }
   const total = used.reduce((n, [, k]) => n + k, 0)
   const basic = used.filter(([c]) => BASIC.has(c)).reduce((n, [, k]) => n + k, 0)
   if (total >= 12 && basic / total > 0.7)

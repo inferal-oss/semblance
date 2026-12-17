@@ -11,7 +11,7 @@
 
 c:Progress a owl:Class ;
     rdfs:subClassOf sem:Component ;
-    rdfs:comment "A determinate progress bar with a status label (c:value of c:max)."@en ;
+    rdfs:comment "How much of a whole: a bar with a status label (c:value of c:max). Shown unless c:active is false."@en ;
     sem:slug "progress" .
 
 c:ProgressRendering a sem:Rendering ;
@@ -52,7 +52,7 @@ WHERE {
   BIND(COALESCE(?label0, "") AS ?label)
   BIND(?value / ?max AS ?ratio) BIND(IF(?ratio < 0, 0, IF(?ratio > 1, 1, ?ratio)) AS ?share)
   BIND(IRI(CONCAT(STR($this), "/~root")) AS ?root)
-  BIND(IF(EXISTS { $this c:active ?active FILTER(STR(?active) = "true") }, ?none, "") AS ?hidden)
+  BIND(IF(EXISTS { $this c:active ?active FILTER(STR(?active) = "false") }, "", ?none) AS ?hidden)
   # (share * 100).toFixed(1): tenths of a percent, written with one decimal.
   BIND(ROUND(?share * 1000) AS ?tenths)
   BIND(CONCAT("--sem-progress: ", STR(xsd:integer(FLOOR(?tenths / 10))), ".", STR(xsd:integer(?tenths - 10 * FLOOR(?tenths / 10))), "%") AS ?style)

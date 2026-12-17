@@ -124,7 +124,7 @@ c:CountBadge sem:version 2 ; sem:closure "4502ae749095dcfb" ; sem:changedBy chan
 c:DataGrid sem:version 3 ; sem:closure "7902cc335cce2953" ; sem:changedBy change:aria-grid-toolbars .
 c:DateField sem:version 3 ; sem:closure "d807553657c67ade" ; sem:changedBy change:stack-is-a-column .
 c:DateRangeField sem:version 2 ; sem:closure "83210c7416eedbc8" ; sem:changedBy change:framework-phrases .
-c:DescriptionList sem:version 3 ; sem:closure "8d046bc086366ae6" ; sem:changedBy change:component-shapes .
+c:DescriptionList sem:version 4 ; sem:closure "bfab6d498076e9fa" ; sem:changedBy change:stack-is-a-column .
 c:Desktop sem:version 3 ; sem:closure "7e7124319724da2c" ; sem:changedBy change:logical-sides .
 c:Dialog sem:version 4 ; sem:closure "2d8453b2ecc60435" ; sem:changedBy change:component-shapes .
 c:DiffLine sem:version 3 ; sem:closure "7d3ae1db0147cca5" ; sem:changedBy change:component-shapes .
@@ -205,7 +205,7 @@ c:PieChart sem:version 2 ; sem:closure "22e8813c7b97bddc" ; sem:changedBy change
 c:PolicyList sem:version 1 ; sem:closure "3a5c4ac424c2dbce" ; sem:internal "new" .
 c:Popover sem:version 3 ; sem:closure "65d5a25bbdd7960c" ; sem:changedBy change:component-shapes .
 c:Pressable sem:version 1 ; sem:closure "cab55db78f97b72e" ; sem:internal "new" .
-c:Progress sem:version 2 ; sem:closure "2dca850a058636c3" ; sem:changedBy change:framework-phrases .
+c:Progress sem:version 3 ; sem:closure "e435a58347973c14" ; sem:changedBy change:progress-shown .
 c:ProjectionView sem:version 2 ; sem:closure "a7c9e87772727e02" ; sem:changedBy change:logical-sides .
 c:QueryEditor sem:version 1 ; sem:closure "87abc3a0a40e6af1" ; sem:internal "new" .
 c:QueryResultView sem:version 2 ; sem:closure "24aae852a58f00d8" ; sem:changedBy change:framework-phrases .

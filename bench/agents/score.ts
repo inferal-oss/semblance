@@ -87,7 +87,9 @@ export function score(brief: string, dir: string): Score {
   const html = page ? readFileSync(page, 'utf8') : ''
   const onPage = new Set([...html.matchAll(/data-sem-c="([^"]+)"/g)].map((m) => bySlug.get(m[1])).filter((c): c is string => !!c))
   const components = new Set([...[...count.keys()].filter(isComponent), ...onPage])
-  const have = new Set([...count.keys(), ...onPage].flatMap((c) => [...ancestors(c)]))
+  // An instance of the app's own subclass of a component meets what the component does.
+  const typed = quads.filter((q) => q.predicate.value === RDF_TYPE).map((q) => q.object.value)
+  const have = new Set([...count.keys(), ...onPage, ...typed].flatMap((c) => [...ancestors(c)]))
   const missed = Object.entries(needs).filter(([, cs]) => !cs.some((c) => have.has(C + c) || have.has(CLIP + c))).map(([n]) => n)
   const short = (c: string) => c.replace(/^.*#/, '')
   const instances = [...count].filter(([c]) => isComponent(c)).reduce((n, [, k]) => n + k, 0)

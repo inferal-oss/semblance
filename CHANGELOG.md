@@ -13,8 +13,12 @@ and from `semblance changes`.
   that loads, how components are wired to data, and what to say instead of CSS. Its first page is
   [docs/USING.md](docs/USING.md).
 - **`semblance check`**: terms that do not exist, shapes not met, a data grid none of whose members can
-  be a row, components restyled or built by hand, a page inside an island. `semblance build` says the
-  same, shorter, when it is done; it never fails the build.
+  be a row, a chart whose view is not maintained, components restyled or built by hand, a page inside an
+  island. `semblance build` says the same, shorter, when it is done; it never fails the build.
+- **Boxes include their padding in every page** (`box-sizing: border-box` is in the framework's styles),
+  a `c:Stack` that says no arrangement is a column whose gap holds, a search field or a key figure in a
+  column keeps its own height, and names and values stay readable in a narrow one.
+- **A `c:Progress` is shown unless `c:active` is false.** One to be hidden until something starts says so.
 
 ## 0.1.0 (2026-12-11)
 

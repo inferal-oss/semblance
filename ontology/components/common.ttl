@@ -39,7 +39,7 @@ c:selects a owl:ObjectProperty ;
     rdfs:comment """On a rendered element: the option or tab that activating it selects. On a c:Sheet, derived
 (c:SheetSelection): each cell of the selected range, the selected cell included."""@en .
 c:active a owl:DatatypeProperty ; rdfs:range xsd:boolean ;
-    rdfs:comment "Whether a component that can be switched on is: a c:Progress and a c:ElementMarkup are shown only while active (a check box can drive it: c:controls it, c:property c:active)."@en .
+    rdfs:comment "Whether a component that can be switched on is: a c:Progress is shown unless it is false, a c:ElementMarkup only while it is true (a check box can drive it: c:controls it, c:property c:active)."@en .
 c:editable a owl:DatatypeProperty ; rdfs:range xsd:boolean ;
     rdfs:label "Editable"@en , "Можна редагувати"@uk , "Bearbeitbar"@de , "قابل للتحرير"@ar ;
     rdfs:comment "On an editor (a c:BlockEditor, a c:RdfEditor): true, it edits what it shows; default false, it only shows it."@en .
