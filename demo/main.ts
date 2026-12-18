@@ -215,6 +215,7 @@ const pageGraphs_ = firstGraphs
       read: readGraph,
       fetch: fetchGraphs,
       path: () => navigation.href()?.split(/[?#]/)[0],
+      inPlaceOf: (path) => navigation.inPlaceOf(path),
       shown: (n) => screen.index.isShown(screen.index.rootOf(n) ?? n, new Set([ROOT])),
       arrived: (_names, later) => {
         // Their remembered state is restored, and idle time warms what they brought.

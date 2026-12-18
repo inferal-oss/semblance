@@ -236,9 +236,9 @@ ui:gallery sem:warm sem:OnIntent .
 ui:reference sem:warm sem:OnIntent .
 ui:examples sem:warm sem:OnIntent .
 ui:changes sem:warm sem:OnIntent .
-# The Reference reads every term of the ontology, and where each is shown in the gallery: shown, it
-# needs every graph (docs/RETENTION.md §6.5), as the Data page, which counts across them, does.
-ui:reference ret:needs ret:AllGraphs .
+# The Reference needs the graphs its page names, and those of the term it shows (what its views are
+# bound to, src/web/page-graphs.ts boundGraphs, #714). The Data page counts across every class: shown,
+# it needs every graph (docs/RETENTION.md §6.5).
 ui:gallery-data ret:needs ret:AllGraphs .
 
 # --- tools --------------------------------------------------------------------------------------

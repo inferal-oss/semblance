@@ -3,11 +3,11 @@
 // more. What the visitor goes on to see brings in what it needs, before the page is patched, so it is
 // never shown with less than a client with every graph would show:
 //
-// - another page: the graphs the build's index names for its address, or all of them for an address
-//   the index does not name;
+// - another page: the graphs the build's index names for its address (for a page rendered in place,
+//   those of the page it follows), or all of them for an address the index does not name;
+// - what a view shown is bound to (the term the Reference shows): that value's graphs (boundGraphs);
 // - a node shown that reads the whole app without showing what it reads (the command palette lists
-//   every command and place, the Reference every term): `ret:needs ret:AllGraphs` on it or its class,
-//   while it is shown;
+//   every command and place): `ret:needs ret:AllGraphs` on it or its class, while it is shown;
 // - a node placed that the graphs loaded do not describe (a page's content, a dialog opened, a tab
 //   chosen), or an instance of a class they do not state: what the build's index says it needs.
 //
@@ -16,6 +16,7 @@
 import type { Quad } from '@rdfjs/types'
 import { H, NS, RDF_TYPE } from '../ns.ts'
 import type { Runtime } from '../runtime.ts'
+import type { GraphStore } from '../store/types.ts'
 import { arrive, sliceAddition } from '../slices.ts'
 import { indexedNodeGraphs, indexedPageGraphs, type PageGraphsIndex } from './takeover.ts'
 
@@ -40,6 +41,29 @@ export function loadAhead(runtime: Runtime): LoadAhead {
     if (mode) return 'when-needed'
   }
   return 'when-needed'
+}
+
+/**
+ * The graphs that describe what shown views are bound to (c:bindFrom, c:bindProperty: the term the
+ * Reference shows), by the build's index: those of the value and of its classes. A page rendered in
+ * place after another (nav:rendersInPlace) needs that page's graphs and these; the build names them
+ * on the page, and the client takes them in as the value changes (#714).
+ */
+export function boundGraphs(index: PageGraphsIndex, store: GraphStore, shown: (node: string) => boolean): string[] {
+  const f = store.factory
+  const out = new Set<string>()
+  for (const b of store.match(null, f.namedNode(NS.c + 'bindFrom'), null)) {
+    if (b.object.termType !== 'NamedNode' || !shown(b.subject.value)) continue
+    for (const p of store.match(b.subject, f.namedNode(NS.c + 'bindProperty'), null)) {
+      if (p.object.termType !== 'NamedNode') continue
+      for (const v of store.match(b.object, f.namedNode(p.object.value), null)) {
+        if (v.object.termType !== 'NamedNode') continue
+        for (const n of indexedNodeGraphs(index, v.object.value) ?? []) out.add(n)
+        for (const t of store.match(v.object, f.namedNode(RDF_TYPE), null)) for (const n of indexedNodeGraphs(index, t.object.value) ?? []) out.add(n)
+      }
+    }
+  }
+  return [...out]
 }
 
 /** A period of time to work in (an idle period, or a task's share). */
@@ -68,6 +92,8 @@ export interface PageGraphsOptions {
   fetch(names: readonly string[]): Promise<unknown>
   /** The address of the page shown, as the graph spells it now (Navigation.href, without its query and fragment). */
   path(): string | undefined
+  /** The address a page rendered in place is rendered after (Navigation.inPlaceOf), whose graphs it shares. */
+  inPlaceOf?(path: string): string | undefined
   /** Whether a node is shown (placed under the app's root, nothing hidden between). */
   shown(node: string): boolean
   /** Graphs were taken in: `later` when it happened outside a patch (their texts were fetched), and the host patches now. */
@@ -202,6 +228,8 @@ export class PageGraphs {
       if (declared.some((d) => d.all && d.node === c)) return this.missing()
       for (const n of indexedNodeGraphs(this.index, c) ?? []) want.add(n)
     }
+    // (What views are bound to, shown or not: a choice would show some of them.)
+    for (const n of boundGraphs(this.index, this.runtime.store, () => true)) want.add(n)
     return this.missing().filter((n) => want.has(n))
   }
 
@@ -286,6 +314,7 @@ export class PageGraphs {
     if (this.index) {
       const store = this.runtime!.store
       const f = store.factory
+      for (const n of boundGraphs(this.index, store, this.opts.shown)) want.add(n)
       for (const node of this.placed) {
         for (const n of indexedNodeGraphs(this.index, node) ?? []) want.add(n)
         for (const t of store.match(f.namedNode(node), f.namedNode(RDF_TYPE), null)) {
@@ -307,7 +336,11 @@ export class PageGraphs {
       return this.byPath.get(path)
     }
     if (this.index === null) return undefined
-    if (!this.byPath.has(path)) this.byPath.set(path, indexedPageGraphs(this.index, path))
+    if (!this.byPath.has(path)) {
+      // A page rendered in place after another: that page's graphs (what it is bound to comes with boundGraphs).
+      const after = indexedPageGraphs(this.index, path) === undefined ? this.opts.inPlaceOf?.(path) : undefined
+      this.byPath.set(path, indexedPageGraphs(this.index, after !== undefined && after !== path ? after : path))
+    }
     return this.byPath.get(path)
   }
 

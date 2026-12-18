@@ -1057,6 +1057,15 @@ export class Navigation {
     return spellAddress(r, loc, currentValues(r, loc)).path
   }
 
+  /**
+   * The address a page rendered in place is rendered after (nav:rendersInPlace: /reference/ for
+   * /reference/c:Window/), as the build groups them, or undefined where it is not in place.
+   */
+  inPlaceOf(path: string): string | undefined {
+    const loc = this.location()
+    return loc?.paths ? inPlaceKey(this.r, loc, path) : undefined
+  }
+
   /** Spell the graph's location in the URL. Whether it is at another place than it was (nav:scroll). */
   private write(asStep: boolean): boolean {
     const loc = this.location()
