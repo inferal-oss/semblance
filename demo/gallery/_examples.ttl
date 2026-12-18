@@ -74,74 +74,76 @@ ui:exc-archive c:when ui:ExArchive ; c:content ui:exp-archive .
 # _network.ttl; the todo app is built by src/examples/todo.ts). Below it, the walkthrough it defines
 # (<root>-how, a c:Walkthrough), and beside that walkthrough's diagram the file itself, verbatim (its
 # c:sourceView): the host records each example file as a c:SourceText, with the lines of each statement.
+# The walkthrough comes after the page has painted the example (sem:afterPaint): it is below it, and
+# with its source it is most of what a page evaluates (the spreadsheet's 360 ms of 460, #716).
 
 ui:exp-todo a c:Stack ; pos:direction pos:Column ; pos:gap tok:space-6 ; c:children ( ui:ex-todo ui:ex-todo-how ) .
-ui:ex-todo-how c:sourceView ui:exs-todo .
+ui:ex-todo-how sem:afterPaint true ; c:sourceView ui:exs-todo .
 ui:exs-todo a c:SourceView ; c:label "Source: the todo app" , "Код: застосунок справ"@uk , "Quelle: die Aufgaben-App"@de , "المصدر: تطبيق المهام"@ar ; c:of <urn:semblance:source:src/examples/todo.ts> .
 ui:exp-network a c:Stack ; pos:direction pos:Column ; pos:gap tok:space-6 ; c:children ( ui:networkExample ui:networkExample-how ) .
-ui:networkExample-how c:sourceView ui:exs-network .
+ui:networkExample-how sem:afterPaint true ; c:sourceView ui:exs-network .
 ui:exs-network a c:SourceView ; c:label "Source" , "Код"@uk , "Quelle"@de , "المصدر"@ar ; c:of <urn:semblance:source:demo/gallery/_network.ttl> .
 ui:exp-signin a c:Stack ; pos:direction pos:Column ; pos:gap tok:space-6 ; c:children ( ui:ex-signin ui:ex-signin-how ) .
-ui:ex-signin-how c:sourceView ui:exs-signin .
+ui:ex-signin-how sem:afterPaint true ; c:sourceView ui:exs-signin .
 ui:exs-signin a c:SourceView ; c:label "Source" , "Код"@uk , "Quelle"@de , "المصدر"@ar ; c:of <urn:semblance:source:demo/gallery/_ex-signin.ttl> .
 ui:exp-kanban a c:Stack ; pos:direction pos:Column ; pos:gap tok:space-6 ; c:children ( ui:ex-kanban ui:ex-kanban-how ) .
-ui:ex-kanban-how c:sourceView ui:exs-kanban .
+ui:ex-kanban-how sem:afterPaint true ; c:sourceView ui:exs-kanban .
 ui:exs-kanban a c:SourceView ; c:label "Source" , "Код"@uk , "Quelle"@de , "المصدر"@ar ; c:of <urn:semblance:source:demo/gallery/_ex-kanban.ttl> .
 ui:exp-checkout a c:Stack ; pos:direction pos:Column ; pos:gap tok:space-6 ; c:children ( ui:ex-checkout ui:ex-checkout-how ) .
-ui:ex-checkout-how c:sourceView ui:exs-checkout .
+ui:ex-checkout-how sem:afterPaint true ; c:sourceView ui:exs-checkout .
 ui:exs-checkout a c:SourceView ; c:label "Source" , "Код"@uk , "Quelle"@de , "المصدر"@ar ; c:of <urn:semblance:source:demo/gallery/_ex-checkout.ttl> .
 ui:exp-budget a c:Stack ; pos:direction pos:Column ; pos:gap tok:space-6 ; c:children ( ui:ex-budget ui:ex-budget-how ) .
-ui:ex-budget-how c:sourceView ui:exs-budget .
+ui:ex-budget-how sem:afterPaint true ; c:sourceView ui:exs-budget .
 ui:exs-budget a c:SourceView ; c:label "Source" , "Код"@uk , "Quelle"@de , "المصدر"@ar ; c:of <urn:semblance:source:demo/gallery/_ex-budget.ttl> .
 ui:exp-activity a c:Stack ; pos:direction pos:Column ; pos:gap tok:space-6 ; c:children ( ui:ex-activity ui:ex-activity-how ) .
-ui:ex-activity-how c:sourceView ui:exs-activity .
+ui:ex-activity-how sem:afterPaint true ; c:sourceView ui:exs-activity .
 ui:exs-activity a c:SourceView ; c:label "Source" , "Код"@uk , "Quelle"@de , "المصدر"@ar ; c:of <urn:semblance:source:demo/gallery/_ex-activity.ttl> .
 ui:exp-chat a c:Stack ; pos:direction pos:Column ; pos:gap tok:space-6 ; c:children ( ui:ex-chat ui:ex-chat-how ) .
-ui:ex-chat-how c:sourceView ui:exs-chat .
+ui:ex-chat-how sem:afterPaint true ; c:sourceView ui:exs-chat .
 ui:exs-chat a c:SourceView ; c:label "Source" , "Код"@uk , "Quelle"@de , "المصدر"@ar ; c:of <urn:semblance:source:demo/gallery/_ex-chat.ttl> .
 ui:exp-settings a c:Stack ; pos:direction pos:Column ; pos:gap tok:space-6 ; c:children ( ui:ex-settings ui:ex-settings-how ) .
-ui:ex-settings-how c:sourceView ui:exs-settings .
+ui:ex-settings-how sem:afterPaint true ; c:sourceView ui:exs-settings .
 ui:exs-settings a c:SourceView ; c:label "Source" , "Код"@uk , "Quelle"@de , "المصدر"@ar ; c:of <urn:semblance:source:demo/gallery/_ex-settings.ttl> .
 ui:exp-localized a c:Stack ; pos:direction pos:Column ; pos:gap tok:space-6 ; c:children ( ui:ex-localized ui:ex-localized-how ) .
-ui:ex-localized-how c:sourceView ui:exs-localized .
+ui:ex-localized-how sem:afterPaint true ; c:sourceView ui:exs-localized .
 ui:exs-localized a c:SourceView ; c:label "Source" , "Код"@uk , "Quelle"@de , "المصدر"@ar ; c:of <urn:semblance:source:demo/gallery/_ex-localized.ttl> .
 ui:exp-warehouse a c:Stack ; pos:direction pos:Column ; pos:gap tok:space-6 ; c:children ( ui:ex-warehouse ui:ex-warehouse-how ) .
-ui:ex-warehouse-how c:sourceView ui:exs-warehouse .
+ui:ex-warehouse-how sem:afterPaint true ; c:sourceView ui:exs-warehouse .
 ui:exs-warehouse a c:SourceView ; c:label "Source" , "Код"@uk , "Quelle"@de , "المصدر"@ar ; c:of <urn:semblance:source:demo/gallery/_ex-warehouse.ttl> .
 ui:exp-shapes a c:Stack ; pos:direction pos:Column ; pos:gap tok:space-6 ; c:children ( ui:ex-shapes ui:ex-shapes-how ) .
-ui:ex-shapes-how c:sourceView ui:exs-shapes .
+ui:ex-shapes-how sem:afterPaint true ; c:sourceView ui:exs-shapes .
 ui:exs-shapes a c:SourceView ; c:label "Source" , "Код"@uk , "Quelle"@de , "المصدر"@ar ; c:of <urn:semblance:source:demo/gallery/_ex-shapes.ttl> .
 ui:exp-sheet a c:Stack ; pos:direction pos:Column ; pos:gap tok:space-6 ; c:children ( ui:ex-sheet ui:ex-sheet-how ) .
-ui:ex-sheet-how c:sourceView ui:exs-sheet .
+ui:ex-sheet-how sem:afterPaint true ; c:sourceView ui:exs-sheet .
 ui:exs-sheet a c:SourceView ; c:label "Source" , "Код"@uk , "Quelle"@de , "المصدر"@ar ; c:of <urn:semblance:source:demo/gallery/_ex-sheet.ttl> .
 ui:exp-calendar a c:Stack ; pos:direction pos:Column ; pos:gap tok:space-6 ; c:children ( ui:ex-calendar ui:ex-calendar-how ) .
-ui:ex-calendar-how c:sourceView ui:exs-calendar .
+ui:ex-calendar-how sem:afterPaint true ; c:sourceView ui:exs-calendar .
 ui:exs-calendar a c:SourceView ; c:label "Source" , "Код"@uk , "Quelle"@de , "المصدر"@ar ; c:of <urn:semblance:source:demo/gallery/_ex-calendar.ttl> .
 ui:exp-dashboard a c:Stack ; pos:direction pos:Column ; pos:gap tok:space-6 ; c:children ( ui:ex-dashboard ui:ex-dashboard-how ) .
-ui:ex-dashboard-how c:sourceView ui:exs-dashboard .
+ui:ex-dashboard-how sem:afterPaint true ; c:sourceView ui:exs-dashboard .
 ui:exs-dashboard a c:SourceView ; c:label "Source" , "Код"@uk , "Quelle"@de , "المصدر"@ar ; c:of <urn:semblance:source:demo/gallery/_ex-dashboard.ttl> .
 ui:exp-collab a c:Stack ; pos:direction pos:Column ; pos:gap tok:space-6 ; c:children ( ui:ex-collab ui:ex-collab-how ) .
-ui:ex-collab-how c:sourceView ui:exs-collab .
+ui:ex-collab-how sem:afterPaint true ; c:sourceView ui:exs-collab .
 ui:exs-collab a c:SourceView ; c:label "Source" , "Код"@uk , "Quelle"@de , "المصدر"@ar ; c:of <urn:semblance:source:demo/gallery/_ex-collab.ttl> .
 ui:exp-files a c:Stack ; pos:direction pos:Column ; pos:gap tok:space-6 ; c:children ( ui:ex-files ui:ex-files-how ) .
-ui:ex-files-how c:sourceView ui:exs-files .
+ui:ex-files-how sem:afterPaint true ; c:sourceView ui:exs-files .
 ui:exs-files a c:SourceView ; c:label "Source" , "Код"@uk , "Quelle"@de , "المصدر"@ar ; c:of <urn:semblance:source:demo/gallery/_ex-files.ttl> .
 ui:exp-photos a c:Stack ; pos:direction pos:Column ; pos:gap tok:space-6 ; c:children ( ui:ex-photos ui:ex-photos-how ) .
-ui:ex-photos-how c:sourceView ui:exs-photos .
+ui:ex-photos-how sem:afterPaint true ; c:sourceView ui:exs-photos .
 ui:exs-photos a c:SourceView ; c:label "Source" , "Код"@uk , "Quelle"@de , "المصدر"@ar ; c:of <urn:semblance:source:demo/gallery/_ex-photos.ttl> .
 ui:exp-foreign a c:Stack ; pos:direction pos:Column ; pos:gap tok:space-6 ; c:children ( ui:ex-foreign ui:ex-foreign-how ) .
-ui:ex-foreign-how c:sourceView ui:exs-foreign .
+ui:ex-foreign-how sem:afterPaint true ; c:sourceView ui:exs-foreign .
 ui:exs-foreign a c:SourceView ; c:label "Source" , "Код"@uk , "Quelle"@de , "المصدر"@ar ; c:of <urn:semblance:source:demo/gallery/_ex-foreign.ttl> .
 ui:exp-rdf a c:Stack ; pos:direction pos:Column ; pos:gap tok:space-6 ; c:children ( ui:ex-rdf ui:ex-rdf-how ) .
-ui:ex-rdf-how c:sourceView ui:exs-rdf .
+ui:ex-rdf-how sem:afterPaint true ; c:sourceView ui:exs-rdf .
 ui:exs-rdf a c:SourceView ; c:label "Source" , "Код"@uk , "Quelle"@de , "المصدر"@ar ; c:of <urn:semblance:source:demo/gallery/_ex-rdf.ttl> .
 ui:exp-reader a c:Stack ; pos:direction pos:Column ; pos:gap tok:space-6 ; c:children ( ui:ex-reader ui:ex-reader-how ) .
-ui:ex-reader-how c:sourceView ui:exs-reader .
+ui:ex-reader-how sem:afterPaint true ; c:sourceView ui:exs-reader .
 ui:exs-reader a c:SourceView ; c:label "Source" , "Код"@uk , "Quelle"@de , "المصدر"@ar ; c:of <urn:semblance:source:demo/gallery/_ex-reader.ttl> .
 ui:exp-blocks a c:Stack ; pos:direction pos:Column ; pos:gap tok:space-6 ; c:children ( ui:ex-blocks ui:ex-blocks-how ) .
-ui:ex-blocks-how c:sourceView ui:exs-blocks .
+ui:ex-blocks-how sem:afterPaint true ; c:sourceView ui:exs-blocks .
 ui:exs-blocks a c:SourceView ; c:label "Source" , "Код"@uk , "Quelle"@de , "المصدر"@ar ; c:of <urn:semblance:source:demo/gallery/_ex-blocks.ttl> .
 
 ui:exp-archive a c:Stack ; pos:direction pos:Column ; pos:gap tok:space-6 ; c:children ( ui:ex-archive ui:ex-archive-how ) .
-ui:ex-archive-how c:sourceView ui:exs-archive .
+ui:ex-archive-how sem:afterPaint true ; c:sourceView ui:exs-archive .
 ui:exs-archive a c:SourceView ; c:label "Source" , "Код"@uk , "Quelle"@de , "المصدر"@ar ; c:of <urn:semblance:source:demo/gallery/_ex-archive.ttl> .

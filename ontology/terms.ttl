@@ -1644,6 +1644,7 @@ sem:Warmth a sem:Term .
 sem:Watchdog a sem:Term .
 sem:WorkKind a sem:Term .
 sem:about a sem:Term .
+sem:afterPaint a sem:Term .
 sem:alignmentStrength a sem:Term .
 sem:always a sem:Term .
 sem:anticipates a sem:Term .

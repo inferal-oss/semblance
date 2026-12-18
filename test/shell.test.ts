@@ -150,6 +150,41 @@ describe('the demo shell is a component graph', () => {
     expect(document.querySelector('[data-sem-c=swatches]')).toBeNull()
   })
 
+  it('evaluates what declares sem:afterPaint after the page has painted, and then the same (#716)', () => {
+    const run = (paintFirst: boolean) => {
+      const { document, runtime, shell, fire } = mountShell()
+      runtime.paintFirst = paintFirst
+      runtime.painted()
+      const walkthroughs = () => [...document.querySelectorAll('[data-sem-c=walkthrough]')].filter((e) => !e.closest('[hidden]')).map((e) => e.querySelectorAll('.sem-line').length)
+      const item = (name: string) => [...document.querySelectorAll('[data-sem-c=nav-list] button')].find((b) => b.textContent === name)!
+      // Another example: the page is patched with the example and without its walkthrough (under it)...
+      fire(item('Spreadsheet'), 'click')
+      const first = walkthroughs()
+      const waited = runtime.painted()
+      // ...which comes once the browser has painted.
+      runtime.afterPaint()
+      shell.flush()
+      const after = walkthroughs()
+      // Going on to another and back: the walkthrough is no longer shown, and waits again.
+      fire(item('Chat'), 'click')
+      runtime.painted()
+      fire(item('Spreadsheet'), 'click')
+      const again = runtime.painted()
+      runtime.afterPaint()
+      shell.flush()
+      return { first, waited, after, again, html: document.querySelector('[data-sem-c=walkthrough]:not([hidden] *)')?.outerHTML }
+    }
+    const painting = run(true)
+    const off = run(false)
+    expect(painting.first).toEqual([])
+    expect(painting.waited).toBe(true)
+    expect(painting.after).toEqual([326])
+    expect(painting.again).toBe(true)
+    expect(off.first).toEqual([326])
+    expect(off.waited).toBe(false)
+    expect(painting.html).toBe(off.html)
+  })
+
   it('switches pages and theme through the same kind of control', () => {
     const { document, fire, value } = mountShell()
     const button = (text: string) => [...document.querySelectorAll('[data-sem-c=segmented] button, [data-sem-c=theme-switcher] button')].find((b) => b.textContent!.includes(text))!

@@ -530,14 +530,29 @@ export class Runtime {
       // until something that decides visibility changes (index.visibility), so it is kept until then.
       let epoch = -1
       let shown = new Map<string, boolean>()
+      // sem:afterPaint: what declares it and was not shown at the last paint waits for that paint.
+      const paint = { painted: new Set<string>(), waiting: new Set<string>(), epoch: -1 }
+      const f = this.store.factory
+      const declaring = () => this.store.match(null, f.namedNode(SEM.afterPaint), null).filter((q) => q.object.value === 'true').map((q) => q.subject.value)
+      const waits = (focus: string) => paint.waiting.size > 0 && index.nearest(focus, (key) => (paint.waiting.has(key) ? true : paint.painted.has(key) ? false : undefined)) === true
       engine.demand = (focus) => {
-        if (epoch !== index.visibility) (epoch = index.visibility), (shown = new Map())
+        if (epoch !== index.visibility || paint.epoch !== this.paints) {
+          ;(epoch = index.visibility), (paint.epoch = this.paints), (shown = new Map())
+          paint.waiting = this.paintFirst ? new Set(declaring().filter((n) => !paint.painted.has(n) && index.isShown(n, roots))) : new Set()
+        }
         let v = shown.get(focus)
-        if (v === undefined) shown.set(focus, (v = opts.hidden === 'render' ? index.isPlaced(focus, roots) : index.isShown(focus, roots)))
+        if (v === undefined) shown.set(focus, (v = (opts.hidden === 'render' ? index.isPlaced(focus, roots) : index.isShown(focus, roots)) && !waits(focus)))
         return v
       }
+      this.painters.push(() => {
+        // What declares it and is shown now has been painted; what is no longer shown waits again.
+        let more = false
+        const now = new Set(this.paintFirst ? declaring().filter((n) => index.isShown(n, roots)) : [])
+        for (const n of paint.painted) if (!now.has(n)) paint.painted.delete(n)
+        for (const n of now) if (!paint.painted.has(n)) paint.painted.add(n), (more = true)
+        return more
+      })
       // Idle time warms only what an ancestor declares sem:warm sem:Eager (default: lazy).
-      const f = this.store.factory
       const warm = f.namedNode(SEM.warm)
       // Idle time asks it of every focus with parked work, every slice. The nearest warmth is
       // remembered until the projection's structure (index.visibility) changes; each node's own
@@ -621,6 +636,33 @@ export class Runtime {
    * of time (what eviction released stays released until it is shown).
    */
   pressure: 'normal' | 'elevated' | 'critical' = 'normal'
+
+  /**
+   * sem:afterPaint (ontology/core.ttl): a component that declares it waits, when a change shows it,
+   * until the page has been patched and painted without it. Off unless a host that paints asks for
+   * it; it then calls painted() after each patch, and afterPaint() once the browser has painted.
+   */
+  paintFirst = false
+  private paints = 0
+  private painters: (() => boolean)[] = []
+
+  /**
+   * After a patch: what declares sem:afterPaint and is shown has now been painted (without its
+   * content, if it waited). Whether any waited: then call afterPaint() after the browser paints.
+   */
+  painted(): boolean {
+    let any = false
+    for (const p of this.painters) any = p() || any
+    if (any) this.paints++
+    return any
+  }
+
+  /** Once the browser has painted: what waited for it is evaluated. Patch the page after. */
+  afterPaint(): void {
+    if (this.disposed) return
+    for (const p of this.projections) seenVisibility.delete(p), settle(p)
+    this.resumeViews()
+  }
 
   /**
    * Release the derived state of what is hidden (Engine.evict), in every projection, until about

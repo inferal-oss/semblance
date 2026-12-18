@@ -242,6 +242,20 @@ const patch = () => {
   const slot = shell.slot('text')
   if (slot && textDom?.host !== slot) textDom = new DomRenderer(text.index, slot, EX + 'page')
   textDom?.flush()
+  // What waited for this paint (sem:afterPaint: an example's walkthrough, under the example) comes after it.
+  if (runtime.painted()) afterPaint()
+}
+let painting = false
+const afterPaint = () => {
+  if (painting) return
+  painting = true
+  requestAnimationFrame(() =>
+    setTimeout(() => {
+      painting = false
+      runtime.afterPaint()
+      flush()
+    }),
+  )
 }
 sandboxes = new Sandboxes(runtime, screen, {
   renderer: shell,
@@ -586,6 +600,10 @@ const scheduleWarmup = () => {
 // what handling it calls is defined (a replayed click schedules warming up).
 if (takeover) takeover.replay()
 performance.mark('sem:ready')
+// From now on what declares sem:afterPaint, when a change shows it, comes after the page has painted
+// (the first page had it with the rest).
+runtime.paintFirst = true
+runtime.painted()
 scheduleWarmup()
 // What the sections near the one shown would show is prepared, in idle time (sem:anticipates). A
 // page rendered beforehand fetches the build's index and the texts of the other graphs, then takes in
