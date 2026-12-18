@@ -16,6 +16,16 @@ export interface IntentOptions {
   flush?: () => void
 }
 
+/** Anticipation's options (anticipate). */
+export interface AnticipateOptions extends IntentOptions {
+  /**
+   * Take in what an option would read and the store has not got, before it is prepared
+   * (ret:loadAhead ret:Near): what it would show, the control and the option. Undefined when there is
+   * nothing to take in; else anticipation waits for it.
+   */
+  bring?: (contents: ReadonlySet<string>, control: string, option: string | undefined) => Promise<unknown> | undefined
+}
+
 type Idle = (run: (budgetMs: number) => void) => void
 const defaultIdle: Idle = (run) => whenIdle((d) => run(Math.max(4, d.timeRemaining() - 2)), 200)
 
@@ -178,7 +188,7 @@ function rankOf(distance: number, next: boolean, previous: boolean, near: boolea
  * that follows its choice is planned again when it is shown or hidden. Call it once the page is quiet
  * (its graphs in). Returns a function that stops it.
  */
-export function anticipate(runtime: Runtime, opts: IntentOptions = {}): () => void {
+export function anticipate(runtime: Runtime, opts: AnticipateOptions = {}): () => void {
   const store = runtime.store
   const f = store.factory
   const idle = opts.idle ?? defaultIdle
@@ -197,11 +207,11 @@ export function anticipate(runtime: Runtime, opts: IntentOptions = {}): () => vo
     const property = store.match(f.namedNode(control), f.namedNode(C.property), null)[0]?.object.value
     watched.add(target && property ? target + ' ' + property : control + ' ' + C.selected)
   }
-  let queue: { contents: Set<string>; owner: string }[] = []
+  let queue: { contents: Set<string>; owner: string; control: string; option?: string; brought?: boolean }[] = []
   /** Whether each choice that follows its choice was shown when last planned. */
   const shownWhenPlanned = new Map<string, boolean>()
   const plan = () => {
-    const ranked: { rank: number; at: number; contents: Set<string>; owner: string }[] = []
+    const ranked: { rank: number; at: number; contents: Set<string>; owner: string; control: string; option?: string }[] = []
     let at = 0
     for (const [control, n] of reach) {
       const near = Number.isFinite(n)
@@ -217,13 +227,13 @@ export function anticipate(runtime: Runtime, opts: IntentOptions = {}): () => vo
         if (d > n) return
         const contents = previewsOf(runtime, o.key, seen)
         for (const c of contents) kept.add(c)
-        if (contents.length) ranked.push({ rank: rankOf(d, i === here + 1, i < here, near), at: at++, contents: new Set(contents), owner: near ? control : '' })
+        if (contents.length) ranked.push({ rank: rankOf(d, i === here + 1, i < here, near), at: at++, contents: new Set(contents), owner: near ? control : '', control, option: o.value })
       })
       // A control with no options (a toggle that opens a window): what it opens, one step away.
       if (!options.length && n >= 1 && !hidden) {
         const contents = previewsFor(runtime, control, undefined, seen)
         for (const c of contents) kept.add(c)
-        if (contents.length) ranked.push({ rank: rankOf(1, false, false, near), at: at++, contents: new Set(contents), owner: near ? control : '' })
+        if (contents.length) ranked.push({ rank: rankOf(1, false, false, near), at: at++, contents: new Set(contents), owner: near ? control : '', control })
       }
       // Not kept beyond its reach (what is still near stays kept: its views are not suspended).
       if (near) runtime.forgetAnticipated(control, kept)
@@ -238,6 +248,19 @@ export function anticipate(runtime: Runtime, opts: IntentOptions = {}): () => vo
     running = false
     if (stopped || !queue.length) return
     const next = queue[0]!
+    // What it would read and the store has not got comes first (ret:loadAhead ret:Near).
+    if (!next.brought && opts.bring) {
+      next.brought = true
+      const bringing = opts.bring(next.contents, next.control, next.option)
+      if (bringing) {
+        running = true
+        const go = () => {
+          running = false
+          schedule()
+        }
+        return void bringing.then(go, go)
+      }
+    }
     if (!runtime.preload(next.contents, budgetMs, { anticipated: next.owner || true }) && queue[0] === next) queue.shift()
     opts.flush?.()
     schedule()

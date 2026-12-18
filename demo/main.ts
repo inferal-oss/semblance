@@ -19,7 +19,7 @@ import { Sandboxes } from '../src/sandbox.ts'
 import { compactIri, declaredPrefixes } from '../src/prefixes.ts'
 import { graphLanguages } from '../src/server/render.ts'
 import { indexedDeclaringGraphs, PAGE_GRAPHS_INDEX, type PageGraphsIndex, pageGraphs, serverRendered, serverStyled, takeOver } from '../src/web/takeover.ts'
-import { PageGraphs } from '../src/web/page-graphs.ts'
+import { loadAhead, PageGraphs } from '../src/web/page-graphs.ts'
 import { browserFragments } from '../src/web/fragments.ts'
 import { CHANGES_GRAPH, carryInFragment, type CompileMode, prepareSite, recordSiteSources, ROOT, siteLayers, siteNamedGraphs, siteSources } from './site.ts'
 import { L10N, MOD, NS, SEM, STY } from '../src/ns.ts'
@@ -27,7 +27,6 @@ import type { Delta } from '../src/rdf.ts'
 import { DomRenderer } from '../src/render/dom.ts'
 import { parseTurtle, Runtime } from '../src/runtime.ts'
 import { sourceQuads } from '../src/sources.ts'
-import { arrive, sliceAddition } from '../src/slices.ts'
 import type { Quad } from '@rdfjs/types'
 import { compileStyles } from '../src/style/compile.ts'
 import { hasStore, initWeb, loadOntology, loadStoreOf, loadStoreWith, ONTOLOGY_NAMES, ontologyText, type StoreKind } from '../src/web/load.ts'
@@ -590,30 +589,54 @@ performance.mark('sem:ready')
 scheduleWarmup()
 // What the sections near the one shown would show is prepared, in idle time (sem:anticipates). A
 // page rendered beforehand fetches the build's index and the texts of the other graphs, then takes in
-// those that declare what the app stores (loadDeclaring).
-if (firstGraphs) idle(() => void loadDeclaring().then(() => anticipate(runtime, { flush })))
+// those that declare what the app stores (loadDeclaring), then the graphs ahead of need the app's
+// memory budget asks for (ret:loadAhead: every graph on this site, so a first click takes none in).
+if (firstGraphs)
+  idle(() =>
+    void loadDeclaring().then(async () => {
+      const mode = loadAhead(runtime)
+      // (Above Normal pressure, Eager acts as Near.)
+      if (mode === 'eager' && runtime.pressure === 'normal') await pageGraphs_!.takeAhead(() => pageGraphs_!.missing(), aheadPacing)
+      anticipate(runtime, { flush, bring: mode === 'when-needed' ? undefined : bringAhead })
+    }),
+  )
 else anticipate(runtime, { flush })
 
-/**
- * After the first page, in idle time: the build's index of what each page needs (src/web/page-graphs.ts
- * uses it from then on) and the texts of every graph (a graph taken in later costs a parse, not a
- * fetch). Then the graphs that declare what the app stores (remembered state, kept files), read a file
- * per slice and loaded as several changes through the runtime, so what they declare is restored and
- * nothing is swept that one of them declares (docs/RETENTION.md §8.11). What the page shown needs of
- * them meanwhile (a move to another page) is taken in at once (src/slices.ts arrive).
- */
-async function loadDeclaring() {
-  performance.mark('sem:graphs-fetch')
-  const graphs = pageGraphs_!
-  const nextIdle = () => new Promise<{ timeRemaining(): number }>((resolve) => idle(resolve))
-  // A task after the browser's turn (a timer), with 40 ms to spend in it.
-  const nextTask = () =>
-    new Promise<{ timeRemaining(): number }>((resolve) =>
+/** Idle time to take graphs in, and a task after the browser's turn (with 40 ms to spend) for what a page shown needs now. */
+const aheadPacing = {
+  period: () => new Promise<IdleDeadline>((resolve) => idle(resolve)),
+  task: () =>
+    new Promise<IdleDeadline>((resolve) =>
       setTimeout(() => {
         const end = performance.now() + 40
         resolve({ timeRemaining: () => end - performance.now() })
       }),
-    )
+    ),
+  flush,
+}
+
+/** Before anticipation prepares an option: the graphs it would need, by what it would show and the address it would have (ret:Near). */
+function bringAhead(contents: ReadonlySet<string>, control: string, option: string | undefined): Promise<unknown> | undefined {
+  const graphs = pageGraphs_!
+  const one = (s: string, p: string) => store.match(nn(s), nn(p), null)[0]?.object.value
+  const target = one(control, NS.c + 'controls')
+  const property = one(control, NS.c + 'property')
+  const path = option && target && property ? navigation.pathWith(target, property, nn(option)) : undefined
+  const which = () => graphs.ahead(contents, path)
+  return which().length ? graphs.takeAhead(which, aheadPacing) : undefined
+}
+
+/**
+ * After the first page, in idle time: the build's index of what each page needs (src/web/page-graphs.ts
+ * uses it from then on) and the texts of every graph (a graph taken in later costs a parse, not a
+ * fetch). Then the graphs that declare what the app stores (remembered state, kept files), taken in
+ * ahead of need as several changes, so what they declare is restored and nothing is swept that one of
+ * them declares (docs/RETENTION.md §8.11). What the page shown needs of them meanwhile (a move to
+ * another page) is taken in at once (src/slices.ts arrive).
+ */
+async function loadDeclaring() {
+  performance.mark('sem:graphs-fetch')
+  const graphs = pageGraphs_!
   const stylesheet = document.querySelector<HTMLLinkElement>('link[rel=stylesheet][href$="semblance.css"]')?.href
   const [index] = await Promise.all([
     fetch(import.meta.env.BASE_URL + PAGE_GRAPHS_INDEX)
@@ -631,37 +654,11 @@ async function loadDeclaring() {
   graphs.useIndex(index)
   // Without an index, every graph declares (a page may need any of them).
   const declaring = (index ? indexedDeclaringGraphs(index) : graphNames).filter((n) => !graphs.graphs.has(n))
-  const read = new Map<string, Quad[]>()
-  // Each file read in an idle period of its own.
-  for (const n of declaring) {
-    await nextIdle()
-    read.set(n, readGraph(n)!)
-  }
-  graphs.arriving(declaring)
-  const add = [...read.values()].flat()
-  performance.mark('sem:graphs-parsed', { detail: { quads: add.length } })
-  // Taken in as several changes, none a long task: what defines rules first (the rules are read
-  // again once), then the rest a slice per idle period, whole descriptions at a time; what the page
-  // shown needs of them, at once, each in a task of its own.
-  await nextIdle()
-  const slices = sliceAddition(add, 150)
-  const tests = new Map<string, (q: Quad) => boolean>()
-  const urgent = () => {
-    const names: string[] = graphs.wantedOf(declaring)
-    if (!names.length) return false
-    const key = names.join(' ')
-    if (!tests.has(key)) {
-      const quads = new Set(names.flatMap((n) => read.get(n) ?? []))
-      tests.set(key, (q) => quads.has(q))
-    }
-    return tests.get(key)!
-  }
-  await arrive(slices, { runtime, idle: nextIdle, task: nextTask, urgent, flush })
-  graphs.arrived(declaring)
+  await graphs.takeAhead(() => declaring.filter((n) => !graphs.graphs.has(n)), aheadPacing)
+  // (Their remembered state is back before storage may be swept of what no graph declares.)
   await persistence.restoreAdded().catch((e) => console.warn('[semblance] could not restore remembered state', e))
   graphsIn?.()
   flush()
-  scheduleWarmup()
   performance.mark('sem:graphs')
 }
 void recordMemory()

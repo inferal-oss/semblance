@@ -296,6 +296,20 @@ Read this file before starting work (AGENTS.md, "Self-improvement").
   - Check: `test/soak-site.test.ts` prints its peak's page and parts (`SOAK_TRACE=<file>` for each
     step). Learned on #548.
 
+- **A first click on the Reference took 1.2 s however long the visitor waited, and the cause looked
+  like loading on demand fetching.** It was not the fetch (the texts arrive in idle time) nor
+  rendering (12 rule runs): it was taking 137 graphs into the store inside the click, which no idle
+  work did ahead. Anticipation prepared the next pages with the graphs loaded, never their graphs.
+  Then idle taking-in read one graph per idle period and took 8.7 s for 1.2 s of work.
+  - Do: time a slow click by its parts first, in the page (`PageGraphs` read, take, the rest) and a
+    CPU profile of the click alone, before changing what loads when. Measure with
+    `scripts/journey.ts` (first clicks after 0, 2 and 10 s, a click-through), headless: a headed
+    browser takes the desktop's focus, and a page in someone's own browser runs their extensions. A
+    run that disagrees with the others is checked against a fixed piece of work in the page before
+    it counts (a busy machine made one run four times slower). Idle work does as much as fits in a
+    period, not one item per period.
+  - Check: `test/page-graphs.test.ts` ("graphs ahead of need"). Learned on #712.
+
 ## Ontology and vocabulary
 
 - **The translation check read only Turtle labels.** 45 English literals in SPARQL rules and their

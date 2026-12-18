@@ -401,6 +401,15 @@ loads those, takes the page over, and loads the rest in idle time (`Site.pageGra
 - **Where it runs.** The site's host (`demo/main.ts`) drives `PageGraphs`; `mount()` loads every
   graph it is given. A host of its own that serves a site's pages with their graphs wires the same
   class: the graphs by name, how to fetch and read one, the address, and whether a node is shown.
+- **Ahead of need, by default.** Loaded only when needed, a page's graphs are taken in on the click
+  that shows it: a parse and the change, 0.1 to 1.2 s on the site for a page whose graphs had not
+  come. A site whose pages name their graphs should say how far ahead they come, on its memory
+  budget: `ret:loadAhead ret:Near` at least (the graphs of what anticipation prepares, before it
+  prepares it), and `ret:Eager` where memory allows (every graph in idle time after the first
+  page; about 40 MB more on the site, and every first click as fast as a second). The host passes
+  `bring` to `anticipate` (`PageGraphs.ahead`, `PageGraphs.takeAhead`), and for Eager takes
+  `PageGraphs.missing()` in once the first page is quiet, as `demo/main.ts` does (docs/RETENTION.md
+  §6.5, #712).
 
 On semblance.dev a page names about 80 of the site's 189 graphs: 60% of the bytes. The shell reads
 much of the rest itself (the taskbar lists every window, the theme menu every theme, the command

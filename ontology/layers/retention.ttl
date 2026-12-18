@@ -311,6 +311,25 @@ ret:AllGraphs a ret:Graphs ;
     rdfs:label "All graphs"@en , "Усі графи"@uk , "Alle Graphen"@de , "كل الرسوم البيانية"@ar ;
     rdfs:comment "Every graph the app can load: what reads across the whole app (every command, place or term) needs it."@en .
 
+# Graphs ahead of need (§6.5): what a page needs is taken in before it is shown, so a click that moves to
+# a page whose graphs are not loaded takes them in on the click (a parse and the change: seconds for an
+# app's every graph). On the memory budget, an app chooses how far ahead of need graphs come, against
+# what they keep in memory; above Normal pressure, Eager acts as Near.
+ret:loadAhead a owl:ObjectProperty ; rdfs:domain ret:MemoryBudget ; rdfs:range ret:LoadAhead ;
+    rdfs:label "Graphs ahead of need"@en , "Графи наперед"@uk , "Graphen im Voraus"@de , "الرسوم البيانية مسبقًا"@ar ;
+    rdfs:comment "How far ahead of need the graphs a page names come in (ret:WhenNeeded when not given)."@en .
+ret:LoadAhead a owl:Class ;
+    rdfs:label "Graphs ahead of need"@en , "Графи наперед"@uk , "Graphen im Voraus"@de , "الرسوم البيانية مسبقًا"@ar .
+ret:WhenNeeded a ret:LoadAhead ; sem:order 1 ;
+    rdfs:label "When needed"@en , "Коли потрібно"@uk , "Bei Bedarf"@de , "عند الحاجة"@ar ;
+    rdfs:comment "A graph comes in when something shown needs it, in the change that shows it: the least memory."@en .
+ret:Near a ret:LoadAhead ; sem:order 2 ;
+    rdfs:label "Near"@en , "Поруч"@uk , "In der Nähe"@de , "القريبة"@ar ;
+    rdfs:comment "Also what anticipation prepares (sem:anticipates, sem:anticipatesNear): the graphs a choice near the current one would need, in idle time, before it is prepared."@en .
+ret:Eager a ret:LoadAhead ; sem:order 3 ;
+    rdfs:label "Eager"@en , "Усі одразу"@uk , "Alle vorab"@de , "الكل مسبقًا"@ar ;
+    rdfs:comment "Every graph, in idle time once the first page is quiet, then anticipation as for Near: a first click takes nothing in, for the memory every graph keeps. Acts as Near above Normal pressure."@en .
+
 # --- owned data out of memory ----------------------------------------------------------------------------
 
 # A collection that may grow past what memory holds (a chat's messages, a sheet's rows) says so, once, and

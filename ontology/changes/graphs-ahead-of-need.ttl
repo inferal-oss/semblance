@@ -1,0 +1,29 @@
+@prefix chg: <https://semblance.dev/ns/change#> .
+@prefix mig: <https://semblance.dev/ns/migration#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix change: <https://semblance.dev/change/> .
+@prefix c: <https://semblance.dev/ns/component#> .
+@prefix sem: <https://semblance.dev/ns/core#> .
+@prefix ret: <https://semblance.dev/ns/retention#> .
+
+# What changed for whoever has to move with it: AGENTS.md, "When a component changes".
+
+change:graphs-ahead-of-need a chg:Change ;
+    chg:release "0.1.0" ;
+    rdfs:label "An app chooses how far ahead of need its graphs come in"@en ;
+    chg:issue <https://github.com/inferal-oss/semblance/issues/712> ;
+    chg:motivation """A page rendered beforehand loads the graphs it names, and the rest come in when something shown
+needs them, in the change that shows it (docs/RETENTION.md §6.5). A click that needs many of them pays a parse and
+the change on the click: on semblance.dev a first click on the Reference took 1.2 s, however long the visitor had
+waited. Anticipation prepared the pages near the current one with the graphs loaded, never the graphs they need.""" ;
+    chg:substance """New, nothing changed for what exists. ret:loadAhead on the memory budget says how far ahead of
+need graphs come: ret:WhenNeeded (as before, and when not given), ret:Near (anticipation takes in the graphs an
+option would need before it prepares it, in idle time) or ret:Eager (every graph in idle time once the first page is
+quiet, then as Near; above Normal pressure, as Near). The values are ret:LoadAhead. A host that loads graphs as
+pages need them (src/web/page-graphs.ts) asks loadAhead(runtime), PageGraphs.ahead for what a choice would need and
+PageGraphs.takeAhead to take graphs in over several changes; anticipate takes a bring option; Navigation.pathWith
+spells the path a choice not made yet would have.""" ;
+    chg:forwardGuide """Nothing to move. To have graphs come before a click: ret:loadAhead ret:Near or ret:Eager on the
+app's ret:MemoryBudget, and a host that passes bring to anticipate (demo/main.ts does).""" ;
+    chg:backwardGuide """Going back, the terms go: a budget that states ret:loadAhead loads graphs when needed.""" ;
+    chg:affects ret:MemoryBudget .
