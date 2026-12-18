@@ -480,8 +480,10 @@ graphs come instead (#712):
   it takes in what that option would need (`PageGraphs.ahead`: the index's graphs for the address the
   choice would have, `Navigation.pathWith`, what its content needs, every graph for content that
   declares `ret:needs ret:AllGraphs`), in idle time.
-- **`ret:Eager`**: every graph, in idle time once the first page is quiet, then as Near. Above Normal
-  pressure, as Near.
+- **`ret:Eager`**: as Near, and every other graph besides, in idle time once the first page is quiet:
+  the likeliest first (those more pages of the index name, `PageGraphs.likeliest`), a batch of about
+  16,000 triples at a time, with what anticipation asks for between batches. Above Normal pressure it
+  stops between batches, and goes on once pressure is Normal again (#713).
 
 `PageGraphs.takeAhead` takes them in as several changes (src/slices.ts `arrive`), reading as many
 graphs per idle period as fit; what the page shown needs of them meanwhile goes in at once. The site
@@ -490,8 +492,11 @@ production build) went from 3,650 ms in all to 2,059 (median click 167 → 50 ms
 60), for about 40 MB more after load (84 → 126 MB of heap and WebAssembly memory, after a collection);
 every graph is in about 2.6 s after the first page. Pointing (on intent) halves a small page's click
 with 150 ms of hover but cannot cover the Reference's, and added nothing to Near or Eager; parsing in
-a worker would save at most the parse, about 5%. On a slow device (4× CPU) Eager takes about 10 s,
-and clicks meanwhile wait for its slices.
+a worker would save at most the parse, about 5%. On a slow device (4× CPU) every graph took about
+10 s, and anticipation waited for all of them: a first click on Docs 3 and 8 s after load took
+1,593 and 1,955 ms, against 722 and 735 as Near. Batches, with anticipation between them, made it
+894 and 944, and the six first clicks measured 3,662 ms in all, against 5,264 before and 4,001 as
+Near; at full speed the same clicks are within about 5% of before (#713).
 
 ## 7. Plan, and what is built
 

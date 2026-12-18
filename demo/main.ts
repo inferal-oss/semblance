@@ -595,9 +595,10 @@ if (firstGraphs)
   idle(() =>
     void loadDeclaring().then(async () => {
       const mode = loadAhead(runtime)
-      // (Above Normal pressure, Eager acts as Near.)
-      if (mode === 'eager' && runtime.pressure === 'normal') await pageGraphs_!.takeAhead(() => pageGraphs_!.missing(), aheadPacing)
       anticipate(runtime, { flush, bring: mode === 'when-needed' ? undefined : bringAhead })
+      // ret:Eager: as Near, and every other graph besides, a batch at a time, the likeliest first; above
+      // Normal pressure the next batch waits (PageGraphs.takeEvery, #713). Marked once every graph is in.
+      if (mode === 'eager') void pageGraphs_!.takeEvery(aheadPacing, { held: () => runtime.pressure !== 'normal' }).then(() => performance.mark('sem:ahead'))
     }),
   )
 else anticipate(runtime, { flush })

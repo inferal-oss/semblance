@@ -328,7 +328,7 @@ ret:Near a ret:LoadAhead ; sem:order 2 ;
     rdfs:comment "Also what anticipation prepares (sem:anticipates, sem:anticipatesNear): the graphs a choice near the current one would need, in idle time, before it is prepared."@en .
 ret:Eager a ret:LoadAhead ; sem:order 3 ;
     rdfs:label "Eager"@en , "Усі одразу"@uk , "Alle vorab"@de , "الكل مسبقًا"@ar ;
-    rdfs:comment "Every graph, in idle time once the first page is quiet, then anticipation as for Near: a first click takes nothing in, for the memory every graph keeps. Acts as Near above Normal pressure."@en .
+    rdfs:comment "As Near, and every other graph besides, in idle time once the first page is quiet: the likeliest first (those more pages name), a batch at a time, with what anticipation asks for between batches. A first click takes nothing in, for the memory every graph keeps. Above Normal pressure it stops between batches, and goes on once pressure is Normal again."@en .
 
 # --- owned data out of memory ----------------------------------------------------------------------------
 

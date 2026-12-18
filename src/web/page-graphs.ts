@@ -17,7 +17,7 @@ import type { Quad } from '@rdfjs/types'
 import { H, NS, RDF_TYPE } from '../ns.ts'
 import type { Runtime } from '../runtime.ts'
 import { arrive, sliceAddition } from '../slices.ts'
-import { indexedNodeGraphs, indexedPageGraphs, type PageGraphsIndex } from './takeover.ts'
+import { indexedNodeGraphs, indexedPageGraphs, indexedSet, type PageGraphsIndex } from './takeover.ts'
 
 /** `ret:needs` (docs/RETENTION.md §6.5): what a node, or each instance of a class, needs while it is shown. */
 export const NEEDS = NS.ret + 'needs'
@@ -45,6 +45,12 @@ export function loadAhead(runtime: Runtime): LoadAhead {
 /** A period of time to work in (an idle period, or a task's share). */
 export interface Period {
   timeRemaining(): number
+}
+
+/** How much takeAhead takes in. */
+export interface AheadOptions {
+  /** About how many triples, of the first graphs (default: every graph asked for). */
+  batch?: number
 }
 
 /** How taking graphs in ahead of need is paced. */
@@ -214,25 +220,32 @@ export class PageGraphs {
    * Take graphs in ahead of need (ret:loadAhead), over several changes, none a long task: each
    * period reads as many graphs as fit in it, then the triples go in sliced (src/slices.ts arrive).
    * What the page shown needs of them meanwhile goes in at once. `which` is asked when it starts (after
-   * what was asked before it) and again after reading, so what came in meanwhile is not taken twice.
-   * Resolves with the graphs it took in.
+   * what was asked before it) and again for each batch, so what came in meanwhile is not taken twice.
+   * With `batch`, only the first graphs, up to about that many triples: a caller that takes every
+   * graph a batch at a time lets what is asked meanwhile (anticipation's) go between its batches, and
+   * a click takes in at most the batch in progress. Resolves with the graphs it took in.
    */
-  takeAhead(which: () => readonly string[], pace: AheadPacing): Promise<string[]> {
+  takeAhead(which: () => readonly string[], pace: AheadPacing, opts: AheadOptions = {}): Promise<string[]> {
     const run = async (): Promise<string[]> => {
       const runtime = this.runtime
       if (!runtime || runtime.ended) return []
+      const batch = opts.batch ?? Infinity
       const read = new Map<string, Quad[]>()
+      let size = 0
       let period: Period | undefined
       for (const n of which()) {
+        if (this.loaded.has(n) || this.incoming.has(n)) continue
         // (One graph read per period made the site's every graph take 8.7 s of idle time, against 2.6.)
         if (!period || period.timeRemaining() <= 8) period = await pace.period()
         if (this.loaded.has(n) || this.incoming.has(n)) continue
         // (A graph whose text cannot be fetched is left to settle, which fetches what is needed when it is.)
         if (!this.opts.read(n)) await this.opts.fetch([n]).catch((e) => console.warn('[semblance] could not fetch graphs', [n], e))
         const q = this.opts.read(n)
-        if (q) read.set(n, q)
+        if (!q) continue
+        read.set(n, q)
+        if ((size += q.length) >= batch) break
       }
-      const names = which().filter((n) => read.has(n))
+      const names = which().filter((n) => read.has(n) && !this.loaded.has(n) && !this.incoming.has(n))
       if (!names.length || runtime.ended) return []
       this.arriving(names)
       const tests = new Map<string, (q: Quad) => boolean>()
@@ -255,6 +268,44 @@ export class PageGraphs {
     const next = this.ahead_.then(run)
     this.ahead_ = next.catch(() => [])
     return next
+  }
+
+  /**
+   * Every graph not loaded, the likeliest first, a batch at a time (ret:Eager): what is asked
+   * meanwhile (anticipation's) goes between batches. While `held` (memory pressure above Normal) the
+   * next batch waits, asked again after `wait`. Resolves once every graph is in, or what is left
+   * cannot be fetched now, with the graphs it took in. (A batch is about 16,000 triples by default:
+   * each batch that goes in has what was evaluated read again, so smaller ones took longer in all;
+   * every graph in one batch took 80 s at 4× CPU against 24, with anticipation waiting behind it.)
+   */
+  async takeEvery(pace: AheadPacing, opts: { batch?: number; held?: () => boolean; wait?: () => Promise<unknown> } = {}): Promise<string[]> {
+    const taken: string[] = []
+    const wait = opts.wait ?? (() => new Promise((resolve) => setTimeout(resolve, 2000)))
+    while (this.runtime && !this.runtime.ended) {
+      if (opts.held?.()) {
+        await wait()
+        continue
+      }
+      const took = await this.takeAhead(() => this.likeliest(this.missing()), pace, { batch: opts.batch ?? 16000 })
+      if (!took.length) break
+      taken.push(...took)
+    }
+    return taken
+  }
+
+  /**
+   * `names` with the graphs more pages name first (by the build's index), else in load order: what
+   * comes ahead of need in batches comes first where it is likeliest to be needed.
+   */
+  likeliest(names: readonly string[]): string[] {
+    const index = this.index
+    if (!index) return [...names]
+    const counts = new Map<string, number>()
+    const bySet = new Map<number, number>()
+    for (const i of Object.values(index.pages)) bySet.set(i, (bySet.get(i) ?? 0) + 1)
+    for (const [i, times] of bySet) for (const n of indexedSet(index, i) ?? []) counts.set(n, (counts.get(n) ?? 0) + times)
+    const at = new Map(names.map((n, i) => [n, i]))
+    return [...names].sort((a, b) => (counts.get(b) ?? 0) - (counts.get(a) ?? 0) || at.get(a)! - at.get(b)!)
   }
   /** What takeAhead does now: one taking-in after another. */
   private ahead_: Promise<unknown> = Promise.resolve()
