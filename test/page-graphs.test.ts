@@ -354,6 +354,59 @@ describe('graphs ahead of need (ret:loadAhead, #712)', () => {
     c.runtime.dispose()
   }, 300_000)
 
+  it('a batch at a time, likeliest first (#713): what is asked between batches goes first, and every graph in, the Reference is the page loaded directly', async () => {
+    const c = await takenOver('/docs/')
+    const missing = c.graphs.missing()
+    // Likeliest first: the graphs more pages name come before those fewer do.
+    const likeliest = c.graphs.likeliest(missing)
+    expect(new Set(likeliest)).toEqual(new Set(missing))
+    const named_ = (n: string) => Object.keys(pages).filter((u) => pages[u]!.includes(n)).length
+    expect(named_(likeliest[0]!)).toBeGreaterThanOrEqual(named_(likeliest.at(-1)!))
+    // One batch: the first graphs, up to about 4,000 triples (or the one graph that is larger).
+    const batch = () => c.graphs.takeAhead(() => c.graphs.likeliest(c.graphs.missing()), pace(c), { batch: 4000 })
+    const first = await batch()
+    expect(first).toEqual(likeliest.slice(0, first.length))
+    expect(first.length).toBeLessThan(missing.length)
+    // What anticipation asks for meanwhile goes before the next batch.
+    const todo = c.graphs.ahead([UI + 'examples'], '/examples/todo/')
+    const order: string[] = []
+    const asked = c.graphs.takeAhead(() => todo, pace(c)).then(() => order.push('asked'))
+    const second = batch().then(() => order.push('batch'))
+    await Promise.all([asked, second])
+    expect(order).toEqual(['asked', 'batch'])
+    // And so on until every graph is in.
+    while ((await batch()).length);
+    expect(c.graphs.whole).toBe(true)
+    idle(c)
+    await direct('/reference/', (to, want) => {
+      follow(c, to, '/reference/')
+      idle(c)
+      expect(difference(shown(c.host), want)).toBe('')
+      expect(c.errors).toEqual([])
+    })
+    c.runtime.dispose()
+  }, 300_000)
+
+  it('every graph a batch at a time (ret:Eager): while held (pressure above Normal) none goes in, then every graph does (#713)', async () => {
+    const c = await takenOver('/docs/')
+    let held = true
+    let waits = 0
+    const before = c.graphs.graphs.size
+    const every = c.graphs.takeEvery(pace(c), {
+      held: () => held,
+      // Pressure is Normal again after three looks.
+      wait: async () => {
+        expect(c.graphs.graphs.size).toBe(before)
+        if (++waits === 3) held = false
+      },
+    })
+    const took = await every
+    expect(waits).toBe(3)
+    expect(c.graphs.whole).toBe(true)
+    expect(took.length).toBeGreaterThan(0)
+    c.runtime.dispose()
+  }, 300_000)
+
   it('a graph that cannot be fetched is skipped, and the rest come in', async () => {
     const c = await takenOver('/docs/')
     const missing = c.graphs.missing()

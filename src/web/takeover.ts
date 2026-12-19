@@ -72,6 +72,11 @@ const setOf = (index: PageGraphsIndex, i: number | undefined) => {
   return index.graphs.filter((_, i) => (parseInt(set[i >> 2] ?? '0', 16) >> (i & 3)) & 1)
 }
 
+/** The graphs of one of the index's sets (by its number), or undefined. */
+export function indexedSet(index: PageGraphsIndex, i: number): string[] | undefined {
+  return setOf(index, i)
+}
+
 /** The graphs the page at `path` names, by the index, or undefined: it names none (it needs all). */
 export function indexedPageGraphs(index: PageGraphsIndex, path: string): string[] | undefined {
   return setOf(index, index.pages[path])
