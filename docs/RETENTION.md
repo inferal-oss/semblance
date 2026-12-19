@@ -451,17 +451,21 @@ which the build runs, and most pages show a few of the gallery's and examples' f
 patch, what the page shown needs and has not got is taken in, so it is never shown with less than a
 client with every graph shows:
 
-- **Another page:** the graphs the build's index (`semblance-graphs.json`) names for its address,
-  or every graph for an address it does not name (a term of the Reference in a language the build
-  did not render, a page whose check failed).
+- **Another page:** the graphs the build's index (`semblance-graphs.json`) names for its address;
+  for a page rendered in place after another (`nav:rendersInPlace`: a term of the Reference after
+  `/reference/`), that page's; or every graph for an address it does not name (a page whose check
+  failed).
+- **What a view is bound to** (`c:bindFrom`, `c:bindProperty`: the term the Reference shows): the
+  index's graphs of that value and of its classes (`boundGraphs`). The build names them on a page
+  rendered in place, with the graphs of the page it follows (#714).
 - **A node placed** that the loaded graphs do not describe (a page's content, a translation), or an
   instance of a class they do not state (a dialog opened, a tab chosen, the tools window): what the
   index says it needs (`placedGraphs`: a class's own graphs, its superclasses' and the framework's
   graphs that name it; a node's own graphs).
 - **What reads more than it shows** declares it: `ret:needs` on a node, or on a class for each of its
   instances, while it is shown. `ret:needs ret:AllGraphs` reads across the whole app: the command
-  palette (`c:CommandPalette`) lists every command, shortcut and place; on the site, the Reference
-  reads every term and the Data page counts across every class.
+  palette (`c:CommandPalette`) lists every command, shortcut and place; on the site, the Data page
+  counts across every class.
 - **What declares stored state** (a `per:Policy`, a `nav:Dimension` carried by a `per:` scope, a
   kept file) comes after the first page in any case, in idle time a slice at a time, so what it
   declares is restored and nothing is swept that it declares (§8.11). The index lists those graphs.

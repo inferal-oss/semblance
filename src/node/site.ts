@@ -15,7 +15,8 @@ import { type WarmOptions, warmRenderer, type WarmRenderer } from '../server/war
 import { configureFetching, type GraphStore } from '../store/types.ts'
 import { appOntology, loadStore, loadStoreOf, loadStoreWithOntology, ontologyFiles } from './load.ts'
 import type { Subset } from '../subset.ts'
-import { PAGE_GRAPHS_INDEX } from '../web/takeover.ts'
+import { boundGraphs } from '../web/page-graphs.ts'
+import { PAGE_GRAPHS_INDEX, type PageGraphsIndex } from '../web/takeover.ts'
 import { type AuditedRead, encodePageGraphs, graphIndex, neededGraphs, pageGraphsMeta, placedGraphs, type GraphIndex } from '../server/page-graphs.ts'
 import { auditReads } from '../engine/context.ts'
 import { compileStyles } from '../style/compile.ts'
@@ -111,6 +112,22 @@ async function siteGraphIndex(site: Site): Promise<GraphIndex> {
   // A site that ships its subset loads it whole, first: only its own graphs are named.
   if (!index) indexOf.set(site, (index = namedGraphs(site).then((named) => graphIndex(site.subset ? named : { ...ontologyFiles(), ...named }))))
   return index
+}
+
+/** The build's index of what a node needs, as the client has it, and every graph in load order: for the graphs of pages rendered in place. */
+async function boundIndex(site: Site): Promise<{ index: PageGraphsIndex; names: string[] }> {
+  const index = await siteGraphIndex(site)
+  return { index: encodePageGraphs({}, placedGraphs(index, (n) => n.startsWith('ontology/')), []), names: [...index.names] }
+}
+
+/**
+ * The graphs a page rendered in place after another (nav:rendersInPlace) names: that page's, and
+ * those of what its views are bound to (src/web/page-graphs.ts boundGraphs), as its client finds them.
+ */
+function inPlaceGraphs(bound: { index: PageGraphsIndex; names: string[] }, first: readonly string[], rendered: Awaited<ReturnType<typeof renderSite>>, root: string): string[] {
+  const roots = new Set([root])
+  const need = new Set([...first, ...boundGraphs(bound.index, rendered.runtime.store, (n) => rendered.projection.index.isShown(n, roots))])
+  return bound.names.filter((n) => need.has(n))
 }
 
 /**
@@ -303,6 +320,8 @@ export interface PagesJob {
 /** Render pages of a job here (a worker process does the same). */
 export async function renderPages(job: PagesJob): Promise<{ bytes: number; css?: string; graphs: Record<string, string[]> }> {
   const site = await loadSite(job.config)
+  // What a page rendered in place needs besides the page it follows: what its views are bound to (boundGraphs).
+  const bound = site.pageGraphs && !job.single ? await boundIndex(site) : undefined
   let bytes = 0
   let css: string | undefined
   const named: Record<string, string[]> = {}
@@ -335,7 +354,7 @@ export async function renderPages(job: PagesJob): Promise<{ bytes: number; css?:
         rendered.runtime.apply(followDelta(r, loc!, route))
         const html = serializeRoot(rendered.runtime, rendered.projection, site.root, { sandboxes: sandboxesOf(site), prefer: site.prefer, functions: site.functions, hosts: site.hosts })
         renderedWell(route, rendered.errors)
-        write(route, html, rendered)
+        write(route, html, rendered, graphs && bound && inPlaceGraphs(bound, graphs, rendered, site.root))
       }
     } finally {
       rendered.runtime.dispose()

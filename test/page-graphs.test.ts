@@ -2,7 +2,10 @@ import type { Quad } from '@rdfjs/types'
 import { parseHTML } from 'linkedom'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { loadStore, loadStoreOf, ontologyFiles } from '../src/node/load.ts'
-import { loadSite, namedGraphs, pageGraphs, renderSite, siteRoutes } from '../src/node/site.ts'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { loadSite, namedGraphs, pageGraphs, renderPages, renderSite, siteRoutes } from '../src/node/site.ts'
 import { Navigation, setBase } from '../src/navigation.ts'
 import { MOD, NS } from '../src/ns.ts'
 import { DomRenderer } from '../src/render/dom.ts'
@@ -76,12 +79,14 @@ async function takenOver(url: string) {
   takeOver(renderer)
   renderer.flush()
   let path = url
+  const nav = new Navigation(c.store, { root: ROOT, location: { pathname: url, search: '', hash: '' }, history: { pushState() {}, replaceState() {} }, events: new EventTarget(), links: new EventTarget() })
   const graphs = new PageGraphs({
     names,
     loaded: only!,
     read: (n) => [...parseTurtle(named[n]!, c.store.factory), ...sourceQuads(c.store.factory, siteSources(n.startsWith('demo/gallery/') ? { [n]: named[n]! } : {}))],
     fetch: async () => {},
     path: () => path,
+    inPlaceOf: (p) => nav.inPlaceOf(p),
     shown: (n) => c.screen.index.isShown(c.screen.index.rootOf(n) ?? n, new Set([ROOT])),
   })
   graphs.attach(c.runtime)
@@ -212,9 +217,8 @@ describe('graphs loaded when a page needs them', () => {
         idle(c)
         const diff = difference(shown(c.host), want)
         if (diff || c.errors.length) wrong.push(`${url}: ${diff} ${c.errors[0] ?? ''}`)
-        // What it needs, and what was loaded first: not every graph (but for the Reference, which
-        // reads them all: its own case below).
-        if (c.graphs.whole && url !== '/reference/') wrong.push(`${url}: every graph loaded`)
+        // What it needs, and what was loaded first: not every graph.
+        if (c.graphs.whole) wrong.push(`${url}: every graph loaded`)
       })
       c.runtime.dispose()
       await turn()
@@ -236,16 +240,48 @@ describe('graphs loaded when a page needs them', () => {
     c.runtime.dispose()
   }, 300_000)
 
-  it('the Reference, reached by a click, needs every graph', async () => {
+  it('the Reference, reached by a click, takes in what its page names and its term, not every graph (#714)', async () => {
     const c = await takenOver('/docs/')
     await direct('/reference/', (to, want) => {
       follow(c, to, '/reference/')
-      expect(c.graphs.whole).toBe(true)
+      expect(c.graphs.whole).toBe(false)
       idle(c)
       expect(difference(shown(c.host), want)).toBe('')
+      expect(c.errors).toEqual([])
     })
     c.runtime.dispose()
   }, 300_000)
+
+  it.each(['/reference/c:Sheet/', '/reference/sty:textStyle/', '/reference/ret:loadAhead/'])('another term chosen in the Reference (%s) takes in its own graphs, and is the page loaded directly (#714)', async (url) => {
+    const c = await takenOver('/reference/')
+    const before = c.graphs.graphs.size
+    await direct(url, (to, want) => {
+      follow(c, to, url)
+      idle(c)
+      expect(difference(shown(c.host), want)).toBe('')
+      expect(c.errors).toEqual([])
+      expect(c.graphs.whole).toBe(false)
+      expect(c.graphs.graphs.size).toBeGreaterThanOrEqual(before)
+    })
+    c.runtime.dispose()
+  }, 300_000)
+
+  it('a term page rendered in place names the Reference\'s graphs and its term\'s, and is the page with every graph (#714)', async () => {
+    const out = mkdtempSync(join(tmpdir(), 'sem-714-'))
+    const urls = ['/reference/', '/reference/c:Sheet/', '/reference/c:Window/', '/reference/ret:loadAhead/']
+    await renderPages({ config, outDir: out, template: TEMPLATE, head: '', single: false, base: '/', routes: [urls], styles: false })
+    for (const url of urls.slice(1)) {
+      const html = readFileSync(join(out, ...url.split('/').filter(Boolean), 'index.html'), 'utf8')
+      const meta = /<meta name="semblance-graphs" content="([^"]*)"/.exec(html)?.[1]?.split(' ')
+      expect(meta, url).toBeDefined()
+      expect(meta!.length).toBeLessThan(names.length)
+      const full = await renderSite(site, url)
+      const only = await renderSite(site, url, { graphs: new Set(meta) })
+      expect(only.html === full.html, url).toBe(true)
+      full.runtime.dispose(), only.runtime.dispose()
+    }
+    rmSync(out, { recursive: true, force: true })
+  }, 600_000)
 
   it.each(['/', '/examples/todo/', '/docs/'])('the tools window opened on %s shows what a client with every graph shows', async (url) => {
     const c = await takenOver(url)
@@ -277,7 +313,11 @@ describe('graphs ahead of need (ret:loadAhead, #712)', () => {
     const todo = c.graphs.ahead([UI + 'examples'], '/examples/todo/')
     expect(todo.length).toBeGreaterThan(0)
     expect(todo.filter((n) => loaded.has(n))).toEqual([])
-    expect(c.graphs.ahead([UI + 'reference'], '/reference/')).toEqual(c.graphs.missing())
+    expect(c.graphs.ahead([UI + 'gallery-data'], undefined)).toEqual(c.graphs.missing())
+    // The Reference: its page's graphs and its term's (#714), not every graph.
+    const reference = c.graphs.ahead([UI + 'reference'], '/reference/')
+    expect(reference.length).toBeGreaterThan(0)
+    expect(reference.length).toBeLessThan(c.graphs.missing().length)
     // The path a choice not made yet would have.
     const nav = new Navigation(c.store, { root: ROOT, location: { pathname: '/docs/', search: '', hash: '' }, history: { pushState() {}, replaceState() {} }, events: new EventTarget(), links: new EventTarget() })
     expect(nav.pathWith(UI + 'app', UI + 'page', c.store.factory.namedNode(UI + 'Reference'))).toMatch(/^\/reference\//)

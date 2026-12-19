@@ -364,7 +364,8 @@ loads those, takes the page over, and loads the rest in idle time (`Site.pageGra
   state does not lay it out again; a link into a node from another graph); when that fails as well,
   the page names none, and its client loads everything. A live example's styles are compiled against
   the whole site's stylesheet in both renders, as the client has it. A page rendered in place after
-  another (a Reference term) names none either.
+  another (a Reference term after `/reference/`) names that page's graphs and those of what its views
+  are bound to (the term: `boundGraphs` in `src/web/page-graphs.ts`), which its client finds the same way.
 - **The page names them** in `<meta name="semblance-graphs">`: `ontology/<file>` for the
   framework's files, the site's own names (`demo/gallery/inputs.ttl`) for the rest. Each graph is
   a chunk of its own in the client build; with the plugin's `preload`, the page preloads those it
@@ -375,10 +376,11 @@ loads those, takes the page over, and loads the rest in idle time (`Site.pageGra
   set, what each node a rule places needs (its class's graphs, and the graphs a node named across
   graphs is described in), and the graphs that declare stored state. After the first page the
   client loads those declaring graphs, so remembered state is restored as before. Then, after every
-  change, it loads what the address now names (every graph when the index does not name it: a
-  page rendered in place, a Reference term), what each newly placed node needs, and every graph
-  while something shown declares `ret:needs ret:AllGraphs` (the command palette, the Reference, the
-  components' Data group, whose specimens query the whole ontology). Graphs are taken in through the runtime in several changes
+  change, it loads what the address now names (for a page rendered in place, what the page it
+  follows names; every graph when the index does not name it), what each newly placed node needs,
+  what shown views are bound to (`boundGraphs`), and every graph while something shown declares
+  `ret:needs ret:AllGraphs` (the command palette, the components' Data group, whose specimens query
+  the whole ontology). Graphs are taken in through the runtime in several changes
   (`sliceAddition`, `src/slices.ts`): what defines rules first, as one change, then a slice at a
   time, those the page shown needs first. Their rules join the running engine and are evaluated for
   what is shown, their reactions the bus, their remembered state is restored
