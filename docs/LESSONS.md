@@ -319,6 +319,17 @@ Read this file before starting work (AGENTS.md, "Self-improvement").
     before changing what is prepared when. What is below the first screen can come after the paint
     (`sem:afterPaint`).
   - Check: `test/shell.test.ts` ("sem:afterPaint"). Learned on #716.
+- **A click on one page sometimes stalled past the turn budget ("The page is busy"), only while
+  graphs were still coming in.** The page was not in the build's index at all: its table read over
+  the whole graph through a query, which the trace does not record, so the page rendered with the
+  graphs found differed and the build fell back to "every graph" without a word; the site had also
+  declared `ret:needs ret:AllGraphs` on it. A click took in every graph not in yet. Three sections
+  were affected, in four languages each, and nothing said so.
+  - Do: before profiling a slow click, look the page up in `semblance-graphs.json` (`pages`): one that
+    is missing names no graphs. The build now says which pages name none; take that line as a defect
+    to explain, and prefer naming what a page reads (a query's patterns, `ReadAudit`'s `wide`) to
+    declaring `ret:needs ret:AllGraphs`.
+  - Check: `test/page-graphs.test.ts` ("reads over the whole graph"). Learned on #721.
 
 ## Ontology and vocabulary
 

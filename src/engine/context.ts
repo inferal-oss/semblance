@@ -128,14 +128,26 @@ export function formatLocale(languages: readonly string[]): string {
 }
 const formatLocales = new Map<string, string>()
 
-/** What a rule read, traced or not: a triple pattern, its subject and object as IRIs where they are. */
-export type ReadAudit = (subject: string | undefined, predicate: string | undefined, object: string | undefined) => void
+/**
+ * What a rule read, traced or not: a triple pattern, its subject and object as IRIs where they are.
+ * `wide`: it reads every triple that matches it, so a pattern that names only its predicate reads
+ * every triple with it: a pattern of a SPARQL query a rule ran or whose rows it read ('query'), a
+ * rule's match open at both ends, not a blank node or a literal at one ('match'), or a pattern of
+ * the query of a view evaluated for a node meanwhile, shown or not ('view').
+ */
+export type ReadAudit = (subject: string | undefined, predicate: string | undefined, object: string | undefined, wide?: WideRead) => void
+export type WideRead = 'query' | 'match' | 'view'
 let audit: ReadAudit | undefined
 /**
  * Hear the patterns a function rule matches while `run` runs that its trace does not record (read
  * in `untraced`, or by a pattern with no IRI subject): with the trace, what a page reads at all, for a
  * build that finds the graphs it needs (src/server/page-graphs.ts). Not for a running app.
  */
+/** While reads are heard (auditReads): the patterns of a SPARQL query evaluated, each read wide, by a rule or a view. */
+export function auditQuery(text: () => string, by: 'query' | 'view' = 'query'): void {
+  if (audit) for (const r of queryReads(text()) ?? []) audit(r.s, r.p, r.o, by)
+}
+
 export async function auditReads<T>(hear: ReadAudit, run: () => Promise<T>): Promise<T> {
   const before = audit
   audit = hear
@@ -168,7 +180,8 @@ export function createContext(store: GraphStore, graphs: Quad_Graph[], modality:
     // (What the trace records is heard there, with whom it was read for.)
     if (audit && (!ctx.trace || !(typeof s === 'string' || s?.termType === 'NamedNode'))) {
       const iri = (t: Term | string | null) => (typeof t === 'string' ? t : t?.termType === 'NamedNode' ? t.value : undefined)
-      audit(iri(s), iri(p), iri(o))
+      // (A pattern open at both ends reads every triple with its predicate: the whole graph's shortcuts.)
+      audit(iri(s), iri(p), iri(o), s == null && o == null ? 'match' : undefined)
     }
     const trace = ctx.trace
     if (trace) {
@@ -201,6 +214,7 @@ export function createContext(store: GraphStore, graphs: Quad_Graph[], modality:
     return out
   }
   const followed = (text: string, opts: QueryOptions | undefined) => {
+    auditQuery(() => text)
     if (opts?.follow && ctx.queryReads) ctx.queryReads.push(...(queryReads(text) ?? [{}]))
     else if (ctx.trace) ctx.opaque = true
     return text
@@ -239,7 +253,11 @@ export function createContext(store: GraphStore, graphs: Quad_Graph[], modality:
     out: (focus) => new Out(ctx, focus, graph),
     sparql: store.sparql,
     timeZone: store.timeZone,
-    rows: (view, query) => maintainedRows(ctx, view) ?? (query && store.sparql ? ctx.select(query) : []),
+    rows: (view, query) => {
+      // (A maintained view's rows were made by its query: what it reads is what the page reads.)
+      if (query) auditQuery(() => prefixes() + '\n' + query)
+      return maintainedRows(ctx, view) ?? (query && store.sparql ? ctx.select(query) : [])
+    },
     select: (query, opts) => store.select(followed(prefixes() + '\n' + query, opts), graphs),
     construct: (query, opts) => store.construct(followed(prefixes() + '\n' + query, opts), graphs),
   }

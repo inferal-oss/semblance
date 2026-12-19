@@ -6,7 +6,7 @@
 // is recomputed from scratch when its inputs change, and says so (iv:fallback).
 import type { NamedNode, Quad, Term } from '@rdfjs/types'
 import { md5 } from '../components/data.ts'
-import { createContext, type RuleContext } from '../engine/context.ts'
+import { auditQuery, createContext, type RuleContext } from '../engine/context.ts'
 import { NS, PROV, RDF_FIRST, RDF_NIL, RDF_REST, RDF_TYPE, RDFS_SUBCLASS, SEM } from '../ns.ts'
 import { prefixesFor } from '../prefixes.ts'
 import { type Delta, mint, owningFocus, parseDuration, quadKey, termKey } from '../rdf.ts'
@@ -2536,6 +2536,9 @@ export class MaintainedView implements ViewHandle {
 
   /** Evaluate from the current inputs (start, or after a redefinition). */
   initial(now: number): ZSet<Quad> {
+    // (For a build that finds the graphs a page needs: what a view for a node reads, a run on request
+    // or one evaluated while it is shown, not the app's own, #721.)
+    if (this.text && (this.onRequest || this.whileShown)) auditQuery(() => this.rt.prefixes() + '\n' + this.text, 'view')
     if (this.plan.kind === 'recompute') return this.recompute(true) ?? new ZSet()
     const happened = blank()
     const union = new ZSet<Row>()

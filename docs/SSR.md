@@ -361,8 +361,14 @@ loads those, takes the page over, and loads the rest in idle time (`Site.pageGra
 - **The build checks them.** The page rendered from only those graphs must be the page rendered
   from all of them, byte for byte. When it is not, the build tries once more with what the rules
   read outside their traces too (a diagram's links among its terms, read untraced so a change of
-  state does not lay it out again; a link into a node from another graph); when that fails as well,
-  the page names none, and its client loads everything. A live example's styles are compiled against
+  state does not lay it out again; a link into a node from another graph). Then with what is read
+  over the whole graph: every graph that states a predicate a query reads with nothing else fixed
+  (a table of every component class and its renderings), then one a rule matches open at both ends
+  (the list of every shortcut), then one the query of a view evaluated for a node reads (a query's
+  results shown); `rdf:type`, which nearly every graph states, never names graphs this way. Each try
+  comes only when the one before does not make the page, so a page names the fewest graphs it can.
+  When the last fails as well, the page names none: its client loads everything, and a click on it
+  takes in at once every graph not in yet (#721). A live example's styles are compiled against
   the whole site's stylesheet in both renders, as the client has it. A page rendered in place after
   another (a Reference term after `/reference/`) names that page's graphs and those of what its views
   are bound to (the term: `boundGraphs` in `src/web/page-graphs.ts`), which its client finds the same way.
