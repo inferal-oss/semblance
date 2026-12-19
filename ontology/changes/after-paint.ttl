@@ -1,0 +1,26 @@
+@prefix chg: <https://semblance.dev/ns/change#> .
+@prefix mig: <https://semblance.dev/ns/migration#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix change: <https://semblance.dev/change/> .
+@prefix c: <https://semblance.dev/ns/component#> .
+@prefix sem: <https://semblance.dev/ns/core#> .
+
+# What changed for whoever has to move with it: AGENTS.md, "When a component changes".
+
+change:after-paint a chg:Change ;
+    chg:release "0.1.0" ;
+    rdfs:label "A part below what a change shows can come after the page has painted"@en ;
+    chg:issue <https://github.com/inferal-oss/semblance/issues/716> ;
+    chg:motivation """A change that shows a page evaluates all of it before the page is patched, also what is below
+the first screen. On semblance.dev a first click on the Spreadsheet example took about 500 ms, most of it the
+walkthrough and the 326-line source under the example, which no one sees before they scroll.""" ;
+    chg:substance """New, nothing changed for what exists. sem:afterPaint true on a component: when a change shows
+it, the page is patched and painted without it, and it is evaluated in a task of its own once the browser has
+painted. Only where the host asks for it: Runtime.paintFirst = true, Runtime.painted() after each patch (true when
+something waited), then Runtime.afterPaint() after the paint and a patch. A server, a document or a text renders it
+with the rest; the first page has it with the rest. What was prepared ahead (anticipation, intent) shows at once.""" ;
+    chg:forwardGuide """Nothing to move. To have a long part below a page's first screen come after the paint:
+sem:afterPaint true on it, and a host that sets Runtime.paintFirst and calls painted() and afterPaint() (demo/main.ts
+does).""" ;
+    chg:backwardGuide """Going back, the term goes: what states sem:afterPaint is evaluated with the rest.""" ;
+    chg:affects sem:Component .

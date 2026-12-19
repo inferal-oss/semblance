@@ -154,6 +154,7 @@ export const SEM = {
   Layer: sem + 'Layer',
   DocsLayer: sem + 'DocsLayer',
   warm: sem + 'warm',
+  afterPaint: sem + 'afterPaint',
   setsAside: sem + 'setsAside',
   Eager: sem + 'Eager',
   Lazy: sem + 'Lazy',

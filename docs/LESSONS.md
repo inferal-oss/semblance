@@ -309,6 +309,16 @@ Read this file before starting work (AGENTS.md, "Self-improvement").
     it counts (a busy machine made one run four times slower). Idle work does as much as fits in a
     period, not one item per period.
   - Check: `test/page-graphs.test.ts` ("graphs ahead of need"). Learned on #712.
+- **One page's first click stayed slow (~500 ms) with every graph loaded, and preparing more pages
+  ahead did not help.** Anticipating every example (`sem:anticipatesNear 30`) left the click as slow,
+  since idle time reaches a few pages in the second and a half before a click, and it nearly doubled
+  the heap. The rules said where the time went: a CPU profile showed only "rule evaluation", while
+  the engine's own figures (`engine.stats.byRule`, the click replayed in Node) put most of it in the
+  walkthrough and source below the example, which no one sees before scrolling.
+  - Do: for a slow page, replay the click in Node and read `stats.byRule` (runs and ms per rule)
+    before changing what is prepared when. What is below the first screen can come after the paint
+    (`sem:afterPaint`).
+  - Check: `test/shell.test.ts` ("sem:afterPaint"). Learned on #716.
 
 ## Ontology and vocabulary
 

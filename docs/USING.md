@@ -350,6 +350,12 @@ ex:memory a ret:MemoryBudget ; ret:loadAhead ret:Near .   # ret:Eager where memo
 `ret:WhenNeeded`. A host that loads graphs as pages need them wires it (docs/SSR.md, "Bytes";
 semblance.dev's `demo/main.ts`).
 
+A long part below what a page is for (a walkthrough, a source listing, comments under an article)
+need not hold up the click that shows the page: `sem:afterPaint true` on it, and it is evaluated
+once the page has painted without it. The host asks for it (`runtime.paintFirst = true`, then
+`runtime.painted()` after each patch and `runtime.afterPaint()` after the paint, as `demo/main.ts`
+does); a server renders it with the rest.
+
 ## Whole apps to start from
 
 In `examples/`: each a complete page in one file, with comments. Take the one nearest to yours.

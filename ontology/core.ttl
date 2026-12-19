@@ -206,6 +206,15 @@ distance. A first visit comes soon after the page is quiet, when two or three pa
 the next of each list and the pages near the current one. A choice inside
 something that opens (tabs in a window) is planned again as it is shown or hidden."""@en .
 
+# After the first paint: a change that shows a long part of a page below what it came for (an
+# example's walkthrough and source, under the example) need not evaluate it before the page paints.
+sem:afterPaint a owl:DatatypeProperty ; rdfs:range xsd:boolean ;
+    rdfs:comment """On a component: when a change shows it, the page is patched and painted without it, and it is
+evaluated in a task of its own after that paint, so what the change came for paints first. Only where
+the host asks for it (Runtime.paintFirst, with Runtime.painted after each patch): a page rendered on a
+server, a document or a text has it with the rest. What was prepared ahead (sem:anticipates, intent) is
+shown at once; a return to a place in it, or a link into it, is retried until it is there (#716)."""@en .
+
 # What a control would show, when it is pointed at: intent previews. Each is a
 # SELECT with $control (the component the pointed element belongs to) and
 # $option (what the element c:selects) that returns ?content - the hidden
