@@ -17,6 +17,7 @@ import { appOntology, loadStore, loadStoreOf, loadStoreWithOntology, ontologyFil
 import type { Subset } from '../subset.ts'
 import { boundGraphs } from '../web/page-graphs.ts'
 import { PAGE_GRAPHS_INDEX, type PageGraphsIndex } from '../web/takeover.ts'
+import type { WideRead } from '../engine/context.ts'
 import { type AuditedRead, encodePageGraphs, graphIndex, neededGraphs, pageGraphsMeta, placedGraphs, type GraphIndex } from '../server/page-graphs.ts'
 import { auditReads } from '../engine/context.ts'
 import { compileStyles } from '../style/compile.ts'
@@ -142,7 +143,7 @@ export async function pageGraphs(site: Site, url: string, html: string, opts: Re
   const index = await siteGraphIndex(site)
   const audited = new Map<string, AuditedRead>()
   const traced = await auditReads(
-    (s, p, o) => void audited.set(`${s} ${p} ${o}`, [s, p, o]),
+    (s, p, o, wide) => void audited.set(`${s} ${p} ${o} ${wide}`, [s, p, o, wide]),
     () => renderSite(site, url, { ...opts, styles: false, prefer: 'function' }),
   )
   let tries: string[][]
@@ -154,9 +155,16 @@ export async function pageGraphs(site: Site, url: string, html: string, opts: Re
     // The safety layer always: live examples read their policy from it (src/sandbox.ts), outside any rule.
     // A site that ships its subset loads it whole, first.
     const always = [...(site.subset ? [] : ['ontology/core.ttl', 'ontology/layers/safety.ttl']), ...(site.pageGraphs?.always ?? [])]
-    const traces = neededGraphs(index, traced.projection.engine, traced.runtime.store, always)
-    const all = neededGraphs(index, traced.projection.engine, traced.runtime.store, always, audited.values())
-    tries = all.length === traces.length ? [traces] : [traces, all]
+    // What the trace records; then what rules read outside it; then the whole graph's triples with a
+    // predicate, as the queries rules ran read them (a table of every component class), as their
+    // open patterns do (the list of every shortcut), and as the views evaluated for a node do (a
+    // query's results shown). Each only if the one before is not the page, and only where it adds
+    // graphs: a page names the fewest that make it (#721).
+    const need = (reads?: AuditedRead[]) => neededGraphs(index, traced.projection.engine, traced.runtime.store, always, reads)
+    const reads = [...audited.values()]
+    const upTo = (...wide: WideRead[]) => reads.map(([s, p, o, w]): AuditedRead => [s, p, o, w && wide.includes(w) ? w : undefined])
+    tries = [need(), need(upTo()), need(upTo('query')), need(upTo('query', 'match')), need(upTo('query', 'match', 'view'))]
+      .filter((t, i, all) => i === 0 || t.length > all[i - 1]!.length)
   } finally {
     traced.runtime.dispose()
   }
@@ -295,7 +303,12 @@ export async function buildSite(opts: BuildOptions): Promise<{ pages: number; ms
     const index = await siteGraphIndex(site)
     const placed = placedGraphs(index, (n) => n.startsWith('ontology/'))
     const declaring = index.names.filter((n) => index.declaring.has(n))
-    writeFileSync(join(opts.outDir, PAGE_GRAPHS_INDEX), JSON.stringify(encodePageGraphs(Object.assign({}, ...results.map((r) => r.graphs)), placed, declaring)))
+    const named: Record<string, string[]> = Object.assign({}, ...results.map((r) => r.graphs))
+    writeFileSync(join(opts.outDir, PAGE_GRAPHS_INDEX), JSON.stringify(encodePageGraphs(named, placed, declaring)))
+    // A page that names none loads every graph, and a click on it takes in at once every graph not
+    // in yet: said, so it is not found by its delay (#721).
+    const unnamed = groups.map((g) => g[0]!).filter((r) => !(r in named))
+    if (unnamed.length) log(`semblance: ${unnamed.length} page${unnamed.length === 1 ? ' names' : 's name'} no graphs (its client takes in every graph): ${unnamed.slice(0, 8).join(' ')}${unnamed.length > 8 ? ' …' : ''}`)
   }
   const ms = performance.now() - t0
   log(`semblance: ${routes.length} page${routes.length === 1 ? "" : "s"}, ${(bytes / 1024).toFixed(0)} KiB of HTML, in ${(ms / 1000).toFixed(1)} s`)

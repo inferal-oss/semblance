@@ -464,8 +464,9 @@ client with every graph shows:
   graphs that name it; a node's own graphs).
 - **What reads more than it shows** declares it: `ret:needs` on a node, or on a class for each of its
   instances, while it is shown. `ret:needs ret:AllGraphs` reads across the whole app: the command
-  palette (`c:CommandPalette`) lists every command, shortcut and place; on the site, the Data page
-  counts across every class.
+  palette (`c:CommandPalette`) lists every command, shortcut and place. A page that reads across
+  the whole app needs none: the build names the graphs its queries and open patterns read (the Data
+  page's table of every class, docs/SSR.md, #721).
 - **What declares stored state** (a `per:Policy`, a `nav:Dimension` carried by a `per:` scope, a
   kept file) comes after the first page in any case, in idle time a slice at a time, so what it
   declares is restored and nothing is swept that it declares (§8.11). The index lists those graphs.

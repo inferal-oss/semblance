@@ -24,6 +24,9 @@ import { prepareSite, ROOT, siteLayers, siteSources, UI } from '../demo/site.ts'
 // Every page reached by a click, the command palette, the Reference and the tools window opened on a
 // page are what a client with every graph shows, and only what they need is loaded.
 
+/** Pages that show what is read over the whole graph: every component class, every shortcut, a query's results (#721). */
+const OVER_THE_GRAPH = ['/components/data/', '/components/layers/', '/components/inspection/']
+
 const TEMPLATE = '<!doctype html><html lang="en"><head><title>t</title></head><body><div id="app"></div></body></html>'
 const config = new URL('../semblance.config.ts', import.meta.url).pathname
 
@@ -187,7 +190,7 @@ beforeAll(async () => {
   site = await loadSite(config)
   named = { ...ontologyFiles(), ...(await namedGraphs(site)) }
   names = Object.keys(named)
-  const routes = (await siteRoutes(site)).filter((r) => /^\/(examples|docs)\/[^/]+\/$/.test(r) || ['/', '/components/', '/components/overlays/', '/reference/', '/examples/', '/docs/'].includes(r))
+  const routes = (await siteRoutes(site)).filter((r) => /^\/(examples|docs)\/[^/]+\/$/.test(r) || ['/', '/components/', '/components/overlays/', '/reference/', '/examples/', '/docs/', ...OVER_THE_GRAPH].includes(r))
   for (const r of routes) {
     await named_(r)
     await turn()
@@ -225,6 +228,20 @@ describe('graphs loaded when a page needs them', () => {
     }
     expect(wrong).toEqual([])
   }, 1_200_000)
+
+  it.each(OVER_THE_GRAPH)('%s reads over the whole graph and names the graphs it reads, and reached by a click takes in those, not every graph (#721)', async (url) => {
+    // (A page that names none needs every graph: a click on it took in all that had not come yet.)
+    expect(pages[url]?.length).toBeLessThan(names.length)
+    const c = await takenOver('/components/')
+    await direct(url, (to, want) => {
+      follow(c, to, url)
+      expect(c.graphs.whole).toBe(false)
+      idle(c)
+      expect(difference(shown(c.host), want)).toBe('')
+      expect(c.errors).toEqual([])
+    })
+    c.runtime.dispose()
+  }, 300_000)
 
   it('the command palette opened needs every graph, and lists what a client with every graph lists', async () => {
     const c = await takenOver('/examples/todo/')
@@ -313,7 +330,7 @@ describe('graphs ahead of need (ret:loadAhead, #712)', () => {
     const todo = c.graphs.ahead([UI + 'examples'], '/examples/todo/')
     expect(todo.length).toBeGreaterThan(0)
     expect(todo.filter((n) => loaded.has(n))).toEqual([])
-    expect(c.graphs.ahead([UI + 'gallery-data'], undefined)).toEqual(c.graphs.missing())
+    expect(c.graphs.ahead([UI + 'palette'], undefined)).toEqual(c.graphs.missing())
     // The Reference: its page's graphs and its term's (#714), not every graph.
     const reference = c.graphs.ahead([UI + 'reference'], '/reference/')
     expect(reference.length).toBeGreaterThan(0)

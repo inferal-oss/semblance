@@ -6,6 +6,7 @@
 // those graphs must be the page rendered with all of them, byte for byte, or it gets all of them.
 import type { Quad } from '@rdfjs/types'
 import { Parser } from 'n3'
+import type { WideRead } from '../engine/context.ts'
 import type { Engine } from '../engine/engine.ts'
 import { superclasses } from '../engine/rules.ts'
 import { NS, RDF_TYPE, RDFS_SUBCLASS } from '../ns.ts'
@@ -21,6 +22,8 @@ export interface GraphIndex {
   readonly byObject: ReadonlyMap<string, ReadonlySet<string>>
   /** The graphs that name a node as the object of a predicate, by object and predicate. */
   readonly byObjectStatement: ReadonlyMap<string, ReadonlySet<string>>
+  /** The graphs that state a triple with a predicate (what a query's pattern naming only its predicate reads). */
+  readonly byPredicate: ReadonlyMap<string, ReadonlySet<string>>
   /** The classes: what is a class (owl:Class, rdfs:Class) or has an instance, with its direct superclasses. */
   readonly classes: ReadonlyMap<string, ReadonlySet<string>>
   /**
@@ -32,8 +35,8 @@ export interface GraphIndex {
 
 const CLASS_TYPES = new Set([NS.owl + 'Class', NS.rdfs + 'Class'])
 
-/** A pattern a rule read outside its trace: subject, predicate, object (IRIs, or undefined). */
-export type AuditedRead = readonly [string | undefined, string | undefined, string | undefined]
+/** A pattern a rule read outside its trace: subject, predicate, object (IRIs, or undefined); `wide`: it reads every triple that matches it (ReadAudit). */
+export type AuditedRead = readonly [string | undefined, string | undefined, string | undefined, wide?: WideRead]
 
 /** Index named Turtle graphs (name -> text) by the subjects and predicates they state. */
 export function graphIndex(graphs: Record<string, string>): GraphIndex {
@@ -46,6 +49,7 @@ export function graphIndex(graphs: Record<string, string>): GraphIndex {
   }
   const byObject = new Map<string, Set<string>>()
   const byObjectStatement = new Map<string, Set<string>>()
+  const byPredicate = new Map<string, Set<string>>()
   const declaring = new Set<string>()
   const classes = new Map<string, Set<string>>()
   const classOf = (c: string) => {
@@ -56,6 +60,7 @@ export function graphIndex(graphs: Record<string, string>): GraphIndex {
   for (const [name, text] of Object.entries(graphs)) {
     for (const q of new Parser().parse(text) as Quad[]) {
       const p = q.predicate.value
+      add(byPredicate, p, name)
       if ((p === RDF_TYPE && q.object.value === NS.per + 'Policy') || (p === NS.nav + 'carriedBy' && q.object.value.startsWith(NS.per)) || p === NS.file + 'keptIn') declaring.add(name)
       if (q.object.termType === 'NamedNode') {
         // (What a style rule applies to is read by the stylesheet's compiler, which has every graph.)
@@ -70,7 +75,7 @@ export function graphIndex(graphs: Record<string, string>): GraphIndex {
       if (q.predicate.value === RDFS_SUBCLASS && q.object.termType === 'NamedNode') classOf(q.subject.value).add(q.object.value), classOf(q.object.value)
     }
   }
-  return { names: Object.keys(graphs), bySubject, byStatement, byObject, byObjectStatement, classes, declaring }
+  return { names: Object.keys(graphs), bySubject, byStatement, byObject, byObjectStatement, byPredicate, classes, declaring }
 }
 
 /**
@@ -86,9 +91,13 @@ export function neededGraphs(index: GraphIndex, engine: Engine, store: GraphStor
   const subjects = new Set<string>()
   // What a rule read that its trace does not record (src/engine/context.ts auditReads): by its
   // subject, or by its object (a link into a node from another graph).
-  for (const [s, p, o] of audited) {
+  // A wide pattern that names only its predicate reads every triple with it (a view over the whole
+  // graph: every component class and its renderings; every key binding, #721). Except rdf:type, which
+  // nearly every graph states: like a pattern that names no predicate, it is left to the check.
+  for (const [s, p, o, wide] of audited) {
     if (s !== undefined) for (const n of (p === undefined ? index.bySubject.get(s) : index.byStatement.get(s + ' ' + p)) ?? []) need.add(n)
     else if (o !== undefined) for (const n of (p === undefined ? index.byObject.get(o) : index.byObjectStatement.get(o + ' ' + p)) ?? []) need.add(n)
+    else if (wide && p !== undefined && p !== RDF_TYPE) for (const n of index.byPredicate.get(p) ?? []) need.add(n)
   }
   for (const { subject, focus, predicates } of engine.tracedReads()) {
     if (focus === engine.agent.value) continue
