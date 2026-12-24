@@ -1831,7 +1831,8 @@ ui:doc-iv-more a c:Text ; c:label "docs/IVM.md in the repository has the full de
 
 # --- Tools ---
 ui:doc-tools a c:Stack ; pos:direction pos:Column ; pos:gap tok:space-4 ;
-    c:children ( ui:doc-to-h ui:doc-to-1 ui:doc-to-unmanaged ui:doc-to-keys ui:doc-to-2 ) .
+    c:children ( ui:doc-to-h ui:doc-to-1 ui:doc-to-unmanaged ui:doc-to-keys ui:doc-to-2
+                 ui:doc-to-dev-h ui:doc-to-dev-1 ui:doc-to-dev-sh ui:doc-to-dev-2 ui:doc-to-dev-3 ui:doc-to-dev-more ) .
 ui:doc-to-h a c:Heading ; c:level 1 ; c:label "Tools" .
 ui:doc-to-1 a c:Text ; c:label "The tools are on every page, in a window docked to the bottom: the Inspector (the rendered element, its provenance and the rule that made it, for whatever you hover), a SPARQL workbench over the live graph, Activity and the Change log, and the Engine (store, rule implementations, layers). Each tab can be torn off into its own window." .
 ui:doc-to-unmanaged a c:Text ; c:label "The Inspector's other view, Not made by Semblance, finds what on the page no rendering made: elements host code inserted, what an extension injected, a hosted library's own elements and embedded media. While it is shown it walks the page, and again as the page changes, and puts each finding in the graph (um:Finding, in the rendered graph); a data grid lists them by category, with a count of each, islands listed apart (made by Semblance, to show what they mount), and selecting one outlines it on the page and highlights the nearest element Semblance made. Tests ask the same of a page or a component: surveyUnmanaged and unmanagedElements, from the web entry." .
@@ -1840,6 +1841,16 @@ ui:doc-to-key-items ui:k-tools "⌘. - open or close the tools" ; ui:k-here "⌘
     ui:k-pause "Z - pause or resume the inspector" ; ui:k-off "⇧Z - turn the inspector off or on" ; ui:k-private "⌘⇧H - private mode" .
 ui:k-tools rdfs:label "Tools" . ui:k-here rdfs:label "Inspect here" . ui:k-pause rdfs:label "Pause" . ui:k-off rdfs:label "Off" . ui:k-private rdfs:label "Private" .
 ui:doc-to-2 a c:Text ; c:label "Below every page, the status bar shows what the last interaction cost - rule runs, DOM operations, milliseconds - and what memory holds." .
+ui:doc-to-dev-h a c:Heading ; c:level 2 ; c:label "In your own app: Semblance DevTools" .
+ui:doc-to-dev-1 a c:Text ; c:label "Semblance DevTools is a panel in Chrome's DevTools for any Semblance app: its components, what every interaction did, a SPARQL workbench and what the rules cost. It is in development and not in the Chrome Web Store yet, so build it from the repository:" .
+ui:doc-to-dev-sh a c:Code ; c:block true ; c:language "shell" ; c:label """git clone https://github.com/inferal-oss/semblance.git
+cd semblance
+npm ci
+npm run engine:build -- wat
+npm run build --prefix packages/devtools""" .
+ui:doc-to-dev-2 a c:Text ; c:label "Then open chrome://extensions, turn on Developer mode, choose Load unpacked and pick the packages/devtools/dist folder. Open DevTools on a page with a Semblance app (this one will do) and choose the Semblance panel; if DevTools was open already, close it and open it again." .
+ui:doc-to-dev-3 a c:Text ; c:label "It finds an app in a development build at once, and a production build that is mounted with devtools: true, which lets any script on the page read the app's graph. For any other, the panel offers to look with Chrome's debugger." .
+ui:doc-to-dev-more a c:Link ; c:href "https://github.com/inferal-oss/semblance/blob/main/docs/DEVTOOLS.md" ; c:label "docs/DEVTOOLS.md: installing, updating and what is in the panel" .
 
 # --- Performance (live) ---
 ui:doc-performance a c:Stack ; pos:direction pos:Column ; pos:gap tok:space-4 ;

@@ -223,11 +223,11 @@ export function generateGuide(): { components: GuideComponent[]; files: Map<stri
         .join('\n'),
     ].join('\n\n') + '\n',
   )
-  // In the tables of needs, each component's name links its page.
+  // In the tables of needs, each component's name links its page, and each whole app's name its file.
   const pages = new Map(components.map((c) => [c.name, c.file]))
   files.set(
     'README.md',
-    read('docs/USING.md').replace(/^\|.*$/gm, (row) => row.replace(/`c:([A-Z]\w+)`/g, (code, name: string) => (pages.has(name) ? `[${code}](${pages.get(name)})` : code))),
+    read('docs/USING.md').replace(/^\|.*$/gm, (row) => row.replace(/`c:([A-Z]\w+)`/g, (code, name: string) => (pages.has(name) ? `[${code}](${pages.get(name)})` : code)).replace(/`([\w-]+\.ttl)`/g, (code, name: string) => (files.has('examples/' + name) ? `[${code}](examples/${name})` : code))),
   )
   return { components, files }
 }

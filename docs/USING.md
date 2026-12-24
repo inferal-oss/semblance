@@ -372,3 +372,10 @@ In `examples/`: each a complete page in one file, with comments. Take the one ne
 | a document to read, with its contents | `reader.ttl` |
 | what happened, live | `activity.ttl` |
 | pictures | `photos.ttl` |
+| a list of things to do, on the screen and as text | `todo.ttl` |
+| a page in several languages | `localized.ttl` |
+| a form made from a SHACL shape; a dataset edited as structure | `shapes.ttl`; `rdf.ttl` |
+| a spreadsheet with formulas | `sheet.ttl` |
+| an outline several people write at once | `collab.ttl` |
+| a block editor with a block type of your own | `blocks.ttl` |
+| a log that grows past what memory holds | `archive.ttl` |

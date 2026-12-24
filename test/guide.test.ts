@@ -66,10 +66,11 @@ describe('the guide', () => {
         for (const [, to] of text.replace(/^```[\s\S]*?^```$/gm, '').matchAll(/\]\((?!https?:|#)([^)#\s]+)/g)) expect(files.has(new URL(to!, 'file:///' + path).pathname.slice(1)), `${path}: ${to}`).toBe(true)
   })
 
-  it('carries the whole apps it lists', () => {
+  it('lists every whole app it carries, each linked to its file', () => {
     const listed = [...using.slice(using.indexOf('## Whole apps')).matchAll(/`([\w-]+\.ttl)`/g)].map((m) => 'examples/' + m[1])
     expect(listed.length).toBeGreaterThan(8)
-    for (const f of listed) expect(files.has(f), f).toBe(true)
+    expect([...listed].sort()).toEqual([...files.keys()].filter((f) => f.startsWith('examples/')).sort())
+    for (const f of listed) expect(files.get('README.md'), f).toContain(`](${f})`)
   })
 })
 

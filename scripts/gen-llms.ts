@@ -40,6 +40,7 @@ const GUIDES: [string, string, string][] = [
   ['Migrations', 'docs/MIGRATIONS.md', 'moving an app across framework versions, forward and back'],
   ['Getting started', 'docs/GETTING-STARTED.md', 'build a small app with a component of its own'],
   ['Building components', 'docs/COMPONENTS.md', 'rules, reactions, layers and integrating with your app'],
+  ['Semblance DevTools', 'docs/DEVTOOLS.md', 'installing the Chrome DevTools panel, and which apps it finds'],
   ['Foreign components', 'docs/FOREIGN.md', 'web components and framework components as parts of a Semblance UI'],
   ['Safe authoring', 'docs/SAFETY.md', 'what a graph from an untrusted author may and may not render'],
   ['Maintained views (IVM)', 'docs/IVM.md', 'incremental view maintenance under SPARQL views'],
