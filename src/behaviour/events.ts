@@ -69,6 +69,22 @@ export interface Handled {
   delta: Delta
 }
 
+/** One event's turn, as an observer sees it (EventBus.onTurn): recorded or not. */
+export interface Turn {
+  type: string
+  target: string
+  /** Whether it became a member of the change log. */
+  recorded: boolean
+  /** Every reaction that was tried, in order, and what it asked for: none added or removed is one that did nothing. */
+  tried: { reaction: string; added: number; removed: number; ms: number }[]
+  /** The change that was applied. */
+  added: number
+  removed: number
+  /** Rule evaluations it took, and how long the whole turn did. */
+  runs: number
+  ms: number
+}
+
 interface Reaction {
   iri: string
   when: string
@@ -265,6 +281,20 @@ export class EventBus {
     return this.f.namedNode(this.opts.stream ?? BEH.ChangeLog)
   }
 
+  private readonly turnListeners = new Set<(turn: Turn) => void>()
+  /** What the reactions of the events being handled did, innermost last; kept only while someone listens. */
+  private readonly trying: Turn['tried'][] = []
+
+  /**
+   * Hear of every event handled, those no reaction acted on included (the change log has only what
+   * changed something): for a tool. An event raised while handling another is a turn of its own,
+   * reported first. Nothing is collected while no one listens.
+   */
+  onTurn(listener: (turn: Turn) => void): () => void {
+    this.turnListeners.add(listener)
+    return () => void this.turnListeners.delete(listener)
+  }
+
   /** Record an event on `target`, apply its reactions, and append it to the change log. */
   emit(type: string, target: string, detail: EventDetail = {}, reactions?: Reaction[]): Handled {
     // An effect's late answer (an upload, the host's full screen, a widget) after the runtime ended.
@@ -283,12 +313,20 @@ export class EventBus {
     const runs = () => this.runtime.projections.reduce((n, p) => n + p.engine.stats.ruleRuns, 0)
     const before = runs()
     this.depth++
+    const tried: Turn['tried'] | undefined = this.turnListeners.size ? [] : undefined
+    if (tried) this.trying.push(tried)
+    const t0 = tried ? performance.now() : 0
     let handled: Handled
     try {
       // An event, its reactions and the tick they cause are one turn of the watchdog's budget.
       handled = this.runtime.watchdog.turn(() => this.emitWatched(type, target, detail, reactions))
     } finally {
       this.depth--
+      if (tried) this.trying.pop()
+    }
+    if (tried) {
+      const turn: Turn = { type, target, recorded: handled.recorded, tried, added: handled.delta.add.length, removed: handled.delta.remove.length, runs: runs() - before, ms: performance.now() - t0 }
+      for (const l of [...this.turnListeners]) l(turn)
     }
     // On the page's timeline (DevTools, scripts/interactions.ts): which event and how many rule runs
     // it took (an event raised while handling another counts in that one). Only the latest is kept
@@ -369,7 +407,9 @@ export class EventBus {
         // Reactions are atomic (they see the state before the event); each is timed, so a slow one is blamed.
         const t0 = wd.clock()
         const d = this.react(r, event, nn(target))
-        wd.note('reaction', r.iri, target, 1, wd.clock() - t0)
+        const ms = wd.clock() - t0
+        wd.note('reaction', r.iri, target, 1, ms)
+        this.trying.at(-1)?.push({ reaction: r.iri, added: d.add.length, removed: d.remove.length, ms })
         if (!d.add.length && !d.remove.length) continue
         acted.push(r)
         changes.push(d)

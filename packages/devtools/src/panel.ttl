@@ -1,0 +1,73 @@
+@prefix dt: <https://semblance.dev/ns/devtools#> .
+@prefix sem: <https://semblance.dev/ns/core#> .
+@prefix c: <https://semblance.dev/ns/component#> .
+@prefix pos: <https://semblance.dev/ns/position#> .
+@prefix sty: <https://semblance.dev/ns/style#> .
+@prefix tok: <https://semblance.dev/ns/token#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# The panel. What it knows of the inspected page is records of its own (dt:Node, dt:Statement,
+# dt:Turn), each naming a term of the page's graph by a string: never the page's own triples, whose
+# components would render and whose reactions would run here. src/panel.ts writes them.
+
+dt:Node a owl:Class ; rdfs:label "Component"@en ; rdfs:comment "A component the inspected page shows."@en .
+dt:parent a owl:ObjectProperty ; rdfs:domain dt:Node ; rdfs:range dt:Node ; rdfs:comment "The component it is shown in."@en .
+dt:kind a owl:DatatypeProperty ; rdfs:domain dt:Node ; rdfs:label "class"@en ; rdfs:comment "The class it is of, shortened."@en .
+dt:iri a owl:DatatypeProperty ; rdfs:domain dt:Node ; rdfs:label "IRI"@en ; rdfs:comment "Its IRI in the inspected graph."@en .
+dt:Statement a owl:Class ; rdfs:comment "What the inspected graph says about the selected component."@en .
+dt:predicate a owl:DatatypeProperty ; rdfs:domain dt:Statement .
+dt:object a owl:DatatypeProperty ; rdfs:domain dt:Statement .
+dt:Turn a owl:Class ; rdfs:comment "One event the inspected page handled, whether or not anything came of it."@en .
+dt:sequence a owl:DatatypeProperty ; rdfs:domain dt:Turn ; rdfs:range xsd:integer .
+dt:event a owl:DatatypeProperty ; rdfs:domain dt:Turn .
+dt:target a owl:DatatypeProperty ; rdfs:domain dt:Turn .
+dt:outcome a owl:DatatypeProperty ; rdfs:domain dt:Turn ; rdfs:comment "What came of it: the change, or why there was none."@en .
+dt:reactions a owl:DatatypeProperty ; rdfs:domain dt:Turn ; rdfs:comment "The reactions tried, each with what it asked for."@en .
+dt:runs a owl:DatatypeProperty ; rdfs:domain dt:Turn ; rdfs:range xsd:integer .
+dt:ms a owl:DatatypeProperty ; rdfs:domain dt:Turn ; rdfs:range xsd:decimal .
+dt:selected a owl:ObjectProperty ; rdfs:range dt:Node ; rdfs:label "Selected"@en .
+dt:status a owl:DatatypeProperty ; rdfs:label "page"@en .
+
+dt:session dt:status "connecting" .
+dt:root a dt:Node ; rdfs:label "Page" .
+
+dt:panel a c:Stack ; pos:direction pos:Column ; pos:gap tok:space-3 ; pos:inset tok:space-3 ;
+    c:children ( dt:figures dt:views ) .
+dt:figures a c:Metrics ; c:of dt:session ; c:fields ( dt:status ) .
+dt:views a c:Tabs ; c:tabs ( dt:componentsTab dt:timelineTab ) ; c:selected dt:componentsTab .
+dt:componentsTab a c:Tab ; c:label "Components" , "Компоненти"@uk , "Komponenten"@de , "المكونات"@ar ; c:content dt:components .
+dt:timelineTab a c:Tab ; c:label "Interactions" , "Взаємодії"@uk , "Interaktionen"@de , "التفاعلات"@ar ; c:content dt:timeline .
+
+dt:components a c:SplitView ; c:ratio 0.5 ; c:label "components and the selected one" ; c:primary dt:tree ; c:secondary dt:details .
+dt:tree a c:Tree ; c:label "Components" , "Компоненти"@uk , "Komponenten"@de , "المكونات"@ar ;
+    c:of dt:root ; c:parentProperty dt:parent ; c:detailProperty dt:kind ; c:expandedNode dt:root ;
+    c:controls dt:session ; c:property dt:selected .
+dt:details a c:Table ; c:label "What the graph says" , "Що каже граф"@uk , "Was der Graph sagt"@de , "ما يقوله الرسم البياني"@ar ;
+    c:query dt:statements ; c:dataset dt:session ; c:tableColumns ( dt:col-predicate dt:col-object ) ;
+    c:emptyText "Select a component, here or in the Elements panel." , "Виберіть компонент тут або на панелі Elements."@uk ,
+        "Wählen Sie eine Komponente, hier oder im Bereich „Elements“."@de , "حدّد مكوّنًا هنا أو في لوحة Elements."@ar .
+dt:col-predicate a c:Column ; c:variable "predicate" ; c:format "code" ; c:label "Property" , "Властивість"@uk , "Eigenschaft"@de , "الخاصية"@ar .
+dt:col-object a c:Column ; c:variable "object" ; c:label "Value" , "Значення"@uk , "Wert"@de , "القيمة"@ar .
+dt:statements a sem:View ; rdfs:label "what the inspected graph says about the selected component"@en ;
+    sem:select """PREFIX dt: <https://semblance.dev/ns/devtools#>
+SELECT ?predicate ?object WHERE { ?s a dt:Statement ; dt:predicate ?predicate ; dt:object ?object } ORDER BY ?predicate ?object""" .
+
+dt:timeline a c:Table ; c:label "Interactions" , "Взаємодії"@uk , "Interaktionen"@de , "التفاعلات"@ar ;
+    c:query dt:turns ; c:dataset dt:session ;
+    c:tableColumns ( dt:col-sequence dt:col-event dt:col-target dt:col-outcome dt:col-reactions dt:col-runs dt:col-ms ) ;
+    c:emptyText "Use the page: every event it handles is listed, those nothing came of too." , "Користуйтеся сторінкою: тут буде кожна оброблена подія, навіть безрезультатна."@uk ,
+        "Benutzen Sie die Seite: Jedes behandelte Ereignis erscheint hier, auch folgenlose."@de , "استخدم الصفحة: يظهر هنا كل حدث تعالجه، حتى ما لم ينتج عنه شيء."@ar .
+dt:col-sequence a c:Column ; c:variable "sequence" ; c:align "end" ; c:label "#" .
+dt:col-event a c:Column ; c:variable "event" ; c:format "code" ; c:label "Event" , "Подія"@uk , "Ereignis"@de , "الحدث"@ar .
+dt:col-target a c:Column ; c:variable "target" ; c:format "code" ; c:label "Component" , "Компонент"@uk , "Komponente"@de , "المكوّن"@ar .
+dt:col-outcome a c:Column ; c:variable "outcome" ; c:label "Outcome" , "Результат"@uk , "Ergebnis"@de , "النتيجة"@ar .
+dt:col-reactions a c:Column ; c:variable "reactions" ; c:label "Reactions tried" , "Випробувані реакції"@uk , "Versuchte Reaktionen"@de , "التفاعلات المجرّبة"@ar .
+dt:col-runs a c:Column ; c:variable "runs" ; c:align "end" ; c:format "number" ; c:label "Rule runs" , "Запуски правил"@uk , "Regelläufe"@de , "تشغيلات القواعد"@ar .
+dt:col-ms a c:Column ; c:variable "ms" ; c:align "end" ; c:format "number" ; c:unit "ms" ; c:label "Time" , "Час"@uk , "Zeit"@de , "الوقت"@ar .
+dt:turns a sem:View ; rdfs:label "the events the inspected page handled, newest first"@en ;
+    sem:select """PREFIX dt: <https://semblance.dev/ns/devtools#>
+SELECT ?sequence ?event ?target ?outcome ?reactions ?runs ?ms WHERE {
+  ?t a dt:Turn ; dt:sequence ?sequence ; dt:event ?event ; dt:target ?target ; dt:outcome ?outcome ; dt:reactions ?reactions ; dt:runs ?runs ; dt:ms ?ms
+} ORDER BY DESC(?sequence)""" .

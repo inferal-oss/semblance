@@ -1,0 +1,8 @@
+{
+  "manifest_version": 3,
+  "name": "Semblance DevTools",
+  "version": "0.1.0",
+  "description": "Inspect Semblance apps: their components, and what every interaction did.",
+  "devtools_page": "devtools.html",
+  "content_security_policy": { "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'" }
+}
