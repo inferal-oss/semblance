@@ -1,6 +1,7 @@
 @prefix dt: <https://semblance.dev/ns/devtools#> .
 @prefix sem: <https://semblance.dev/ns/core#> .
 @prefix c: <https://semblance.dev/ns/component#> .
+@prefix beh: <https://semblance.dev/ns/behaviour#> .
 @prefix pos: <https://semblance.dev/ns/position#> .
 @prefix sty: <https://semblance.dev/ns/style#> .
 @prefix tok: <https://semblance.dev/ns/token#> .
@@ -30,11 +31,41 @@ dt:ms a owl:DatatypeProperty ; rdfs:domain dt:Turn ; rdfs:range xsd:decimal .
 dt:selected a owl:ObjectProperty ; rdfs:range dt:Node ; rdfs:label "Selected"@en .
 dt:status a owl:DatatypeProperty ; rdfs:label "page"@en .
 
+dt:page a owl:ObjectProperty ; rdfs:comment "Whether the inspected page has an app the panel can reach (dt:Found, dt:NotFound); none while it is asked."@en .
+dt:search a owl:ObjectProperty ; rdfs:comment "The search for an app that does not offer itself: dt:Requested, dt:Searching, or how it ended (dt:Nothing, dt:Failed)."@en .
+dt:failure a owl:DatatypeProperty ; rdfs:comment "Why the search could not be made."@en .
+
 dt:session dt:status "connecting" .
 dt:root a dt:Node ; rdfs:label "Page" .
 
 dt:panel a c:Stack ; pos:direction pos:Column ; pos:gap tok:space-3 ; pos:inset tok:space-3 ;
-    c:children ( dt:figures dt:views ) .
+    c:children ( dt:figures dt:body ) .
+dt:body a c:Switch ; c:controls dt:session ; c:property dt:page ;
+    c:cases ( [ c:when dt:Found ; c:content dt:views ] [ c:when dt:NotFound ; c:content dt:none ] ) .
+
+# No app offers itself: it may be a production build. The debugger can still find it.
+dt:none a c:Stack ; pos:direction pos:Column ; pos:gap tok:space-3 ; c:children ( dt:offer dt:progress ) .
+dt:offer a c:EmptyState ; c:icon "?" ;
+    c:label "No Semblance app offers itself here" , "Жоден застосунок Semblance тут не відкрив себе"@uk , "Hier bietet sich keine Semblance-App an"@de , "لا يوجد تطبيق Semblance يعرض نفسه هنا"@ar ;
+    c:help "Production builds do not, by default. Chrome's debugger can look for one: a bar says so while it does, and an app it finds can be read by any script on the page until it is reloaded." ,
+        "Робочі збірки типово цього не роблять. Його може пошукати налагоджувач Chrome: доти видно попередження, а знайдений застосунок зможе читати будь-який скрипт сторінки, доки її не перезавантажать."@uk ,
+        "Produktions-Builds tun das standardmäßig nicht. Der Debugger von Chrome kann danach suchen: Solange weist eine Leiste darauf hin, und eine gefundene App ist bis zum Neuladen für jedes Skript der Seite lesbar."@de ,
+        "لا تفعل ذلك إصدارات الإنتاج افتراضيًا. يمكن لمصحّح Chrome البحث عنه: يظهر شريط أثناء ذلك، ويصبح التطبيق الذي يُعثر عليه قابلاً للقراءة من أي نص برمجي في الصفحة حتى إعادة تحميلها."@ar ;
+    c:children ( dt:find ) .
+dt:find a c:Button ; sty:intent sty:Primary ;
+    c:label "Find it with the debugger" , "Знайти налагоджувачем"@uk , "Mit dem Debugger suchen"@de , "البحث بالمصحّح"@ar .
+dt:Find a beh:Reaction ; beh:when beh:Click ; beh:source dt:find ;
+    rdfs:comment "Asks the host for the search, unless one is under way."@en ;
+    beh:deletes """PREFIX dt: <https://semblance.dev/ns/devtools#>
+CONSTRUCT { dt:session dt:search ?was } WHERE { dt:session dt:search ?was FILTER(?was NOT IN (dt:Requested, dt:Searching)) }""" ;
+    beh:inserts """PREFIX dt: <https://semblance.dev/ns/devtools#>
+CONSTRUCT { dt:session dt:search dt:Requested } WHERE { FILTER NOT EXISTS { dt:session dt:search dt:Searching } }""" .
+dt:progress a c:Switch ; c:controls dt:session ; c:property dt:search ;
+    c:cases ( [ c:when dt:Searching ; c:content dt:searching ] [ c:when dt:Nothing ; c:content dt:nothing ] [ c:when dt:Failed ; c:content dt:failed ] ) .
+dt:searching a c:Text ; c:label "Searching…" , "Пошук…"@uk , "Suche läuft…"@de , "جارٍ البحث…"@ar .
+dt:nothing a c:Text ; c:label "The debugger found no Semblance app either." , "Налагоджувач теж не знайшов застосунку Semblance."@uk ,
+    "Auch der Debugger hat keine Semblance-App gefunden."@de , "لم يعثر المصحّح أيضًا على تطبيق Semblance."@ar .
+dt:failed a c:DescriptionList ; c:of dt:session ; c:fields ( dt:failure ) .
 dt:figures a c:Metrics ; c:of dt:session ; c:fields ( dt:status ) .
 dt:views a c:Tabs ; c:tabs ( dt:componentsTab dt:timelineTab ) ; c:selected dt:componentsTab .
 dt:componentsTab a c:Tab ; c:label "Components" , "Компоненти"@uk , "Komponenten"@de , "المكونات"@ar ; c:content dt:components .

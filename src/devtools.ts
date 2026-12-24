@@ -1,7 +1,7 @@
 // What a page shows to Semblance DevTools (packages/devtools, #724): a registry of the runtimes on it.
 //
-// An app that opts in (mount({ devtools: true }), or exposeToDevtools for a host without mount) is
-// in the registry until it ends. The registry holds the app's own objects and does nothing itself:
+// An app mounted in a build that is not a production one, or with mount({ devtools: true }), is in the
+// registry until it ends (exposeToDevtools for a host without mount). The registry holds the app's own objects and does nothing itself:
 // no listener, no copy, no message. The extension's agent, which the panel evaluates in the page,
 // reads it. Versioned, since a page and the extension are released apart.
 import type { EventBus } from './behaviour/events.ts'
@@ -32,6 +32,18 @@ export interface DevtoolsRegistry {
   apps: Map<number, InspectedApp>
   /** The id the next app gets. */
   next: number
+}
+
+/**
+ * Whether this is a build for development: apps are exposed by default there, and only there. Bundlers
+ * write process.env.NODE_ENV in place; a page without one has no process, and counts as production.
+ */
+export function developmentBuild(): boolean {
+  try {
+    return process.env.NODE_ENV !== 'production'
+  } catch {
+    return false
+  }
 }
 
 /** Put an app in the page's registry. Returns what takes it out again; the runtime ending does too. */

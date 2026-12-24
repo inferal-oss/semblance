@@ -14,7 +14,11 @@ export default mergeConfig(
       target: 'chrome120',
       outDir: resolve(here, 'dist'),
       emptyOutDir: true,
-      rollupOptions: { input: { devtools: resolve(here, 'devtools.html'), panel: resolve(here, 'panel.html') } },
+      rollupOptions: {
+        input: { devtools: resolve(here, 'devtools.html'), panel: resolve(here, 'panel.html'), background: resolve(here, 'src/background.ts') },
+        // The manifest names the service worker.
+        output: { entryFileNames: (chunk: { name: string }) => (chunk.name === 'background' ? 'background.js' : 'assets/[name]-[hash].js') },
+      },
     },
   },
 )

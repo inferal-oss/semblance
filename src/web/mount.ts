@@ -1,7 +1,7 @@
 import { EventBus, type Handled, type ReactionFn } from '../behaviour/events.ts'
 import { migrateAuthored, readRetired } from '../retired.ts'
 import type { FnRule } from '../engine/context.ts'
-import { exposeToDevtools } from '../devtools.ts'
+import { developmentBuild, exposeToDevtools } from '../devtools.ts'
 import { DEFAULT_LAYERS, MOD, NS } from '../ns.ts'
 import { Islands, type IslandAdapter, type WidgetLike } from '../foreign.ts'
 import { DomRenderer } from '../render/dom.ts'
@@ -148,8 +148,9 @@ export interface MountOptions {
   sources?: Omit<RemoteSourcesOptions, 'bus' | 'onChange' | 'trusted'>
   /**
    * Let Semblance DevTools find this app (src/devtools.ts): it is in the page's registry until it is
-   * unmounted. Off by default: any script on the page can read the registry, and through it the
-   * whole graph, what is not shown included.
+   * unmounted. By default in every build but a production one (process.env.NODE_ENV): any script on
+   * the page can read the registry, and through it the whole graph, what is not shown included. True
+   * exposes a production app too; false exposes none.
    */
   devtools?: boolean
 }
@@ -435,7 +436,7 @@ export async function mount(element: HTMLElement, opts: MountOptions): Promise<M
   const detachPressure = pressure.attach()
   // What the visitor did before now (a click, typing) happens now, on the adopted nodes.
   const takeover = adopted && { nodes: adopted.nodes, mismatches: adopted.mismatches, replayed: adopted.replay() }
-  const conceal = opts.devtools ? exposeToDevtools({ root: opts.root, runtime, projection, renderer, bus, flush }) : undefined
+  const conceal = (opts.devtools ?? developmentBuild()) ? exposeToDevtools({ root: opts.root, runtime, projection, renderer, bus, flush }) : undefined
   mark('interactive')
 
   return {

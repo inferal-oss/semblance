@@ -3,7 +3,7 @@
 import { readFileSync } from 'node:fs'
 import { parseHTML } from 'linkedom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { DEVTOOLS_REGISTRY, type DevtoolsRegistry } from '../src/devtools.ts'
+import { DEVTOOLS_REGISTRY, exposeToDevtools, type DevtoolsRegistry } from '../src/devtools.ts'
 import { appOntology } from '../src/node/load.ts'
 import { mount, type MountedApp, type MountOptions } from '../src/web/mount.ts'
 import { Connection } from '../packages/devtools/src/connection.ts'
@@ -21,6 +21,7 @@ beforeEach(() => void delete (globalThis as { [DEVTOOLS_REGISTRY]?: DevtoolsRegi
 afterEach(() => {
   for (const app of apps.splice(0)) app.unmount()
   vi.unstubAllGlobals()
+  vi.unstubAllEnvs()
 })
 
 async function mounted(opts: MountOptions) {
@@ -49,21 +50,35 @@ function connect() {
   return { connection, sent }
 }
 
-async function panel() {
-  const page = await inspected()
-  const tool = await mounted({ root: DT + 'panel', graphs: [panelGraph] })
+async function panel(find?: () => Promise<number>, exposed = true) {
+  const page = await inspected(exposed)
+  const tool = await mounted({ root: DT + 'panel', graphs: [panelGraph], devtools: false })
   const { connection, sent } = connect()
-  return { page, tool, sent, panel: new Panel(tool.app, connection), text: () => tool.document.getElementById('app')!.textContent! }
+  return { page, tool, sent, panel: new Panel(tool.app, connection, find), text: () => tool.document.getElementById('app')!.textContent! }
 }
 
 describe('the registry', () => {
-  it('has an app that asks for it until it is unmounted, and no other', async () => {
+  it('has an app until it is unmounted, unless it is kept out', async () => {
     await inspected(false)
     expect(registry()).toBeUndefined()
     const { app } = await inspected()
     expect([...registry()!.apps.values()].map((a) => [a.root, a.runtime])).toEqual([[HELLO + 'page', app.runtime]])
     app.unmount()
     expect(registry()!.apps.size).toBe(0)
+  })
+})
+
+describe('the default', () => {
+  it('exposes an app in every build but a production one, which can ask for it', async () => {
+    const page = (devtools?: boolean) => mounted({ root: HELLO + 'page', graphs: hello, ...(devtools === undefined ? {} : { devtools }) })
+    vi.stubEnv('NODE_ENV', 'production')
+    await page()
+    expect(registry()).toBeUndefined()
+    await page(true)
+    expect(registry()!.apps.size).toBe(1)
+    vi.stubEnv('NODE_ENV', 'development')
+    await page()
+    expect(registry()!.apps.size).toBe(2)
   })
 })
 
@@ -141,5 +156,31 @@ describe('the panel', () => {
     h.page.app.unmount()
     await h.panel.step()
     expect(h.tool.app.store.match(null, nn(DT + 'outcome'), null)).toEqual([])
+  })
+
+  it('offers the debugger when no app is exposed, and says how the search ended', async () => {
+    let answer: () => Promise<number> = async () => 0
+    const h = await panel(() => answer(), false)
+    const find = async () => {
+      h.tool.click([...h.tool.document.querySelectorAll('button')].find((b) => b.textContent!.includes('Find it with the debugger'))!)
+      await h.panel.search()
+      h.tool.app.flush()
+    }
+    await h.panel.step()
+    expect(h.text()).toContain('No Semblance app offers itself here')
+    await find()
+    expect(h.text()).toContain('found no Semblance app either')
+    answer = async () => { throw new Error('Another debugger is attached') }
+    await find()
+    expect(h.text()).toContain('Another debugger is attached')
+    // What the search does when it finds one: the app is in the registry, and the panel shows it.
+    answer = async () => {
+      const { runtime, projection, renderer, bus } = h.page.app
+      exposeToDevtools({ root: HELLO + 'page', runtime, projection, renderer, bus, flush: () => renderer.flush() })
+      return 1
+    }
+    await find()
+    expect(h.text()).toContain('Interactions')
+    expect(h.text()).not.toContain('No Semblance app offers itself here')
   })
 })

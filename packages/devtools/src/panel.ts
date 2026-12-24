@@ -33,6 +33,8 @@ export class Panel {
   constructor(
     private readonly app: MountedApp,
     private readonly connection: Connection,
+    /** Look for apps that are not in the page's registry (find.ts), and put them there: how many. */
+    private readonly find: () => Promise<number> = async () => 0,
   ) {}
 
   private get f() {
@@ -63,7 +65,9 @@ export class Panel {
       this.turns = []
     }
     const app = p?.apps.find((a) => a.id === this.shown?.app) ?? p?.apps[0]
-    this.status(!p ? 'no Semblance app to inspect' : app ? short(app.root) : 'no app is mounted')
+    this.state('status', this.f.literal(app ? short(app.root) + (app.interactions ? '' : ' (its version of Semblance does not report interactions)') : 'no app found'))
+    this.state('page', this.nn(DT + (app ? 'Found' : 'NotFound')))
+    if (app) this.state('search')
     if (!app) {
       this.after = 0
       this.shown = undefined
@@ -83,6 +87,23 @@ export class Panel {
     }
     await this.follow()
     this.app.flush()
+  }
+
+  /** Search with the debugger, when the panel was asked to (dt:search). */
+  async search(): Promise<void> {
+    if (!this.app.store.match(this.nn(DT + 'session'), this.nn(DT + 'search'), this.nn(DT + 'Requested')).length) return
+    this.state('search', this.nn(DT + 'Searching'))
+    this.app.flush()
+    let found = 0
+    let failure: unknown
+    try {
+      found = await this.find()
+    } catch (e) {
+      failure = e
+    }
+    this.state('search', found ? undefined : this.nn(DT + (failure ? 'Failed' : 'Nothing')))
+    this.state('failure', failure ? this.f.literal(failure instanceof Error ? failure.message : String(failure)) : undefined)
+    await this.step()
   }
 
   /** Show the component selected in the tree (dt:selected), and outline it on the page. */
@@ -112,10 +133,11 @@ export class Panel {
     this.app.flush()
   }
 
-  private status(text: string) {
-    const old = this.app.store.match(this.nn(DT + 'session'), this.nn(DT + 'status'), null)
-    if (old.length === 1 && old[0]!.object.value === text) return
-    this.app.runtime.apply({ remove: old, add: [this.say(DT + 'session', DT + 'status', text)] })
+  /** Say one thing about the session, in place of what was said; nothing takes it back. */
+  private state(property: string, value?: Quad['object']) {
+    const old = this.app.store.match(this.nn(DT + 'session'), this.nn(DT + property), null)
+    if (value ? old.length === 1 && old[0]!.object.equals(value) : !old.length) return
+    this.app.runtime.apply({ remove: old, add: value ? [this.f.quad(this.nn(DT + 'session'), this.nn(DT + property), value)] : [] })
   }
 
   private showTree(app: number, tree: ComponentNode[]) {

@@ -10,6 +10,8 @@ export interface AppInfo {
   root: string
   /** Goes up when the page was patched: the components may differ from the last tree. */
   revision: number
+  /** Whether its version of Semblance reports interactions (EventBus.onTurn). */
+  interactions: boolean
 }
 export interface TurnRecord extends Turn {
   app: number
@@ -52,7 +54,7 @@ export interface Agent {
 }
 
 /** Raised with every change of the agent, so a page holding an older one gets this one. */
-export const AGENT_VERSION = '1'
+export const AGENT_VERSION = '2'
 
 export function agent(version: string): Agent | null {
   type Registry = { protocol: number; apps: Map<number, InspectedApp>; agent?: Agent & { stop(): void } }
@@ -75,13 +77,14 @@ export function agent(version: string): Agent | null {
     for (const [id, w] of watched) if (registry.apps.get(id) !== w.app) w.stop(), watched.delete(id)
     for (const [id, app] of registry.apps) {
       if (watched.has(id)) continue
-      const offTurn = app.bus.onTurn((t) => {
+      // An app found by the debugger may be of a version that has no onTurn.
+      const offTurn = app.bus.onTurn?.((t) => {
         turns.push({ ...t, app: id, sequence: ++sequence, at: Date.now() })
         if (turns.length > KEPT) turns.splice(0, turns.length - KEPT)
       })
       const w = { app, revision: 0, stop: () => {} }
       const offPatch = app.renderer.onPatched(() => void w.revision++)
-      w.stop = () => (offTurn(), offPatch())
+      w.stop = () => (offTurn?.(), offPatch())
       watched.set(id, w)
     }
   }
@@ -108,7 +111,7 @@ export function agent(version: string): Agent | null {
       return {
         session,
         protocol: registry.protocol,
-        apps: [...watched].map(([id, w]) => ({ id, root: w.app.root, revision: w.revision })),
+        apps: [...watched].map(([id, w]) => ({ id, root: w.app.root, revision: w.revision, interactions: typeof w.app.bus.onTurn === 'function' })),
         turns: turns.filter((t) => t.sequence > after),
       }
     },
