@@ -190,6 +190,20 @@ describe.each(['sparql', 'function'] as const)('the Inspector: not made by Sembl
     await Promise.resolve()
     expect(chip.hasAttribute('data-sem-unmanaged')).toBe(false)
     expect(ext.getAttribute('data-sem-unmanaged')).toBe('third-party')
+    // Leaving the view lets go of the finding: no mark of it stays under the other view's highlight.
+    h.click(h.rows().find((r) => r.textContent?.includes('legacy-chip'))!)
+    await Promise.resolve()
+    const view = (text: string) => [...views.querySelectorAll('button')].find((e) => e.textContent?.trim().startsWith(text))!
+    h.click(view('Element'))
+    await Promise.resolve()
+    h.shell.flush()
+    expect(doc.querySelector('[data-sem-highlighted], [data-sem-unmanaged]')).toBeNull()
+    // And what was inspected is let go on the way back, which a hover does not replace while this view is shown.
+    h.set(UI + 'app', UI + 'inspecting', h.shell.keyOf(rendered)!)
+    expect(rendered.getAttribute('data-sem-highlighted')).toBe('true')
+    h.click(view('Not made'))
+    await h.settle()
+    expect(doc.querySelector('[data-sem-highlighted]')).toBeNull()
     // Found again once it is gone: one fewer, and the same element keeps its finding.
     const kept = h.store.match(null, h.nn(UM + 'path'), null).find((q) => q.object.value.includes('legacy-chip'))!.subject.value
     ext.remove()

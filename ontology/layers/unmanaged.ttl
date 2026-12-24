@@ -16,7 +16,7 @@
 # and the rule that rendered it), when a host library drew it for a graph node (ext:Hosted), or when
 # it is inside an island (ext:Island) or a custom element the graph names (ext:tag). Every other
 # visible element - on the page, anywhere in the document, not only in the viewport - belongs to a
-# finding: the topmost element of a subtree of such elements, in one of four categories.
+# finding: the topmost element of a subtree of such elements, with its category (um:Category).
 #
 #   1. A um:Survey asks (um:request um:Run, written by a reaction: a c:Setter button), or, with
 #      um:whileShown, the survey runs by itself while that component is shown: when it is shown and
@@ -24,7 +24,7 @@
 #      reads layout, so it is a tool's, never an interaction's.
 #   2. The survey effect (src/web/unmanaged.ts) walks the page once, reading each renderer's own map,
 #      and writes what it found to the rendered graph (urn:semblance:rendered, unrecorded), replacing
-#      the survey's last findings: its members (tree:member), um:Finding nodes <survey>/~finding-N,
+#      the survey's last findings: its members (tree:member), um:Finding nodes <survey>/~finding-<hash>,
 #      and the survey's totals.
 #   3. The counts are maintained views (um:FindingCounts, um:CategoryCounts): a c:Segmented with
 #      c:countProperty um:found shows them on its options.

@@ -322,8 +322,10 @@ ui:logTab a c:Tab ; c:label "Change log" ; c:content ui:logCard .
 # Inspector: hovering any component writes ui:inspecting (unrecorded hover events);
 # the view is CONSTRUCTs bound to it, and the node is highlighted.
 ui:inspectorCard a c:Flippable ; c:front ui:inspectorPanel .
-# Two views: the element under the pointer, and what on the page Semblance did not make.
-ui:inspectorPanel a c:Stack ; pos:direction pos:Column ; pos:gap tok:space-3 ; c:children ( ui:inspectorViews ui:inspectorPanes ) .
+# Two views: the element under the pointer, and what on the page Semblance did not make. The highlights
+# of both are the panel's: one parked with the view that is not shown would leave its last mark on the
+# page, which the other's shows. Changing the view lets go of what either held (ui:LeaveInspectorView).
+ui:inspectorPanel a c:Stack ; pos:direction pos:Column ; pos:gap tok:space-3 ; c:children ( ui:inspectorViews ui:inspectorPanes ui:highlight ui:unmanagedHighlight ) .
 ui:inspects rdfs:label "Inspect" , "Оглядати"@uk , "Untersuchen"@de , "فحص"@ar ; rdfs:range ui:InspectorView .
 ui:ElementView a ui:InspectorView ; sem:order 1 ;
     rdfs:label "Element" , "Елемент"@uk , "Element"@de , "العنصر"@ar ;
@@ -334,9 +336,16 @@ ui:ElementView a ui:InspectorView ; sem:order 1 ;
 ui:inspectorViews a c:Segmented ; c:controls ui:app ; c:property ui:inspects ; c:options ( ui:ElementView ui:unmanaged ) ; c:compactAs c:Picker ;
     c:countProperty um:found ; c:countLabel "found" , "знайдено"@uk , "gefunden"@de , "تم العثور عليها"@ar .
 ui:inspectorPanes a c:Switch ; c:controls ui:app ; c:property ui:inspects ; c:cases ( ui:elementCase ui:unmanagedCase ) .
+ui:LeaveInspectorView a beh:Reaction ; beh:when beh:Click ; beh:source ui:inspectorViews ;
+    beh:deletes """CONSTRUCT { ui:app ui:inspecting ?node . ui:unmanagedGrid c:selectedRow ?finding }
+WHERE {
+  $event beh:node ?hit . ?n rdfhtml:hasChild* ?hit . ?n c:selects ?view .
+  FILTER NOT EXISTS { ui:app ui:inspects ?view }
+  { ui:app ui:inspecting ?node } UNION { ui:unmanagedGrid c:selectedRow ?finding }
+}""" .
 ui:elementCase c:when ui:ElementView ; c:content ui:elementPanes .
 ui:unmanagedCase c:when ui:unmanaged ; c:content ui:unmanagedPanel .
-ui:elementPanes a c:Stack ; pos:direction pos:Column ; pos:gap tok:space-3 ; c:children ( ui:inspectorBar ui:inspectorMarkup ui:inspector ui:highlight ) .
+ui:elementPanes a c:Stack ; pos:direction pos:Column ; pos:gap tok:space-3 ; c:children ( ui:inspectorBar ui:inspectorMarkup ui:inspector ) .
 ui:inspectorBar a c:Stack ; pos:direction pos:Row ; pos:gap tok:space-3 ; c:children ( ui:inspectorModes ui:pauseHint ui:inspectingChip ui:inspectorStrip ) .
 # Without the RDF/HTML: the component that rendered the hovered element, as Turtle, and the HTML
 # the element becomes (c:ElementMarkup); the RDF/HTML section steps aside (ui:qElement).
@@ -372,12 +381,14 @@ ui:inspectHere a key:Command ; key:shortcut "mod+z" ; key:whileTyping false ;
 ui:InspectHere a beh:Reaction ; beh:when key:Press ; beh:source ui:inspectHere ;
     beh:deletes """
 CONSTRUCT {
-  ui:app ui:inspectorMode ?mode ; ui:inspecting ?old . ui:inspectorTab c:detached ?detached .
+  ui:app ui:inspectorMode ?mode ; ui:inspecting ?old ; ui:inspects ?view . ui:inspectorTab c:detached ?detached .
+  ui:unmanagedGrid c:selectedRow ?finding .
   ?w c:x ?ox ; c:y ?oy ; c:windowState ?state ; c:z ?oz . ui:desktop c:topmost ?front .
 }
 WHERE {
   BIND(IRI(CONCAT(STR(ui:views), "/~window-", ENCODE_FOR_URI(STR(ui:inspectorTab)))) AS ?w)
   { ui:app ui:inspectorMode ?mode }
+  UNION { ui:app ui:inspects ?view } UNION { ui:unmanagedGrid c:selectedRow ?finding }
   UNION { $event beh:node ?under . ui:app ui:inspecting ?old }
   UNION { ui:inspectorTab c:detached ?detached }
   UNION { $event beh:x ?px . ?w c:x ?ox } UNION { $event beh:y ?py . ?w c:y ?oy }
@@ -385,7 +396,7 @@ WHERE {
 }""" ;
     beh:inserts """
 CONSTRUCT {
-  ui:app ui:inspectorMode ui:Paused ; ui:inspecting ?under . ui:inspectorTab c:detached true .
+  ui:app ui:inspectorMode ui:Paused ; ui:inspects ui:ElementView ; ui:inspecting ?under . ui:inspectorTab c:detached true .
   ?w c:x ?x ; c:y ?y ; c:windowState c:Normal ; c:z ?z . ui:desktop c:topmost ?w .
 }
 WHERE {
@@ -436,8 +447,8 @@ ui:highlight a c:Highlight ; c:bindFrom ui:app ; c:bindProperty ui:inspecting .
 
 # Not made by Semblance (ontology/layers/unmanaged.ttl): while the panel is shown, the survey effect
 # (src/web/unmanaged.ts) walks the page, and again after it changes (at most once a second; Refresh
-# asks at once), and writes what it found into the rendered graph; while it is not shown, nothing runs. The counts are maintained views: the total on the view's option, each category's on the
-# filter. Selecting a finding outlines its element on the page (the effect's mark, as the survey
+# asks at once), and writes what it found into the rendered graph; while it is not shown, nothing
+# runs. The counts are maintained views: the total on the view's option, each category's on the filter. Selecting a finding outlines its element on the page (the effect's mark, as the survey
 # binds the grid's selection) and highlights the nearest element Semblance made (c:via um:near).
 ui:unmanaged a um:Survey , ui:InspectorView ; sem:order 2 ;
     rdfs:label "Not made by Semblance" , "Зроблено не Semblance"@uk , "Nicht von Semblance"@de , "لم يصنعه Semblance"@ar ;
@@ -450,7 +461,7 @@ ui:unmanaged a um:Survey , ui:InspectorView ; sem:order 2 ;
 um:FindingCounts iv:whileShown ui:inspectorViews .
 um:CategoryCounts iv:whileShown ui:unmanagedCategories .
 ui:unmanagedPanel a c:Stack ; pos:direction pos:Column ; pos:gap tok:space-3 ;
-    c:children ( ui:unmanagedBar ui:unmanagedCategories ui:unmanagedSplit ui:unmanagedHighlight ui:unmanagedDocs ) .
+    c:children ( ui:unmanagedBar ui:unmanagedCategories ui:unmanagedSplit ui:unmanagedDocs ) .
 ui:unmanagedBar a c:Stack ; pos:direction pos:Column ; pos:align pos:Start ; pos:gap tok:space-2 ; c:children ( ui:unmanagedFind ui:unmanagedFigures ) .
 ui:unmanagedFind a c:Button , c:Setter ; c:controls ui:unmanaged ; c:property um:request ; c:value um:Run ; sty:size sty:Small ;
     c:label "Refresh" , "Оновити"@uk , "Aktualisieren"@de , "تحديث"@ar .
@@ -557,7 +568,7 @@ ui:InspectOnHover a beh:Reaction ;
     beh:sourceClass sem:Component ;
     beh:deletes """CONSTRUCT { ui:app ui:inspecting ?old }
 WHERE {
-  ui:app ui:inspectorMode ui:Live .
+  ui:app ui:inspectorMode ui:Live ; ui:inspects ui:ElementView .
   { ui:tools c:open true } UNION { ui:inspectorTab c:detached true }
   $event beh:node ?hit .
   FILTER NOT EXISTS { ?inside sem:renders ui:inspectorCard ; (rdfhtml:hasChild|^sem:renders)* ?hit }
@@ -566,7 +577,7 @@ WHERE {
 }""" ;
     beh:inserts """CONSTRUCT { ui:app ui:inspecting ?hit }
 WHERE {
-  ui:app ui:inspectorMode ui:Live .
+  ui:app ui:inspectorMode ui:Live ; ui:inspects ui:ElementView .
   { ui:tools c:open true } UNION { ui:inspectorTab c:detached true }
   $event beh:node ?hit .
   FILTER NOT EXISTS { ?inside sem:renders ui:inspectorCard ; (rdfhtml:hasChild|^sem:renders)* ?hit }
@@ -870,7 +881,7 @@ CONSTRUCT {
   ui:inspectorTab c:detached ?detached . ui:views c:selected ?tab .
   ui:tools c:open ?open ; c:attachedTo ?edge ; c:x ?tx ; c:y ?ty ; c:width ?tw ; c:height ?th ; c:windowState ?ts .
   ?window c:x ?x ; c:y ?y ; c:width ?w ; c:height ?h ; c:windowState ?state .
-  ui:app ui:inspectorMode ?mode ; ui:inspecting ?node . ui:inspectorMarkup c:active ?markup .
+  ui:app ui:inspectorMode ?mode ; ui:inspects ?view ; ui:inspecting ?node . ui:inspectorMarkup c:active ?markup .
 }
 WHERE {
   { ui:inspectorTab c:detached ?detached }
@@ -879,6 +890,7 @@ WHERE {
           UNION { ui:tools c:width ?tw } UNION { ui:tools c:height ?th } UNION { ui:tools c:windowState ?ts } }
   UNION { ?window prov:wasDerivedFrom ui:inspectorTab . { ?window c:x ?x } UNION { ?window c:y ?y } UNION { ?window c:width ?w } UNION { ?window c:height ?h } UNION { ?window c:windowState ?state } }
   UNION { ui:app ui:inspectorMode ?mode }
+  UNION { ui:app ui:inspects ?view }
   UNION { ui:inspectorMarkup c:active ?markup }
   UNION { ui:app ui:inspectorMode ui:Paused ; ui:inspecting ?node }
 }""" .

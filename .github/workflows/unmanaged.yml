@@ -21,8 +21,7 @@ concurrency:
 
 jobs:
   guard:
-    # Playwright 1.57 installs its headless Chromium on Ubuntu 24.04, not on the latest runner image.
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
       # The whole history and the tags: the Changes page is built from them, as on Pages.
@@ -37,6 +36,7 @@ jobs:
       - run: npm ci
       - run: rustup target add wasm32-unknown-unknown
       - run: npm run engine:build
-      # The headless shell the DevTools client drives (scripts/cdp.ts finds Playwright's cache).
-      - run: npx playwright-core install --with-deps --only-shell chromium
+      # The runner image's own Chrome: Playwright's installer hangs unpacking its browser here (#582).
       - run: npx tsx scripts/unmanaged-check.ts --build
+        env:
+          SEMBLANCE_CHROME: /usr/bin/google-chrome

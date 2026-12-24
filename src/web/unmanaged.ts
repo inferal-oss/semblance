@@ -7,7 +7,8 @@
 // islands are for. Renderers register on the element they render into, so a renderer inside another
 // one's slot (a live example's sandbox) is followed too. Everything else that is visible on the page
 // - anywhere in the document, not only in the viewport - is a finding: the topmost element of each
-// subtree of such elements, with how many visible elements it holds, in one of four categories.
+// subtree of such elements, with how many visible elements it holds, in one of the categories below
+// (what islands mount is listed too, as made by Semblance).
 //
 // It is one walk of the DOM, reading each renderer's own map (no query per element), and it reads
 // layout (checkVisibility, a box), so it runs on demand only: a test's assertion, or the Tools'
@@ -434,7 +435,8 @@ export function attachUnmanaged(runtime: Runtime, host: UnmanagedHost): () => vo
     t(survey, UM + 'share', f.literal(share.toFixed(1), nn(NS.xsd + 'decimal')))
     const before = written.get(survey.value) ?? []
     const key = (q: Quad) => `${q.subject.value} ${q.predicate.value} ${q.object.value}`
-    const same = before.length === add.length + 1 && add.every((q) => before.some((b) => key(b) === key(q)))
+    const had = new Set(before.map(key))
+    const same = before.length === add.length + 1 && add.every((q) => had.has(key(q)))
     if (same) return void mark()
     t(survey, UM + 'surveyedAt', f.literal(new Date().toISOString(), nn(NS.xsd + 'dateTime')))
     runtime.write(RENDERED_GRAPH, { add, remove: before })
@@ -468,7 +470,8 @@ export function attachUnmanaged(runtime: Runtime, host: UnmanagedHost): () => vo
     if (graph !== undefined) return
     const asked = delta.add.filter((q) => q.predicate.value === UM + 'request')
     // The selection a survey marks (c:bindProperty of its c:bindFrom) moved: only once there are findings.
-    const moved = elements.size > 0 && [...delta.add, ...delta.remove].some((q) => bindings().some(([from, p]) => q.subject.value === from && q.predicate.value === p))
+    const bound = elements.size > 0 ? bindings() : []
+    const moved = bound.length > 0 && [delta.add, delta.remove].some((quads) => quads.some((q) => bound.some(([from, p]) => q.subject.value === from && q.predicate.value === p)))
     if (asked.length)
       queueMicrotask(() => {
         for (const q of asked) {

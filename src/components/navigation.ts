@@ -270,11 +270,6 @@ const stepperGo: ReactionFn = (ctx) => {
 
 const H_HAS_CHILD = NS.rdfhtml + 'hasChild'
 
-/**
- * After each option's label, its c:countProperty value when above zero, with c:countLabel
- * read after it by assistive technology. Decorates the option buttons the segmented rule
- * mints (same keys); each option's count is a traced read, so a count changing re-runs this.
- */
 /** A segmented control's options: c:options, else the individuals of its property's range. */
 function segmentedOptions(ctx: Parameters<FnRule>[0], focus: NamedNode, property: NamedNode): NamedNode[] {
   const explicit = ctx.object(focus, NS.c + 'options')
@@ -294,6 +289,11 @@ const optionHelp: FnRule = (ctx, focus) => {
   return o.quads
 }
 
+/**
+ * After each option's label, its c:countProperty value when above zero, with c:countLabel
+ * read after it by assistive technology. Decorates the option buttons the segmented rule
+ * mints (same keys); each option's count is a traced read, so a count changing re-runs this.
+ */
 const counts: FnRule = (ctx, focus) => {
   const property = ctx.object(focus, C.property)
   const countProperty = ctx.object(focus, NS.c + 'countProperty')
