@@ -159,7 +159,7 @@ c:Heading sem:version 1 ; sem:closure "7b722a1f6f9ff5df" ; sem:internal "new" .
 c:HeatCell sem:version 1 ; sem:closure "6f6c2f0ad33a0742" ; sem:internal "new" .
 c:Heatmap sem:version 3 ; sem:closure "81e05d5cc721ebfa" ; sem:changedBy change:framework-phrases .
 c:HexView sem:version 3 ; sem:closure "5d48fc7bbb64f641" ; sem:changedBy change:framework-phrases .
-c:Highlight sem:version 2 ; sem:closure "7fa07e8ed40a84e5" ; sem:changedBy change:component-shapes .
+c:Highlight sem:version 3 ; sem:closure "e7425aa012bb48d4" ; sem:changedBy change:not-made-by-semblance .
 c:Histogram sem:version 3 ; sem:closure "67e86e3b801cab3b" ; sem:changedBy change:component-shapes .
 c:HorizonList sem:version 2 ; sem:closure "ebe9b5a24dc048ff" ; sem:changedBy change:component-shapes .
 c:HostSlot sem:version 3 ; sem:closure "90a4bf029048d5ae" ; sem:changedBy change:stack-is-a-column .
@@ -229,7 +229,7 @@ c:RunQueryButton sem:version 2 ; sem:closure "1b0be0bd0378fab4" ; sem:changedBy 
 c:ScatterChart sem:version 1 ; sem:closure "1342bf38f2800d75" ; sem:internal "new" .
 c:ScatterPoint sem:version 2 ; sem:closure "746a7a24419f1f96" ; sem:changedBy change:overloaded-names-split .
 c:SearchField sem:version 4 ; sem:closure "023d48ce0a3a59bc" ; sem:changedBy change:stack-is-a-column .
-c:Segmented sem:version 2 ; sem:closure "fba7f99e5a465f4c" ; sem:changedBy change:framework-phrases .
+c:Segmented sem:version 3 ; sem:closure "3c119b638e640337" ; sem:changedBy change:not-made-by-semblance .
 c:Selector sem:version 1 ; sem:closure "ec774feecdfa9139" ; sem:internal "new" .
 c:SeriesChart sem:version 4 ; sem:closure "3ff3be6217a0e6c6" ; sem:changedBy change:overloaded-names-split .
 c:Setter sem:version 1 ; sem:closure "64b1555171d4d66a" ; sem:internal "new" .
@@ -249,7 +249,7 @@ c:Spacer sem:version 1 ; sem:closure "4a2e522796021853" ; sem:internal "new" .
 c:Sparkline sem:version 2 ; sem:closure "d6ecbb21aa6b652a" ; sem:changedBy change:framework-phrases .
 c:Specimen sem:version 4 ; sem:closure "348c918e2cba8365" ; sem:changedBy change:logical-sides .
 c:Spinner sem:version 2 ; sem:closure "3142bd5bd2503a31" ; sem:changedBy change:framework-phrases .
-c:SplitView sem:version 3 ; sem:closure "9b1aa21d80529bec" ; sem:changedBy change:logical-sides .
+c:SplitView sem:version 4 ; sem:closure "fbb7e3e2be7f66b2" ; sem:changedBy change:not-made-by-semblance .
 c:Stack sem:version 4 ; sem:closure "42f62daba8885e6e" ; sem:changedBy change:stack-is-a-column .
 c:StallReport sem:version 3 ; sem:closure "2f58fab8a5ace529" ; sem:changedBy change:component-shapes .
 c:Stat sem:version 3 ; sem:closure "40467d5bc3f98179" ; sem:changedBy change:stack-is-a-column .

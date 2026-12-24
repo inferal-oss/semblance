@@ -64,8 +64,8 @@ c:baselineStart schema:domainIncludes c:GanttTask .
 c:baselineStartDate schema:domainIncludes c:GanttTask .
 c:baselineStartVariable schema:domainIncludes c:GanttChart .
 c:binCount schema:domainIncludes c:Histogram .
-c:bindFrom schema:domainIncludes c:BodyViewer , c:ChangeLog , c:ClassDoc , c:ComponentHistory , c:DescriptionList , c:ElementMarkup , c:HexView , c:Highlight , c:ImageView , c:JsonTree , c:QueryView , c:ResultGraph , c:ResultTable , c:ResultTurtle , c:TermAlignment , c:TermMembers , c:TermOverview .
-c:bindProperty schema:domainIncludes c:BodyViewer , c:ChangeLog , c:ClassDoc , c:ComponentHistory , c:DescriptionList , c:ElementMarkup , c:HexView , c:Highlight , c:ImageView , c:JsonTree , c:QueryView , c:ResultGraph , c:ResultTable , c:ResultTurtle , c:TermAlignment , c:TermMembers , c:TermOverview .
+c:bindFrom schema:domainIncludes c:BodyViewer , c:ChangeLog , c:ClassDoc , c:ComponentHistory , c:DescriptionList , c:ElementMarkup , c:HexView , c:Highlight , c:ImageView , c:JsonTree , c:QueryView , c:ResultGraph , c:ResultTable , c:ResultTurtle , c:SplitView , c:TermAlignment , c:TermMembers , c:TermOverview .
+c:bindProperty schema:domainIncludes c:BodyViewer , c:ChangeLog , c:ClassDoc , c:ComponentHistory , c:DescriptionList , c:ElementMarkup , c:HexView , c:Highlight , c:ImageView , c:JsonTree , c:QueryView , c:ResultGraph , c:ResultTable , c:ResultTurtle , c:SplitView , c:TermAlignment , c:TermMembers , c:TermOverview .
 c:bindVariable schema:domainIncludes c:QueryView , c:ResultGraph , c:ResultTable , c:ResultTurtle .
 c:block schema:domainIncludes c:Code .
 c:body schema:domainIncludes c:Palette , c:Window .
@@ -321,7 +321,7 @@ c:valueProperty schema:domainIncludes c:DescriptionList .
 c:valueQuery schema:domainIncludes c:SheetCell , sem:Component .
 c:valueScale schema:domainIncludes c:AxisChart , c:Sparkline .
 c:valueVariable schema:domainIncludes c:BoxPlot , c:Histogram , c:RowChart , c:SeriesChart .
-c:via schema:domainIncludes c:BodyViewer , c:DescriptionList , c:HexView , c:ImageView , c:JsonTree .
+c:via schema:domainIncludes c:BodyViewer , c:DescriptionList , c:HexView , c:Highlight , c:ImageView , c:JsonTree .
 c:view schema:domainIncludes c:AxisChart , c:BarChart , c:BoxPlot , c:GanttChart , c:Heatmap , c:Histogram , c:PieChart , c:RowChart , c:SeriesChart , c:Sparkline .
 c:width schema:domainIncludes blk:Cell , c:Canvas , c:DockPanel , c:Frame , c:Palette , c:Picture , c:Resizable , c:Skeleton , c:Window .
 c:windowState schema:domainIncludes c:Maximizable , c:Minimizable , c:Palette , c:Restorable , c:Window .
