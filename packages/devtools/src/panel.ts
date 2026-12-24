@@ -6,7 +6,8 @@ import type { ComponentNode, Statement, TurnRecord } from './agent.ts'
 import type { Connection } from './connection.ts'
 
 const DT = 'https://semblance.dev/ns/devtools#'
-const RDF_TYPE = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#type'
+const RDF = 'http://www.w3.org/1999/02/22-rdf-syntax-ns#'
+const RDF_TYPE = RDF + 'type'
 const LABEL = 'http://www.w3.org/2000/01/rdf-schema#label'
 const XSD = 'http://www.w3.org/2001/XMLSchema#'
 /** Interactions listed; older ones go. */
@@ -27,7 +28,7 @@ export class Panel {
   private shown?: { app: number; revision: number }
   private nodes = new Map<string, { app: number; iri: string }>()
   private selection?: string
-  private turns: Quad[][] = []
+  private turns: { app: number; quads: Quad[] }[] = []
   private readonly written = new Map<string, Quad[]>()
 
   constructor(
@@ -64,7 +65,22 @@ export class Panel {
       this.shown = undefined
       this.turns = []
     }
-    const app = p?.apps.find((a) => a.id === this.shown?.app) ?? p?.apps[0]
+    const node = (id: number) => `${DT}app/${this.session}/${id}`
+    const picked = this.app.store.match(this.nn(DT + 'session'), this.nn(DT + 'app'), null)[0]?.object.value
+    const app = p?.apps.find((a) => node(a.id) === picked) ?? p?.apps[0]
+const ids = (p?.apps ?? []).map((a) => a.id)
+    // Each set of apps is a list of its own: a choice hears of its own statements changing, not of its list growing (#725).
+    const cell = (i: number) => (i < ids.length ? `${DT}apps/${ids.join('-')}/${i}` : RDF + 'nil')
+    this.write('apps', [
+      this.is(DT + 'apps', 'https://semblance.dev/ns/component#options', cell(0)),
+      ...(p?.apps ?? []).flatMap((a, i) => [
+        this.is(cell(i), RDF + 'first', node(a.id)),
+        this.is(cell(i), RDF + 'rest', cell(i + 1)),
+        this.is(node(a.id), RDF_TYPE, DT + 'App'),
+        this.say(node(a.id), LABEL, `${short(a.root)} (${a.id})`),
+      ]),
+    ])
+    this.state('app', app && this.nn(node(app.id)))
     this.state('status', this.f.literal(app ? short(app.root) + (app.interactions ? '' : ' (its version of Semblance does not report interactions)') : 'no app found'))
     this.state('page', this.nn(DT + (app ? 'Found' : 'NotFound')))
     if (app) this.state('search')
@@ -81,9 +97,9 @@ export class Panel {
       }
       if (p!.turns.length) {
         this.after = p!.turns.at(-1)!.sequence
-        this.turns = [...this.turns, ...p!.turns.map((t) => this.turn(t))].slice(-TURNS)
+        this.turns = [...this.turns, ...p!.turns.map((t) => ({ app: t.app, quads: this.turn(t) }))].slice(-TURNS)
       }
-      this.write('turns', this.turns.flat())
+      this.write('turns', this.turns.filter((t) => t.app === app.id).flatMap((t) => t.quads))
     }
     await this.follow()
     this.app.flush()
@@ -120,6 +136,11 @@ export class Panel {
   /** Select the component of the element selected in the Elements panel. */
   async fromElements(): Promise<void> {
     const at = await this.connection.selected()
+    if (at && at.app !== this.shown?.app) {
+      // It is in another of the page's apps: that one is shown.
+      this.state('app', this.nn(`${DT}app/${this.session}/${at.app}`))
+      await this.step()
+    }
     const node = at && [...this.nodes].find(([, n]) => n.app === at.app && n.iri === at.iri)?.[0]
     if (!node) return
     const f = this.f

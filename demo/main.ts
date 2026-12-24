@@ -268,6 +268,8 @@ sandboxes = new Sandboxes(runtime, screen, {
   prefer,
   languages: () => [...screen.engine.languages],
   siteCss: () => serverCss ?? siteCss(),
+  // Inspectable in production too, as the site is (exposeToDevtools, below).
+  devtools: true,
   // Each example loads the ontology into a store of its own: built once its slot is near the view,
   // after the page has painted (an example below the fold waits until it is scrolled to), and once
   // the whole ontology's text is here (its pre-rendered HTML shows until then). It does not wait for
@@ -434,7 +436,8 @@ attachSizeHandles(shell)
 // Not made by Semblance (the Inspector's view): the page walked when Find is pressed, the findings in the rendered graph.
 attachUnmanaged(runtime, { renderers: () => [shell, textDom], onWrite: () => flush() })
 persistence.attach(runtime, { bus })
-// Semblance DevTools can inspect the site (packages/devtools): nothing in its graph is private.
+// Semblance DevTools can inspect the site, in production too (packages/devtools): it is the example
+// to try the tools on, and its graph is its source, which is public.
 exposeToDevtools({ root: ROOT, runtime, projection: screen, renderer: shell, bus, flush: () => flush() })
 // The page's own fetches and sockets, and the events it reports, as net:Capture members.
 const network = new NetworkCapture(runtime, { onWrite: () => flush() })

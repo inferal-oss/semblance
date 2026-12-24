@@ -22,8 +22,8 @@ const panel = new Panel(app, new Connection(inspectedWindow(api)), async () => {
 let last: Promise<unknown> = Promise.resolve()
 const next = (what: () => Promise<void>) => (last = last.then(what).catch((e) => console.warn('[semblance devtools]', e)))
 wake = () => void next(async () => {
-  await panel.follow()
   await panel.search()
+  await panel.step()
   app.flush()
 })
 api.panels.elements.onSelectionChanged.addListener(() => void next(() => panel.fromElements()))

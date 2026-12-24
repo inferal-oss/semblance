@@ -16,6 +16,7 @@
 // its graph to that store, in-process, through the remote-sources effect; an edit of the store's
 // Turtle is one change to the store, which reaches the page as a delta, and the page's writes come
 // back to the store's text. The store lives as long as the example is mounted, across rebuilds.
+import { developmentBuild, exposeToDevtools } from './devtools.ts'
 import { Parser } from 'n3'
 import type { Quad, Term } from '@rdfjs/types'
 import { EventBus } from './behaviour/events.ts'
@@ -579,6 +580,8 @@ export interface SandboxesOptions extends SandboxOptions {
    * engine memory); past this, those hidden longest are let go, and built again when shown.
    */
   maxMounted?: number
+  /** Let Semblance DevTools find each sandbox's app, as mount()'s `devtools` does: by default in every build but a production one. */
+  devtools?: boolean
 }
 
 interface Mounted {
@@ -1025,7 +1028,9 @@ export class Sandboxes {
     m.dataSubjects = seen
     m.sheet = sheet
     this.followData(m, sandbox, false)
+    const conceal = (this.opts.devtools ?? developmentBuild()) ? exposeToDevtools({ root: sandbox.root, runtime: sandbox.runtime, projection: sandbox.screen, renderer, bus, flush }) : undefined
     m.detach = () => {
+      conceal?.()
       for (const r of [renderer, textRenderer, dataRenderer]) r?.dispose()
       detachStall()
       detachBus()

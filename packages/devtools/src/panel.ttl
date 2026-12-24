@@ -31,6 +31,8 @@ dt:ms a owl:DatatypeProperty ; rdfs:domain dt:Turn ; rdfs:range xsd:decimal .
 dt:selected a owl:ObjectProperty ; rdfs:range dt:Node ; rdfs:label "Selected"@en .
 dt:status a owl:DatatypeProperty ; rdfs:label "page"@en .
 
+dt:App a owl:Class ; rdfs:comment "An app the inspected page shows: the page's own, or one inside it (a live example)."@en .
+dt:app a owl:ObjectProperty ; rdfs:range dt:App ; rdfs:label "App"@en ; rdfs:comment "The app shown."@en .
 dt:page a owl:ObjectProperty ; rdfs:comment "Whether the inspected page has an app the panel can reach (dt:Found, dt:NotFound); none while it is asked."@en .
 dt:search a owl:ObjectProperty ; rdfs:comment "The search for an app that does not offer itself: dt:Requested, dt:Searching, or how it ended (dt:Nothing, dt:Failed)."@en .
 dt:failure a owl:DatatypeProperty ; rdfs:comment "Why the search could not be made."@en .
@@ -40,8 +42,11 @@ dt:root a dt:Node ; rdfs:label "Page" .
 
 dt:panel a c:Stack ; pos:direction pos:Column ; pos:gap tok:space-3 ; pos:inset tok:space-3 ;
     c:children ( dt:figures dt:body ) .
+dt:apps a c:Choice ; c:label "App" , "Застосунок"@uk , "App"@de , "التطبيق"@ar ; c:labelPlacement c:LabelInline ;
+    c:controls dt:session ; c:property dt:app .
+dt:found a c:Stack ; pos:direction pos:Column ; pos:gap tok:space-3 ; c:children ( dt:apps dt:views ) .
 dt:body a c:Switch ; c:controls dt:session ; c:property dt:page ;
-    c:cases ( [ c:when dt:Found ; c:content dt:views ] [ c:when dt:NotFound ; c:content dt:none ] ) .
+    c:cases ( [ c:when dt:Found ; c:content dt:found ] [ c:when dt:NotFound ; c:content dt:none ] ) .
 
 # No app offers itself: it may be a production build. The debugger can still find it.
 dt:none a c:Stack ; pos:direction pos:Column ; pos:gap tok:space-3 ; c:children ( dt:offer dt:progress ) .

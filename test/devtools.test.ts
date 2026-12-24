@@ -183,4 +183,26 @@ describe('the panel', () => {
     expect(h.text()).toContain('Interactions')
     expect(h.text()).not.toContain('No Semblance app offers itself here')
   })
+
+  it('shows the app picked, or the one an element selected in Elements is in', async () => {
+    const h = await panel()
+    await h.page.app.unmount()
+    const first = await inspected()
+    await h.panel.step()
+    expect(h.tool.document.querySelectorAll('option')).toHaveLength(1)
+    // One that comes later (a live example once in view) is offered too.
+    const second = await inspected()
+    await h.panel.step()
+    expect(h.tool.document.querySelectorAll('option')).toHaveLength(2)
+    first.click([...first.document.querySelectorAll('button')].find((b) => b.textContent!.includes('Have another'))!)
+    await h.panel.step()
+    const f = h.tool.app.store.factory
+    const outcomes = () => h.tool.app.store.match(null, f.namedNode(DT + 'outcome'), null).length
+    expect(outcomes()).toBe(1)
+    vi.stubGlobal('$0', second.document.querySelector('button'))
+    await h.panel.fromElements()
+    expect(outcomes()).toBe(0)
+    const picked = h.tool.app.store.match(f.namedNode(DT + 'session'), f.namedNode(DT + 'selected'), null)[0]!.object
+    expect(h.tool.app.store.match(picked as never, f.namedNode(DT + 'iri'), null)[0]!.object.value).toBe(HELLO + 'drink')
+  })
 })
