@@ -355,6 +355,7 @@ Rust) are there too; `n3` has no SPARQL and runs only function rules. Choose wit
 ## Next
 
 - [Building components](COMPONENTS.md): rules, reactions, layers, integrating with your app.
+- [Semblance DevTools](DEVTOOLS.md): a Chrome DevTools panel for your app, and how to install it.
 - [PERSISTENCE.md](../PERSISTENCE.md): remembering state (`per:Policy`).
 - [IVM.md](IVM.md): maintained views over streams.
 - [SAFETY.md](SAFETY.md): rendering graphs you do not trust, and a Content Security Policy.

@@ -90,6 +90,9 @@ covers rules, reactions, layers and integrating with your app; the site's
 [Components](https://semblance.dev/components/) and [Reference](https://semblance.dev/reference/)
 pages have every component, live, and every term.
 
+**To look inside a running app**, there is a panel for Chrome's DevTools, built from this repository for now:
+[Semblance DevTools](https://github.com/inferal-oss/semblance/blob/main/docs/DEVTOOLS.md) has how to install it.
+
 The packages:
 
 - `@semblance-dev/semblance`: the framework. `.` (the store-independent core), `./web` (`mount`,

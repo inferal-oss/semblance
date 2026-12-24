@@ -323,4 +323,4 @@ npm run pack:check     # the npm packages as a consumer gets them (docs/RELEASIN
 | `docs/LESSONS.md` | what earlier work learned, by topic; read before starting |
 | `scripts/worktree-setup`, `scripts/test-queue.sh`, `scripts/test-full.ts` | a worktree made ready to work in; the machine-wide test queue; the full suite in shards |
 | `scripts/build-package.ts`, `scripts/pack-check.ts`, `scripts/release-version.ts` | the npm packages: JavaScript and declarations into `lib/` from `exports`, the tarball check, one version for all four (`docs/RELEASING.md`, `CHANGELOG.md`) |
-| `packages/` | `react/` (`@semblance-dev/semblance-react`), `rdf-engine-wat/` and `rdf-engine-rust/` (the engine builds as packages; the core meets them in `src/store/engines/`) |
+| `packages/` | `devtools/` (the Chrome extension, not on npm; `docs/DEVTOOLS.md`), `react/` (`@semblance-dev/semblance-react`), `rdf-engine-wat/` and `rdf-engine-rust/` (the engine builds as packages; the core meets them in `src/store/engines/`) |
