@@ -19,7 +19,7 @@ export { HOST_ELEMENT, hostedBy, type HostAdapter, type HostContext, type HostMo
 export { toHTML, toIndentedHTML, toText } from './render/serialize.ts'
 export { markdownText, toMarkdown, type MarkdownOptions } from './render/markdown.ts'
 export { compileStyles } from './style/compile.ts'
-export { EventBus, type Handled, type ReactionContext, type ReactionFn } from './behaviour/events.ts'
+export { EventBus, type Handled, type ReactionContext, type ReactionFn, type Turn } from './behaviour/events.ts'
 export { Persistence, memoryBackend, webStorageBackend, indexedDbBackend, type Backend } from './persistence.ts'
 export { memoryPages, webLockPages, type OpenPages } from './pages.ts'
 export { Retention, RetainedStream, logStream, type OffloadBackend, type RetentionOptions, type StreamHost } from './retention/offload.ts'

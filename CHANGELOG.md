@@ -9,6 +9,9 @@ and from `semblance changes`.
 
 ## Unreleased
 
+- **Apps can be inspected by Semblance DevTools** (`packages/devtools`, a Chrome extension in development):
+  `mount` puts an app in a registry on the page in every build but a production one; `devtools: true` or
+  `false` says so either way.
 - **A guide in the package** (`guide/`): every component by what it is for, its properties and an example
   that loads, how components are wired to data, and what to say instead of CSS. Its first page is
   [docs/USING.md](docs/USING.md). The site has the same for the latest version, first in

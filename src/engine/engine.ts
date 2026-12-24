@@ -2731,6 +2731,26 @@ export class Engine {
   }
 
   /**
+   * The rules that wrote something for a component, and how many triples each: what made it, and
+   * which layers added to it. For a tool: it reads what the engine holds and records nothing.
+   */
+  madeBy(focus: string): { rule: Rule; triples: number }[] {
+    const out: { rule: Rule; triples: number }[] = []
+    for (const [rule, byKey] of this.outputs) {
+      let triples = byKey.get(focus)?.length ?? 0
+      // A member-wise rule holds a pair per member, each owned by the focus.
+      if (rule.forEach) for (const [key, refs] of byKey) if (key !== focus && focusOf(key) === focus) triples += refs.length
+      if (triples) out.push({ rule, triples })
+    }
+    return out.sort((a, b) => a.rule.stratum - b.rule.stratum || (a.rule.iri < b.rule.iri ? -1 : 1))
+  }
+
+  /** The layers this projection's rules come from, and whether each is on (reconfigure turns them). */
+  layers(): Map<string, boolean> {
+    return new Map([...new Set(this.allRules.flatMap((r) => r.layer ?? []))].sort().map((l) => [l, this.selection.layers.has(l)]))
+  }
+
+  /**
    * Start recording provenance now: what was derived so far gets its PROV-O, as if it had been
    * recorded from the start (each output's activity, from the output it has), and so does all
    * that follows. Called by an engine whose provenance is 'onDemand'; inside or outside a run.

@@ -1,0 +1,294 @@
+@prefix dt: <https://semblance.dev/ns/devtools#> .
+@prefix sem: <https://semblance.dev/ns/core#> .
+@prefix c: <https://semblance.dev/ns/component#> .
+@prefix beh: <https://semblance.dev/ns/behaviour#> .
+@prefix pos: <https://semblance.dev/ns/position#> .
+@prefix sty: <https://semblance.dev/ns/style#> .
+@prefix tok: <https://semblance.dev/ns/token#> .
+@prefix tree: <https://w3id.org/tree#> .
+@prefix ldes: <https://w3id.org/ldes#> .
+@prefix um: <https://semblance.dev/ns/unmanaged#> .
+@prefix clip: <https://semblance.dev/ns/clipboard#> .
+@prefix ui: <https://semblance.dev/demo#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# The panel. What it knows of the inspected page is records of its own (dt:Node, dt:Statement,
+# dt:Turn), each naming a term of the page's graph by a string: never the page's own triples, whose
+# components would render and whose reactions would run here. src/panel.ts writes them.
+
+dt:Node a owl:Class ; rdfs:label "Component"@en ; rdfs:comment "A component the inspected page shows."@en .
+dt:parent a owl:ObjectProperty ; rdfs:domain dt:Node ; rdfs:range dt:Node ; rdfs:comment "The component it is shown in."@en .
+dt:kind a owl:DatatypeProperty ; rdfs:domain dt:Node ; rdfs:label "class"@en ; rdfs:comment "The class it is of, shortened."@en .
+dt:iri a owl:DatatypeProperty ; rdfs:domain dt:Node ; rdfs:label "IRI"@en ; rdfs:comment "Its IRI in the inspected graph."@en .
+dt:Statement a owl:Class ; rdfs:comment "What the inspected graph says about the selected component."@en .
+dt:predicate a owl:DatatypeProperty ; rdfs:domain dt:Statement .
+dt:object a owl:DatatypeProperty ; rdfs:domain dt:Statement .
+dt:Made a owl:Class ; rdfs:comment "A rule that wrote something for the selected component."@en .
+dt:rule a owl:DatatypeProperty . dt:layer a owl:DatatypeProperty . dt:triples a owl:DatatypeProperty ; rdfs:range xsd:integer .
+
+dt:Turn a owl:Class ; rdfs:comment "One event the inspected page handled, whether or not anything came of it. A member of dt:turns."@en .
+dt:sequence a owl:DatatypeProperty ; rdfs:domain dt:Turn ; rdfs:range xsd:integer ; rdfs:label "#" .
+dt:event a owl:DatatypeProperty ; rdfs:label "Event" , "Подія"@uk , "Ereignis"@de , "الحدث"@ar .
+dt:target a owl:DatatypeProperty ; rdfs:label "Component" , "Компонент"@uk , "Komponente"@de , "المكوّن"@ar .
+dt:result a owl:ObjectProperty ; rdfs:range dt:Result ; rdfs:label "Outcome" , "Результат"@uk , "Ergebnis"@de , "النتيجة"@ar .
+dt:change a owl:DatatypeProperty ; rdfs:label "Change" , "Зміна"@uk , "Änderung"@de , "التغيير"@ar ; rdfs:comment "Triples added and removed."@en .
+dt:runs a owl:DatatypeProperty ; rdfs:range xsd:integer ; rdfs:label "Rule runs" , "Запуски правил"@uk , "Regelläufe"@de , "تشغيلات القواعد"@ar .
+dt:ms a owl:DatatypeProperty ; rdfs:range xsd:decimal ; c:unit "ms" ; rdfs:label "Time" , "Час"@uk , "Zeit"@de , "الوقت"@ar .
+dt:Result a owl:Class .
+dt:Changed a dt:Result ; sem:order 1 ; sty:tone sty:Success ; rdfs:label "Changed" , "Змінено"@uk , "Geändert"@de , "تغيّر"@ar .
+dt:NoChange a dt:Result ; sem:order 2 ; sty:tone sty:Warning ; rdfs:label "Nothing changed" , "Без змін"@uk , "Nichts geändert"@de , "لم يتغيّر شيء"@ar ;
+    rdfs:comment "Reactions were tried, and each asked for nothing."@en .
+dt:NoReaction a dt:Result ; sem:order 3 ; sty:tone sty:Neutral ; rdfs:label "No reaction" , "Без реакції"@uk , "Keine Reaktion"@de , "لا تفاعل"@ar ;
+    rdfs:comment "No reaction applies to it."@en .
+dt:Tried a owl:Class ; rdfs:comment "A reaction tried for the selected interaction."@en .
+dt:Triple a owl:Class ; rdfs:comment "A triple the selected interaction added or removed."@en .
+
+dt:Finding a owl:Class ; rdfs:comment "A visible element of the page that Semblance did not make. A member of dt:findings."@en .
+dt:category a owl:ObjectProperty ; rdfs:range um:Category ; rdfs:label "Kind" , "Вид"@uk , "Art"@de , "النوع"@ar .
+dt:path a owl:DatatypeProperty ; rdfs:label "Element" , "Елемент"@uk , "Element"@de , "العنصر"@ar .
+dt:reason a owl:DatatypeProperty ; rdfs:label "Why" , "Чому"@uk , "Warum"@de , "السبب"@ar .
+dt:elements a owl:DatatypeProperty ; rdfs:range xsd:integer ; rdfs:label "Elements" , "Елементів"@uk , "Elemente"@de , "العناصر"@ar .
+dt:near a owl:DatatypeProperty ; rdfs:label "Inside" , "Усередині"@uk , "Innerhalb von"@de , "داخل"@ar .
+dt:allowed a owl:DatatypeProperty ; rdfs:label "Allowed by" , "Дозволено через"@uk , "Erlaubt durch"@de , "مسموح بسبب"@ar .
+dt:Cost a owl:Class ; rdfs:comment "What one rule cost since the page loaded. A member of dt:costs."@en .
+
+dt:selected a owl:ObjectProperty ; rdfs:range dt:Node ; rdfs:label "Selected"@en .
+dt:shown a owl:ObjectProperty ; rdfs:comment "dt:Component while one is selected, else dt:Nobody."@en .
+dt:turn-shown a owl:ObjectProperty ; rdfs:comment "dt:Selected while an interaction is selected, else dt:Nobody."@en .
+dt:finding-shown a owl:ObjectProperty ; rdfs:comment "dt:Selected while a finding is selected, else dt:Nobody."@en .
+dt:filter a owl:DatatypeProperty ; rdfs:comment "Components whose name, class or IRI has this text are listed, with those they are in."@en .
+dt:picking a owl:DatatypeProperty ; rdfs:range xsd:boolean ; rdfs:comment "Whether a component is being picked on the page."@en .
+dt:ask a owl:ObjectProperty ; rdfs:comment "What a button asks of the host, which takes it back: dt:Reveal, dt:RevealFinding, dt:ShowTarget, dt:Survey."@en .
+dt:layers a owl:ObjectProperty ; rdfs:comment "The layers of rules that are on."@en .
+dt:surveyed a owl:ObjectProperty ; rdfs:comment "How the survey of what Semblance did not make stands: dt:Looking, dt:Done or dt:Unavailable."@en .
+dt:layered a owl:ObjectProperty ; rdfs:comment "dt:Done when the app says which layers it has (none: its version cannot)."@en .
+dt:followUpdates a owl:DatatypeProperty ; rdfs:range xsd:boolean ; rdfs:comment "Whether the query is run again when the page changes."@en .
+
+dt:App a owl:Class ; rdfs:comment "An app the inspected page shows: the page's own, or one inside it (a live example)."@en .
+dt:app a owl:ObjectProperty ; rdfs:range dt:App ; rdfs:label "App"@en ; rdfs:comment "The app shown."@en .
+dt:page a owl:ObjectProperty ; rdfs:comment "Whether the inspected page has an app the panel can reach (dt:Found, dt:NotFound); none while it is asked."@en .
+dt:search a owl:ObjectProperty ; rdfs:comment "The search for an app that does not offer itself: dt:Requested, dt:Searching, or how it ended (dt:Nothing, dt:Failed)."@en .
+dt:failure a owl:DatatypeProperty ; rdfs:comment "Why the search could not be made."@en .
+
+dt:session dt:shown dt:Nobody ; dt:turn-shown dt:Nobody ; dt:finding-shown dt:Nobody .
+dt:root a dt:Node ; rdfs:label "Page" , "Сторінка"@uk , "Seite"@de , "الصفحة"@ar .
+
+dt:panel a c:Stack ; sty:colorScheme sty:System ; sty:density sty:Compact ; pos:direction pos:Column ;
+    c:children ( dt:body ) .
+dt:body a c:Switch ; c:controls dt:session ; c:property dt:page ;
+    c:cases ( [ c:when dt:Found ; c:content dt:found ] [ c:when dt:NotFound ; c:content dt:none ] ) .
+dt:found a c:Stack ; pos:direction pos:Column ; pos:gap tok:space-3 ; pos:inset tok:space-3 ; c:children ( dt:bar dt:noted dt:views ) .
+dt:bar a c:Toolbar ; pos:direction pos:Row ; c:label "Inspected app" , "Досліджуваний застосунок"@uk , "Untersuchte App"@de , "التطبيق المفحوص"@ar ; pos:align pos:Center ;
+    c:children ( dt:pick dt:apps ) .
+dt:pick a c:Toggle ; c:controls dt:session ; c:property dt:picking ;
+    c:label "Pick on page" , "Вибрати на сторінці"@uk , "Auf der Seite wählen"@de , "اختيار من الصفحة"@ar .
+dt:apps a c:Choice ; c:label "App" , "Застосунок"@uk , "App"@de , "التطبيق"@ar ; c:labelPlacement c:LabelInline ;
+    c:controls dt:session ; c:property dt:app .
+# What the app's version of Semblance cannot say: src/panel.ts writes its c:label.
+dt:noted a c:Text ; sty:textStyle sty:Caption .
+
+# No app offers itself: it may be a production build. The debugger can still find it.
+dt:none a c:Stack ; pos:direction pos:Column ; pos:gap tok:space-3 ; pos:inset tok:space-4 ; c:children ( dt:offer dt:progress ) .
+dt:offer a c:EmptyState ; c:icon "?" ;
+    c:label "No Semblance app offers itself here" , "Жоден застосунок Semblance тут не відкрив себе"@uk , "Hier bietet sich keine Semblance-App an"@de , "لا يوجد تطبيق Semblance يعرض نفسه هنا"@ar ;
+    c:help "Production builds do not, by default. Chrome's debugger can look for one: a bar says so while it does, and an app it finds can be read by any script on the page until it is reloaded." ,
+        "Робочі збірки типово цього не роблять. Його може пошукати налагоджувач Chrome: доти видно попередження, а знайдений застосунок зможе читати будь-який скрипт сторінки, доки її не перезавантажать."@uk ,
+        "Produktions-Builds tun das standardmäßig nicht. Der Debugger von Chrome kann danach suchen: Solange weist eine Leiste darauf hin, und eine gefundene App ist bis zum Neuladen für jedes Skript der Seite lesbar."@de ,
+        "لا تفعل ذلك إصدارات الإنتاج افتراضيًا. يمكن لمصحّح Chrome البحث عنه: يظهر شريط أثناء ذلك، ويصبح التطبيق الذي يُعثر عليه قابلاً للقراءة من أي نص برمجي في الصفحة حتى إعادة تحميلها."@ar ;
+    c:children ( dt:find ) .
+dt:find a c:Button ; sty:intent sty:Primary ;
+    c:label "Find it with the debugger" , "Знайти налагоджувачем"@uk , "Mit dem Debugger suchen"@de , "البحث بالمصحّح"@ar .
+dt:Find a beh:Reaction ; beh:when beh:Click ; beh:source dt:find ;
+    rdfs:comment "Asks the host for the search, unless one is under way."@en ;
+    beh:deletes """PREFIX dt: <https://semblance.dev/ns/devtools#>
+CONSTRUCT { dt:session dt:search ?was } WHERE { dt:session dt:search ?was FILTER(?was NOT IN (dt:Requested, dt:Searching)) }""" ;
+    beh:inserts """PREFIX dt: <https://semblance.dev/ns/devtools#>
+CONSTRUCT { dt:session dt:search dt:Requested } WHERE { FILTER NOT EXISTS { dt:session dt:search dt:Searching } }""" .
+dt:progress a c:Switch ; c:controls dt:session ; c:property dt:search ;
+    c:cases ( [ c:when dt:Searching ; c:content dt:searching ] [ c:when dt:Nothing ; c:content dt:nothing ] [ c:when dt:Failed ; c:content dt:failed ] ) .
+dt:searching a c:Text ; c:label "Searching…" , "Пошук…"@uk , "Suche läuft…"@de , "جارٍ البحث…"@ar .
+dt:nothing a c:Text ; c:label "The debugger found no Semblance app either." , "Налагоджувач теж не знайшов застосунку Semblance."@uk ,
+    "Auch der Debugger hat keine Semblance-App gefunden."@de , "لم يعثر المصحّح أيضًا على تطبيق Semblance."@ar .
+dt:failed a c:DescriptionList ; c:of dt:session ; c:fields ( dt:failure ) .
+dt:views a c:Tabs ; c:tabs ( dt:componentsTab dt:timelineTab dt:queryTab dt:performanceTab dt:unmanagedTab ) ; c:selected dt:componentsTab .
+dt:componentsTab a c:Tab ; c:label "Components" , "Компоненти"@uk , "Komponenten"@de , "المكونات"@ar ; c:content dt:components .
+dt:timelineTab a c:Tab ; c:label "Interactions" , "Взаємодії"@uk , "Interaktionen"@de , "التفاعلات"@ar ; c:content dt:timeline .
+dt:queryTab a c:Tab ; c:label "Query" , "Запит"@uk , "Abfrage"@de , "استعلام"@ar ; c:content dt:query .
+dt:unmanagedTab a c:Tab ; c:label "Not Semblance" , "Не Semblance"@uk , "Nicht Semblance"@de , "ليس Semblance"@ar ; c:content dt:survey-state .
+dt:performanceTab a c:Tab ; c:label "Performance" , "Продуктивність"@uk , "Leistung"@de , "الأداء"@ar ; c:content dt:performance .
+
+# --- components: the tree, and the one selected -------------------------------------------------------
+
+dt:components a c:SplitView ; c:ratio 0.42 ; c:minSize 200 ; c:label "the components and the selected one" , "компоненти й вибраний"@uk , "die Komponenten und die ausgewählte"@de , "المكونات والمحدد منها"@ar ;
+    c:primary dt:outline ; c:secondary dt:details .
+dt:outline a c:Stack ; pos:direction pos:Column ; pos:gap tok:space-2 ; c:children ( dt:find-bar dt:tree-pane ) .
+dt:find-bar a c:Toolbar ; pos:direction pos:Row ; c:label "Find" , "Пошук"@uk , "Suche"@de , "بحث"@ar ; c:children ( dt:find-component ) .
+dt:find-component a c:SearchField ; c:label "Find a component" , "Знайти компонент"@uk , "Komponente suchen"@de , "البحث عن مكوّن"@ar ;
+    c:placeholder "Name, class or IRI…" , "Назва, клас або IRI…"@uk , "Name, Klasse oder IRI…"@de , "اسم أو فئة أو IRI…"@ar ; c:controls dt:session ; c:property dt:filter .
+dt:tree-pane a c:Stack ; pos:direction pos:Column ; pos:scroll pos:ScrollPane ; c:children ( dt:tree ) .
+dt:tree a c:Tree ; c:label "Components" , "Компоненти"@uk , "Komponenten"@de , "المكونات"@ar ;
+    c:of dt:root ; c:parentProperty dt:parent ; c:detailProperty dt:kind ; c:expandedNode dt:root ;
+    c:controls dt:session ; c:property dt:selected .
+dt:details a c:Switch ; c:controls dt:session ; c:property dt:shown ;
+    c:cases ( [ c:when dt:Component ; c:content dt:component ] [ c:when dt:Nobody ; c:content dt:nobody ] ) .
+dt:nobody a c:EmptyState ; c:icon "◇" ; c:label "No component selected" , "Компонент не вибрано"@uk , "Keine Komponente ausgewählt"@de , "لم يُحدَّد أي مكوّن"@ar ; c:help "Select one in the tree or in the Elements panel, or pick it on the page." , "Виберіть його в дереві чи на панелі Elements або вкажіть на сторінці."@uk , "Wählen Sie eine im Baum oder im Bereich „Elements“, oder direkt auf der Seite."@de , "حدّد مكوّنًا في الشجرة أو في لوحة Elements، أو اختره من الصفحة."@ar .
+dt:component a c:Stack ; pos:direction pos:Column ; pos:gap tok:space-3 ; c:children ( dt:component-bar dt:component-iri dt:sections ) .
+dt:component-bar a c:Stack ; pos:direction pos:Row ; pos:gap tok:space-2 ; pos:align pos:Center ;
+    c:children ( dt:component-name dt:component-kind dt:component-space dt:reveal ) .
+dt:component-name a c:Heading ; c:level 3 .
+dt:component-kind a c:Badge ; sty:tone sty:Accent .
+dt:component-space a c:Spacer .
+dt:reveal a c:Button , c:Setter ; sty:size sty:Small ; c:label "Show in Elements" , "Показати в Elements"@uk , "In „Elements“ zeigen"@de , "عرض في Elements"@ar ;
+    c:controls dt:session ; c:property dt:ask ; c:value dt:Reveal .
+dt:component-iri a c:Text ; sty:textStyle sty:Mono .
+dt:sections a c:Accordion ; c:items ( dt:sec-data dt:sec-made dt:sec-html dt:sec-rdf ) .
+dt:sec-data a c:AccordionItem ; c:expanded true ; c:content dt:data ; c:label "What the graph says" , "Що каже граф"@uk , "Was der Graph sagt"@de , "ما يقوله الرسم البياني"@ar .
+dt:sec-made a c:AccordionItem ; c:expanded true ; c:content dt:made ; c:label "Rules that made it" , "Правила, що його створили"@uk , "Regeln, die sie erzeugt haben"@de , "القواعد التي صنعته"@ar .
+dt:sec-html a c:AccordionItem ; c:content dt:html ; c:label "HTML" .
+dt:sec-rdf a c:AccordionItem ; c:content dt:rdf ; c:label "RDF/HTML" .
+dt:html a c:Code ; c:block true ; c:language "html" .
+dt:rdf a c:Code ; c:block true ; c:language "turtle" .
+dt:data a c:Table ; c:label "What the graph says" , "Що каже граф"@uk , "Was der Graph sagt"@de , "ما يقوله الرسم البياني"@ar ;
+    c:query dt:statements ; c:dataset dt:session ; c:tableColumns ( dt:col-predicate dt:col-object ) ;
+    c:emptyText "Nothing: it was derived." , "Нічого: його виведено."@uk , "Nichts: Sie wurde abgeleitet."@de , "لا شيء: لقد استُنتج."@ar .
+dt:col-predicate a c:Column ; c:variable "predicate" ; c:format "code" ; c:label "Property" , "Властивість"@uk , "Eigenschaft"@de , "الخاصية"@ar .
+dt:col-object a c:Column ; c:variable "object" ; c:label "Value" , "Значення"@uk , "Wert"@de , "القيمة"@ar .
+dt:statements a sem:View ; rdfs:label "what the inspected graph says about the selected component"@en ;
+    sem:select """PREFIX dt: <https://semblance.dev/ns/devtools#>
+SELECT ?predicate ?object WHERE { ?s a dt:Statement ; dt:predicate ?predicate ; dt:object ?object } ORDER BY ?predicate ?object""" .
+dt:made a c:Table ; c:label "Rules that made it" , "Правила, що його створили"@uk , "Regeln, die sie erzeugt haben"@de , "القواعد التي صنعته"@ar ;
+    c:query dt:makers ; c:dataset dt:session ; c:tableColumns ( dt:col-rule dt:col-layer dt:col-triples ) ;
+    c:emptyText "Its version of Semblance does not say." , "Його версія Semblance цього не повідомляє."@uk , "Ihre Semblance-Version sagt es nicht."@de , "إصدار Semblance الخاص به لا يذكر ذلك."@ar .
+dt:col-rule a c:Column ; c:variable "rule" ; c:format "code" ; c:label "Rule" , "Правило"@uk , "Regel"@de , "القاعدة"@ar .
+dt:col-layer a c:Column ; c:variable "layer" ; c:label "Layer" , "Шар"@uk , "Schicht"@de , "الطبقة"@ar .
+dt:col-triples a c:Column ; c:variable "triples" ; c:align "end" ; c:format "number" ; c:label "Triples" , "Трійки"@uk , "Tripel"@de , "الثلاثيات"@ar .
+dt:makers a sem:View ; rdfs:label "the rules that wrote something for the selected component"@en ;
+    sem:select """PREFIX dt: <https://semblance.dev/ns/devtools#>
+SELECT ?rule ?layer ?triples WHERE { ?m a dt:Made ; dt:rule ?rule ; dt:layer ?layer ; dt:triples ?triples } ORDER BY DESC(?triples) ?rule""" .
+
+# --- interactions -------------------------------------------------------------------------------------
+
+dt:turns ldes:sequencePath dt:sequence .
+dt:timeline a c:Stack ; pos:direction pos:Column ; pos:gap tok:space-3 ; c:children ( dt:turn-filters dt:turn-split ) .
+dt:turn-filters a c:Toolbar ; pos:direction pos:Row ; c:label "Filters" , "Фільтри"@uk , "Filter"@de , "عوامل التصفية"@ar ; c:children ( dt:turn-search dt:turn-result ) .
+dt:turn-search a c:SearchField ; c:label "Filter interactions" , "Фільтрувати взаємодії"@uk , "Interaktionen filtern"@de , "تصفية التفاعلات"@ar ;
+    c:placeholder "Event or component…" , "Подія або компонент…"@uk , "Ereignis oder Komponente…"@de , "حدث أو مكوّن…"@ar ; c:controls dt:by-text ; c:property c:filterText .
+dt:turn-result a c:Choice ; c:labelPlacement c:LabelInline ; c:label "Outcome" , "Результат"@uk , "Ergebnis"@de , "النتيجة"@ar ; c:controls dt:by-result ; c:property c:filterValue ;
+    c:options ( c:AnyValue dt:Changed dt:NoChange dt:NoReaction ) .
+dt:by-text a c:TextFilter ; c:searches dt:event , dt:target .
+dt:by-result a c:ValueFilter ; c:filterProperty dt:result ; c:filterValue c:AnyValue .
+dt:turn-split a c:SplitView ; c:ratio 0.55 ; c:minSize 240 ; c:label "the interactions and the selected one" , "взаємодії й вибрана"@uk , "die Interaktionen und die ausgewählte"@de , "التفاعلات والمحدد منها"@ar ;
+    c:primary dt:turn-grid ; c:secondary dt:turn-details .
+dt:turn-grid a c:DataGrid ; c:label "Interactions" , "Взаємодії"@uk , "Interaktionen"@de , "التفاعلات"@ar ; c:collection dt:turns ; c:pageSize 50 ;
+    c:gridColumns ( dt:gc-sequence dt:gc-event dt:gc-target dt:gc-result dt:gc-change dt:gc-runs dt:gc-ms ) ;
+    c:shows dt:gc-sequence , dt:gc-event , dt:gc-target , dt:gc-result , dt:gc-change , dt:gc-runs , dt:gc-ms ;
+    c:sortColumn dt:gc-sequence ; c:sortDescending true ; c:filteredBy dt:by-text , dt:by-result ;
+    c:emptyText "Use the page: every event it handles is listed, those nothing came of too." , "Користуйтеся сторінкою: тут буде кожна оброблена подія, навіть безрезультатна."@uk , "Benutzen Sie die Seite: Jedes behandelte Ereignis erscheint hier, auch folgenlose."@de , "استخدم الصفحة: يظهر هنا كل حدث تعالجه، حتى ما لم ينتج عنه شيء."@ar .
+dt:gc-sequence a c:GridColumn ; c:label "#" ; c:cellProperty dt:sequence ; c:align "end" ; c:width 48 .
+dt:gc-event a c:GridColumn ; c:label "Event" , "Подія"@uk , "Ereignis"@de , "الحدث"@ar ; c:cellProperty dt:event ; c:cellAs c:CodeCell ; c:width 110 .
+dt:gc-target a c:GridColumn ; c:label "Component" , "Компонент"@uk , "Komponente"@de , "المكوّن"@ar ; c:cellProperty dt:target ; c:cellAs c:CodeCell ; c:width 150 .
+dt:gc-result a c:GridColumn ; c:label "Outcome" , "Результат"@uk , "Ergebnis"@de , "النتيجة"@ar ; c:cellProperty dt:result ; c:cellAs c:BadgeCell ; c:width 130 .
+dt:gc-change a c:GridColumn ; c:label "Change" , "Зміна"@uk , "Änderung"@de , "التغيير"@ar ; c:cellProperty dt:change ; c:cellAs c:CodeCell ; c:sortable false ; c:width 80 .
+dt:gc-runs a c:GridColumn ; c:label "Rule runs" , "Запуски правил"@uk , "Regelläufe"@de , "تشغيلات القواعد"@ar ; c:cellProperty dt:runs ; c:align "end" ; c:width 84 .
+dt:gc-ms a c:GridColumn ; c:label "Time, ms" , "Час, мс"@uk , "Zeit, ms"@de , "الوقت، م.ث"@ar ; c:cellProperty dt:ms ; c:align "end" ; c:width 76 .
+
+dt:turn-details a c:Switch ; c:controls dt:session ; c:property dt:turn-shown ;
+    c:cases ( [ c:when dt:Selected ; c:content dt:turn-shown-details ] [ c:when dt:Nobody ; c:content dt:no-turn ] ) .
+dt:no-turn a c:EmptyState ; c:icon "◇" ; c:label "No interaction selected" , "Взаємодію не вибрано"@uk , "Keine Interaktion ausgewählt"@de , "لم يُحدَّد أي تفاعل"@ar ;
+    c:help "Select one to see what it did, and why." , "Виберіть одну, щоб побачити, що вона зробила й чому."@uk , "Wählen Sie eine, um zu sehen, was sie bewirkt hat und warum."@de , "حدّد واحدًا لترى ما فعله ولماذا."@ar .
+dt:turn-shown-details a c:Stack ; pos:direction pos:Column ; pos:gap tok:space-3 ; c:children ( dt:turn-bar dt:turn-summary dt:turn-sections ) .
+dt:turn-bar a c:Toolbar ; pos:direction pos:Row ; c:label "The selected interaction" , "Вибрана взаємодія"@uk , "Die ausgewählte Interaktion"@de , "التفاعل المحدد"@ar ; c:children ( dt:turn-title dt:turn-space dt:turn-target ) .
+dt:turn-title a c:Heading ; c:level 3 ; c:label "What happened" , "Що сталося"@uk , "Was geschah"@de , "ما حدث"@ar .
+dt:turn-space a c:Spacer .
+dt:turn-summary a c:DescriptionList ; c:bindFrom dt:turn-grid ; c:bindProperty c:selectedRow ;
+    c:fields ( dt:event dt:target dt:result dt:change dt:runs dt:ms ) .
+dt:turn-target a c:Button , c:Setter ; sty:size sty:Small ; c:label "Show the component" , "Показати компонент"@uk , "Komponente zeigen"@de , "عرض المكوّن"@ar ;
+    c:controls dt:session ; c:property dt:ask ; c:value dt:ShowTarget .
+dt:turn-sections a c:Accordion ; c:items ( dt:sec-changes dt:sec-tried ) .
+dt:sec-changes a c:AccordionItem ; c:expanded true ; c:content dt:changes ; c:label "What changed in the graph" , "Що змінилося в графі"@uk , "Was sich im Graph geändert hat"@de , "ما تغيّر في الرسم البياني"@ar .
+dt:sec-tried a c:AccordionItem ; c:expanded true ; c:content dt:tried ; c:label "Reactions tried" , "Випробувані реакції"@uk , "Versuchte Reaktionen"@de , "التفاعلات المجرّبة"@ar .
+dt:changes a c:Table ; c:label "What changed in the graph" , "Що змінилося в графі"@uk , "Was sich im Graph geändert hat"@de , "ما تغيّر في الرسم البياني"@ar ;
+    c:query dt:changed ; c:dataset dt:session ; c:tableColumns ( dt:col-sign dt:col-subject dt:col-predicate dt:col-object ) ; c:emptyText "Nothing." , "Нічого."@uk , "Nichts."@de , "لا شيء."@ar .
+dt:col-sign a c:Column ; c:variable "sign" ; c:format "code" ; c:label "±" .
+dt:col-subject a c:Column ; c:variable "subject" ; c:format "code" ; c:label "Subject" , "Підмет"@uk , "Subjekt"@de , "الموضوع"@ar .
+dt:changed a sem:View ; rdfs:label "the triples the selected interaction added and removed"@en ;
+    sem:select """PREFIX dt: <https://semblance.dev/ns/devtools#>
+SELECT ?sign ?subject ?predicate ?object WHERE { ?t a dt:Triple ; dt:sequence ?n ; dt:sign ?sign ; dt:subject ?subject ; dt:predicate ?predicate ; dt:object ?object } ORDER BY ?n""" .
+dt:tried a c:Table ; c:label "Reactions tried" , "Випробувані реакції"@uk , "Versuchte Reaktionen"@de , "التفاعلات المجرّبة"@ar ;
+    c:query dt:reactions ; c:dataset dt:session ; c:tableColumns ( dt:col-reaction dt:col-change dt:col-ms ) ; c:emptyText "None applies to this event on this component." , "Для цієї події на цьому компоненті немає жодної."@uk , "Für dieses Ereignis an dieser Komponente gibt es keine."@de , "لا ينطبق أيٌّ منها على هذا الحدث في هذا المكوّن."@ar .
+dt:col-reaction a c:Column ; c:variable "reaction" ; c:format "code" ; c:label "Reaction" , "Реакція"@uk , "Reaktion"@de , "التفاعل"@ar .
+dt:col-change a c:Column ; c:variable "change" ; c:format "code" ; c:label "Asked for" , "Просила"@uk , "Verlangte"@de , "طلب"@ar .
+dt:col-ms a c:Column ; c:variable "ms" ; c:align "end" ; c:format "decimal" ; c:unit "ms" ; c:label "Time" , "Час"@uk , "Zeit"@de , "الوقت"@ar .
+dt:reactions a sem:View ; rdfs:label "the reactions tried for the selected interaction"@en ;
+    sem:select """PREFIX dt: <https://semblance.dev/ns/devtools#>
+SELECT ?reaction ?change ?ms WHERE { ?t a dt:Tried ; dt:sequence ?n ; dt:reaction ?reaction ; dt:change ?change ; dt:ms ?ms } ORDER BY ?n""" .
+
+# --- the query workbench: the site's own (demo/gallery/_workbench.ttl), whose queries the inspected page
+# answers (src/workbench.ts) ---------------------------------------------------------------------------
+
+dt:ui-prefix sh:prefix "ui" ; sh:namespace "https://semblance.dev/demo#" .
+dt:query a c:Stack ; pos:direction pos:Column ; c:children ( ui:workbench ) .
+
+# --- not made by Semblance ----------------------------------------------------------------------------
+
+dt:findings ldes:sequencePath dt:sequence .
+dt:survey-state a c:Switch ; c:controls dt:session ; c:property dt:surveyed ;
+    c:cases ( [ c:when dt:Done ; c:content dt:unmanaged ] [ c:when dt:Looking ; c:content dt:looking ] [ c:when dt:Unavailable ; c:content dt:no-survey ] ) .
+dt:looking a c:Text ; c:label "Looking…" , "Пошук…"@uk , "Suche läuft…"@de , "جارٍ البحث…"@ar .
+dt:no-survey a c:EmptyState ; c:icon "?" ;
+    c:label "This app cannot be surveyed" , "Цей застосунок не можна перевірити"@uk , "Diese App lässt sich nicht prüfen"@de , "لا يمكن مسح هذا التطبيق"@ar ;
+    c:help "Its version of Semblance is older than the survey, or its page could not load it." , "Його версія Semblance старіша за перевірку, або сторінка не змогла її завантажити."@uk ,
+        "Ihre Semblance-Version ist älter als die Prüfung, oder die Seite konnte sie nicht laden."@de , "إصدار Semblance الخاص به أقدم من المسح، أو تعذّر على صفحته تحميله."@ar .
+dt:unmanaged a c:Stack ; pos:direction pos:Column ; pos:gap tok:space-3 ; c:children ( dt:finding-filters dt:finding-split ) .
+dt:finding-filters a c:Toolbar ; pos:direction pos:Row ; c:label "Filters" , "Фільтри"@uk , "Filter"@de , "عوامل التصفية"@ar ; c:children ( dt:finding-kind dt:finding-count dt:finding-space dt:survey ) .
+dt:finding-kind a c:Segmented ; c:label "Kind" , "Вид"@uk , "Art"@de , "النوع"@ar ; c:controls dt:by-kind ; c:property c:filterValue ;
+    c:options ( c:AnyValue um:HostCode um:ThirdParty um:Sanctioned um:Island um:Unknown ) .
+dt:by-kind a c:ValueFilter ; c:filterProperty dt:category ; c:filterValue c:AnyValue .
+dt:finding-count a c:CountBadge ; c:label "findings" , "знахідок"@uk , "Funde"@de , "نتائج"@ar ; c:collection dt:findings .
+dt:finding-space a c:Spacer .
+dt:survey a c:Button , c:Setter ; sty:size sty:Small ; c:label "Look again" , "Перевірити знову"@uk , "Erneut prüfen"@de , "البحث مجددًا"@ar ;
+    c:controls dt:session ; c:property dt:ask ; c:value dt:Survey .
+dt:finding-split a c:SplitView ; c:ratio 0.6 ; c:minSize 240 ; c:label "the findings and the selected one" , "знахідки й вибрана"@uk , "die Funde und der ausgewählte"@de , "النتائج والمحدد منها"@ar ;
+    c:primary dt:finding-grid ; c:secondary dt:finding-details .
+dt:finding-grid a c:DataGrid ; c:label "Not made by Semblance" , "Не створено Semblance"@uk , "Nicht von Semblance"@de , "ليس من صنع Semblance"@ar ; c:collection dt:findings ; c:pageSize 50 ;
+    c:gridColumns ( dt:gc-path dt:gc-category dt:gc-elements dt:gc-allowed ) ; c:shows dt:gc-path , dt:gc-category , dt:gc-elements , dt:gc-allowed ;
+    c:filteredBy dt:by-kind ;
+    c:emptyText "Nothing of this kind is visible on the page." , "На сторінці не видно нічого такого."@uk , "Nichts dieser Art ist auf der Seite sichtbar."@de , "لا شيء من هذا النوع ظاهر في الصفحة."@ar .
+dt:gc-path a c:GridColumn ; c:label "Element" , "Елемент"@uk , "Element"@de , "العنصر"@ar ; c:cellProperty dt:path ; c:cellAs c:CodeCell ; c:detailProperty dt:reason ; c:width 300 .
+dt:gc-category a c:GridColumn ; c:label "Kind" , "Вид"@uk , "Art"@de , "النوع"@ar ; c:cellProperty dt:category ; c:cellAs c:BadgeCell ; c:width 130 .
+dt:gc-elements a c:GridColumn ; c:label "Elements" , "Елементів"@uk , "Elemente"@de , "العناصر"@ar ; c:cellProperty dt:elements ; c:align "end" ; c:width 84 .
+dt:gc-allowed a c:GridColumn ; c:label "Allowed by" , "Дозволено через"@uk , "Erlaubt durch"@de , "مسموح بسبب"@ar ; c:cellProperty dt:allowed ; c:width 160 .
+
+dt:finding-details a c:Switch ; c:controls dt:session ; c:property dt:finding-shown ;
+    c:cases ( [ c:when dt:Selected ; c:content dt:finding-shown-details ] [ c:when dt:Nobody ; c:content dt:no-finding ] ) .
+dt:no-finding a c:EmptyState ; c:icon "◇" ; c:label "No element selected" , "Елемент не вибрано"@uk , "Kein Element ausgewählt"@de , "لم يُحدَّد أي عنصر"@ar ;
+    c:help "Select one to outline it on the page." , "Виберіть його, щоб обвести на сторінці."@uk , "Wählen Sie eines, um es auf der Seite zu umranden."@de , "حدّد واحدًا لإبرازه في الصفحة."@ar .
+dt:finding-shown-details a c:Stack ; pos:direction pos:Column ; pos:gap tok:space-3 ; c:children ( dt:finding-bar dt:finding-summary ) .
+dt:finding-bar a c:Toolbar ; pos:direction pos:Row ; c:label "The selected element" , "Вибраний елемент"@uk , "Das ausgewählte Element"@de , "العنصر المحدد"@ar ; c:children ( dt:finding-reveal ) .
+dt:finding-summary a c:DescriptionList ; c:bindFrom dt:finding-grid ; c:bindProperty c:selectedRow ;
+    c:fields ( dt:path dt:category dt:reason dt:elements dt:near dt:allowed ) .
+dt:finding-reveal a c:Button , c:Setter ; sty:size sty:Small ; c:label "Show in Elements" , "Показати в Elements"@uk , "In „Elements“ zeigen"@de , "عرض في Elements"@ar ;
+    c:controls dt:session ; c:property dt:ask ; c:value dt:RevealFinding .
+
+# --- performance --------------------------------------------------------------------------------------
+
+dt:costs ldes:sequencePath dt:sequence .
+dt:performance a c:Stack ; pos:direction pos:Column ; pos:gap tok:space-4 ; c:children ( dt:stats dt:layer-state dt:cost-grid ) .
+dt:layer-state a c:Switch ; c:controls dt:session ; c:property dt:layered ; c:cases ( [ c:when dt:Done ; c:content dt:layer-chips ] ) .
+dt:stats a c:Grid ; c:minWidth "140px" ; pos:gap tok:space-3 ; c:children ( dt:st-triples dt:st-derived dt:st-elements dt:st-runs dt:st-wasm dt:st-heap ) .
+dt:st-triples a c:Stat ; c:label "Triples" , "Трійки"@uk , "Tripel"@de , "الثلاثيات"@ar .
+dt:st-derived a c:Stat ; c:label "Derived by rules" , "Виведено правилами"@uk , "Von Regeln abgeleitet"@de , "مستنتجة بالقواعد"@ar .
+dt:st-elements a c:Stat ; c:label "Elements" , "Елементи"@uk , "Elemente"@de , "العناصر"@ar .
+dt:st-runs a c:Stat ; c:label "Rule runs" , "Запуски правил"@uk , "Regelläufe"@de , "تشغيلات القواعد"@ar .
+dt:st-wasm a c:Stat ; c:unit "MiB" ; c:label "Engine memory" , "Памʼять рушія"@uk , "Speicher der Engine"@de , "ذاكرة المحرّك"@ar .
+dt:st-heap a c:Stat ; c:unit "MiB" ; c:label "JavaScript heap" , "Купа JavaScript"@uk , "JavaScript-Heap"@de , "كومة JavaScript"@ar .
+dt:layer-chips a c:Chips ; c:label "Layers" , "Шари"@uk , "Schichten"@de , "الطبقات"@ar ; c:controls dt:session ; c:property dt:layers .
+dt:cost-grid a c:DataGrid ; c:label "The rules that took longest" , "Найдовші правила"@uk , "Die langsamsten Regeln"@de , "القواعد الأطول وقتًا"@ar ; c:collection dt:costs ; c:pageSize 50 ;
+    c:gridColumns ( dt:gc-rule dt:gc-ruleRuns dt:gc-ruleMs ) ; c:shows dt:gc-rule , dt:gc-ruleRuns , dt:gc-ruleMs ; c:sortColumn dt:gc-ruleMs ; c:sortDescending true .
+dt:gc-rule a c:GridColumn ; c:label "Rule" , "Правило"@uk , "Regel"@de , "القاعدة"@ar ; c:cellProperty dt:rule ; c:cellAs c:CodeCell ; c:width 290 .
+dt:gc-ruleRuns a c:GridColumn ; c:label "Runs" , "Запуски"@uk , "Läufe"@de , "التشغيلات"@ar ; c:cellProperty dt:runs ; c:align "end" ; c:width 90 .
+dt:gc-ruleMs a c:GridColumn ; c:label "Time, ms" , "Час, мс"@uk , "Zeit, ms"@de , "الوقت، م.ث"@ar ; c:cellProperty dt:ms ; c:align "end" ; c:width 100 .
