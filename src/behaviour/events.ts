@@ -78,8 +78,7 @@ export interface Turn {
   /** Every reaction that was tried, in order, and what it asked for: none added or removed is one that did nothing. */
   tried: { reaction: string; added: number; removed: number; ms: number }[]
   /** The change that was applied. */
-  added: number
-  removed: number
+  delta: Delta
   /** Rule evaluations it took, and how long the whole turn did. */
   runs: number
   ms: number
@@ -325,7 +324,7 @@ export class EventBus {
       if (tried) this.trying.pop()
     }
     if (tried) {
-      const turn: Turn = { type, target, recorded: handled.recorded, tried, added: handled.delta.add.length, removed: handled.delta.remove.length, runs: runs() - before, ms: performance.now() - t0 }
+      const turn: Turn = { type, target, recorded: handled.recorded, tried, delta: handled.delta, runs: runs() - before, ms: performance.now() - t0 }
       for (const l of [...this.turnListeners]) l(turn)
     }
     // On the page's timeline (DevTools, scripts/interactions.ts): which event and how many rule runs

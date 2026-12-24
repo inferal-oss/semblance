@@ -13,7 +13,7 @@ const read = (f: string) => readFileSync(new URL('../' + f, import.meta.url), 'u
 const HELLO = 'https://example.org/hello#'
 const DT = 'https://semblance.dev/ns/devtools#'
 const hello = [read('examples/hello/tally.ttl'), read('examples/hello/app.ttl')]
-const panelGraph = read('packages/devtools/src/panel.ttl')
+const panelGraphs = [read('packages/devtools/src/panel.ttl'), read('demo/gallery/_workbench.ttl')]
 const apps: MountedApp[] = []
 const registry = () => (globalThis as { [DEVTOOLS_REGISTRY]?: DevtoolsRegistry })[DEVTOOLS_REGISTRY]
 
@@ -52,7 +52,7 @@ function connect() {
 
 async function panel(find?: () => Promise<number>, exposed = true) {
   const page = await inspected(exposed)
-  const tool = await mounted({ root: DT + 'panel', graphs: [panelGraph], devtools: false })
+  const tool = await mounted({ root: DT + 'panel', graphs: panelGraphs, devtools: false })
   const { connection, sent } = connect()
   return { page, tool, sent, panel: new Panel(tool.app, connection, find), text: () => tool.document.getElementById('app')!.textContent! }
 }
@@ -138,24 +138,24 @@ describe('the panel', () => {
     const f = h.tool.app.store.factory
     const nn = (iri: string) => f.namedNode(iri)
     const node = (iri: string) => h.tool.app.store.match(null, nn(DT + 'iri'), f.literal(iri))[0]!.subject.value
-    // Open the page's root, and select the tally, as a person does.
-    h.tool.app.runtime.apply({ add: [f.quad(nn(DT + 'tree'), nn('https://semblance.dev/ns/component#expandedNode'), nn(node(HELLO + 'page')))], remove: [] })
-    h.tool.app.flush()
+    expect(node(HELLO + 'page')).toBeTruthy()
     expect(h.text()).toContain('Coffee today')
     const label = [...h.tool.document.querySelectorAll('button')].find((b) => b.textContent!.includes('Coffee today'))!
     h.tool.click(label)
     await h.panel.follow()
     h.tool.app.flush()
     expect(h.text()).toContain('"cups"')
+    expect(h.text()).toContain('c:value')
+    expect(h.text()).toContain('RDF/HTML')
     // The inspected app's reactions and components are records here: none came alive.
     expect(h.tool.app.store.match(nn(HELLO + 'Drink'), null, null)).toEqual([])
     h.page.click([...h.page.document.querySelectorAll('button')].find((b) => b.textContent!.includes('Have another'))!)
     await h.panel.step()
-    expect(h.tool.app.store.match(null, nn(DT + 'outcome'), null).map((q) => q.object.value)).toEqual(['+1 −1'])
+    expect(h.tool.app.store.match(null, nn(DT + 'change'), null).map((q) => q.object.value)).toEqual(['+1 −1'])
     // A page loaded anew starts over.
     h.page.app.unmount()
     await h.panel.step()
-    expect(h.tool.app.store.match(null, nn(DT + 'outcome'), null)).toEqual([])
+    expect(h.tool.app.store.match(null, nn(DT + 'change'), null)).toEqual([])
   })
 
   it('offers the debugger when no app is exposed, and says how the search ended', async () => {
@@ -197,12 +197,122 @@ describe('the panel', () => {
     first.click([...first.document.querySelectorAll('button')].find((b) => b.textContent!.includes('Have another'))!)
     await h.panel.step()
     const f = h.tool.app.store.factory
-    const outcomes = () => h.tool.app.store.match(null, f.namedNode(DT + 'outcome'), null).length
+    const outcomes = () => h.tool.app.store.match(null, f.namedNode(DT + 'change'), null).length
     expect(outcomes()).toBe(1)
     vi.stubGlobal('$0', second.document.querySelector('button'))
     await h.panel.fromElements()
     expect(outcomes()).toBe(0)
     const picked = h.tool.app.store.match(f.namedNode(DT + 'session'), f.namedNode(DT + 'selected'), null)[0]!.object
     expect(h.tool.app.store.match(picked as never, f.namedNode(DT + 'iri'), null)[0]!.object.value).toBe(HELLO + 'drink')
+  })
+
+  const press = (h: Awaited<ReturnType<typeof panel>>, selector: string, text: string) => {
+    const el = [...h.tool.document.querySelectorAll(selector)].find((b) => b.textContent!.includes(text))
+    expect(el, `${selector} "${text}"`).toBeTruthy()
+    h.tool.click(el!)
+  }
+  const values = (h: Awaited<ReturnType<typeof panel>>, property: string) => h.tool.app.store.match(null, h.tool.app.store.factory.namedNode(DT + property), null).map((q) => q.object.value)
+
+  it('selects the component picked on the page, which hears nothing of the click', async () => {
+    const listeners = new Map<string, (e: unknown) => void>()
+    vi.stubGlobal('addEventListener', (type: string, fn: (e: unknown) => void) => void listeners.set(type, fn))
+    vi.stubGlobal('removeEventListener', (type: string) => void listeners.delete(type))
+    const h = await panel()
+    await h.panel.step()
+    press(h, 'button', 'Pick on page')
+    await h.panel.step()
+    const drink = [...h.page.document.querySelectorAll('button')].find((b) => b.textContent!.includes('Have another'))!
+    let stopped = 0
+    const event = (type: string) => ({ type, composedPath: () => [drink], preventDefault: () => stopped++, stopImmediatePropagation: () => stopped++ })
+    listeners.get('pointermove')!(event('pointermove'))
+    listeners.get('click')!(event('click'))
+    expect(stopped).toBe(3)
+    // One pick: the page is its own again.
+    expect(listeners.size).toBe(0)
+    await h.panel.step()
+    expect(values(h, 'picking')).toEqual([])
+    const picked = h.tool.app.store.match(null, h.tool.app.store.factory.namedNode(DT + 'selected'), null)[0]!.object.value
+    expect(decodeURIComponent(picked)).toContain(HELLO + 'drink')
+    expect(h.text()).toContain('Rules that made it')
+    expect(values(h, 'rule')).toContain('c:ButtonOnScreen-sparql')
+  })
+
+  it('keeps the outline on its component as the page moves it, and takes it away once the panel is gone', async () => {
+    const frames: (() => void)[] = []
+    const { document } = await inspected()
+    vi.stubGlobal('requestAnimationFrame', (fn: () => void) => frames.push(fn))
+    const { connection } = connect()
+    const { id } = (await connection.ask('poll', 0))!.apps[0]!
+    const button = [...document.querySelectorAll('button')].find((b) => b.textContent!.includes('Have another'))!
+    let top = 100
+    button.getBoundingClientRect = () => ({ left: 10, top, width: 80, height: 20 }) as DOMRect
+    await connection.ask('highlight', id, HELLO + 'drink')
+    const outline = () => [...document.documentElement.children].find((e) => (e as HTMLElement).style.position === 'fixed') as HTMLElement | undefined
+    expect(outline()!.style.top).toBe('100px')
+    expect(outline()!.textContent).toBe('Button drink')
+    top = 40
+    frames.shift()!()
+    expect(outline()!.style.top).toBe('40px')
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 10_000)
+    frames.shift()!()
+    expect(outline()).toBeUndefined()
+    expect(frames).toHaveLength(0)
+    vi.restoreAllMocks()
+  })
+
+  it('lists only the components a filter matches, and those they are in', async () => {
+    const h = await panel()
+    await h.panel.step()
+    expect(values(h, 'iri').length).toBeGreaterThan(2)
+    const f = h.tool.app.store.factory
+    h.tool.app.runtime.apply({ remove: [], add: [f.quad(f.namedNode(DT + 'session'), f.namedNode(DT + 'filter'), f.literal('Another'))] })
+    await h.panel.step()
+    expect(values(h, 'iri').sort()).toEqual([HELLO + 'drink', HELLO + 'page'])
+  })
+
+  it('says what an interaction changed and which reactions were tried', async () => {
+    const h = await panel()
+    await h.panel.step()
+    h.page.click([...h.page.document.querySelectorAll('button')].find((b) => b.textContent!.includes('Have another'))!)
+    press(h, '[role=tab]', 'Interactions')
+    await h.panel.step()
+    const f = h.tool.app.store.factory
+    const row = h.tool.app.store.match(null, f.namedNode('https://w3id.org/tree#member'), null).find((q) => q.subject.value === DT + 'turns')!.object
+    h.tool.app.runtime.apply({ remove: [], add: [f.quad(f.namedNode(DT + 'turn-grid'), f.namedNode('https://semblance.dev/ns/component#selectedRow'), row)] })
+    await h.panel.step()
+    expect(values(h, 'sign').sort()).toEqual(['+', '−'])
+    expect(values(h, 'reaction')).toContain('hello:Drink')
+  })
+
+  it('has the page answer the workbench: rows, a graph, an answer that follows, and an error', async () => {
+    const h = await panel()
+    const f = h.tool.app.store.factory
+    const nn = f.namedNode
+    const query = nn('https://semblance.dev/demo#currentQuery')
+    const run = async (text: string, form = 'select') => {
+      const old = ['select', 'construct'].flatMap((p) => h.tool.app.store.match(query, nn('https://semblance.dev/ns/core#' + p), null))
+      h.tool.app.runtime.apply({ remove: old, add: [f.quad(query, nn('https://semblance.dev/ns/core#' + form), f.literal(text))] })
+      await h.panel.step()
+      h.tool.app.flush()
+    }
+    await h.panel.step()
+    press(h, '[role=tab]', 'Query')
+    await run(`SELECT ?n WHERE { <${HELLO}cups> c:value ?n }`)
+    const cells = () => [...h.tool.document.querySelectorAll('[data-sem-c=result-table] td')].map((c) => c.textContent)
+    const before = Number(cells()[0])
+    expect(before).toBeGreaterThanOrEqual(0)
+    // Followed, it is asked again when the page changes.
+    press(h, 'label, button, [role=switch]', 'Follow updates')
+    h.tool.app.runtime.apply({ remove: [], add: [f.quad(nn(DT + 'session'), nn(DT + 'followUpdates'), f.literal('true', nn('http://www.w3.org/2001/XMLSchema#boolean')))] })
+    h.page.click([...h.page.document.querySelectorAll('button')].find((b) => b.textContent!.includes('Have another'))!)
+    await h.panel.step()
+    h.tool.app.flush()
+    expect(Number(cells()[0])).toBe(before + 1)
+    await run(`CONSTRUCT { ?s ?p ?o } WHERE { VALUES ?s { <${HELLO}drink> } ?s ?p ?o }`, 'construct')
+    expect(cells().join(' ')).toContain('Have another')
+    await run('SELECT ?n WHERE { nowhere:x ?p ?n }')
+    expect(h.text()).toContain('undefined prefix')
+    // Another query of the panel's own is still its own.
+    expect(h.tool.app.store.select('SELECT ?x WHERE { ?x a <' + DT + 'App> }', [f.defaultGraph()])).toHaveLength(1)
   })
 })

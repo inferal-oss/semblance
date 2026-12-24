@@ -4,8 +4,14 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Semblance</title>
+    <!-- Only the backdrop, as on the site (demo/chrome.css): the rest is styled by the theme. -->
+    <style>
+      :root { color-scheme: light dark; background: light-dark(#f3f3f7, #0e0e12); }
+      body { margin: 0; min-height: 100vh; font-family: Inter, ui-sans-serif, system-ui, -apple-system, sans-serif; }
+      * { box-sizing: border-box; }
+    </style>
   </head>
-  <body style="margin: 0">
+  <body>
     <div id="app"></div>
     <script type="module" src="./src/main.ts"></script>
   </body>

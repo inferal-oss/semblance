@@ -26,8 +26,8 @@ export class Connection {
    * Ask the page's agent. The agent is sent only when the page has none of this version (a page just
    * loaded): asked first without it. Null when the page has no Semblance app to inspect.
    */
-  async ask<K extends 'poll' | 'tree' | 'describe' | 'highlight'>(method: K, ...args: Parameters<Agent[K]>): Promise<ReturnType<Agent[K]> | null> {
-    return (await this.run(`{ value: a.${method}(${args.map((x) => JSON.stringify(x) ?? 'undefined').join(', ')}) ?? null }`)) as ReturnType<Agent[K]> | null
+  async ask<K extends Exclude<keyof Agent, 'version' | 'locate' | 'element' | 'finding'>>(method: K, ...args: Parameters<Agent[K]>): Promise<ReturnType<Agent[K]> | null> {
+    return (await this.run(`{ value: a.${method}(${(args as unknown[]).map((x) => JSON.stringify(x) ?? 'undefined').join(', ')}) ?? null }`)) as ReturnType<Agent[K]> | null
   }
 
   /** The component of the element selected in the Elements panel. */
@@ -38,6 +38,11 @@ export class Connection {
   /** Select a component's element in the Elements panel. */
   async reveal(app: number, iri: string): Promise<void> {
     await this.run(`(inspect(a.element(${app}, ${JSON.stringify(iri)})), { value: null })`)
+  }
+
+  /** Select a survey's finding in the Elements panel. */
+  async revealFinding(app: number, index: number): Promise<void> {
+    await this.run(`(inspect(a.finding(${app}, ${index})), { value: null })`)
   }
 
   private async run(expression: string): Promise<unknown> {

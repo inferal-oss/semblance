@@ -24,6 +24,21 @@ export interface InspectedApp {
   bus: EventBus
   /** Patch the DOM with what changed (after a change made from the tools). */
   flush(): void
+  /** What is visible on the page that Semblance did not make (src/web/unmanaged.ts, loaded when first asked). */
+  survey?: () => Promise<SurveyedFinding[]>
+}
+
+/** A visible element no rendering made, and what allows it. */
+export interface SurveyedFinding {
+  element: Element
+  category: string
+  reason: string
+  path: string
+  /** How many visible elements are in it. */
+  elements: number
+  /** The component it is nearest to. */
+  near?: string
+  allowed?: string
 }
 
 export interface DevtoolsRegistry {
@@ -51,10 +66,27 @@ export function exposeToDevtools(app: InspectedApp): () => void {
   const at = globalThis as { [DEVTOOLS_REGISTRY]?: DevtoolsRegistry }
   const registry = (at[DEVTOOLS_REGISTRY] ??= { protocol: DEVTOOLS_PROTOCOL, apps: new Map(), next: 1 })
   const id = registry.next++
-  registry.apps.set(id, app)
+  registry.apps.set(id, { survey: () => surveyed(app), ...app })
   const unend = app.runtime.onEnd(() => void registry.apps.delete(id))
   return () => {
     unend()
     registry.apps.delete(id)
   }
+}
+
+async function surveyed(app: InspectedApp): Promise<SurveyedFinding[]> {
+  const { exceptionFor, readAllowed, surveyUnmanaged } = await import('./web/unmanaged.ts')
+  const allowed = readAllowed(app.runtime.store)
+  return surveyUnmanaged(app.renderer.host.ownerDocument).findings.map((f) => {
+    const exception = exceptionFor(f, allowed.exceptions)
+    return {
+      element: f.element,
+      category: f.category,
+      reason: f.reason,
+      path: f.path,
+      elements: f.elements,
+      near: f.near && f.near.renderer === app.renderer ? app.projection.index.focusOf(f.near.key) : undefined,
+      allowed: exception ? (exception.label ?? exception.iri) : allowed.categories.has(f.category) ? 'its kind' : undefined,
+    }
+  })
 }
