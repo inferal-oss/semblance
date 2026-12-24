@@ -58,9 +58,9 @@ const until = async (f, tries = 60) => {
     await new Promise((r) => setTimeout(r, 300))
   }
 }
-/** Evaluate in the first target whose address passes. */
+/** Evaluate in the first page or frame whose address passes: a tab and a worker have addresses too, and no document. */
 const target = async (is) => {
-  const t = await until(async () => (await send('Target.getTargets', { filter: [{}] })).targetInfos.find((t) => is(t.url)))
+  const t = await until(async () => (await send('Target.getTargets', { filter: [{}] })).targetInfos.find((t) => (t.type === 'page' || t.type === 'iframe') && is(t.url)))
   if (!t) return console.log('a page did not open'), finish(1), new Promise(() => {})
   const { sessionId } = await send('Target.attachToTarget', { targetId: t.targetId, flatten: true })
   return async (expression) => (await send('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true }, sessionId)).result?.value
