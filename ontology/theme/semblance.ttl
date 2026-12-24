@@ -38,7 +38,7 @@
                  [ sty:property "background" ; sty:raw "var(--sem-gray-12)" ] ,
                  [ sty:property "font-weight" ; sty:raw "600" ] .
 [] a sty:StyleRule ; sty:when sty:Semblance ;
-    sty:part ":is([data-sem-c=segmented], [data-sem-c=theme-switcher]) button[aria-pressed=true] .sem-count:not(:where([data-sem-theme=semblance] [data-sem-theme]:not([data-sem-theme=semblance]), [data-sem-theme=semblance] [data-sem-theme]:not([data-sem-theme=semblance]) *))" ;
+    sty:part ":is([data-sem-c=segmented], [data-sem-c=theme-switcher]) button[aria-pressed=true] .sem-count > [aria-hidden]:not(:where([data-sem-theme=semblance] [data-sem-theme]:not([data-sem-theme=semblance]), [data-sem-theme=semblance] [data-sem-theme]:not([data-sem-theme=semblance]) *))" ;
     sty:declares [ sty:property "color" ; sty:raw "var(--sem-gray-1)" ] ,
                  [ sty:property "background" ; sty:raw "color-mix(in oklab, var(--sem-gray-1) 18%, transparent)" ] .
 [] a sty:StyleRule ; sty:when sty:Semblance ;
