@@ -32,8 +32,11 @@ export interface Test {
   request?: string
   data: string[]
   graphData: GraphFile[]
-  /** An expected-result file, or an expected dataset (update tests). */
-  result?: string | { data: string[]; graphData: GraphFile[] }
+  /** An expected-result file, an expected dataset (update tests), or `false` (entailment tests: a contradiction). */
+  result?: string | { data: string[]; graphData: GraphFile[] } | false
+  /** Entailment tests: `mf:entailmentRegime` and `mf:recognizedDatatypes`. */
+  regime?: string
+  recognized: string[]
   approval?: string
   /** `qt:serviceData`: SERVICE endpoints and the data each holds. */
   serviceData: { endpoint: string; data: string[] }[]
@@ -88,20 +91,20 @@ export function loadManifest(path: string, seen = new Set<string>()): Test[] {
   const iri = ROOT + path
   if (seen.has(iri)) return []
   seen.add(iri)
-  const g = new Graph(oxParse(rdfFile(iri, 'turtle')))
+  const quads = oxParse(rdfFile(iri, 'turtle'))
+  const g = new Graph(quads)
   const manifests = g.all({ t: 'iri', v: iri }, RDF + 'type').length
     ? [{ t: 'iri', v: iri } as T]
-    : [] // a manifest node other than <> (e.g. `trs:manifest`): find it by type below
-  if (!manifests.length) {
-    for (const q of oxParse(rdfFile(iri, 'turtle'))) {
-      if (v(q[1]) === RDF + 'type' && v(q[2]) === MF + 'Manifest') manifests.push(q[0]!)
-    }
-  }
+    : // a manifest node other than <> (`trs:manifest`, or a blank node)
+      quads.filter((q) => v(q[1]) === RDF + 'type' && v(q[2]) === MF + 'Manifest').map((q) => q[0]!)
   const tests: Test[] = []
   for (const m of manifests) {
     for (const inc of g.list(g.one(m, MF + 'include'))) tests.push(...loadManifest(v(inc)!.slice(ROOT.length), seen))
     for (const e of g.list(g.one(m, MF + 'entries'))) tests.push(entry(g, e))
+    // Tests left out without a word would count as covered.
+    if (!g.one(m, MF + 'include') && !g.one(m, MF + 'entries')) throw new Error(`${iri} lists no tests`)
   }
+  if (!manifests.length) throw new Error(`${iri} describes no manifest`)
   return tests
 }
 
@@ -120,6 +123,8 @@ function entry(g: Graph, e: T): Test {
     data: [],
     graphData: [],
     serviceData: [],
+    regime: v(g.one(e, MF + 'entailmentRegime')),
+    recognized: g.list(g.one(e, MF + 'recognizedDatatypes')).map((d) => v(d)!),
     approval: v(g.one(e, DAWGT + 'approval')) && local(v(g.one(e, DAWGT + 'approval'))!),
   }
   const action = g.one(e, MF + 'action')
@@ -133,6 +138,7 @@ function entry(g: Graph, e: T): Test {
   }
   const result = g.one(e, MF + 'result')
   if (result?.t === 'iri') test.result = result.v
+  else if (result?.t === 'lit') test.result = false
   else if (result) test.result = { data: g.all(result, UT + 'data').map((x) => v(x)!), graphData: graphFiles(g, result, UT + 'graphData') }
   return test
 }

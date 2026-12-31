@@ -67,10 +67,11 @@ fn remove_dot_segments(path: &[u8], out: &mut Vec<u8>) {
     }
 }
 
-/// Resolve `r` against `base` into `out`. With an empty base, `r` is kept as is.
+/// Resolve `r` against `base` into `out`. With an empty base, or when it is absolute, `r` is
+/// kept as is, dot segments included.
 pub fn resolve(base: &[u8], r: &[u8], out: &mut Vec<u8>) {
     out.clear();
-    if base.is_empty() {
+    if base.is_empty() || scheme_len(r) > 0 {
         out.extend_from_slice(r);
         return;
     }

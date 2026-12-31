@@ -301,18 +301,30 @@
 
 ;; Named graphs: FROM NAMED, or every graph with quads but the default graph.
 (func $named_graphs
-  (local $id i32) (local $n i32)
+  (local $id i32) (local $n i32) (local $made i32)
   (if (global.get $ng) (then (return)))
   (global.set $ng_bytes (i32.shl (global.get $next_id) (i32.const 2)))
   (global.set $ng (call $alloc (global.get $ng_bytes)))
+  ;; a byte per id: whether the graph exists without quads too (update.wat)
+  (if (global.get $made_graphs) (then
+    (local.set $made (call $alloc0 (global.get $next_id)))
+    (loop $keys (if (i32.lt_u (local.get $id) (i32.load offset=4 (global.get $made_graphs))) (then
+      (i32.store8 (i32.add (local.get $made) (i32.load (call $set_key (global.get $made_graphs) (local.get $id)))) (i32.const 1))
+      (local.set $id (i32.add (local.get $id) (i32.const 1)))
+      (br $keys))))))
   (local.set $id (i32.const 2))
   (loop $terms
     (if (i32.lt_u (local.get $id) (global.get $next_id)) (then
-      (if (i32.load offset=12 (call $post_of (local.get $id))) (then
+      (if (if (result i32) (i32.load offset=12 (call $post_of (local.get $id)))
+            (then (i32.const 1))
+            (else (if (result i32) (local.get $made)
+              (then (i32.load8_u (i32.add (local.get $made) (local.get $id))))
+              (else (i32.const 0))))) (then
         (i32.store (i32.add (global.get $ng) (i32.shl (local.get $n) (i32.const 2))) (local.get $id))
         (local.set $n (i32.add (local.get $n) (i32.const 1)))))
       (local.set $id (i32.add (local.get $id) (i32.const 1)))
       (br $terms))))
+  (if (local.get $made) (then (call $free (local.get $made) (global.get $next_id))))
   (global.set $ngn (local.get $n)))
 
 ;; --- refs ------------------------------------------------------------------------

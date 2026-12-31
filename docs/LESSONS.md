@@ -330,6 +330,12 @@ Read this file before starting work (AGENTS.md, "Self-improvement").
     to explain, and prefer naming what a page reads (a query's patterns, `ReadAudit`'s `wide`) to
     declaring `ret:needs ret:AllGraphs`.
   - Check: `test/page-graphs.test.ts` ("reads over the whole graph"). Learned on #721.
+- **The conformance runner reported no failures while it left tests out.** A suite's manifest that nobody
+  loaded (CSV and TSV results), a manifest written as a blank node (parsed twice, so its entries hung off a
+  node that no longer matched: six tests gone) and whole suites never listed all read as "0 failing".
+  - Do: compare the ids of the tests that ran with the ids in the published manifests, not the failures.
+    A manifest that lists no tests is an error, and a test left out is a skip with its reason.
+  - Check: `rdf-engine/conformance/manifest.ts` throws on a manifest without tests. Learned on #729.
 
 ## Ontology and vocabulary
 

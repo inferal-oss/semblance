@@ -23,6 +23,11 @@ and from `semblance changes`.
 - **Boxes include their padding in every page** (`box-sizing: border-box` is in the framework's styles),
   a `c:Stack` that says no arrangement is a column whose gap holds, a search field or a key figure in a
   column keeps its own height, and names and values stay readable in a narrow one.
+- **Semblance's engines keep empty named graphs**: `CREATE`, `CLEAR` and the target of `COPY`, `MOVE` and
+  `ADD` leave a graph that `GRAPH ?g` finds while it is empty; `DROP` ends it. The Rust engine now refuses,
+  as the WASM one did, to `CLEAR`, `DROP`, `COPY`, `MOVE` or `ADD` a graph that does not exist without
+  `SILENT`. The WASM engine keeps an absolute IRI as written (`<http://a/b/../c>`), as the Rust one did.
+- **`LOAD` reads RDF/XML** (`application/rdf+xml`).
 - **A `c:Progress` is shown unless `c:active` is false.** One to be hidden until something starts says so.
 
 ## 0.1.0 (2026-12-11)

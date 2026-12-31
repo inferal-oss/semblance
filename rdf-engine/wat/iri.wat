@@ -145,6 +145,7 @@
   (unreachable))
 
 ;; Resolve the reference [p, p+n) against the base into $sb; returns its length.
+;; An absolute reference is kept as written, dot segments included.
 (func $resolve (param $p i32) (param $n i32) (result i32)
   (local $r i32) (local $b i32) (local $w i32) (local $t i32) (local $tmp i32) (local $k i32)
   (local.set $k (i32.add (i32.add (local.get $n) (global.get $base_n)) (i32.const 8)))
@@ -155,12 +156,10 @@
   (call $split (local.get $p) (local.get $n) (local.get $r))
   (call $split (global.get $base_p) (global.get $base_n) (local.get $b))
   (local.set $w (global.get $sb))
+  ;; absolute, or no base: as written
+  (if (i32.or (i32.ne (i32.load (local.get $r)) (i32.const 0)) (i32.eqz (global.get $base_n)))
+    (then (return (i32.sub (call $put (local.get $w) (local.get $p) (local.get $n)) (local.get $w)))))
   (block $query_r
-    (if (local.tee $k (i32.load (local.get $r))) (then
-      (local.set $w (call $put (local.get $w) (local.get $p) (i32.add (local.get $k) (i32.const 1))))
-      (local.set $w (call $put_part (local.get $w) (i32.const '/') (local.get $r) (i32.const 4)))
-      (local.set $w (call $rds (local.get $w) (i32.load offset=12 (local.get $r)) (i32.load offset=16 (local.get $r))))
-      (br $query_r)))
     (if (local.tee $k (i32.load (local.get $b)))
       (then (local.set $w (call $put (local.get $w) (global.get $base_p) (i32.add (local.get $k) (i32.const 1))))))
     (if (i32.ge_s (i32.load offset=8 (local.get $r)) (i32.const 0)) (then
@@ -198,18 +197,13 @@
   (local.set $w (call $put_part (local.get $w) (i32.const '#') (local.get $r) (i32.const 28)))
   (i32.sub (local.get $w) (global.get $sb)))
 
-;; The IRI term for the reference [p, p+n): resolved against the base, which
-;; an absolute IRI without dot segments needs no copying for.
+;; The IRI term for the reference [p, p+n): resolved against the base; an
+;; absolute IRI is kept as written, dot segments included.
 (func $iri_ref (param $p i32) (param $n i32) (result i32)
   (local $i i32)
   (block $resolve
     (br_if $resolve (i32.and (i32.ne (global.get $base_n) (i32.const 0))
                              (i32.eqz (call $scheme_len (local.get $p) (local.get $n)))))
-    (loop $dots
-      (if (i32.lt_u (i32.add (local.get $i) (i32.const 1)) (local.get $n)) (then
-        (br_if $resolve (i32.eq (i32.load16_u (i32.add (local.get $p) (local.get $i))) (i32.const 0x2e2f)))   ;; "/."
-        (local.set $i (i32.add (local.get $i) (i32.const 1)))
-        (br $dots))))
     (return (call $intern (i32.const 1) (local.get $p) (local.get $n) (i32.const 0) (i32.const 0) (i32.const 0) (i32.const 1))))
   (local.set $i (call $resolve (local.get $p) (local.get $n)))   ;; first: it may move $sb
   (call $intern (i32.const 1) (global.get $sb) (local.get $i) (i32.const 0) (i32.const 0) (i32.const 0) (i32.const 1)))

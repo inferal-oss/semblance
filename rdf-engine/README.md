@@ -18,7 +18,7 @@ own tests and benchmarks.
 rdf-engine/conformance/fetch.sh               # W3C rdf-tests, pinned (gitignored)
 npm run engine:build                          # build/rust.wasm, build/wat.wasm + sizes
 npm run engine:check -- rust                  # term and store checks against ABI.md
-npm run conformance -- --target rust          # or wat, oxigraph, ts (Jelly only); --suite rdf12|jelly --only <iri part> -v --show
+npm run conformance -- --target rust          # or wat, oxigraph, ts (Jelly only); --suite rdf12|semantics|jelly --only <iri part> -v --show
 npm run engine:compare                        # size and speed matrix -> results/compare.md
 npx tsx rdf-engine/host/compiled-bench.ts rust  # compiled vs interpreted queries -> results/compiled.md
 npm run engine:sizes                          # where each build's bytes go, side by side ([file.wasm] [top])
@@ -115,11 +115,23 @@ its failures are Oxigraph's own deviations (it canonicalizes literals such as
 `"01"^^xsd:integer`, and scopes graph variables in the older way), not runner bugs.
 
 Suites: `sparql12` (with the SPARQL 1.1 tests it revises), `sparql11` (query and
-update), `sparql10`, `rdf12` (Turtle, N-Triples, N-Quads, TriG, including the
-RDF 1.1 tests they include), and `jelly` (jelly-protobuf's Jelly-RDF suite, vendored
+update, with CSV and TSV results), `sparql11fed`, `sparql10`, `rdf12` (Turtle, N-Triples, N-Quads,
+TriG and RDF/XML, canonical N-Triples and N-Quads, with every RDF 1.1 test of these formats, which they
+include), `semantics` (simple, RDF and RDFS entailment, RDF 1.1's tests included), and `jelly` (jelly-protobuf's Jelly-RDF suite, vendored
 in `conformance/jelly/`: 339 pass and 28 that need generalized RDF are skipped, on
-`wat`, `rust` and `ts`, the TypeScript codec). Expected results are read with Oxigraph as the
+`wat`, `rust` and `ts`, the TypeScript codec). An update test compares the named graphs that exist
+afterwards as well as the quads. Expected results are read with Oxigraph as the
 reference parser.
+
+**In the host, not in the builds.** Some of what the suites cover is code both builds share, in
+`host/`, so it says nothing about either engine's own code: RDF/XML (`rdfxml.ts`, converted to
+N-Triples, which the engine loads), canonical N-Triples and N-Quads and CSV and TSV results
+(`serialize.ts`), and entailment (`entail.ts`: the engine answers an `ASK`, after rules run as
+updates). A page that uses none of them downloads none of them.
+
+**Not covered**: the SPARQL protocol, Graph Store protocol and service description tests, which are about
+an HTTP server; the SPARQL 1.1 entailment regimes, of which `host/entail.ts` answers graphs, not
+queries; and what the suites leave to the implementation, how a number is written (below).
 
 ## Phases
 
@@ -146,9 +158,9 @@ The engines move in lockstep; each phase ends with both passing the same tests.
 | | Rust | WAT |
 |---|---|---|
 | 1. Terms and store | done | done |
-| 2. Turtle and TriG | done: rdf12 1,055/1,055 | done: rdf12 1,055/1,055 |
+| 2. Turtle and TriG | done: every rdf12 test | done: every rdf12 test |
 | 3. Semblance's SPARQL | done: every Semblance page renders as on Oxigraph, with SPARQL and function rules | done: the same |
-| 4. SPARQL 1.2 query and update | done: no W3C failures; 2,319 of 2,327 pass and 8 differ only in number spelling, `SERVICE` (sparql11fed 10/10) and `LOAD` included (Oxigraph: 2,229 pass, 20 spelling, 71 fail, 7 skipped: it cannot fetch) | done: the same as Rust, test for test |
+| 4. SPARQL 1.2 query and update | done: no W3C failures; 9 tests differ only in number spelling (`results/*.json` has the counts), `SERVICE` (sparql11fed 10/10) and `LOAD` included | done: the same as Rust, test for test |
 | 5. Housekeeping and speed | `collect`; size pass (344 to 262 KiB); sessions flat at 17–24 ms/event | `collect`; the fastest store on Semblance's pages |
 | Jelly (ABI 3, #433) | Jelly-RDF 1.2 and 1.0/1.1 read, 1.2 written: 339/339; the ontology written in 25 ms, read in 17 | the same, byte for byte: written in 14 ms, read in 13 (Turtle: 28) |
 
@@ -157,9 +169,16 @@ on: decimals without trailing zeros (`"2"`, `"2.5"`), doubles and floats as the
 shortest digits that read back, in plain notation (`"10000000"`, `"0.0000001"`,
 `"-0"`). A cast to `xsd:string` writes a number, boolean, date, time or
 duration in that canonical form (`"1.0"^^xsd:decimal` is `"1"`,
-`"0"^^xsd:boolean` is `"false"`). Eight W3C tests expect XSD 1.0 canonical
-forms (`"2.0"`, `"2.5E0"`): the runner reports them as `spelling` (right values,
-numbers written differently), apart from real failures, in `results/*.json`.
+`"0"^^xsd:boolean` is `"false"`). Nine W3C tests have the right values and other spellings; the
+runner reports them as `spelling`, apart from real failures, in `results/*.json`:
+
+- `agg-sum-02`, `agg-avg-02`, `agg-err-02`, `plus-1-corrected` and `coalesce01` expect XSD 1.0
+  canonical forms (`"2.0"`, `"2.0E-1"`). Writing those would pass them and change the text of every
+  number a page computes (`2` would read `2.0`).
+- `cast-float` and `cast-double` expect the one value 1 as `"1.0"`, `"1.0E0"` or `"1E0"` depending on
+  what was cast, and `cast-decimal` expects a variable it does not touch respelled: no rule that
+  writes a number by its value can give these.
+- `tsv03` has `1.0E6` in its data and `1.0e6` in its result; literals here keep their lexical form.
 
 Known differences from Oxigraph, where our engines follow the spec:
 `REPLACE("a|b", "\\|", "\\\\|")` gives `a\|b` (XPath fn:replace reads `\\` in

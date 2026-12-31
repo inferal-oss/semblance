@@ -368,6 +368,7 @@ pub extern "C" fn collect() -> i32 {
     let mut alive = alloc::vec![false; s.dict.capacity()];
     let dict = &s.dict;
     s.store.each(|q| q.iter().for_each(|&id| dict.mark(id, &mut alive)));
+    s.store.made().iter().for_each(|&id| dict.mark(id, &mut alive));
     for j in s.jelly.iter_mut().flatten() {
         let mut mark = |id| dict.mark(id, &mut alive);
         match j {

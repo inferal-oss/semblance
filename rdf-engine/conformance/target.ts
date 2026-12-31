@@ -23,6 +23,20 @@ export type QueryResult =
   | { kind: 'bindings'; vars: string[]; rows: Map<string, T>[] }
   | { kind: 'graph'; quads: Row[] }
 
+/** A dataset after an update: every quad, and the IRIs of the named graphs that exist, empty ones too. */
+export interface Updated {
+  quads: Row[]
+  graphs: string[]
+}
+
+export interface Entailment {
+  premise: RdfFile
+  /** The graph that should follow; undefined: a contradiction (the premise is inconsistent). */
+  conclusion?: RdfFile
+  regime: string
+  recognized: string[]
+}
+
 /**
  * What the conformance runner drives. A target is an engine plus a thin
  * adapter; every method throws on a syntax or evaluation error.
@@ -36,8 +50,14 @@ export interface Target {
   /** Parse an update without applying it. */
   parseUpdate(text: string, base: string): void
   query(dataset: Dataset, text: string, base: string): QueryResult
-  /** Apply an update to the dataset and return every quad of the result. */
-  update(dataset: Dataset, text: string, base: string): Row[]
+  /** Apply an update to the dataset. */
+  update(dataset: Dataset, text: string, base: string): Updated
+  /** Optional: a SELECT's results as a CSV or TSV document. */
+  table?(dataset: Dataset, text: string, base: string, format: 'csv' | 'tsv'): string
+  /** Optional: a document as canonical N-Triples or N-Quads. */
+  canonical?(file: RdfFile): string
+  /** Optional: whether a graph entails another (RDF Semantics). */
+  entails?(e: Entailment): boolean
   /** Jelly (the `jelly` suite), when the target reads and writes it. */
   jelly?: JellyTarget
   /**
@@ -45,5 +65,5 @@ export interface Target {
    * (and nothing else: any other endpoint or document is unreachable).
    */
   queryFetching?(dataset: Dataset, text: string, base: string): Promise<QueryResult>
-  updateFetching?(dataset: Dataset, text: string, base: string): Promise<Row[]>
+  updateFetching?(dataset: Dataset, text: string, base: string): Promise<Updated>
 }

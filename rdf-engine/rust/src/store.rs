@@ -21,6 +21,8 @@ pub struct Store {
     table: Vec<u64>,
     /// The graphs that hold a quad, ascending.
     graphs: Vec<u32>,
+    /// The graphs that exist without quads too (CREATE, CLEAR), ascending.
+    made: Vec<u32>,
 }
 
 fn hash_of(q: &Quad) -> u32 {
@@ -153,9 +155,36 @@ impl Store {
         self.quads.iter().for_each(|q| f(q));
     }
 
-    /// Every graph that holds a quad.
+    /// Every graph that exists: the ones that hold a quad, and the ones made.
     pub fn graphs(&self) -> Vec<u32> {
-        self.graphs.clone()
+        let mut out = self.graphs.clone();
+        if !self.made.is_empty() {
+            out.extend(self.made.iter().filter(|g| self.graphs.binary_search(g).is_err()));
+            out.sort_unstable();
+        }
+        out
+    }
+
+    pub fn exists(&self, g: u32) -> bool {
+        self.graphs.binary_search(&g).is_ok() || self.made.binary_search(&g).is_ok()
+    }
+
+    /// Make graph `g` exist whether it holds quads or not; or (`on` false) only while it does.
+    /// Whether that changed anything.
+    pub fn make(&mut self, g: u32, on: bool) -> bool {
+        match (self.made.binary_search(&g), on) {
+            (Err(i), true) => self.made.insert(i, g),
+            (Ok(i), false) => {
+                self.made.remove(i);
+            }
+            _ => return false,
+        }
+        true
+    }
+
+    /// The graphs made, for `collect`: their names stay.
+    pub fn made(&self) -> &[u32] {
+        &self.made
     }
 
     /// Append every quad matching the pattern (0 = any) to `out`, 4 ids each.

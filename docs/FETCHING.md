@@ -172,8 +172,9 @@ Protocol `POST` (`application/sparql-query`), and reads the answer as SPARQL res
 `LOAD [SILENT] <iri> [INTO GRAPH <g>]` fetches the document with a `GET` and adds its triples to
 `g` (the default graph without `INTO`), in order with the update's other operations. The update
 applies all or nothing: while a document is missing it changes nothing. Documents are read as
-Turtle (`text/turtle`), N-Triples (`application/n-triples`) or Jelly (`application/x-jelly-rdf`,
-its default graph, through `src/jelly/decode.ts`); blank nodes are fresh per document. A failed `LOAD` fails the update; `LOAD SILENT` does nothing.
+Turtle (`text/turtle`), N-Triples (`application/n-triples`), Jelly (`application/x-jelly-rdf`,
+its default graph, through `src/jelly/decode.ts`) or RDF/XML (`application/rdf+xml`, through
+`rdf-engine/host/rdfxml.ts`, loaded when first met; no external entities); blank nodes are fresh per document. A failed `LOAD` fails the update; `LOAD SILENT` does nothing.
 
 ## What a response may do
 

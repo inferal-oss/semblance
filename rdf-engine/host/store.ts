@@ -635,6 +635,8 @@ export function engineStore(module: WebAssembly.Module, kind: string, options: E
    * has seen fewer than QUIET_CHANGES of them (from `quietChanges`).
    */
   let changes = 0
+  /** Whether an update ever ran: only then can the store have graphs without quads. */
+  let updated = false
   let quietChanges = -Infinity
   let quietSince = 0
   /**
@@ -714,6 +716,13 @@ export function engineStore(module: WebAssembly.Module, kind: string, options: E
     }
     const t0 = performance.now()
     const quads = old.match(0, 0, 0, 0)
+    // Graphs that exist without quads, which no quad carries over. Only an update makes one, and an
+    // update abandons the compaction, so those there now are all of them.
+    if (updated) {
+      const graphs = old.prepare('SELECT ?g { GRAPH ?g {} }').run()
+      if (graphs.form === Form.Select)
+        for (const g of graphs.rows) if (old.kind(g) === Kind.Iri && !old.match(0, 0, 0, g).length) next.update(`CREATE GRAPH <${old.value(g)}>`)
+    }
     pending = {
       old,
       next,
@@ -1078,6 +1087,7 @@ export function engineStore(module: WebAssembly.Module, kind: string, options: E
         // What an update changes is the engine's own to know: a compaction in flight cannot journal it.
         abandon('an update changed the store')
         changes++
+        updated = true
         e.update(text)
         // IRIs it added may be ones looked up as unknown before.
         unknown.clear()

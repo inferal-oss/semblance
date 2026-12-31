@@ -350,9 +350,9 @@ pub enum UpdateOp {
     Data { insert: bool, quads: Vec<QuadTemplate>, bnodes: u32 },
     Modify { delete: Vec<QuadTemplate>, insert: Vec<QuadTemplate>, bnodes: u32, with: Option<u32>, using: Option<(Vec<u32>, Vec<u32>)>, select: Select, nvars: usize },
     Load { silent: bool, iri: u32, graph: u32 },
-    Clear { target: Target },
+    Clear { drop: bool, silent: bool, target: Target },
     Create { silent: bool, graph: u32 },
-    Transfer { op: Transfer, from: u32, to: u32 },
+    Transfer { op: Transfer, silent: bool, from: u32, to: u32 },
 }
 
 pub struct Update {

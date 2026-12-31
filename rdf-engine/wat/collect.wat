@@ -76,7 +76,7 @@
     (br $queries))))
   ;; what Jelly readers and writers hold
   (call $jelly_mark)
-  ;; graphs made by CREATE
+  ;; graphs that exist without quads too
   (if (global.get $made_graphs) (then
     (local.set $i (i32.const 0))
     (loop $made (if (i32.lt_u (local.get $i) (i32.load offset=4 (global.get $made_graphs))) (then

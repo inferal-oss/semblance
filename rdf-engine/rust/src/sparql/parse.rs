@@ -2183,9 +2183,9 @@ impl P<'_, '_> {
         }
         for (word, drop) in [(&b"CLEAR"[..], false), (b"DROP", true)] {
             if self.kw(word) {
-                let _ = (self.kw(b"SILENT"), drop);
+                let silent = self.kw(b"SILENT");
                 let target = self.target(true)?;
-                return Ok(UpdateOp::Clear { target });
+                return Ok(UpdateOp::Clear { drop, silent, target });
             }
         }
         if self.kw(b"CREATE") {
@@ -2196,11 +2196,11 @@ impl P<'_, '_> {
         }
         for (word, op) in [(&b"ADD"[..], Transfer::Add), (b"MOVE", Transfer::Move), (b"COPY", Transfer::Copy)] {
             if self.kw(word) {
-                self.kw(b"SILENT");
+                let silent = self.kw(b"SILENT");
                 let from = self.graph_or_default()?;
                 self.expect_kw(b"TO", "expected TO")?;
                 let to = self.graph_or_default()?;
-                return Ok(UpdateOp::Transfer { op, from, to });
+                return Ok(UpdateOp::Transfer { op, silent, from, to });
             }
         }
         if self.kw(b"INSERT") {

@@ -31,6 +31,11 @@ const ENDPOINTS: Record<string, MockEndpoint> = {
 const DOCUMENTS: Record<string, MockDocument> = {
   'https://data.example/dumps/d.ttl': { type: 'text/turtle; charset=utf-8', text: '<http://d> <http://p> _:x . _:x <http://p> "y"@en .' },
   'https://data.example/dumps/d.nt': { type: 'application/n-triples', text: '<http://e> <http://p> "z" .\n' },
+  'https://data.example/dumps/d.rdf': {
+    type: 'application/rdf+xml',
+    text: '<r:RDF xmlns:r="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:x="http://"><r:Description r:about="x"><x:p r:nodeID="n"/><x:p xml:lang="en">z</x:p></r:Description></r:RDF>',
+  },
+  'https://data.example/dumps/bad.rdf': { type: 'application/rdf+xml', text: '<r:RDF' },
   'https://data.example/dumps/d.json': { type: 'application/ld+json', text: '{}' },
   'https://data.example/dumps/d.jelly': {
     type: 'application/x-jelly-rdf',
@@ -142,6 +147,8 @@ describe('LOAD', () => {
     ['into the default graph', 'LOAD <https://data.example/dumps/d.ttl>'],
     ['INTO GRAPH', 'LOAD <https://data.example/dumps/d.nt> INTO GRAPH <http://g>'],
     ['Jelly: its default graph only', 'LOAD <https://data.example/dumps/d.jelly> INTO GRAPH <http://g>'],
+    ['RDF/XML, relative to its address', 'LOAD <https://data.example/dumps/d.rdf> INTO GRAPH <http://g>'],
+    ['RDF/XML that is malformed', 'LOAD <https://data.example/dumps/bad.rdf>'],
     ['in order with the other operations', 'LOAD <https://data.example/dumps/d.nt> ; INSERT { ?s <http://seen> true } WHERE { ?s <http://p> "z" }'],
     ['unlisted', 'LOAD <https://evil.example/x.ttl>'],
     ['unlisted, SILENT: nothing', 'LOAD SILENT <https://evil.example/x.ttl> ; INSERT DATA { <http://k> <http://k> <http://k> }'],

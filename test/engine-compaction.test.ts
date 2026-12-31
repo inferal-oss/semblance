@@ -91,6 +91,17 @@ describe.skipIf(!built.length).each(built)('%s engine store compaction', (kind) 
     s.dispose!()
   })
 
+  it('keeps the graphs that exist without quads', async () => {
+    const s = grown()
+    await s.update!(`CREATE GRAPH <${EX}made> ; INSERT DATA { GRAPH <${EX}cleared> { <${EX}a> <${EX}b> 1 } } ; CLEAR GRAPH <${EX}cleared>`)
+    const graphs = () => rows(s, 'SELECT ?g { GRAPH ?g {} }')
+    const before = graphs()
+    expect(before.filter((g) => /made|cleared/.test(g))).toHaveLength(2)
+    expect(s.compact()).toBeDefined()
+    expect(graphs()).toEqual(before)
+    s.dispose!()
+  })
+
   it('keeps the term objects it handed out', () => {
     const s = grown()
     const f = s.factory

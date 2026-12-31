@@ -25,6 +25,25 @@ exports[`LOAD > Jelly: its default graph only 1`] = `
 }
 `;
 
+exports[`LOAD > RDF/XML that is malformed 1`] = `
+{
+  "error": "LOAD <https://data.example/dumps/bad.rdf>: bad document: line 1: expected white space before an attribute",
+}
+`;
+
+exports[`LOAD > RDF/XML, relative to its address 1`] = `
+{
+  "quads": [
+    "http://a http://r https://two.example/sparql ",
+    "http://b http://alias http://a ",
+    "http://b http://r "not an IRI" ",
+    "http://c http://r _ ",
+    "https://data.example/dumps/x http://p "z"@en http://g",
+    "https://data.example/dumps/x http://p _ http://g",
+  ],
+}
+`;
+
 exports[`LOAD > a failed LOAD undoes the update 1`] = `
 {
   "error": "LOAD <https://data.example/dumps/missing.ttl>: could not be reached",
