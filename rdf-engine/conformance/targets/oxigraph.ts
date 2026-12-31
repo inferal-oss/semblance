@@ -47,7 +47,11 @@ export const oxigraph: Target = {
   update(dataset, text, base) {
     const store = load(dataset)
     store.update(text, { base_iri: base })
-    return store.match().map(quadRow)
+    const graphs = store.query('SELECT ?g { GRAPH ?g {} }') as Map<string, ox.Term>[]
+    return { quads: store.match().map(quadRow), graphs: graphs.map((r) => r.get('g')!.value) }
+  },
+  table(dataset, text, base, format) {
+    return load(dataset).query(text, { base_iri: base, results_format: format === 'csv' ? 'text/csv' : 'text/tab-separated-values' }) as string
   },
   // Oxigraph's JS build has no HTTP client: LOAD SILENT does nothing and LOAD fails, which is what
   // the update tests ask of a document that cannot be loaded. It has no SERVICE (queryFetching).

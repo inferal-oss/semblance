@@ -14,7 +14,7 @@
 (@define G_DEFAULT -1) (@define G_NAMED -2) (@define G_ALL -3)
 
 (global $data_op (mut i32) (i32.const 0))   ;; parsing INSERT DATA: its number (blank node labels)
-(global $made_graphs (mut i32) (i32.const 0))   ;; set of graphs made by CREATE (they exist while empty)
+(global $made_graphs (mut i32) (i32.const 0))   ;; set of the graphs that exist without quads too (CREATE, CLEAR)
 
 ;; --- parsing -----------------------------------------------------------------------
 
@@ -369,6 +369,18 @@
       (i32.store (call $set_key (global.get $made_graphs) (local.get $i)) (i32.const 0))))
     (local.set $i (i32.add (local.get $i) (i32.const 1))) (br $keys)))))
 
+;; Make named graph g exist whether it holds quads or not.
+(func $make_graph (param $g i32)
+  (if (i32.eq (local.get $g) (i32.const 1)) (then (return)))
+  (if (call $set_add1 (global.get $made_graphs) (local.get $g))
+    (then (call $log (i32.const 3) (i32.const 0) (i32.const 0) (i32.const 0) (local.get $g)))))
+
+;; Let graph g exist only while it holds quads.
+(func $unmake_graph (param $g i32)
+  (if (call $is_created (local.get $g)) (then
+    (call $uncreate (local.get $g))
+    (call $log (i32.const 4) (i32.const 0) (i32.const 0) (i32.const 0) (local.get $g)))))
+
 (func $is_created (param $g i32) (result i32)
   (local $i i32)
   (loop $keys (if (i32.lt_u (local.get $i) (i32.load offset=4 (global.get $made_graphs))) (then
@@ -416,13 +428,15 @@
     (local.set $i (i32.add (local.get $i) (i32.const 4))) (br $quads))))
   (call $v_free (local.get $v)))
 
-;; Every graph with quads (and the default graph), for NAMED and ALL.
+;; CLEAR and DROP of NAMED and ALL: every named graph (and the default graph).
+;; Cleared graphs stay, empty.
 (func $each_graph (param $all i32) (param $drop i32)
   (local $id i32) (local $i i32)
   (call $named_graphs)
   (loop $graphs (if (i32.lt_u (local.get $i) (global.get $ngn)) (then
     (local.set $id (i32.load (i32.add (global.get $ng) (i32.shl (local.get $i) (i32.const 2)))))
     (call $clear_graph (local.get $id))
+    (if (i32.eqz (local.get $drop)) (then (call $make_graph (local.get $id))))
     (local.set $i (i32.add (local.get $i) (i32.const 1))) (br $graphs))))
   (if (local.get $all) (then (call $clear_graph (i32.const 1))))
   (if (local.get $drop) (then
@@ -492,16 +506,15 @@
       (if (i32.load offset=208 (local.get $q)) (then (return (i32.const 0))))
       (return (call $fail (@str "no such graph")))))
     (call $clear_graph (local.get $a))
-    (if (i32.and (i32.eq (local.get $op) (i32.const U_DROP)) (call $is_created (local.get $a))) (then
-      (call $uncreate (local.get $a))
-      (call $log (i32.const 4) (i32.const 0) (i32.const 0) (i32.const 0) (local.get $a))))
+    (if (i32.eq (local.get $op) (i32.const U_DROP))
+      (then (call $unmake_graph (local.get $a)))
+      (else (call $make_graph (local.get $a))))
     (return (i32.const 0))))
   (if (i32.eq (local.get $op) (i32.const U_CREATE)) (then
     (if (call $graph_exists (local.get $a)) (then
       (if (i32.load offset=208 (local.get $q)) (then (return (i32.const 0))))
       (return (call $fail (@str "graph already exists")))))
-    (drop (call $set_add1 (global.get $made_graphs) (local.get $a)))
-    (call $log (i32.const 3) (i32.const 0) (i32.const 0) (i32.const 0) (local.get $a))
+    (call $make_graph (local.get $a))
     (return (i32.const 0))))
   (if (i32.le_u (i32.sub (local.get $op) (i32.const U_ADD)) (i32.const 2)) (then
     (if (i32.eq (local.get $a) (local.get $b)) (then (return (i32.const 0))))
@@ -509,12 +522,13 @@
       (if (i32.load offset=208 (local.get $q)) (then (return (i32.const 0))))
       (return (call $fail (@str "no such graph")))))
     (if (i32.ne (local.get $op) (i32.const U_ADD)) (then (call $clear_graph (local.get $b))))
+    ;; the target exists from here on, even when nothing is copied into it
+    (if (i32.or (i32.ne (local.get $op) (i32.const U_ADD)) (i32.eqz (call $graph_exists (local.get $b))))
+      (then (call $make_graph (local.get $b))))
     (call $copy_graph (local.get $a) (local.get $b))
     (if (i32.eq (local.get $op) (i32.const U_MOVE)) (then
       (call $clear_graph (local.get $a))
-      (if (call $is_created (local.get $a)) (then
-        (call $uncreate (local.get $a))
-        (call $log (i32.const 4) (i32.const 0) (i32.const 0) (i32.const 0) (local.get $a))))))
+      (call $unmake_graph (local.get $a))))
     (return (i32.const 0))))
   ;; INSERT DATA, DELETE DATA, DELETE WHERE, DELETE/INSERT ... WHERE
   (local.set $with (select (i32.load offset=220 (local.get $q)) (i32.const 1) (i32.load offset=220 (local.get $q))))

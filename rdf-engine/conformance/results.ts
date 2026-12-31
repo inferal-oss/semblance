@@ -2,6 +2,7 @@
 // and the DAWG result-set vocabulary in RDF (.ttl, .rdf).
 import { DOMParser } from 'linkedom'
 import type { QueryResult } from './target.ts'
+import { oxParse } from './targets/oxigraph.ts'
 import { iri, key, lit, type Row, type T } from './terms.ts'
 
 interface JsonTerm {
@@ -64,6 +65,43 @@ export function parseSrx(text: string): QueryResult {
     (r) => new Map(kids(r, 'binding').map((b) => [b.getAttribute('name')!, xmlTerm(kids(b)[0]!)])),
   )
   return { kind: 'bindings', vars, rows }
+}
+
+/** The cells of a CSV document (RFC 4180), or of a TSV one, which quotes nothing. */
+function cells(text: string, tsv: boolean): string[][] {
+  if (tsv) return text.replace(/\r?\n$/, '').split(/\r?\n/).map((l) => l.split('\t'))
+  const out: string[][] = [[]]
+  const cell = /(?:"((?:[^"]|"")*)"|([^",\r\n]*))(,|\r?\n|$)/y
+  while (cell.lastIndex < text.length) {
+    const m = cell.exec(text)
+    if (!m) throw new Error('malformed CSV')
+    out.at(-1)!.push(m[1] !== undefined ? m[1].replaceAll('""', '"') : m[2]!)
+    if (m[3] === ',' && cell.lastIndex === text.length) out.at(-1)!.push('')
+    else if (m[3] !== ',' && cell.lastIndex < text.length) out.push([])
+  }
+  return out
+}
+
+/** CSV results. The format keeps values only, so every term but a blank node is read as a plain literal. */
+export function parseCsv(text: string): QueryResult {
+  const [vars, ...rows] = cells(text, false)
+  return {
+    kind: 'bindings',
+    vars: vars!,
+    rows: rows.map((r) => new Map(r.flatMap((c, i) => (c === '' ? [] : [[vars![i]!, c.startsWith('_:') ? { t: 'bnode', v: c.slice(2) } : lit(c)] as [string, T]])))),
+  }
+}
+
+/** TSV results: terms as Turtle writes them, read by the reference parser. */
+export function parseTsv(text: string): QueryResult {
+  const [head, ...rows] = cells(text, true)
+  const vars = head!.map((v) => v.replace(/^\?/, ''))
+  // One statement a cell, in one document: a blank node label means the same in every row.
+  const doc = rows.flatMap((r, y) => r.flatMap((c, x) => (c === '' ? [] : [`<cell:${y}> <cell:${x}> ${c} .`]))).join('\n')
+  const out = rows.map(() => new Map<string, T>())
+  const at = (t: T | undefined) => Number((t as { v: string }).v.slice('cell:'.length))
+  for (const [s, p, o] of oxParse({ text: doc, format: 'turtle', base: 'cell:' })) out[at(s)]!.set(vars[at(p)]!, o!)
+  return { kind: 'bindings', vars, rows: out }
 }
 
 const RS = 'http://www.w3.org/2001/sw/DataAccess/tests/result-set#'

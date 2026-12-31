@@ -9,15 +9,15 @@ here is an engine evaluating the same query two ways differently (reported on #9
 
 ## Oxigraph
 
-**482 maintained, 37 fallbacks, 2 mismatches, 0 errors (385 skipped: not SELECT / CONSTRUCT, FROM, unreadable data, or a query the store refuses).**
+**486 maintained, 39 fallbacks, 2 mismatches, 0 errors (385 skipped: not SELECT / CONSTRUCT, FROM, unreadable data, or a query the store refuses).**
 
 | outcome: reason | tests |
 |---|---|
+| fallback: a blank node in the template | 3: `sparql10/construct#construct-3`, `sparql10/construct#construct-4`, `sparql11/construct#constructlist` |
 | mismatch: extra v=1^^numeric | 2: `sparql10/distinct#distinct-1`, `sparql10/distinct#distinct-9` |
 | fallback: a non-deterministic expression | 2: `sparql11/functions#bnode01`, `sparql11/functions#bnode02` |
 | fallback: NOW(), RAND() or similar in the body | 2: `sparql11/functions#uuid01`, `sparql11/functions#struuid01` |
 | fallback: GRAPH <http://example.org/unknown>: not one of the view's graphs | 1: `sparql10/graph#graph-not-exist` |
-| fallback: a blank node in the template | 1: `sparql11/construct#constructlist` |
 | fallback: a property path inside GRAPH ?var | 1: `sparql11/property-path#pp35` |
 | fallback: cannot read "\u0061\U00000062\u00" | 1: `sparql12/codepoint-escapes#codepoint-esc-05` |
 | fallback: a term at "<<:a :b :c>> ?p ?o } " | 1: `sparql12/eval-triple-terms#basic-2` |
@@ -52,14 +52,14 @@ here is an engine evaluating the same query two ways differently (reported on #9
 
 ## WAT (Semblance’s engine)
 
-**487 maintained, 37 fallbacks, 0 mismatches, 0 errors (382 skipped: not SELECT / CONSTRUCT, FROM, unreadable data, or a query the store refuses).**
+**491 maintained, 39 fallbacks, 0 mismatches, 0 errors (382 skipped: not SELECT / CONSTRUCT, FROM, unreadable data, or a query the store refuses).**
 
 | outcome: reason | tests |
 |---|---|
+| fallback: a blank node in the template | 3: `sparql10/construct#construct-3`, `sparql10/construct#construct-4`, `sparql11/construct#constructlist` |
 | fallback: a non-deterministic expression | 2: `sparql11/functions#bnode01`, `sparql11/functions#bnode02` |
 | fallback: NOW(), RAND() or similar in the body | 2: `sparql11/functions#uuid01`, `sparql11/functions#struuid01` |
 | fallback: GRAPH <http://example.org/unknown>: not one of the view's graphs | 1: `sparql10/graph#graph-not-exist` |
-| fallback: a blank node in the template | 1: `sparql11/construct#constructlist` |
 | fallback: a property path inside GRAPH ?var | 1: `sparql11/property-path#pp35` |
 | fallback: cannot read "\u0061\U00000062\u00" | 1: `sparql12/codepoint-escapes#codepoint-esc-05` |
 | fallback: a term at "<<:a :b :c>> ?p ?o } " | 1: `sparql12/eval-triple-terms#basic-2` |

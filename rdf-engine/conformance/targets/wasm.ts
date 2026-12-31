@@ -1,13 +1,14 @@
 // Conformance target for any engine build in rdf-engine/build/<name>.wasm.
 import { existsSync, readFileSync } from 'node:fs'
 import { DEFAULT_GRAPH, Engine, Form, Format, Kind } from '../../host/engine.ts'
-import * as ox from 'oxigraph'
 import { frames } from '../../../src/jelly/decode.ts'
 import { concat, type JellyRead, type JellyTarget } from '../jelly.ts'
-import type { Dataset, QueryResult, RdfFile, Target } from '../target.ts'
+import type { Dataset, QueryResult, RdfFile, Target, Updated } from '../target.ts'
 import { iri, lit, type Row, type T } from '../terms.ts'
-import { MIME } from './oxigraph.ts'
 import { withFetching, type FetchPolicy } from '../../host/fetching.ts'
+import { entails, type Regime } from '../../host/entail.ts'
+import { loadRdfXml } from '../../host/rdfxml.ts'
+import { toCsv, toNQuads, toTsv } from '../../host/serialize.ts'
 import { mockFetch } from '../../host/mock-endpoint.ts'
 
 const FORMAT: Partial<Record<RdfFile['format'], Format>> = {
@@ -49,14 +50,8 @@ function rows(e: Engine, ids: Uint32Array, width: number): Row[] {
 }
 
 function load(e: Engine, file: RdfFile, graph: number) {
-  if (file.format === 'rdfxml') {
-    // RDF/XML is outside the ABI; a few SPARQL tests keep their data in it.
-    const store = new ox.Store()
-    store.load(file.text, { format: MIME.rdfxml, base_iri: file.base })
-    e.load(Format.NTriples, store.dump({ format: MIME.ntriples, from_graph_name: ox.defaultGraph() }), file.base, graph)
-    return
-  }
-  e.load(FORMAT[file.format]!, file.text, file.base, graph)
+  if (file.format === 'rdfxml') loadRdfXml(e, file.text, file.base, graph)
+  else e.load(FORMAT[file.format]!, file.text, file.base, graph)
 }
 
 /**
@@ -130,8 +125,16 @@ export function wasmTarget(name: string): Target {
   const loaded = (ds: Dataset) => {
     const e = new Engine(module)
     for (const f of ds.default) load(e, f, DEFAULT_GRAPH)
-    for (const { name, file } of ds.named) load(e, file, e.iri(name))
+    for (const { name, file } of ds.named) {
+      load(e, file, e.iri(name))
+      // A graph the dataset names exists, whether its file holds a triple or not.
+      if (!e.match(0, 0, 0, e.iri(name)).length) e.update(`CREATE SILENT GRAPH <${name}>`)
+    }
     return e
+  }
+  const updated = (e: Engine): Updated => {
+    const r = e.prepare('SELECT ?g { GRAPH ?g {} }').run()
+    return { quads: rows(e, e.match(), 4), graphs: r.form === Form.Select ? Array.from(r.rows, (g) => e.value(g)) : [] }
   }
   /** The dataset's services as mock endpoints, every one listed; nothing else answers. */
   const policyFor = (ds: Dataset): FetchPolicy => {
@@ -166,7 +169,7 @@ export function wasmTarget(name: string): Target {
     async updateFetching(ds, text, base) {
       const e = loaded(ds)
       await withFetching(e, policyFor(ds), () => e.update(text, base))
-      return rows(e, e.match(), 4)
+      return updated(e)
     },
     parse(file) {
       const e = new Engine(module)
@@ -204,7 +207,24 @@ export function wasmTarget(name: string): Target {
     update(ds, text, base) {
       const e = loaded(ds)
       e.update(text, base)
-      return rows(e, e.match(), 4)
+      return updated(e)
+    },
+    table(ds, text, base, format) {
+      const e = loaded(ds)
+      return (format === 'csv' ? toCsv : toTsv)(e, e.prepare(text, base).run())
+    },
+    canonical(file) {
+      const e = new Engine(module)
+      load(e, file, DEFAULT_GRAPH)
+      return toNQuads(e)
+    },
+    entails({ premise, conclusion, regime, recognized }) {
+      const graph = (f: RdfFile) => {
+        const e = new Engine(module)
+        load(e, f, DEFAULT_GRAPH)
+        return e
+      }
+      return entails(module, graph(premise), conclusion && graph(conclusion), { regime: regime as Regime, recognized })
     },
   }
 }

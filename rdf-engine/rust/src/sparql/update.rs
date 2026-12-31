@@ -8,30 +8,57 @@ use crate::store::{Quad, Store};
 
 struct Log<'a> {
     store: &'a mut Store,
-    changes: Vec<(bool, Quad)>,
+    changes: Vec<Change>,
+}
+
+#[derive(Clone, Copy)]
+enum Change {
+    Added(Quad),
+    Removed(Quad),
+    /// `Store::make(graph, on)` changed something.
+    Made(u32, bool),
 }
 
 impl Log<'_> {
     fn add(&mut self, q: Quad) {
         if self.store.add(q) {
-            self.changes.push((true, q));
+            self.changes.push(Change::Added(q));
         }
     }
 
     fn remove(&mut self, q: Quad) {
         if self.store.remove(q) {
-            self.changes.push((false, q));
+            self.changes.push(Change::Removed(q));
         }
     }
 
     fn undo(&mut self) {
-        while let Some((added, q)) = self.changes.pop() {
-            if added {
-                self.store.remove(q);
-            } else {
-                self.store.add(q);
-            }
+        while let Some(c) = self.changes.pop() {
+            match c {
+                Change::Added(q) => self.store.remove(q),
+                Change::Removed(q) => self.store.add(q),
+                Change::Made(g, on) => self.store.make(g, !on),
+            };
         }
+    }
+
+    /// Make a named graph exist without quads, or (`on` false) only with them.
+    fn make(&mut self, g: u32, on: bool) {
+        if g != DEFAULT_GRAPH_ID && self.store.make(g, on) {
+            self.changes.push(Change::Made(g, on));
+        }
+    }
+
+    /// Remove a graph's quads; the graph stays, empty, unless `drop`.
+    fn clear(&mut self, g: u32, drop: bool) {
+        for q in self.quads_of(g) {
+            self.remove(q);
+        }
+        self.make(g, !drop);
+    }
+
+    fn exists(&self, g: u32) -> bool {
+        g == DEFAULT_GRAPH_ID || self.store.exists(g)
     }
 
     fn quads_of(&self, g: u32) -> Vec<Quad> {
@@ -134,43 +161,45 @@ fn apply(op: &UpdateOp, dict: &mut Dict, log: &mut Log, base: &[u8]) -> Result<(
                 }
             }
         }
-        UpdateOp::Clear { target } => {
+        UpdateOp::Clear { drop, silent, target } => {
             let graphs: Vec<u32> = match target {
+                Target::Graph(g) if !log.exists(*g) => return if *silent { Ok(()) } else { Err("no such graph") },
                 Target::Graph(g) => alloc::vec![*g],
                 Target::Default => alloc::vec![DEFAULT_GRAPH_ID],
                 Target::Named => log.store.graphs().into_iter().filter(|&g| g != DEFAULT_GRAPH_ID).collect(),
                 Target::All => log.store.graphs(),
             };
             for g in graphs {
-                for q in log.quads_of(g) {
-                    log.remove(q);
-                }
+                log.clear(g, *drop);
             }
         }
         UpdateOp::Create { silent, graph } => {
-            // Graphs exist by having quads; creating one that has some is an error.
-            if !silent && !log.quads_of(*graph).is_empty() {
-                return Err("the graph already exists");
+            if !log.exists(*graph) {
+                log.make(*graph, true);
+            } else if !silent {
+                return Err("graph already exists");
             }
         }
-        UpdateOp::Transfer { op, from, to } => {
+        UpdateOp::Transfer { op, silent, from, to } => {
             let (from, to) = (if *from == 0 { DEFAULT_GRAPH_ID } else { *from }, if *to == 0 { DEFAULT_GRAPH_ID } else { *to });
             if from == to {
                 return Ok(());
             }
+            if !log.exists(from) {
+                return if *silent { Ok(()) } else { Err("no such graph") };
+            }
             let source = log.quads_of(from);
+            // The target exists from here on, even when nothing is copied into it.
             if *op != Transfer::Add {
-                for q in log.quads_of(to) {
-                    log.remove(q);
-                }
+                log.clear(to, false);
+            } else if !log.exists(to) {
+                log.make(to, true);
             }
             for q in &source {
                 log.add([q[0], q[1], q[2], to]);
             }
             if *op == Transfer::Move {
-                for q in source {
-                    log.remove(q);
-                }
+                log.clear(from, true);
             }
         }
     }

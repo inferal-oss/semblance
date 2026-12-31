@@ -110,7 +110,7 @@ scoped to the instance: interning the same label twice gives the same node.
 | `match_batch(n) -> total` | Several patterns in one call: the input buffer holds `n` patterns of 4 ids each (as `match` takes them). The result buffer gets `n` counts, then each pattern's quads in order, 4 ids each; returns their total. For callers that ask many small lookups at once, such as Semblance's dependency probes (#248). |
 | `apply(removes, adds) -> 0` | Batch: the input buffer holds `removes` quads, then `adds` quads (4 ids each). Removes first. |
 | `quad_count() -> n` | |
-| `load(format, text_len, base_len, graph) -> n` | Parse and add. `format`: 1 N-Triples, 2 N-Quads, 3 Turtle, 4 TriG, 5 Jelly (a whole delimited stream, or one bare frame, of `text_len` bytes; `base_len` is 0; see "Jelly"). Triples go to `graph`; quads keep theirs. Blank node labels are scoped to this document. Returns the number of statements parsed, duplicates included. On a syntax error nothing is added. |
+| `load(format, text_len, base_len, graph) -> n` | Parse and add. `format`: 1 N-Triples, 2 N-Quads, 3 Turtle, 4 TriG, 5 Jelly (a whole delimited stream, or one bare frame, of `text_len` bytes; `base_len` is 0; see "Jelly"). Triples go to `graph`; quads keep theirs. Blank node labels are scoped to this document. Returns the number of statements parsed, duplicates included. On a syntax error nothing is added. RDF/XML is the host's to convert (`host/rdfxml.ts`): few pages meet it, so the engines do not carry a parser for it. |
 | `collect() -> n` | Free terms that no quad, prepared query or pending result uses; their ids are listed in the result buffer and may be reused afterwards. Hosts must forget them. |
 
 ## Queries (SPARQL 1.2)
@@ -126,6 +126,15 @@ scoped to the instance: interning the same label twice gives the same node.
 | `release(h)` | |
 | `parse_update(text_len, base_len) -> 0` | Syntax check only. |
 | `update(text_len, base_len) -> 0` | Parse and apply SPARQL Update. All or nothing. |
+
+**Named graphs** exist while they hold a quad, and without one once an update made them: `CREATE`,
+`CLEAR` (which empties a graph and leaves it), and `COPY`, `MOVE` and `ADD` for their target. `DROP`
+and `MOVE` (its source) end that. `GRAPH ?g` ranges over every graph that exists. `CLEAR`, `DROP`,
+`COPY`, `MOVE` and `ADD` of a graph that does not exist, and `CREATE` of one that does, fail the
+update unless `SILENT`. A graph whose last quad is deleted, and that no update made, is gone.
+
+**IRIs**: a relative reference is resolved against the base (RFC 3986, 5.2); an absolute one is kept
+as written, dot segments included.
 
 **Bound variables** are substituted: running with `?this` bound to `<x>` gives the
 results of the query with `<x>` written in place of `?this` wherever it occurs

@@ -2,7 +2,7 @@
 // Writes results/<target>.json (failures by test IRI) unless filtered with --only.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { loadManifest, localPath, rdfFile, readText, ROOT, type Test } from './manifest.ts'
-import { fromResultGraph, parseSrj, parseSrx } from './results.ts'
+import { fromResultGraph, parseCsv, parseSrj, parseSrx, parseTsv } from './results.ts'
 import type { Dataset, QueryResult, Target } from './target.ts'
 import { oxigraph, oxParse } from './targets/oxigraph.ts'
 import { isomorphic, key, type Row, rowKey, type T } from './terms.ts'
@@ -10,11 +10,13 @@ import { JELLY_MANIFESTS, loadJellyManifest, runJellyTest, tsJelly } from './jel
 
 export const SUITES: Record<string, string[]> = {
   sparql12: ['sparql/sparql12/manifest.ttl'],
-  sparql11: ['sparql/sparql11/manifest-sparql11-query.ttl', 'sparql/sparql11/manifest-sparql11-update.ttl'],
+  sparql11: ['sparql/sparql11/manifest-sparql11-query.ttl', 'sparql/sparql11/manifest-sparql11-update.ttl', 'sparql/sparql11/manifest-sparql11-results.ttl'],
   /** Federated query (SERVICE), against in-process mock endpoints (rdf-engine/host/mock-endpoint.ts). */
   sparql11fed: ['sparql/sparql11/manifest-sparql11-fed.ttl'],
   sparql10: ['sparql/sparql10/manifest-evaluation.ttl', 'sparql/sparql10/manifest-syntax.ttl'],
-  rdf12: ['rdf/rdf12/rdf-turtle/manifest.ttl', 'rdf/rdf12/rdf-n-triples/manifest.ttl', 'rdf/rdf12/rdf-n-quads/manifest.ttl', 'rdf/rdf12/rdf-trig/manifest.ttl'],
+  rdf12: ['rdf/rdf12/rdf-turtle/manifest.ttl', 'rdf/rdf12/rdf-n-triples/manifest.ttl', 'rdf/rdf12/rdf-n-quads/manifest.ttl', 'rdf/rdf12/rdf-trig/manifest.ttl', 'rdf/rdf12/rdf-xml/manifest.ttl'],
+  /** Simple, RDF and RDFS entailment (rdf-engine/host/entail.ts), with the RDF 1.1 tests it includes. */
+  semantics: ['rdf/rdf12/rdf-semantics/manifest.ttl'],
   /** jelly-protobuf's Jelly-RDF suite (jelly/, JELLY_MANIFESTS), for targets that read and write Jelly. */
   jelly: [],
 }
@@ -39,7 +41,7 @@ const TARGETS: Record<string, () => Promise<Target>> = {
 type Outcome = { status: 'pass' } | { status: 'fail'; reason: string } | { status: 'skip'; reason: string } | { status: 'spelling' }
 
 const SKIPPED_APPROVALS = new Set(['Withdrawn', 'Rejected', 'NotApproved'])
-const RDF_TEST = /^Test(Turtle|NTriples|NQuads|Trig|TriG)(PositiveSyntax|NegativeSyntax|Eval|NegativeEval)$/
+const RDF_TEST = /^Test(Turtle|NTriples|NQuads|Trig|TriG|XML)(PositiveSyntax|NegativeSyntax|Eval|NegativeEval|PositiveC14N)$/
 
 const short = (e: unknown) => String((e as Error)?.message ?? e).split('\n')[0]!.slice(0, 160)
 
@@ -62,6 +64,8 @@ function dataset(t: Test, query?: string): Dataset {
 function expected(file: string): QueryResult {
   if (file.endsWith('.srj')) return parseSrj(readText(file))
   if (file.endsWith('.srx')) return parseSrx(readText(file))
+  if (file.endsWith('.csv')) return parseCsv(readText(file))
+  if (file.endsWith('.tsv')) return parseTsv(readText(file))
   const quads = oxParse(rdfFile(file))
   return fromResultGraph(quads) ?? { kind: 'graph', quads }
 }
@@ -134,6 +138,17 @@ function expectError(run: () => unknown): Outcome {
   return { status: 'fail', reason: 'accepted invalid input' }
 }
 
+/** N-Quads with blank nodes named in order of appearance, lines sorted: canonical syntax fixes neither labels nor order. */
+function relabelled(text: string): string {
+  const names = new Map<string, string>()
+  const out = text.replace(/"(?:[^"\\]|\\.)*"|<[^>]*>|_:[^ ]+/g, (m) => {
+    if (!m.startsWith('_:')) return m
+    if (!names.has(m)) names.set(m, `_:c${names.size}`)
+    return names.get(m)!
+  })
+  return out.split('\n').sort().join('\n')
+}
+
 /** SERVICE and LOAD need a target that fetches; without one the test is a skip. */
 const FETCHES = /\b(SERVICE|LOAD)\b/i
 
@@ -155,10 +170,17 @@ export async function runTest(target: Target, t: Test): Promise<Outcome> {
       case 'NegativeUpdateSyntaxTest':
       case 'NegativeUpdateSyntaxTest11':
         return expectError(() => target.parseUpdate(readText(t.action!), t.action!))
+      case 'CSVResultFormatTest':
       case 'QueryEvaluationTest': {
         const query = readText(t.query!)
         if (typeof t.result !== 'string') return { status: 'skip', reason: 'no expected result' }
-        if (/\.(csv|tsv)$/.test(t.result)) return { status: 'skip', reason: 'CSV/TSV results' }
+        const table = /\.(csv|tsv)$/.exec(t.result)?.[1] as 'csv' | 'tsv' | undefined
+        if (table) {
+          if (!target.table) return { status: 'skip', reason: NOT_IMPLEMENTED }
+          // The document the target writes, read back as the expected one is.
+          const text = target.table(dataset(t, query), query, t.query!, table)
+          return compare(table === 'csv' ? parseCsv(text) : parseTsv(text), expected(t.result), /ORDER\s+BY/i.test(query))
+        }
         const fetches = FETCHES.test(query)
         if (fetches && !target.queryFetching) return { status: 'skip', reason: NOT_IMPLEMENTED }
         const actual = fetches ? await target.queryFetching!(dataset(t, query), query, t.query!) : target.query(dataset(t, query), query, t.query!)
@@ -177,8 +199,21 @@ export async function runTest(target: Target, t: Test): Promise<Outcome> {
           ...r.data.flatMap((d) => oxParse(rdfFile(d))),
           ...r.graphData.flatMap((g) => oxParse(rdfFile(g.file)).map((q) => [q[0], q[1], q[2], { t: 'iri', v: g.name }] as Row)),
         ]
-        const same = isomorphic(after, want, false)
-        return same ? { status: 'pass' } : { status: 'fail', reason: same === undefined ? 'comparison too hard (blank nodes)' : 'wrong dataset' }
+        const same = isomorphic(after.quads, want, false)
+        if (!same) return { status: 'fail', reason: same === undefined ? 'comparison too hard (blank nodes)' : 'wrong dataset' }
+        const names = (gs: string[]) => [...new Set(gs)].sort().join(' ')
+        return names(after.graphs) === names([...r.graphData.map((g) => g.name), ...want.flatMap((q) => (q[3]?.t === 'iri' ? [q[3].v] : []))]) ? { status: 'pass' } : { status: 'fail', reason: 'wrong named graphs' }
+      }
+      case 'PositiveEntailmentTest':
+      case 'NegativeEntailmentTest': {
+        if (!target.entails) return { status: 'skip', reason: NOT_IMPLEMENTED }
+        const follows = target.entails({
+          premise: rdfFile(t.action!),
+          conclusion: typeof t.result === 'string' ? rdfFile(t.result) : undefined,
+          regime: t.regime!,
+          recognized: t.recognized,
+        })
+        return follows === (t.type === 'PositiveEntailmentTest') ? { status: 'pass' } : { status: 'fail', reason: follows ? 'entailed' : 'not entailed' }
       }
     }
     const rdf = RDF_TEST.exec(t.type)
@@ -191,6 +226,10 @@ export async function runTest(target: Target, t: Test): Promise<Outcome> {
         case 'NegativeSyntax':
         case 'NegativeEval':
           return expectError(() => target.parse(file))
+        case 'PositiveC14N': {
+          if (!target.canonical) return { status: 'skip', reason: NOT_IMPLEMENTED }
+          return relabelled(target.canonical(file)) === relabelled(readText(t.result as string)) ? { status: 'pass' } : { status: 'fail', reason: 'wrong text' }
+        }
         case 'Eval': {
           const same = isomorphic(target.parse(file), oxParse(rdfFile(t.result as string)), false)
           return same ? { status: 'pass' } : { status: 'fail', reason: 'wrong quads' }

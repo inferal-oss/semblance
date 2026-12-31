@@ -442,8 +442,19 @@ async function service(e: Engine, r: FetchRequest, policy: FetchPolicy, limits: 
 async function load(e: Engine, r: FetchRequest, policy: FetchPolicy, limits: Limits): Promise<{ ids: number[]; count: number }> {
   const iri = e.value(r.target)
   const { remote, url } = documentFor(policy, iri)
-  const { res, bytes } = await get(policy, limits, remote, url, { method: 'GET', headers: { accept: 'text/turtle, application/n-triples;q=0.9, application/x-jelly-rdf;q=0.9' } })
+  const { res, bytes } = await get(policy, limits, remote, url, { method: 'GET', headers: { accept: 'text/turtle, application/n-triples;q=0.9, application/x-jelly-rdf;q=0.9, application/rdf+xml;q=0.8' } })
   if (mediaType(res) === 'application/x-jelly-rdf') return jellyTriples(e, bytes, limits.maxRows)
+  if (mediaType(res) === 'application/rdf+xml') {
+    // Read only by who meets it: its parser is a module of its own.
+    const { rdfXmlToNTriples } = await import('./rdfxml.ts')
+    let triples: string
+    try {
+      triples = rdfXmlToNTriples(text(bytes), iri)
+    } catch (err) {
+      throw new FetchRefused(`bad document: ${(err as Error).message.slice(0, 120)}`)
+    }
+    return documentTriples(e, Format.NTriples, triples, '', limits.maxRows)
+  }
   const format = RDF_FORMATS[mediaType(res)]
   if (!format) throw new FetchRefused(`unexpected content type ${mediaType(res).slice(0, 60) || 'none'}`)
   return documentTriples(e, format, text(bytes), iri, limits.maxRows)
