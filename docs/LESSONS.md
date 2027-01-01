@@ -344,11 +344,11 @@ Read this file before starting work (AGENTS.md, "Self-improvement").
     and say what to write instead. Measure with an app that already breaks the rule, not only a new one.
   - Learned on #731.
 
-- **A measure of agents miscounted twice, once each way.** It counted a refusal because the agent had
-  searched the package's source for the message, and HTML of the app's own because a subclass of a
-  component had its own slug.
+- **A measure of agents miscounted three times.** It counted a refusal because the agent had searched
+  the package's source for the message, and HTML of the app's own twice: a subclass of a component under
+  its own slug, and a script that matched `<h2>` to read HTML it was given.
   - Do: read the transcript or the page behind each verdict that is surprising, either way, before it
-    goes in a table; fix the measure, then score every run again, the earlier ones too.
+    goes in a table, and score only runs that ended (`adhere.ts` refuses the others); fix the measure, then score every run again, the earlier ones too.
   - Learned on #731.
 
 - **Editing a shell script while it runs breaks the run.** `sh` reads a script as it goes: four runs of

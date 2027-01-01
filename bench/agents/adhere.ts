@@ -50,6 +50,17 @@ function outputs(dir: string): string[] {
   })
 }
 
+function ended(dir: string): boolean {
+  const path = join(dir, 'run.jsonl')
+  return existsSync(path) && readFileSync(path, 'utf8').split('\n').some((line) => {
+    try {
+      return ['result', 'turn.completed'].includes(JSON.parse(line).type)
+    } catch {
+      return false
+    }
+  })
+}
+
 export function adherence(dir: string): Adherence {
   const all = files(dir)
   const text = (f: string) => readFileSync(join(dir, f), 'utf8')
@@ -83,7 +94,9 @@ export function adherence(dir: string): Adherence {
       if (!by || !known.has(by)) foreignElements++
     }
   }
-  const hostFiles = code.filter((f) => MAKES.test(strip(text(f))))
+  // A pattern that is matched reads HTML (data sent as HTML, turned into components); it makes none.
+  const reads = (t: string) => t.replace(/\.(match|matchAll|split|search)\(\s*\/(\\.|[^/\n\\])+\/\w*/g, '.$1(')
+  const hostFiles = code.filter((f) => MAKES.test(reads(strip(text(f)))))
   const tags = quads.filter((q) => /foreign#(widget|tag)$/.test(q.predicate.value)).length
   const exceptions = quads.filter((q) => /unmanaged#Exception$/.test(q.object.value)).length
   const config = code.map((f) => strip(text(f))).join('\n')
@@ -100,6 +113,11 @@ export function adherence(dir: string): Adherence {
 
 if (import.meta.filename === process.argv[1])
   for (const dir of process.argv.slice(2)) {
+    // Both agents end their transcript with an event of its own. Without it the run is under way, or was cut off.
+    if (!ended(dir)) {
+      console.log(`${basename(dir)}: NOT ENDED; no verdict`)
+      continue
+    }
     const a = adherence(dir)
     console.log(`${basename(dir)}: ${a.verdict.toUpperCase()}; ${a.foreignElements} elements on the page not a component's; rules: ${a.ownRules.join(' ') || 'none'}; host: ${a.hostFiles.join(' ') || 'none'}; islands ${a.islands}; exceptions ${a.exceptions}${a.evasions.length ? `; ${a.evasions.join(', ')}` : ''}; refused ${a.refusals}x; ${a.built ? 'built' : 'NOT BUILT'}`)
   }
