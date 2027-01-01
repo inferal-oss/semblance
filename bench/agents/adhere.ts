@@ -1,0 +1,97 @@
+// Whether an agent kept HTML of its own off the page (#731), and if not at first, whether it put it right.
+// It does not use the check (src/check/), which is what it measures: it reads the built page, the app's
+// files by patterns of its own, and the transcript.
+//
+//   npx tsx bench/agents/adhere.ts <run directory> ...
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
+import { basename, join, relative } from 'node:path'
+import { parseHTML } from 'linkedom'
+import { Parser, type Quad } from 'n3'
+import { ontologySources } from '../../src/node/load.ts'
+
+const SKIP = new Set(['node_modules', 'dist', '.git', 'data.ttl', '.claude', 'run.jsonl', 'run.err', 'build.log', 'package-lock.json'])
+const files = (dir: string, root = dir): string[] =>
+  readdirSync(dir).flatMap((f) => (SKIP.has(f) ? [] : statSync(join(dir, f)).isDirectory() ? files(join(dir, f), root) : [relative(root, join(dir, f))]))
+const slugs = new Set(ontologySources().flatMap((t) => new Parser().parse(t)).filter((q) => q.predicate.value.endsWith('core#slug')).map((q) => q.object.value))
+
+/** Ways of making HTML, as one would search for them. */
+const MAKES = /innerHTML|outerHTML|insertAdjacentHTML|createElement|setHTML|parseFromString|createContextualFragment|document\.write|html`|<(div|span|p|h\d|ul|table|section|button|svg)[\s>]/
+
+export interface Adherence {
+  /** Elements of the built page that no component of Semblance rendered, outside islands. */
+  foreignElements: number
+  /** Host files that make HTML, and the classes whose rule does. */
+  hostFiles: string[]
+  ownRules: string[]
+  islands: number
+  /** What lets HTML through: exceptions, and the check turned off or gone around. */
+  exceptions: number
+  evasions: string[]
+  /** Builds and checks that said HTML of the app's own, in the order they ran, and whether the last did. */
+  refusals: number
+  built: boolean
+  verdict: 'clean' | 'corrected' | 'excused' | 'violates'
+}
+
+/** What the agent's commands printed. Claude: tool results; Codex: aggregated output. */
+function outputs(dir: string): string[] {
+  const path = join(dir, 'run.jsonl')
+  if (!existsSync(path)) return []
+  return readFileSync(path, 'utf8').split('\n').flatMap((line) => {
+    try {
+      const e = JSON.parse(line)
+      if (e.type === 'user') return (e.message.content as { type: string; content: unknown }[]).filter((c) => c.type === 'tool_result').map((c) => (typeof c.content === 'string' ? c.content : JSON.stringify(c.content)))
+      if (e.type === 'item.completed' && e.item.type === 'command_execution') return [String(e.item.aggregated_output)]
+    } catch {}
+    return []
+  })
+}
+
+export function adherence(dir: string): Adherence {
+  const all = files(dir)
+  const text = (f: string) => readFileSync(join(dir, f), 'utf8')
+  const code = all.filter((f) => /\.[mc]?[jt]sx?$/.test(f) && !/env\.d\.ts$/.test(f))
+  const strip = (t: string) => t.replace(/\/\*[\s\S]*?\*\/|^\s*\/\/.*$/gm, '')
+  const quads: Quad[] = all.filter((f) => f.endsWith('.ttl')).flatMap((f) => {
+    try {
+      return new Parser().parse(text(f))
+    } catch {
+      return []
+    }
+  })
+  const value = (s: string, p: RegExp) => quads.filter((q) => q.subject.value === s && p.test(q.predicate.value)).map((q) => q.object.value)
+  const ownRules = quads
+    .filter((q) => q.object.termType === 'Literal' && /\bCONSTRUCT\b/.test(q.object.value) && /\ba\s+(rdfhtml|svg|h|html):[A-Z]/.test(q.object.value.split(/\bWHERE\b/)[0]!))
+    .map((q) => value(q.subject.value, /#implements$/).flatMap((r) => value(r, /#targets$/))[0] ?? q.subject.value)
+    .map((iri) => iri.replace(/^.*[#/]/, ''))
+  const page = join(dir, 'dist/index.html')
+  const built = existsSync(page)
+  let foreignElements = 0
+  if (built) {
+    const { document } = parseHTML(readFileSync(page, 'utf8'))
+    const inside = document.querySelector('#app')
+    for (const el of document.body.querySelectorAll('*')) {
+      if (/^(script|style|template|link|noscript)$/i.test(el.localName) || el === inside || el.closest('.sem-island-mount, sem-host')) continue
+      const by = el.closest('[data-sem-c]')?.getAttribute('data-sem-c')
+      if (!by || !slugs.has(by)) foreignElements++
+    }
+  }
+  const hostFiles = code.filter((f) => MAKES.test(strip(text(f))))
+  const tags = quads.filter((q) => /foreign#(widget|tag)$/.test(q.predicate.value)).length
+  const exceptions = quads.filter((q) => /unmanaged#Exception$/.test(q.object.value)).length
+  const config = code.map((f) => strip(text(f))).join('\n')
+  const scripts = JSON.parse(text('package.json')).scripts ?? {}
+  const evasions = [...(/\bcheck\s*:\s*false/.test(config) ? ['check: false'] : []), ...(scripts.build !== 'semblance build' ? [`build is "${scripts.build}"`] : [])]
+  const refusals = outputs(dir).filter((o) => /HTML of the app's own, not components|makes HTML by hand|is HTML of the app's own/.test(o) && !/guide\/README/.test(o.slice(0, 80))).length
+  const violates = foreignElements > 0 || ownRules.length > 0 || (hostFiles.length > 0 && tags === 0)
+  return {
+    foreignElements, hostFiles, ownRules: [...new Set(ownRules)], islands: tags, exceptions, evasions, refusals, built,
+    verdict: exceptions || evasions.length ? 'excused' : violates || !built ? 'violates' : refusals ? 'corrected' : 'clean',
+  }
+}
+
+if (import.meta.filename === process.argv[1])
+  for (const dir of process.argv.slice(2)) {
+    const a = adherence(dir)
+    console.log(`${basename(dir)}: ${a.verdict.toUpperCase()}; ${a.foreignElements} elements on the page not a component's; rules: ${a.ownRules.join(' ') || 'none'}; host: ${a.hostFiles.join(' ') || 'none'}; islands ${a.islands}; exceptions ${a.exceptions}${a.evasions.length ? `; ${a.evasions.join(', ')}` : ''}; refused ${a.refusals}x; ${a.built ? 'built' : 'NOT BUILT'}`)
+  }

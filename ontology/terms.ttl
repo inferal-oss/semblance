@@ -2848,6 +2848,7 @@ um:Unknown a sem:Term .
 um:allowed a sem:Term .
 um:because a sem:Term .
 um:category a sem:Term .
+um:component a sem:Term .
 um:element a sem:Term .
 um:elements a sem:Term .
 um:exceptedBy a sem:Term .

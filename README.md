@@ -79,7 +79,9 @@ await mount(document.getElementById('app')!, { root: 'https://example.org/hello#
 The interface is built with Semblance. Before any work on it, read
 `node_modules/@semblance-dev/semblance/guide/README.md`: find the component for each need there, and
 open its page under `guide/components/`. Pages are components in Turtle, not HTML or CSS from host
-code. Finish with `npx semblance check` and leave nothing it reports.
+code. Write no HTML of your own, in code, rules or labels: the build fails on it. Do not add a
+`um:Exception` to get past that without asking. Finish with `npx semblance check` and leave nothing
+it reports.
 ```
 
 Without more, `mount` loads all of Semblance's ontology. [Getting started](https://github.com/inferal-oss/semblance/blob/main/docs/GETTING-STARTED.md)

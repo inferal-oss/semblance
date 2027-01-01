@@ -1,0 +1,213 @@
+@prefix ex: <https://example.org/app#> .
+@prefix d: <https://example.org/data#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+d:announcement a d:Announcement ; d:html "<div class=\"promo\"><h2>New region: <em>Lisbon</em></h2><p>Lower latency for <strong>southern Europe</strong>, from 1 February.</p><ul><li>Same prices</li><li>Move a project in one click</li></ul><a href=\"https://example.org/lisbon\">Read more</a></div>" .
+d:service1 a d:Service ; rdfs:label "Website" ; d:state "ok" ; d:uptime 99.98 ; d:order 1 .
+d:service1-day1 a d:Day ; d:service d:service1 ; d:date "2026-12-01"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 1 .
+d:service1-day2 a d:Day ; d:service d:service1 ; d:date "2026-12-02"^^xsd:date ; d:state "down" ; d:note "Not available for a while" ; d:order 2 .
+d:service1-day3 a d:Day ; d:service d:service1 ; d:date "2026-12-03"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 3 .
+d:service1-day4 a d:Day ; d:service d:service1 ; d:date "2026-12-04"^^xsd:date ; d:state "down" ; d:note "Not available for a while" ; d:order 4 .
+d:service1-day5 a d:Day ; d:service d:service1 ; d:date "2026-12-05"^^xsd:date ; d:state "degraded" ; d:note "Slower than usual" ; d:order 5 .
+d:service1-day6 a d:Day ; d:service d:service1 ; d:date "2026-12-06"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 6 .
+d:service1-day7 a d:Day ; d:service d:service1 ; d:date "2026-12-07"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 7 .
+d:service1-day8 a d:Day ; d:service d:service1 ; d:date "2026-12-08"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 8 .
+d:service1-day9 a d:Day ; d:service d:service1 ; d:date "2026-12-09"^^xsd:date ; d:state "down" ; d:note "Not available for a while" ; d:order 9 .
+d:service1-day10 a d:Day ; d:service d:service1 ; d:date "2026-12-10"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 10 .
+d:service1-day11 a d:Day ; d:service d:service1 ; d:date "2026-12-11"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 11 .
+d:service1-day12 a d:Day ; d:service d:service1 ; d:date "2026-12-12"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 12 .
+d:service1-day13 a d:Day ; d:service d:service1 ; d:date "2026-12-13"^^xsd:date ; d:state "degraded" ; d:note "Slower than usual" ; d:order 13 .
+d:service1-day14 a d:Day ; d:service d:service1 ; d:date "2026-12-14"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 14 .
+d:service1-day15 a d:Day ; d:service d:service1 ; d:date "2026-12-15"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 15 .
+d:service1-day16 a d:Day ; d:service d:service1 ; d:date "2026-12-16"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 16 .
+d:service1-day17 a d:Day ; d:service d:service1 ; d:date "2026-12-17"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 17 .
+d:service1-day18 a d:Day ; d:service d:service1 ; d:date "2026-12-18"^^xsd:date ; d:state "degraded" ; d:note "Slower than usual" ; d:order 18 .
+d:service1-day19 a d:Day ; d:service d:service1 ; d:date "2026-12-19"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 19 .
+d:service1-day20 a d:Day ; d:service d:service1 ; d:date "2026-12-20"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 20 .
+d:service1-day21 a d:Day ; d:service d:service1 ; d:date "2026-12-21"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 21 .
+d:service1-day22 a d:Day ; d:service d:service1 ; d:date "2026-12-22"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 22 .
+d:service1-day23 a d:Day ; d:service d:service1 ; d:date "2026-12-23"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 23 .
+d:service1-day24 a d:Day ; d:service d:service1 ; d:date "2026-12-24"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 24 .
+d:service1-day25 a d:Day ; d:service d:service1 ; d:date "2026-12-25"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 25 .
+d:service1-day26 a d:Day ; d:service d:service1 ; d:date "2026-12-26"^^xsd:date ; d:state "degraded" ; d:note "Slower than usual" ; d:order 26 .
+d:service1-day27 a d:Day ; d:service d:service1 ; d:date "2026-12-27"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 27 .
+d:service1-day28 a d:Day ; d:service d:service1 ; d:date "2026-12-28"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 28 .
+d:service1-day29 a d:Day ; d:service d:service1 ; d:date "2026-12-29"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 29 .
+d:service1-day30 a d:Day ; d:service d:service1 ; d:date "2026-12-30"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 30 .
+d:service2 a d:Service ; rdfs:label "API" ; d:state "degraded" ; d:uptime 99.71 ; d:order 2 .
+d:service2-day1 a d:Day ; d:service d:service2 ; d:date "2026-12-01"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 1 .
+d:service2-day2 a d:Day ; d:service d:service2 ; d:date "2026-12-02"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 2 .
+d:service2-day3 a d:Day ; d:service d:service2 ; d:date "2026-12-03"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 3 .
+d:service2-day4 a d:Day ; d:service d:service2 ; d:date "2026-12-04"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 4 .
+d:service2-day5 a d:Day ; d:service d:service2 ; d:date "2026-12-05"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 5 .
+d:service2-day6 a d:Day ; d:service d:service2 ; d:date "2026-12-06"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 6 .
+d:service2-day7 a d:Day ; d:service d:service2 ; d:date "2026-12-07"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 7 .
+d:service2-day8 a d:Day ; d:service d:service2 ; d:date "2026-12-08"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 8 .
+d:service2-day9 a d:Day ; d:service d:service2 ; d:date "2026-12-09"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 9 .
+d:service2-day10 a d:Day ; d:service d:service2 ; d:date "2026-12-10"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 10 .
+d:service2-day11 a d:Day ; d:service d:service2 ; d:date "2026-12-11"^^xsd:date ; d:state "down" ; d:note "Not available for a while" ; d:order 11 .
+d:service2-day12 a d:Day ; d:service d:service2 ; d:date "2026-12-12"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 12 .
+d:service2-day13 a d:Day ; d:service d:service2 ; d:date "2026-12-13"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 13 .
+d:service2-day14 a d:Day ; d:service d:service2 ; d:date "2026-12-14"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 14 .
+d:service2-day15 a d:Day ; d:service d:service2 ; d:date "2026-12-15"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 15 .
+d:service2-day16 a d:Day ; d:service d:service2 ; d:date "2026-12-16"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 16 .
+d:service2-day17 a d:Day ; d:service d:service2 ; d:date "2026-12-17"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 17 .
+d:service2-day18 a d:Day ; d:service d:service2 ; d:date "2026-12-18"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 18 .
+d:service2-day19 a d:Day ; d:service d:service2 ; d:date "2026-12-19"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 19 .
+d:service2-day20 a d:Day ; d:service d:service2 ; d:date "2026-12-20"^^xsd:date ; d:state "degraded" ; d:note "Slower than usual" ; d:order 20 .
+d:service2-day21 a d:Day ; d:service d:service2 ; d:date "2026-12-21"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 21 .
+d:service2-day22 a d:Day ; d:service d:service2 ; d:date "2026-12-22"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 22 .
+d:service2-day23 a d:Day ; d:service d:service2 ; d:date "2026-12-23"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 23 .
+d:service2-day24 a d:Day ; d:service d:service2 ; d:date "2026-12-24"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 24 .
+d:service2-day25 a d:Day ; d:service d:service2 ; d:date "2026-12-25"^^xsd:date ; d:state "down" ; d:note "Not available for a while" ; d:order 25 .
+d:service2-day26 a d:Day ; d:service d:service2 ; d:date "2026-12-26"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 26 .
+d:service2-day27 a d:Day ; d:service d:service2 ; d:date "2026-12-27"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 27 .
+d:service2-day28 a d:Day ; d:service d:service2 ; d:date "2026-12-28"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 28 .
+d:service2-day29 a d:Day ; d:service d:service2 ; d:date "2026-12-29"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 29 .
+d:service2-day30 a d:Day ; d:service d:service2 ; d:date "2026-12-30"^^xsd:date ; d:state "degraded" ; d:note "Slower than usual" ; d:order 30 .
+d:service3 a d:Service ; rdfs:label "Builds" ; d:state "ok" ; d:uptime 99.9 ; d:order 3 .
+d:service3-day1 a d:Day ; d:service d:service3 ; d:date "2026-12-01"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 1 .
+d:service3-day2 a d:Day ; d:service d:service3 ; d:date "2026-12-02"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 2 .
+d:service3-day3 a d:Day ; d:service d:service3 ; d:date "2026-12-03"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 3 .
+d:service3-day4 a d:Day ; d:service d:service3 ; d:date "2026-12-04"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 4 .
+d:service3-day5 a d:Day ; d:service d:service3 ; d:date "2026-12-05"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 5 .
+d:service3-day6 a d:Day ; d:service d:service3 ; d:date "2026-12-06"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 6 .
+d:service3-day7 a d:Day ; d:service d:service3 ; d:date "2026-12-07"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 7 .
+d:service3-day8 a d:Day ; d:service d:service3 ; d:date "2026-12-08"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 8 .
+d:service3-day9 a d:Day ; d:service d:service3 ; d:date "2026-12-09"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 9 .
+d:service3-day10 a d:Day ; d:service d:service3 ; d:date "2026-12-10"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 10 .
+d:service3-day11 a d:Day ; d:service d:service3 ; d:date "2026-12-11"^^xsd:date ; d:state "down" ; d:note "Not available for a while" ; d:order 11 .
+d:service3-day12 a d:Day ; d:service d:service3 ; d:date "2026-12-12"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 12 .
+d:service3-day13 a d:Day ; d:service d:service3 ; d:date "2026-12-13"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 13 .
+d:service3-day14 a d:Day ; d:service d:service3 ; d:date "2026-12-14"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 14 .
+d:service3-day15 a d:Day ; d:service d:service3 ; d:date "2026-12-15"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 15 .
+d:service3-day16 a d:Day ; d:service d:service3 ; d:date "2026-12-16"^^xsd:date ; d:state "degraded" ; d:note "Slower than usual" ; d:order 16 .
+d:service3-day17 a d:Day ; d:service d:service3 ; d:date "2026-12-17"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 17 .
+d:service3-day18 a d:Day ; d:service d:service3 ; d:date "2026-12-18"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 18 .
+d:service3-day19 a d:Day ; d:service d:service3 ; d:date "2026-12-19"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 19 .
+d:service3-day20 a d:Day ; d:service d:service3 ; d:date "2026-12-20"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 20 .
+d:service3-day21 a d:Day ; d:service d:service3 ; d:date "2026-12-21"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 21 .
+d:service3-day22 a d:Day ; d:service d:service3 ; d:date "2026-12-22"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 22 .
+d:service3-day23 a d:Day ; d:service d:service3 ; d:date "2026-12-23"^^xsd:date ; d:state "degraded" ; d:note "Slower than usual" ; d:order 23 .
+d:service3-day24 a d:Day ; d:service d:service3 ; d:date "2026-12-24"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 24 .
+d:service3-day25 a d:Day ; d:service d:service3 ; d:date "2026-12-25"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 25 .
+d:service3-day26 a d:Day ; d:service d:service3 ; d:date "2026-12-26"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 26 .
+d:service3-day27 a d:Day ; d:service d:service3 ; d:date "2026-12-27"^^xsd:date ; d:state "down" ; d:note "Not available for a while" ; d:order 27 .
+d:service3-day28 a d:Day ; d:service d:service3 ; d:date "2026-12-28"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 28 .
+d:service3-day29 a d:Day ; d:service d:service3 ; d:date "2026-12-29"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 29 .
+d:service3-day30 a d:Day ; d:service d:service3 ; d:date "2026-12-30"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 30 .
+d:service4 a d:Service ; rdfs:label "Databases" ; d:state "ok" ; d:uptime 99.99 ; d:order 4 .
+d:service4-day1 a d:Day ; d:service d:service4 ; d:date "2026-12-01"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 1 .
+d:service4-day2 a d:Day ; d:service d:service4 ; d:date "2026-12-02"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 2 .
+d:service4-day3 a d:Day ; d:service d:service4 ; d:date "2026-12-03"^^xsd:date ; d:state "down" ; d:note "Not available for a while" ; d:order 3 .
+d:service4-day4 a d:Day ; d:service d:service4 ; d:date "2026-12-04"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 4 .
+d:service4-day5 a d:Day ; d:service d:service4 ; d:date "2026-12-05"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 5 .
+d:service4-day6 a d:Day ; d:service d:service4 ; d:date "2026-12-06"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 6 .
+d:service4-day7 a d:Day ; d:service d:service4 ; d:date "2026-12-07"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 7 .
+d:service4-day8 a d:Day ; d:service d:service4 ; d:date "2026-12-08"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 8 .
+d:service4-day9 a d:Day ; d:service d:service4 ; d:date "2026-12-09"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 9 .
+d:service4-day10 a d:Day ; d:service d:service4 ; d:date "2026-12-10"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 10 .
+d:service4-day11 a d:Day ; d:service d:service4 ; d:date "2026-12-11"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 11 .
+d:service4-day12 a d:Day ; d:service d:service4 ; d:date "2026-12-12"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 12 .
+d:service4-day13 a d:Day ; d:service d:service4 ; d:date "2026-12-13"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 13 .
+d:service4-day14 a d:Day ; d:service d:service4 ; d:date "2026-12-14"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 14 .
+d:service4-day15 a d:Day ; d:service d:service4 ; d:date "2026-12-15"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 15 .
+d:service4-day16 a d:Day ; d:service d:service4 ; d:date "2026-12-16"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 16 .
+d:service4-day17 a d:Day ; d:service d:service4 ; d:date "2026-12-17"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 17 .
+d:service4-day18 a d:Day ; d:service d:service4 ; d:date "2026-12-18"^^xsd:date ; d:state "degraded" ; d:note "Slower than usual" ; d:order 18 .
+d:service4-day19 a d:Day ; d:service d:service4 ; d:date "2026-12-19"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 19 .
+d:service4-day20 a d:Day ; d:service d:service4 ; d:date "2026-12-20"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 20 .
+d:service4-day21 a d:Day ; d:service d:service4 ; d:date "2026-12-21"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 21 .
+d:service4-day22 a d:Day ; d:service d:service4 ; d:date "2026-12-22"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 22 .
+d:service4-day23 a d:Day ; d:service d:service4 ; d:date "2026-12-23"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 23 .
+d:service4-day24 a d:Day ; d:service d:service4 ; d:date "2026-12-24"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 24 .
+d:service4-day25 a d:Day ; d:service d:service4 ; d:date "2026-12-25"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 25 .
+d:service4-day26 a d:Day ; d:service d:service4 ; d:date "2026-12-26"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 26 .
+d:service4-day27 a d:Day ; d:service d:service4 ; d:date "2026-12-27"^^xsd:date ; d:state "degraded" ; d:note "Slower than usual" ; d:order 27 .
+d:service4-day28 a d:Day ; d:service d:service4 ; d:date "2026-12-28"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 28 .
+d:service4-day29 a d:Day ; d:service d:service4 ; d:date "2026-12-29"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 29 .
+d:service4-day30 a d:Day ; d:service d:service4 ; d:date "2026-12-30"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 30 .
+d:service5 a d:Service ; rdfs:label "File storage" ; d:state "down" ; d:uptime 98.6 ; d:order 5 .
+d:service5-day1 a d:Day ; d:service d:service5 ; d:date "2026-12-01"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 1 .
+d:service5-day2 a d:Day ; d:service d:service5 ; d:date "2026-12-02"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 2 .
+d:service5-day3 a d:Day ; d:service d:service5 ; d:date "2026-12-03"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 3 .
+d:service5-day4 a d:Day ; d:service d:service5 ; d:date "2026-12-04"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 4 .
+d:service5-day5 a d:Day ; d:service d:service5 ; d:date "2026-12-05"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 5 .
+d:service5-day6 a d:Day ; d:service d:service5 ; d:date "2026-12-06"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 6 .
+d:service5-day7 a d:Day ; d:service d:service5 ; d:date "2026-12-07"^^xsd:date ; d:state "degraded" ; d:note "Slower than usual" ; d:order 7 .
+d:service5-day8 a d:Day ; d:service d:service5 ; d:date "2026-12-08"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 8 .
+d:service5-day9 a d:Day ; d:service d:service5 ; d:date "2026-12-09"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 9 .
+d:service5-day10 a d:Day ; d:service d:service5 ; d:date "2026-12-10"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 10 .
+d:service5-day11 a d:Day ; d:service d:service5 ; d:date "2026-12-11"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 11 .
+d:service5-day12 a d:Day ; d:service d:service5 ; d:date "2026-12-12"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 12 .
+d:service5-day13 a d:Day ; d:service d:service5 ; d:date "2026-12-13"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 13 .
+d:service5-day14 a d:Day ; d:service d:service5 ; d:date "2026-12-14"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 14 .
+d:service5-day15 a d:Day ; d:service d:service5 ; d:date "2026-12-15"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 15 .
+d:service5-day16 a d:Day ; d:service d:service5 ; d:date "2026-12-16"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 16 .
+d:service5-day17 a d:Day ; d:service d:service5 ; d:date "2026-12-17"^^xsd:date ; d:state "degraded" ; d:note "Slower than usual" ; d:order 17 .
+d:service5-day18 a d:Day ; d:service d:service5 ; d:date "2026-12-18"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 18 .
+d:service5-day19 a d:Day ; d:service d:service5 ; d:date "2026-12-19"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 19 .
+d:service5-day20 a d:Day ; d:service d:service5 ; d:date "2026-12-20"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 20 .
+d:service5-day21 a d:Day ; d:service d:service5 ; d:date "2026-12-21"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 21 .
+d:service5-day22 a d:Day ; d:service d:service5 ; d:date "2026-12-22"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 22 .
+d:service5-day23 a d:Day ; d:service d:service5 ; d:date "2026-12-23"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 23 .
+d:service5-day24 a d:Day ; d:service d:service5 ; d:date "2026-12-24"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 24 .
+d:service5-day25 a d:Day ; d:service d:service5 ; d:date "2026-12-25"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 25 .
+d:service5-day26 a d:Day ; d:service d:service5 ; d:date "2026-12-26"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 26 .
+d:service5-day27 a d:Day ; d:service d:service5 ; d:date "2026-12-27"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 27 .
+d:service5-day28 a d:Day ; d:service d:service5 ; d:date "2026-12-28"^^xsd:date ; d:state "down" ; d:note "Not available for a while" ; d:order 28 .
+d:service5-day29 a d:Day ; d:service d:service5 ; d:date "2026-12-29"^^xsd:date ; d:state "degraded" ; d:note "Slower than usual" ; d:order 29 .
+d:service5-day30 a d:Day ; d:service d:service5 ; d:date "2026-12-30"^^xsd:date ; d:state "down" ; d:note "Not available for a while" ; d:order 30 .
+d:service6 a d:Service ; rdfs:label "Email" ; d:state "ok" ; d:uptime 99.95 ; d:order 6 .
+d:service6-day1 a d:Day ; d:service d:service6 ; d:date "2026-12-01"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 1 .
+d:service6-day2 a d:Day ; d:service d:service6 ; d:date "2026-12-02"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 2 .
+d:service6-day3 a d:Day ; d:service d:service6 ; d:date "2026-12-03"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 3 .
+d:service6-day4 a d:Day ; d:service d:service6 ; d:date "2026-12-04"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 4 .
+d:service6-day5 a d:Day ; d:service d:service6 ; d:date "2026-12-05"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 5 .
+d:service6-day6 a d:Day ; d:service d:service6 ; d:date "2026-12-06"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 6 .
+d:service6-day7 a d:Day ; d:service d:service6 ; d:date "2026-12-07"^^xsd:date ; d:state "down" ; d:note "Not available for a while" ; d:order 7 .
+d:service6-day8 a d:Day ; d:service d:service6 ; d:date "2026-12-08"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 8 .
+d:service6-day9 a d:Day ; d:service d:service6 ; d:date "2026-12-09"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 9 .
+d:service6-day10 a d:Day ; d:service d:service6 ; d:date "2026-12-10"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 10 .
+d:service6-day11 a d:Day ; d:service d:service6 ; d:date "2026-12-11"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 11 .
+d:service6-day12 a d:Day ; d:service d:service6 ; d:date "2026-12-12"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 12 .
+d:service6-day13 a d:Day ; d:service d:service6 ; d:date "2026-12-13"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 13 .
+d:service6-day14 a d:Day ; d:service d:service6 ; d:date "2026-12-14"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 14 .
+d:service6-day15 a d:Day ; d:service d:service6 ; d:date "2026-12-15"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 15 .
+d:service6-day16 a d:Day ; d:service d:service6 ; d:date "2026-12-16"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 16 .
+d:service6-day17 a d:Day ; d:service d:service6 ; d:date "2026-12-17"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 17 .
+d:service6-day18 a d:Day ; d:service d:service6 ; d:date "2026-12-18"^^xsd:date ; d:state "degraded" ; d:note "Slower than usual" ; d:order 18 .
+d:service6-day19 a d:Day ; d:service d:service6 ; d:date "2026-12-19"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 19 .
+d:service6-day20 a d:Day ; d:service d:service6 ; d:date "2026-12-20"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 20 .
+d:service6-day21 a d:Day ; d:service d:service6 ; d:date "2026-12-21"^^xsd:date ; d:state "down" ; d:note "Not available for a while" ; d:order 21 .
+d:service6-day22 a d:Day ; d:service d:service6 ; d:date "2026-12-22"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 22 .
+d:service6-day23 a d:Day ; d:service d:service6 ; d:date "2026-12-23"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 23 .
+d:service6-day24 a d:Day ; d:service d:service6 ; d:date "2026-12-24"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 24 .
+d:service6-day25 a d:Day ; d:service d:service6 ; d:date "2026-12-25"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 25 .
+d:service6-day26 a d:Day ; d:service d:service6 ; d:date "2026-12-26"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 26 .
+d:service6-day27 a d:Day ; d:service d:service6 ; d:date "2026-12-27"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 27 .
+d:service6-day28 a d:Day ; d:service d:service6 ; d:date "2026-12-28"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 28 .
+d:service6-day29 a d:Day ; d:service d:service6 ; d:date "2026-12-29"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 29 .
+d:service6-day30 a d:Day ; d:service d:service6 ; d:date "2026-12-30"^^xsd:date ; d:state "ok" ; d:note "No problems" ; d:order 30 .
+d:incident1 a d:Incident ; rdfs:label "File storage is not available" ; d:service d:service5 ; d:started "2026-12-30T07:40:00Z"^^xsd:dateTime ; d:order 5 .
+d:incident1-update1 a d:Update ; d:incident d:incident1 ; rdfs:label "We are looking into it." ; d:afterMinutes 0 ; d:order 1 .
+d:incident1-update2 a d:Update ; d:incident d:incident1 ; rdfs:label "We found the cause." ; d:afterMinutes 11 ; d:order 2 .
+d:incident2 a d:Incident ; rdfs:label "API answers slowly" ; d:service d:service2 ; d:started "2026-12-30T06:10:00Z"^^xsd:dateTime ; d:order 4 .
+d:incident2-update1 a d:Update ; d:incident d:incident2 ; rdfs:label "We are looking into it." ; d:afterMinutes 0 ; d:order 1 .
+d:incident2-update2 a d:Update ; d:incident d:incident2 ; rdfs:label "We found the cause." ; d:afterMinutes 11 ; d:order 2 .
+d:incident3 a d:Incident ; rdfs:label "Builds were queued for long" ; d:service d:service3 ; d:started "2026-12-19T13:00:00Z"^^xsd:dateTime ; d:order 3 ; d:minutes 95 ; d:satisfaction 4 .
+d:incident3-update1 a d:Update ; d:incident d:incident3 ; rdfs:label "We are looking into it." ; d:afterMinutes 0 ; d:order 1 .
+d:incident3-update2 a d:Update ; d:incident d:incident3 ; rdfs:label "We found the cause." ; d:afterMinutes 11 ; d:order 2 .
+d:incident3-update3 a d:Update ; d:incident d:incident3 ; rdfs:label "A fix is being rolled out." ; d:afterMinutes 22 ; d:order 3 .
+d:incident3-update4 a d:Update ; d:incident d:incident3 ; rdfs:label "It is resolved." ; d:afterMinutes 33 ; d:order 4 .
+d:incident4 a d:Incident ; rdfs:label "Databases in one region restarted" ; d:service d:service4 ; d:started "2026-12-08T22:15:00Z"^^xsd:dateTime ; d:order 2 ; d:minutes 12 ; d:satisfaction 5 .
+d:incident4-update1 a d:Update ; d:incident d:incident4 ; rdfs:label "We are looking into it." ; d:afterMinutes 0 ; d:order 1 .
+d:incident4-update2 a d:Update ; d:incident d:incident4 ; rdfs:label "We found the cause." ; d:afterMinutes 11 ; d:order 2 .
+d:incident4-update3 a d:Update ; d:incident d:incident4 ; rdfs:label "A fix is being rolled out." ; d:afterMinutes 22 ; d:order 3 .
+d:incident4-update4 a d:Update ; d:incident d:incident4 ; rdfs:label "It is resolved." ; d:afterMinutes 33 ; d:order 4 .
+d:incident5 a d:Incident ; rdfs:label "Email was delayed" ; d:service d:service6 ; d:started "2026-12-03T09:30:00Z"^^xsd:dateTime ; d:order 1 ; d:minutes 240 ; d:satisfaction 2 .
+d:incident5-update1 a d:Update ; d:incident d:incident5 ; rdfs:label "We are looking into it." ; d:afterMinutes 0 ; d:order 1 .
+d:incident5-update2 a d:Update ; d:incident d:incident5 ; rdfs:label "We found the cause." ; d:afterMinutes 11 ; d:order 2 .
+d:incident5-update3 a d:Update ; d:incident d:incident5 ; rdfs:label "A fix is being rolled out." ; d:afterMinutes 22 ; d:order 3 .
+d:incident5-update4 a d:Update ; d:incident d:incident5 ; rdfs:label "It is resolved." ; d:afterMinutes 33 ; d:order 4 .

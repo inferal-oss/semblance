@@ -82,6 +82,8 @@ if (command === 'build') {
       return exit(1)
     }
   }
+  // The command says the whole check when the build is done; the plugin's part of it stands aside.
+  ;(globalThis as Record<symbol, unknown>)[Symbol.for('semblance.checking')] = true
   await build({
     configFile: viteConfig ?? false,
     mode: values.single ? 'single' : 'production',
@@ -93,9 +95,9 @@ if (command === 'build') {
       semblance({ config, single: values.single }),
     ],
   })
-  // Said where everyone who builds reads it, an agent too; it never fails the build.
+  // Said where everyone who builds reads it, an agent too; HTML of the app's own fails the build (#731).
   const { afterBuild } = await import('../src/check/cli.ts')
-  await afterBuild(config, (line) => console.log(line))
+  if (!(await afterBuild(config, (line) => console.log(line)))) await exit(1)
 } else if (command === 'serve') {
   const site = await loadSite(config)
   const handler = createHandler({ site, assets: values.assets!, embed: values.embed, base: values.base, template: values.template, warm: values.warm })

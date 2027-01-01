@@ -1,3 +1,4 @@
+@prefix um: <https://semblance.dev/ns/unmanaged#> .
 @prefix sem: <https://semblance.dev/ns/core#> .
 @prefix c: <https://semblance.dev/ns/component#> .
 @prefix sty: <https://semblance.dev/ns/style#> .
@@ -126,6 +127,8 @@ ui:ex-reader-map a rd:Schematic ; c:label "The viewport, to scale" ; rd:shows ui
 # src/examples/reader.ts, renders the same.
 rd:Schematic a owl:Class ; rdfs:subClassOf sem:Component ; sem:slug "ex-schematic" ;
     rdfs:comment "A schematic of the viewport: the shadows of the components it rd:shows, to scale." .
+[] a um:Exception ; um:component rd:Schematic ;
+    um:because "A drawing of the viewport to scale, from boxes measured on the page; no chart has coordinates of its own." .
 rd:shows a owl:ObjectProperty ; rdfs:domain rd:Schematic ; rdfs:comment "A component whose shadow the schematic draws." .
 rd:shadow a owl:ObjectProperty ; rdfs:domain rd:Schematic ; rdfs:comment "Derived: a shown component's box in the viewport (rd:x, rd:y, rd:width, rd:height, rd:name)." .
 rd:viewWidth a owl:DatatypeProperty ; rdfs:comment "Derived: the viewport's width." .

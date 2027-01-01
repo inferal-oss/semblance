@@ -1,3 +1,4 @@
+@prefix um: <https://semblance.dev/ns/unmanaged#> .
 @prefix sem: <https://semblance.dev/ns/core#> .
 @prefix c: <https://semblance.dev/ns/component#> .
 @prefix blk: <https://semblance.dev/ns/block#> .
@@ -79,6 +80,8 @@ rn:Removed a rn:Kind ; rn:next rn:Added ; rdfs:label "Removed"@en , "Вилуч�
 
 # 2. Its rendering: one root that renders the block; its kind, a button, then <block>/~text, where the shared
 #    text rule puts the runs of its text and marks.
+[] a um:Exception ; um:component rn:Change ;
+    um:because "A block type of one's own: editable text led by its kind, in the element the editor edits." .
 rn:ChangeRendering a sem:Rendering ; sem:targets rn:Change ; sem:modality mod:Screen ; sem:stratum 0 ;
     sem:watches rdf:type , rn:kind .
 rn:ChangeRendering-sparql a sem:Rule ; sem:implements rn:ChangeRendering ;

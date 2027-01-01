@@ -1,7 +1,7 @@
 // `semblance check` (#706), and what `semblance build` says when it is done: the site's graphs and
 // the files its page loads, checked (check.ts), and the shapes' results of rendering it.
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
-import { dirname, join, relative, resolve } from 'node:path'
+import { dirname, join, relative, resolve, sep } from 'node:path'
 import { parseArgs } from 'node:util'
 import { MOD, NS, VAL } from '../ns.ts'
 import { ontologySources } from '../node/load.ts'
@@ -10,12 +10,13 @@ import type { Site } from '../server/site.ts'
 import { compactIri } from '../prefixes.ts'
 import { turtleSpans } from '../sources.ts'
 import { Parser } from 'n3'
-import { checkApp, KINDS, type CheckFinding, type CheckReport } from './check.ts'
+import { checkApp, GATE, KINDS, type CheckFinding, type CheckReport } from './check.ts'
 
 export const USAGE = `semblance check [--config semblance.config.ts] [--json] [--strict]
   What the app's graphs and host code say that Semblance does not hear, or has already: terms that do
-  not exist, shapes not met, components restyled or built by hand. Exits 1 on an error (--strict: on
-  a warning too).`
+  not exist, shapes not met, components restyled, HTML of the app's own. Exits 1 on an error (--strict:
+  on a warning too). HTML from host code belongs in an ext:Island. A component class of the app's own may
+  render HTML when a um:Exception says why; the report lists each.`
 
 /** The guide as someone in `dir` opens it. */
 export function guidePath(dir = process.cwd()): string {
@@ -26,18 +27,28 @@ export function guidePath(dir = process.cwd()): string {
   return 'https://github.com/inferal-oss/semblance/blob/main/docs/USING.md'
 }
 
-/** The files the project's page loads: its HTML, then what its scripts import by relative path. */
-export function pageSources(dir: string): Record<string, string> {
+/** Semblance's own sources, which a checkout's examples import by path. */
+const FRAMEWORK = resolve(import.meta.dirname, '..') + sep
+
+/**
+ * The files the project's page loads: its HTML, then what its scripts import by path (relative, or from
+ * the project's root or `src` as `@/` or `~/`), and what the site's description imports, such as the
+ * functions of its rules.
+ */
+export function pageSources(dir: string, config?: string): Record<string, string> {
   const out: Record<string, string> = {}
-  const todo = readdirSync(dir).filter((f) => f.endsWith('.html')).map((f) => join(dir, f))
+  const todo = [...readdirSync(dir).filter((f) => f.endsWith('.html')).map((f) => join(dir, f)), ...(config ? [config] : [])]
   while (todo.length) {
     const path = todo.shift()!
     const name = relative(dir, path)
-    if (name in out || !existsSync(path) || /node_modules/.test(name)) continue
+    if (name in out || !existsSync(path) || /node_modules/.test(name) || path.startsWith(FRAMEWORK)) continue
     const text = (out[name] = readFileSync(path, 'utf8'))
     const refs = path.endsWith('.html')
       ? [...text.matchAll(/<(?:script|link)\b[^>]*?\b(?:src|href)=["']([^"':]+)["']/g)].map((m) => join(dir, m[1]!))
-      : [...text.matchAll(/(?:from|import)\s*\(?\s*['"](\.{1,2}\/[^'"]+)['"]|@import\s+(?:url\()?['"](\.{0,2}\/?[^'":]+)['"]/g)].map((m) => resolve(dirname(path), (m[1] ?? m[2])!))
+      : [...text.matchAll(/(?:from|import)\s*\(?\s*['"]((?:\.{1,2}|[@~]?)\/[^'"]+)['"]|@import\s+(?:url\()?['"](\.{0,2}\/?[^'":]+)['"]/g)].flatMap((m) => {
+          const rooted = /^[@~]?\/(.*)$/.exec(m[1] ?? '')
+          return rooted ? [join(dir, rooted[1]!), join(dir, 'src', rooted[1]!)] : [resolve(dirname(path), (m[1] ?? m[2])!)]
+        })
     for (const ref of refs) {
       if (/\?(raw|url)/.test(ref)) continue
       const bare = ref.replace(/\?.*$/, '')
@@ -63,12 +74,29 @@ function inFiles(graphs: Record<string, string>, dir: string): Record<string, st
   return Object.fromEntries(Object.entries(graphs).map(([n, t]) => [files.get(t) ?? `graph ${n}`, t]))
 }
 
+/** What an app's files say, without rendering it. */
+async function readSite(config: string, site: Site) {
+  const dir = dirname(config)
+  const graphs = inFiles(await namedGraphs(site), dir)
+  return { graphs, report: checkApp({ ontology: ontologySources(), graphs, sources: pageSources(dir, config), root: site.root }) }
+}
+
+/** The findings no build passes with (GATE). */
+export const refusedBy = (report: CheckReport): CheckFinding[] => report.findings.filter((f) => f.severity === 'error' && GATE.has(f.kind))
+
+/** What fails a build, as lines; none when it passes. For a build, and for a dev server after each edit. */
+export async function refusals(config: string): Promise<string[]> {
+  const { report } = await readSite(config, await loadSite(config))
+  const refused = refusedBy(report)
+  return refused.length ? [...reportLines({ ...report, findings: refused }), refusal(refused.length)] : []
+}
+
+const refusal = (n: number) => `semblance: the build fails: ${n === 1 ? 'one part of the page is' : `${n} parts of the page are`} HTML of the app's own, not components. Make them of components (${guidePath()}).`
+
 /** Check a site: statically, and the shapes its components do not meet when it renders. */
 export async function checkSite(config: string, site?: Site): Promise<CheckReport> {
-  const dir = dirname(config)
   site ??= await loadSite(config)
-  const graphs = inFiles(await namedGraphs(site), dir)
-  const report = checkApp({ ontology: ontologySources(), graphs, sources: pageSources(dir), root: site.root })
+  const { graphs, report } = await readSite(config, site)
   if (report.findings.some((f) => f.kind === 'syntax')) return report
   let rendered: Awaited<ReturnType<typeof renderSite>>
   try {
@@ -123,6 +151,9 @@ export function reportLines(report: CheckReport, most = MOST): string[] {
   return out
 }
 
+/** The HTML the app allows itself, each with its reason, for whoever reviews it. */
+export const exceptionLines = (report: CheckReport): string[] => report.exceptions.map((x) => `  allowed ${x.allows}: HTML of the app's own, because ${x.because}`)
+
 /** What the page is made of, in a line. */
 export function usedLine(report: CheckReport): string {
   const total = report.used.reduce((n, [, k]) => n + k, 0)
@@ -143,22 +174,30 @@ export async function run(args: string[]): Promise<number> {
   if (values.json) console.log(JSON.stringify(report, null, 2))
   else {
     console.log(`semblance check: ${usedLine(report)}`)
-    for (const l of reportLines(report)) console.log(l)
+    for (const l of [...reportLines(report), ...exceptionLines(report)]) console.log(l)
     const warnings = report.findings.length - errors
-    console.log(report.findings.length ? `${errors} ${errors === 1 ? 'error' : 'errors'}, ${warnings} ${warnings === 1 ? 'warning' : 'warnings'}. Every component by what it is for: ${guidePath()}` : 'Nothing to say: every term exists, every shape is met, and no component is restyled or made by hand.')
+    console.log(report.findings.length ? `${errors} ${errors === 1 ? 'error' : 'errors'}, ${warnings} ${warnings === 1 ? 'warning' : 'warnings'}. Every component by what it is for: ${guidePath()}` : 'Nothing to say: every term exists, every shape is met, and the page is made of components.')
   }
   return errors || (values.strict && report.findings.length) ? 1 : 0
 }
 
-/** After a build: the same, shorter, and never a failure. */
-export async function afterBuild(config: string, log: (line: string) => void): Promise<void> {
+/**
+ * After a build: the same, shorter. False when the page, or a part of it, is HTML of the app's own that no
+ * exception allows (GATE): the build has not passed. Anything else it says does not fail a build, nor does
+ * a check that could not run.
+ */
+export async function afterBuild(config: string, log: (line: string) => void, site?: Site): Promise<boolean> {
   try {
-    const report = await checkSite(config)
+    const report = await checkSite(config, site)
     log(`semblance: ${usedLine(report)}`)
-    if (!report.findings.length) return
-    for (const l of reportLines(report, 3)) log(l)
+    for (const l of [...reportLines(report, 3), ...exceptionLines(report)]) log(l)
+    if (!report.findings.length) return true
     log(`  More: npx semblance check. Every component by what it is for, with examples: ${guidePath()}`)
+    const refused = refusedBy(report).length
+    if (refused) log(refusal(refused))
+    return !refused
   } catch (e) {
     log(`semblance: the check could not run: ${(e as Error).message}`)
+    return true
   }
 }

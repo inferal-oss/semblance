@@ -101,8 +101,10 @@ ex:jobs-page a c:Text ; c:label "the jobs" . ex:settings-page a c:Text ; c:label
 ex:job1 rdfs:label "Nightly build" ; ex:state ex:Running . ex:job2 rdfs:label "Deploy" ; ex:state ex:Stopped .
 ex:Stopped a ex:State ; rdfs:label "Stopped" ; sem:order 3 .
 ex:d1 a ex:Day ; ex:date "2026-03-01" ; ex:count 4 . ex:d2 a ex:Day ; ex:date "2026-03-02" ; ex:count 9 .
+ex:SeatMap rdfs:subClassOf sem:Component . ex:SeatMapRendering a sem:Rendering ; sem:targets ex:SeatMap .
+ex:SeatMapRule a sem:Rule ; sem:implements ex:SeatMapRendering ; sem:construct "CONSTRUCT { ?r a rdfhtml:P } WHERE { $this a ex:SeatMap }" .
 ex:link1 rdfs:label "Deck" ; ex:url "https://example.org/l/1" .
-ex:page a c:Stack ; pos:direction pos:Column ; c:children ( ex:by-state ex:areas ex:search ex:grid ex:visits ex:stop ex:confirm ex:copy ex:what-happened ex:email ex:next ex:toasts ) .
+ex:page a c:Stack ; pos:direction pos:Column ; c:children ( ex:by-state ex:areas ex:search ex:grid ex:visits ex:stop ex:confirm ex:copy ex:what-happened ex:email ex:next ex:summary ex:toasts ) .
 `
   const app = completeSource(around + recipes)
 

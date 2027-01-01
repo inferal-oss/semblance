@@ -153,6 +153,12 @@ export interface MountOptions {
    * exposes a production app too; false exposes none.
    */
   devtools?: boolean
+  /**
+   * Look at the page for HTML of the app's own, outside an island (src/web/page-check.ts), and say so in
+   * a banner on it. By default in every build but a production one. False leaves it off, for a page whose
+   * HTML around Semblance's is meant; the build's check is not changed by it.
+   */
+  check?: boolean
 }
 
 export interface MountedApp {
@@ -437,6 +443,12 @@ export async function mount(element: HTMLElement, opts: MountOptions): Promise<M
   // What the visitor did before now (a click, typing) happens now, on the adopted nodes.
   const takeover = adopted && { nodes: adopted.nodes, mismatches: adopted.mismatches, replayed: adopted.replay() }
   const conceal = (opts.devtools ?? developmentBuild()) ? exposeToDevtools({ root: opts.root, runtime, projection, renderer, bus, flush }) : undefined
+  // HTML of the app's own is said on the page itself, while it is being built; never loaded otherwise.
+  let pageCheck: { stop(): void } | undefined
+  if ((opts.check ?? developmentBuild()) && !policy && !shadow)
+    void import('./page-check.ts').then(({ checkPage }) => {
+      if (!stopped) pageCheck = checkPage({ renderer, store, root: opts.root, graphs: opts.graphs ?? [] })
+    })
   mark('interactive')
 
   return {
@@ -458,6 +470,7 @@ export async function mount(element: HTMLElement, opts: MountOptions): Promise<M
       if (stopped) return
       stopped = true
       conceal?.()
+      pageCheck?.stop()
       detach()
       detachFiles?.()
       detachFullscreen?.()

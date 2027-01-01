@@ -101,8 +101,9 @@ export default defineConfig(({ command, mode }) => ({
   // Pre-bundling would break Oxigraph's wasm-bindgen glue.
   optimizeDeps: { exclude: ['oxigraph'] },
   // Every page of the site is rendered at build time (semblance.config.ts) and taken over by the
-  // client; the single file is rendered too, with everything inline.
-  plugins: [llms(), changes(), ...(mode === 'single' ? [viteSingleFile({ removeViteModuleLoader: true })] : []), semblance({ config: resolve(here, 'semblance.config.ts') })],
+  // client; the single file is rendered too, with everything inline. What it shows that Semblance did
+  // not make has a guard of its own (scripts/unmanaged-check.ts), not the plugin's check.
+  plugins: [llms(), changes(), ...(mode === 'single' ? [viteSingleFile({ removeViteModuleLoader: true })] : []), semblance({ config: resolve(here, 'semblance.config.ts'), check: false })],
   build: {
     outDir: resolve(here, mode === 'single' ? 'dist-single' : 'dist'),
     emptyOutDir: true,

@@ -149,7 +149,8 @@ npx semblance check
 
 It reports what has no effect (a term that does not exist, a shape not met, a grid with no rows) and
 what a component already does: one restyled, a table or a dialog built by hand, a page inside an island.
-`semblance build` says the same, shorter, when it is done.
+`semblance build` says the same, shorter, when it is done, and fails on HTML of your own: in host code, in
+a rule, in `index.html`.
 
 ## A component of your own
 
@@ -164,6 +165,9 @@ ex:Tally a owl:Class ;
     rdfs:subClassOf sem:Component ;
     sem:slug "ex-tally" .          # becomes data-sem-c="ex-tally": prefix it, slugs are global
 ex:unit a owl:DatatypeProperty ; rdfs:domain ex:Tally .
+
+# HTML of your own needs a reason, or the build refuses it.
+[] a um:Exception ; um:component ex:Tally ; um:because "It shows how a component of one's own is written." .
 
 ex:TallyRendering a sem:Rendering ; sem:targets ex:Tally ; sem:stratum 0 .
 ex:TallyRendering-sparql a sem:Rule ;

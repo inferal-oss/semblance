@@ -9,6 +9,13 @@ and from `semblance changes`.
 
 ## Unreleased
 
+- **Breaking: a build fails on HTML of the app's own** outside an island (`semblance build`, and `vite build`
+  with the plugin; its `check: false` leaves it off): in host code (`innerHTML`, `createElement`, JSX, …), in
+  the page's file, in a rule or a function that renders, and as elements in the data. `semblance check`
+  reports it as an error, the dev server says it in its terminal, and in a development build the page shows a
+  banner (`mount`'s `check: false` leaves that off). Make it of components; what exists already (an editor, a
+  map) goes in an `ext:Island`. A component class of your own that renders HTML says why:
+  `[] a um:Exception ; um:component ex:SeatMap ; um:because "…"`, which each report lists (#731).
 - **Apps can be inspected by Semblance DevTools** (`packages/devtools`, a Chrome extension in development):
   `mount` puts an app in a registry on the page in every build but a production one; `devtools: true` or
   `false` says so either way. [docs/DEVTOOLS.md](docs/DEVTOOLS.md) has how to install it.
@@ -19,7 +26,7 @@ and from `semblance changes`.
 - **`semblance check`**: terms that do not exist or no longer do, shapes not met by any component (also those
   not on the first screen), a data grid none of whose members can
   be a row, a chart whose view is not maintained, components restyled or built by hand, a page inside an
-  island. `semblance build` says the same, shorter, when it is done; it never fails the build.
+  island. `semblance build` says the same, shorter, when it is done.
 - **Boxes include their padding in every page** (`box-sizing: border-box` is in the framework's styles),
   a `c:Stack` that says no arrangement is a column whose gap holds, a search field or a key figure in a
   column keeps its own height, and names and values stay readable in a narrow one.

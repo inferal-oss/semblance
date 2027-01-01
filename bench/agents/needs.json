@@ -71,5 +71,18 @@
     "summary": ["DescriptionList"],
     "who": ["Avatar"],
     "messages": ["MessageList"]
+  },
+  "status": {
+    "all right or not": ["Alert", "Badge", "LiveIndicator", "Stat"],
+    "the announcement": ["Card", "Surface", "Alert"],
+    "a strip of days": ["Heatmap", "ColumnChart", "Sparkline", "BarChart", "Badge", "Meter"],
+    "state now": ["Badge", "Tag", "LiveIndicator"],
+    "narrowing": ["Filter", "Choice", "Segmented", "Chips", "ToggleSwitch", "Checkbox", "Switch"],
+    "past incidents": ["Timeline", "Accordion", "DataGrid", "List"],
+    "updates out of the way": ["Accordion", "Dialog", "Drawer", "Popover"],
+    "an address": ["TextField"],
+    "which services": ["Chips", "Checkbox", "TagInput", "ToggleSwitch"],
+    "how": ["RadioGroup", "Segmented", "Choice"],
+    "says when done": ["Toast", "ToastRegion", "Alert"]
   }
 }

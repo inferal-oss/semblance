@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { checkApp, type CheckFinding } from '../src/check/check.ts'
-import { checkSite, pageSources, reportLines } from '../src/check/cli.ts'
+import { afterBuild, checkSite, exceptionLines, pageSources, reportLines } from '../src/check/cli.ts'
 import { KINDS } from '../src/check/check.ts'
 import { writeGuide } from '../scripts/gen-guide.ts'
 import { ontologySources } from '../src/node/load.ts'
@@ -121,6 +121,93 @@ describe('what a component already does', () => {
   })
 })
 
+describe("HTML of the app's own", () => {
+  const P = '@prefix um: <https://semblance.dev/ns/unmanaged#> . '
+  const tile = 'ex:page a c:Stack ; c:children ( ex:t ) . ex:t a ex:Tile . ex:Tile rdfs:subClassOf sem:Component . ex:r a sem:Rendering ; sem:targets ex:Tile . '
+  const rule = (q: string) => `${tile}ex:r-s a sem:Rule ; sem:implements ex:r ; sem:construct \"\"\"${q}\"\"\" . `
+  const slot = 'ex:page a c:Stack ; c:children ( ex:h ) . ex:h a c:HostSlot .'
+  const errors = (turtle: string, sources?: Record<string, string>) => of(check(P + turtle, sources).findings, 'by-hand').filter((f) => f.severity === 'error')
+
+  it.each([
+    ['boxes and text', 'CONSTRUCT { ?r a rdfhtml:Div . ?h a rdfhtml:H2 . ?u a rdfhtml:Ul } WHERE { $this a ex:Tile }', '<h2>'],
+    ['another prefix', 'PREFIX h: <https://ia2.dev/spec/rdf-html#> CONSTRUCT { ?r a h:Table } WHERE { $this a ex:Tile }', '<table>'],
+    ['a whole IRI', 'CONSTRUCT { ?r a <https://ia2.dev/spec/rdf-html#Table> } WHERE { $this a ex:Tile }', '<table>'],
+    ['a type from VALUES', 'CONSTRUCT { ?r a ?t } WHERE { $this a ex:Tile VALUES ?t { rdfhtml:Table } }', '<table>'],
+    ['one box with text', 'CONSTRUCT { ?r a rdfhtml:Div ; rdfhtml:hasChild ?x . ?x a rdfhtml:Text ; rdfhtml:data "hi" } WHERE { $this a ex:Tile }', '<div>'],
+    ['a drawing', 'PREFIX svg: <https://semblance.dev/ns/svg#> CONSTRUCT { ?r a svg:Svg } WHERE { $this a ex:Tile }', '<svg>'],
+  ])('finds it in a rule: %s', (_, query, tag) => {
+    expect(errors(rule(query))).toMatchObject([{ message: expect.stringContaining(tag), file: 'app.ttl' }])
+  })
+
+  it.each([
+    ['innerHTML', 'slot.innerHTML = `<div class="card"><h2>${n}</h2></div>`'],
+    ['innerHTML, added to', 'slot.innerHTML += row'],
+    ['insertAdjacentHTML', 'slot.insertAdjacentHTML("beforeend", row)'],
+    ['setHTMLUnsafe', 'slot.setHTMLUnsafe("<table></table>")'],
+    ['DOMParser', 'new DOMParser().parseFromString("<p>x</p>", "text/html")'],
+    ['createElement', 'slot.append(document.createElement("div"))'],
+    ['createElementNS', "document.createElementNS('http://www.w3.org/2000/svg', 'svg')"],
+    ['a helper', 'const el = (tag) => document.createElement(tag)'],
+    ['a template', 'render(html`<p>${x}</p>`, slot)'],
+  ])('finds it in host code: %s', (_, code) => {
+    expect(errors(slot, { 'main.ts': `import x from 'y'\n${code}` })).toMatchObject([{ file: 'main.ts', line: 2 }])
+  })
+
+  it('finds it in JSX, the page, the data, and a function that renders', () => {
+    expect(errors(slot, { 'app.tsx': 'export const A = () => <section><ul/></section>' })[0]!.message).toContain('<section>, <ul>')
+    expect(errors(slot, { 'index.html': '<body><header><h1>App</h1></header><div id="app"></div></body>' })[0]!.message).toContain('<header>, <h1>')
+    expect(errors('ex:page a c:Stack ; c:children ( ex:d ) . ex:d a rdfhtml:Table .')[0]!.message).toContain('elements as data')
+    expect(errors(tile + 'ex:r-f a sem:Rule ; sem:implements ex:r ; sem:function "tile" .')[0]!.message).toContain('the function "tile"')
+    expect(of(check('ex:t a c:Text ; c:label "<b>Late</b>, see" .').findings, 'by-hand')).toMatchObject([{ severity: 'warning' }])
+  })
+
+  it('leaves alone what makes none', () => {
+    const code = `// el.innerHTML = '<div>'
+/* document.createElement('div') */
+slot.innerHTML = ''
+if (slot.innerHTML === was) fetch('https://a.b/c')
+document.createElement('script'); const a = document.createElement('a'); a.download = 'x.csv'
+createElement(App); const xs: Array<string> = []`
+    expect(errors(slot, { 'main.ts': code, 'types.tsx': 'const m = new Map<string, number>(); const f = <App/>' })).toEqual([])
+    expect(errors(slot, { 'index.html': '<!doctype html><html><head><title>x</title><style>body{margin:0}</style></head><body><!-- <p> --><main><div id="app"></div></main><script type="module" src="/main.ts"></script></body></html>' })).toEqual([])
+    // One box around components; a rule that derives what a component says; prose about a tag.
+    expect(errors(rule('CONSTRUCT { ?r a rdfhtml:Div ; rdfhtml:hasChild ?c } WHERE { $this c:content ?c }'))).toEqual([])
+    expect(errors(rule('CONSTRUCT { $this c:label ?l } WHERE { $this ex:n ?l }'))).toEqual([])
+    expect(errors(rule('CONSTRUCT { $this c:label ?l } WHERE { ?x a rdfhtml:Table ; c:label ?l }'))).toEqual([])
+    expect(errors(tile + 'ex:r sem:inputOnly true . ex:r-f a sem:Rule ; sem:implements ex:r ; sem:function "derive" .')).toEqual([])
+    expect(check('ex:t a c:Text ; c:label "A <nav> landmark" .').findings).toEqual([])
+  })
+
+  const table = rule('CONSTRUCT { ?r a rdfhtml:Table } WHERE { $this a ex:Tile }')
+  it('allows what an exception gives a reason for, and lists it', () => {
+    const report = check(P + table + '[] a um:Exception ; um:component ex:Tile ; um:because "Seats at their places" .')
+    expect(report.findings).toEqual([])
+    expect(report.exceptions).toEqual([{ allows: 'ex:Tile', because: 'Seats at their places' }])
+    expect(exceptionLines(report)[0]).toContain("allowed ex:Tile: HTML of the app's own, because Seats")
+  })
+
+  it("allows host code's only in an island's adapter", () => {
+    const island = 'ex:page a c:Stack ; c:children ( ex:m ) . ex:m a ext:Island ; ext:adapter ext:Widget ; ext:widget "map" ; c:label "Map" .'
+    const widget = "import { leaflet } from 'leaflet'\nimport { legend } from './legend.ts'\nexport const map = { mount(el) { el.innerHTML = '<p>'; return { update() {}, destroy() {} } } }"
+    const sources = { 'main.ts': "import { map } from './map.ts'\nimport './rest.ts'\nmount(el, { widgets: { map } })", 'map.ts': widget, 'legend.ts': "el.innerHTML = '<ul>'", 'rest.ts': "el.innerHTML = '<table>'" }
+    expect(errors(island, sources).map((f) => f.file)).toEqual(['rest.ts'])
+    // The same file without an island that names a widget is not an adapter.
+    expect(errors(slot, sources).map((f) => f.file).sort()).toEqual(['legend.ts', 'map.ts', 'rest.ts'])
+    const tag = 'ex:page a c:Stack ; c:children ( ex:r ) . ex:r a ext:Island ; ext:adapter ext:CustomElement ; ext:tag "star-rating" ; c:label "Rating" .'
+    const element = (name: string) => ({ 'r.ts': `class R extends HTMLElement { connectedCallback() { this.innerHTML = '<b>' } } customElements.define('${name}', R)` })
+    expect(errors(tag, element('star-rating'))).toEqual([])
+    expect(errors(tag, element('whole-page'))).toHaveLength(1)
+  })
+
+  it('reports an exception with no reason, and one that allows nothing', () => {
+    const none = check(P + table + '[] a um:Exception ; um:component ex:Tile ; um:because " " .').findings
+    expect(none.map((f) => f.kind).sort()).toEqual(['by-hand', 'exception'])
+    expect(of(check(P + tile + '[] a um:Exception ; um:component ex:Tile ; um:because "x" .').findings, 'exception')[0]!.message).toContain('allows nothing')
+    // The browser guard's are not this check's.
+    expect(check(P + 'ex:x a um:Exception ; um:selector ".a" ; um:because "x" .').findings).toEqual([])
+  })
+})
+
 describe("Semblance's own site", () => {
   it('says nothing that has no effect', () => {
     const { findings } = checkApp({ ontology, graphs: { 'demo/app.ttl': appGraph, ...galleryFiles } })
@@ -130,7 +217,7 @@ describe("Semblance's own site", () => {
 
 describe('the command', () => {
   it('reports every kind of finding', () => {
-    const report = { used: [], findings: KINDS.map((kind) => ({ kind, severity: 'error' as const, message: kind })) }
+    const report = { used: [], exceptions: [], findings: KINDS.map((kind) => ({ kind, severity: 'error' as const, message: kind })) }
     expect(reportLines(report).map((l) => l.trim().replace(/^error\s+/, ''))).toEqual([...KINDS])
   })
 
@@ -151,6 +238,18 @@ ex:t a c:Text ; c:label "x" . ex:btn a c:Button . ex:spare a c:Button .`)
   it('keeps what it found when the page does not render', async () => {
     const report = await checkSite(config, site(completeSource(EX + 'ex:page a c:Stack ; c:lable "x" .'), { prepare: () => { throw new Error('boom') } }))
     expect(report.findings.map((f) => f.kind).sort()).toEqual(['render', 'unknown-term'])
+  })
+
+  it("fails a build on HTML of the app's own, and on nothing else", async () => {
+    const build = async (turtle: string) => {
+      const lines: string[] = []
+      return { passed: await afterBuild(config, (l) => void lines.push(l), site(completeSource('@prefix um: <https://semblance.dev/ns/unmanaged#> . ' + EX + turtle))), said: lines.join('\n') }
+    }
+    const tile = `ex:page a c:Stack ; c:children ( ex:t ) . ex:t a ex:Tile . ex:Tile rdfs:subClassOf sem:Component . ex:r a sem:Rendering ; sem:targets ex:Tile .
+ex:r-s a sem:Rule ; sem:implements ex:r ; sem:construct """CONSTRUCT { ?r a rdfhtml:P ; sem:renders $this } WHERE { $this a ex:Tile BIND(IRI(CONCAT(STR($this), "/~root")) AS ?r) }""" .`
+    expect(await build(tile)).toMatchObject({ passed: false, said: expect.stringContaining('the build fails') })
+    expect(await build(tile + ' [] a um:Exception ; um:component ex:Tile ; um:because "Seats" .')).toMatchObject({ passed: true, said: expect.stringContaining('allowed ex:Tile') })
+    expect((await build('ex:page a c:Stack ; c:lable "x" .')).passed).toBe(true)
   })
 
   it('writes the guide only where there is none, or nothing', () => {
@@ -180,6 +279,13 @@ ex:t a c:Text ; c:label "x" . ex:btn a c:Button . ex:spare a c:Button .`)
       writeFileSync(join(dir, 'unused.ts'), '')
       writeFileSync(join(dir, 'app.css'), '')
       expect(Object.keys(pageSources(dir)).sort()).toEqual(['app.css', 'index.html', 'lib.ts', 'main.ts'])
+      // By an alias of the project's root or src, and what the site's description imports.
+      mkdirSync(join(dir, 'src'))
+      writeFileSync(join(dir, 'src/tile.ts'), '')
+      writeFileSync(join(dir, 'rules.ts'), '')
+      writeFileSync(join(dir, 'lib.ts'), "import '@/tile'")
+      writeFileSync(join(dir, 'site.config.ts'), "import { functions } from './rules.ts'")
+      expect(Object.keys(pageSources(dir, join(dir, 'site.config.ts'))).sort()).toEqual(['app.css', 'index.html', 'lib.ts', 'main.ts', 'rules.ts', 'site.config.ts', 'src/tile.ts'])
       const report = await checkSite(join(dir, 'semblance.config.ts'), defineSite({ root: 'https://example.org/app#page', graphs: () => [app] }))
       expect(of(report.findings, 'shape')[0]).toMatchObject({ severity: 'error', file: 'app.ttl' })
       expect(reportLines(report)[0]).toMatch(/^ {2}error {2}app\.ttl:\d+: ex:f: /)

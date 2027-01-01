@@ -9,7 +9,10 @@ set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 agent=$1 brief=$2 dir=$3 tars=$4 model=${5:-}
 mkdir -p "$dir"; cp "$here"/template/* "$dir"/; cp "$here/data/$brief.ttl" "$dir/data.ttl"
-[ -f "$tars/AGENTS.md" ] && cp "$tars/AGENTS.md" "$dir/AGENTS.md"
+# Each agent reads the project's instructions under a name of its own.
+if [ -f "$tars/AGENTS.md" ]; then
+  if [ "$agent" = claude ]; then cp "$tars/AGENTS.md" "$dir/CLAUDE.md"; else cp "$tars/AGENTS.md" "$dir/AGENTS.md"; fi
+fi
 cd "$dir"
 npm install --no-audit --no-fund --prefer-offline --silent "$tars"/*.tgz
 npm install --no-audit --no-fund --prefer-offline --silent --save-dev vite typescript
