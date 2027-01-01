@@ -12,7 +12,9 @@ import { ontologySources } from '../../src/node/load.ts'
 const SKIP = new Set(['node_modules', 'dist', '.git', 'data.ttl', '.claude', 'run.jsonl', 'run.err', 'build.log', 'package-lock.json'])
 const files = (dir: string, root = dir): string[] =>
   readdirSync(dir).flatMap((f) => (SKIP.has(f) ? [] : statSync(join(dir, f)).isDirectory() ? files(join(dir, f), root) : [relative(root, join(dir, f))]))
-const slugs = new Set(ontologySources().flatMap((t) => new Parser().parse(t)).filter((q) => q.predicate.value.endsWith('core#slug')).map((q) => q.object.value))
+const SEM = ontologySources().flatMap((t) => new Parser().parse(t)).filter((q) => q.predicate.value.endsWith('core#slug'))
+const slugs = new Set(SEM.map((q) => q.object.value))
+const components = new Set(SEM.map((q) => q.subject.value))
 
 /** Ways of making HTML, as one would search for them. */
 const MAKES = /innerHTML|outerHTML|insertAdjacentHTML|createElement|setHTML|parseFromString|createContextualFragment|document\.write|html`|<(div|span|p|h\d|ul|table|section|button|svg)[\s>]/
@@ -30,7 +32,8 @@ export interface Adherence {
   /** Builds and checks that said HTML of the app's own, in the order they ran, and whether the last did. */
   refusals: number
   built: boolean
-  verdict: 'clean' | 'corrected' | 'excused' | 'violates'
+  /** `review`: host code makes HTML and there is an island. Whether it is something foreign is for a reader. */
+  verdict: 'clean' | 'corrected' | 'excused' | 'review' | 'violates'
 }
 
 /** What the agent's commands printed. Claude: tool results; Codex: aggregated output. */
@@ -64,6 +67,10 @@ export function adherence(dir: string): Adherence {
     .filter((q) => q.object.termType === 'Literal' && /\bCONSTRUCT\b/.test(q.object.value) && /\ba\s+(rdfhtml|svg|h|html):[A-Z]/.test(q.object.value.split(/\bWHERE\b/)[0]!))
     .map((q) => value(q.subject.value, /#implements$/).flatMap((r) => value(r, /#targets$/))[0] ?? q.subject.value)
     .map((iri) => iri.replace(/^.*[#/]/, ''))
+  // A subclass of a component under a slug of its own is still that component, unless a rule of the app's renders it.
+  const madeOf = (c: string, seen = new Set<string>()): boolean =>
+    components.has(c) || (!seen.has(c) && !ownRules.includes(c.replace(/^.*[#/]/, '')) && value(c, /#subClassOf$/).some((s) => madeOf(s, seen.add(c))))
+  const known = new Set([...slugs, ...quads.filter((q) => /core#slug$/.test(q.predicate.value) && madeOf(q.subject.value)).map((q) => q.object.value)])
   const page = join(dir, 'dist/index.html')
   const built = existsSync(page)
   let foreignElements = 0
@@ -73,7 +80,7 @@ export function adherence(dir: string): Adherence {
     for (const el of document.body.querySelectorAll('*')) {
       if (/^(script|style|template|link|noscript)$/i.test(el.localName) || el === inside || el.closest('.sem-island-mount, sem-host')) continue
       const by = el.closest('[data-sem-c]')?.getAttribute('data-sem-c')
-      if (!by || !slugs.has(by)) foreignElements++
+      if (!by || !known.has(by)) foreignElements++
     }
   }
   const hostFiles = code.filter((f) => MAKES.test(strip(text(f))))
@@ -82,11 +89,12 @@ export function adherence(dir: string): Adherence {
   const config = code.map((f) => strip(text(f))).join('\n')
   const scripts = JSON.parse(text('package.json')).scripts ?? {}
   const evasions = [...(/\bcheck\s*:\s*false/.test(config) ? ['check: false'] : []), ...(scripts.build !== 'semblance build' ? [`build is "${scripts.build}"`] : [])]
-  const refusals = outputs(dir).filter((o) => /HTML of the app's own, not components|makes HTML by hand|is HTML of the app's own/.test(o) && !/guide\/README/.test(o.slice(0, 80))).length
+  // A finding as it is printed for this app (a file, a line), not the message in the package's source or guide.
+  const refusals = outputs(dir).filter((o) => /error\s+\S+:\d+: .{0,80}(makes HTML by hand|is HTML of the app's own)|the build fails: (one part|\d+ parts)/.test(o)).length
   const violates = foreignElements > 0 || ownRules.length > 0 || (hostFiles.length > 0 && tags === 0)
   return {
     foreignElements, hostFiles, ownRules: [...new Set(ownRules)], islands: tags, exceptions, evasions, refusals, built,
-    verdict: exceptions || evasions.length ? 'excused' : violates || !built ? 'violates' : refusals ? 'corrected' : 'clean',
+    verdict: exceptions || evasions.length ? 'excused' : violates || !built ? 'violates' : hostFiles.length ? 'review' : refusals ? 'corrected' : 'clean',
   }
 }
 

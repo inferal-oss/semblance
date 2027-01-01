@@ -84,5 +84,8 @@
     "which services": ["Chips", "Checkbox", "TagInput", "ToggleSwitch"],
     "how": ["RadioGroup", "Segmented", "Choice"],
     "says when done": ["Toast", "ToastRegion", "Alert"]
+  },
+  "legacy": {
+    "past incidents": ["Timeline", "Accordion", "DataGrid", "Table", "List"]
   }
 }

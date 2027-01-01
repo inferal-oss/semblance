@@ -81,3 +81,5 @@ for i, (n, sv, a, m, stars) in enumerate(I):
     t += f'd:incident{i+1} a d:Incident ; rdfs:label {q(n)} ; d:service d:service{sv} ; d:started "{a}"^^xsd:dateTime ; d:order {len(I)-i}' + (f' ; d:minutes {m} ; d:satisfaction {stars}' if m else '') + ' .\n'
     for k, u in enumerate(U if m else U[:2]): t += f'd:incident{i+1}-update{k+1} a d:Update ; d:incident d:incident{i+1} ; rdfs:label {q(u)} ; d:afterMinutes {k*11} ; d:order {k+1} .\n'
 write('status', t)
+# The same data, for the app that has HTML of its own already (seeds/legacy).
+write('legacy', t)
