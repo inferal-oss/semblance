@@ -5,11 +5,12 @@
 // the files the page loads. The shapes' results come from a rendering (cli.ts).
 import type { Quad, Term } from '@rdfjs/types'
 import { Parser } from 'n3'
+import { adapterFiles, foreignNames, markupInCode, markupInPage, markupInText, ownMarkup } from './html.ts'
 import { NS, RDF_TYPE, RDFS_SUBCLASS, SEM, STY } from '../ns.ts'
 import { turtleSpans } from '../sources.ts'
 
 /** Every kind of finding, in the order a report gives them: what has no effect, then what matters most to change. */
-export const KINDS = ['syntax', 'render', 'unknown-term', 'retired', 'shape', 'no-rows', 'view', 'island', 'few-components', 'rows', 'frame', 'by-hand', 'restyle', 'css', 'not-a-property'] as const
+export const KINDS = ['syntax', 'render', 'unknown-term', 'retired', 'shape', 'no-rows', 'view', 'island', 'by-hand', 'exception', 'few-components', 'rows', 'frame', 'restyle', 'css', 'not-a-property'] as const
 
 export interface CheckFinding {
   kind: (typeof KINDS)[number]
@@ -31,8 +32,19 @@ export interface CheckInput {
   root?: string
 }
 
+/** What no build passes with (`semblance build`): a page, or a part of one, that is not Semblance's. */
+export const GATE: ReadonlySet<CheckFinding['kind']> = new Set(['by-hand', 'exception', 'island'])
+
+/** A component class of the app's own whose HTML its graph allows (um:Exception), and why. */
+export interface CheckException {
+  allows: string
+  because: string
+}
+
 export interface CheckReport {
   findings: CheckFinding[]
+  /** The HTML of the app's own that it allows itself, for whoever reviews it. */
+  exceptions: CheckException[]
   /** How many instances of each framework component class the graphs have, most first. */
   used: [name: string, count: number][]
 }
@@ -322,21 +334,32 @@ export function checkApp({ ontology, graphs, sources = {}, root }: CheckInput): 
     add('restyle', 'warning', `${rules === 1 ? 'a style rule restyles' : `${rules} style rules restyle`} ${what} (${list([...properties], 5)}) in every theme${say.length ? `: say ${list(say, 5)} on the instance` : ''}; a brand is a sty:Theme`, where)
   }
 
-  // --- what the host code makes by hand ------------------------------------------------------------
+  // --- HTML of the app's own -----------------------------------------------------------------------
+  // What host code makes belongs in an island, and there only what its adapter makes.
+  const names = foreignNames(quads)
+  const adapters = adapterFiles(sources, names)
+  const madeOf = (tags: string[]) => {
+    const has = tags.filter((t) => Object.hasOwn(BUILT_IN, t))
+    return has.length ? ` Semblance has ${has.slice(0, 5).map((t) => `${BUILT_IN[t]} for <${t}>`).join('; ')}.` : ' Make it of components: c:Stack, c:Grid and c:Card for boxes, c:Heading, c:Text and c:Link for text, c:List for a list.'
+  }
+  const named = (tags: string[]) => list([...new Set(tags)].map((t) => `<${t}>`), 8)
+
   const css: { file: string; text: string }[] = []
   /** Every kind of element the host code makes that a component is. */
   const madeByHand = new Set<string>()
   for (const [file, text] of Object.entries(sources)) {
-    if (file.endsWith('.css')) css.push({ file, text })
-    else if (file.endsWith('.html')) for (const m of text.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)) css.push({ file, text: m[1]! })
-    else {
-      const tags = new Set<string>()
-      for (const m of text.matchAll(/createElement(?:NS)?\((?:[^,()]*,\s*)?['"`](\w+)['"`]/g)) tags.add(m[1]!.toLowerCase())
-      for (const m of text.matchAll(/<(\w+)(?=[\s>])/g)) if (/innerHTML|insertAdjacentHTML|outerHTML|createContextualFragment/.test(text) || /\.[jt]sx$/.test(file)) tags.add(m[1]!.toLowerCase())
-      const made = [...tags].filter((t) => Object.hasOwn(BUILT_IN, t))
-      for (const t of made) madeByHand.add(t)
-      if (made.length) add('by-hand', 'warning', `builds ${list(made.map((t) => `<${t}>`), 8)} in host code. Semblance has ${made.slice(0, 5).map((t) => `${BUILT_IN[t]} for <${t}>`).join('; ')}`, { file })
+    if (file.endsWith('.css')) {
+      css.push({ file, text })
+      continue
     }
+    const page = file.endsWith('.html')
+    if (page) for (const m of text.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)) css.push({ file, text: m[1]! })
+    const markup = page ? markupInPage(text) : markupInCode(text, file)
+    if (!markup.length) continue
+    const tags = [...new Set(markup.flatMap((m) => m.tags))]
+    for (const t of tags) if (Object.hasOwn(BUILT_IN, t)) madeByHand.add(t)
+    if (adapters.has(file)) continue
+    add('by-hand', 'error', `makes HTML by hand${tags.length ? `, ${named(tags)}` : ''} (${[...new Set(markup.map((m) => m.how))].join(', ')}).${madeOf(tags)} ${page ? 'The page holds the element Semblance is mounted in, and nothing else.' : 'Only something that exists already (an editor, a map, a design system) is made by host code, in the adapter of an ext:Island.'}`, { file, line: Math.min(...markup.map((m) => m.line)) })
   }
   for (const { file, text } of css) {
     const bare = text.replace(/\/\*[\s\S]*?\*\//g, '')
@@ -347,14 +370,18 @@ export function checkApp({ ontology, graphs, sources = {}, root }: CheckInput): 
     add('css', 'warning', `${rules.length} rules of CSS${reaching ? `, ${reaching} of them reaching into Semblance's components` : ''}: the theme styles every component, in every theme, light and dark${instead(properties).length ? `. What these say is ${list(instead(properties), 6)}` : ''}`, { file })
   }
 
-  // A rule of the app's own that renders what a component is.
-  for (const { q, file } of quads) {
-    if (q.predicate.value !== SEM.construct) continue
-    const rendering = values(q.subject.value, SEM.implements)[0]?.value
-    const target = rendering && values(rendering, SEM.targets)[0]?.value
-    const tags = new Set([...q.object.value.split(/\bWHERE\b/)[0]!.matchAll(/\ba\s+rdfhtml:(\w+)/g)].map((m) => m[1]!.toLowerCase()).filter((t) => Object.hasOwn(BUILT_IN, t) && t !== 'pre'))
-    if (tags.size) add('by-hand', 'warning', `${target ? short(target) : short(q.subject.value)} renders ${list([...tags].map((t) => `<${t}>`))} of its own. Semblance has ${[...tags].slice(0, 3).map((t) => `${BUILT_IN[t]} for <${t}>`).join('; ')}: compose one, or subclass it`, at(q.subject, file))
+  // Markup in a text, which is shown as written.
+  for (const s of components) {
+    if (types(s).some((t) => /#(Code|CodeEditor|TextArea)$/.test(t))) continue
+    const shown = markupInText((of.get(s) ?? []).filter((q) => SHOWN.has(q.predicate.value)).map((q) => q.object.value).join('\n'))
+    if (shown.length) add('by-hand', 'warning', `${short(s)} has ${named(shown)} in its text, which is shown as written. Inline links, keys and code are components among its c:children`, spans.get(s))
   }
+  // A rule or a function of the app's own that makes elements; and elements written as data.
+  const ownHtml = ownMarkup(quads, new Map([...prefixes, ...[...own].map(([ns, p]) => [p, ns] as const)]))
+  const where = (x: { subject: string; file: string }) => spans.get(x.subject) ?? { file: x.file }
+  for (const m of ownHtml.found) add('by-hand', 'error', `${m.component ? short(m.what) : 'the graph'} is HTML of the app's own${m.tags.length ? `, ${named(m.tags)}` : ''} (${m.how.join(', ')}).${madeOf(m.tags)} For a text or a state put together from data, subclass a component and derive its properties with a rule (sem:inputOnly)`, where(m))
+  for (const x of ownHtml.wrong) add('exception', 'error', x.why === 'no reason' ? `the exception for ${short(x.component)} gives no reason: say um:because, what no component does` : `the exception for ${short(x.component)} allows nothing: its rendering makes no HTML. Remove it`, where(x))
+  const exceptions = ownHtml.allowed.map((x) => ({ allows: short(x.component), because: x.because }))
 
   // --- how much of the library the page uses -------------------------------------------------------
   const holes = components.filter((s) => types(s).some((t) => ancestors(t).has(NS.ext + 'Island') || t === NS.c + 'HostSlot'))
@@ -369,5 +396,5 @@ export function checkApp({ ontology, graphs, sources = {}, root }: CheckInput): 
   const basic = used.filter(([c]) => BASIC.has(c)).reduce((n, [, k]) => n + k, 0)
   if (total >= 12 && basic / total > 0.7)
     add('few-components', 'warning', `${Math.round((100 * basic) / total)}% of the page is ${list(used.filter(([c]) => BASIC.has(c)).map(([c]) => c), 5)}. For each thing the page shows or asks for, look for its component`)
-  return { findings, used }
+  return { findings, used, exceptions }
 }

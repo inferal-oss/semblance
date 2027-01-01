@@ -7,7 +7,7 @@ with its properties and a complete example (`c:DataGrid` is `components/data-gri
 `components/README.md` lists them all, and `examples/` has whole apps. Read this page, then the pages of
 the components you pick. You should not need to read `lib/`.
 
-## Three rules
+## Four rules
 
 1. **Look for the component first.** Semblance has over a hundred, and they carry the keyboard,
    accessibility, languages, themes and phone widths with them. Go through what the page must do and
@@ -24,10 +24,15 @@ the components you pick. You should not need to read `lib/`.
    click means. An `ext:Island` or a `c:HostSlot` is for something that exists already (an editor, a
    map), never for the page or a part of it: inside one there is no component, theme or language.
 
+4. **No HTML of your own.** Not a `<div>` in `innerHTML`, `createElement`, JSX or `index.html`; not a rule
+   that makes `rdfhtml:` elements; not markup in a label. It has none of what rule 1 lists. `npx semblance
+   check` reports it as an error and **the build fails on it**; in development the page
+   itself says so, in a banner. What to do instead is [below](#when-you-are-about-to-write-html).
+
 **How to work.** Write down each thing the page must do. Beside each, the component that does it.
 Start from [the page below](#a-page-to-start-from) and open the pages of the components you picked. Build, then run `npx semblance check`: it
 reports terms that do not exist (a misspelled property is silently ignored otherwise), shapes not met,
-and styling or markup a component already covers. Fix what it says, and look at the page.
+HTML of your own, and styling a component already covers. Fix what it says, and look at the page.
 
 ## What you need, and what it is
 
@@ -325,6 +330,29 @@ If it still looks wrong, the likely cause is the wrong component or a missing co
 CSS: a page without `pos:measure` and `pos:inset` runs edge to edge, a column without `pos:gap` sticks
 together, a list of `c:Text` wants to be a table.
 
+## When you are about to write HTML
+
+| you would write | say |
+|---|---|
+| a `<div>` around things | a `c:Stack`, `c:Grid`, `c:Card` or `c:Surface` with `pos:gap`, `pos:inset` |
+| a heading, a line with a link or a key in it | `c:Heading`; a `c:Text` whose `c:children` are `c:Link`, `c:Kbd`, `c:Code` |
+| a `<ul>` from a loop | `c:List`, `c:DataGrid` or `c:Timeline` over the records |
+| a text put together from data | a class of yours that is `rdfs:subClassOf c:Text`, and a rule that derives its `c:label` (below) |
+| a row of marks (uptime, steps, a rating) | a chart (`c:Heatmap`, `c:ColumnChart`, `c:Sparkline`), `c:Progress`, `c:Stepper`, or `c:Badge`s in a `c:Stack` |
+| HTML someone gave you | its content as components: a heading, texts, links |
+
+A rule can write what a component says without writing an element. The component still renders it:
+
+```turtle
+ex:Summary rdfs:subClassOf c:Text .
+ex:summary a ex:Summary .
+ex:Summarize a sem:Rendering ; sem:targets ex:Summary ; sem:stratum -15 ; sem:inputOnly true ; sem:watchesAnywhere ex:state .
+ex:Summarize-sparql a sem:Rule ; sem:implements ex:Summarize ; sem:construct """
+CONSTRUCT { $this c:label ?line } WHERE {
+  { SELECT (COUNT(?d) AS ?late) WHERE { ?d ex:state ex:Delayed } } BIND(CONCAT(STR(?late), " late") AS ?line)
+}""" .
+```
+
 ## A component of your own
 
 When nothing above does it, after looking: your domain's own figure, not a table, a badge or a button.
@@ -333,6 +361,17 @@ instance of a class of yours that is `rdfs:subClassOf c:Card` is still a card. W
 its rule renders your part of it and its style rules apply to your class only, with tokens
 (`sty:token tok:…`), not raw values:
 <https://github.com/inferal-oss/semblance/blob/main/docs/COMPONENTS.md>.
+
+That rule is HTML of your own, so the build refuses it without a reason in the graph. Name the components
+you looked at and what they lack:
+
+```turtle
+[] a um:Exception ; um:component ex:SeatMap ; um:because "Seats at their places in the room: c:Grid and c:Heatmap have rows only." .
+```
+
+It is not a way past the check. Add one only when you were asked for a component of your own; every report
+lists it for whoever reviews the work. "Simpler", "faster" or "custom look" is not a reason. HTML from host
+code has no such exception: it is only in the adapter of an `ext:Island`, for something that exists already.
 
 ## A site of many pages
 

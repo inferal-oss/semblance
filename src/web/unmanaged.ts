@@ -288,7 +288,9 @@ export function readAllowed(store: Pick<Runtime['store'], 'match' | 'factory'>):
   const byIri = Object.fromEntries(Object.entries(CATEGORY_IRI).map(([k, v]) => [v, k as UnmanagedCategory]))
   const categories = new Set<UnmanagedCategory>()
   for (const [iri, c] of Object.entries(byIri)) if (one(nn(iri), UM + 'allowed')?.value === 'true') categories.add(c)
-  const exceptions = store.match(null, nn(RDF_TYPE), nn(UM + 'Exception'), dg).map((q) => ({
+  // One that allows a component's rendering is for `semblance check`: no finding here is its.
+  const ofFiles = (s: Quad['subject']) => !one(s, UM + 'selector') && !one(s, UM + 'slot') && !!one(s, UM + 'component')
+  const exceptions = store.match(null, nn(RDF_TYPE), nn(UM + 'Exception'), dg).filter((q) => !ofFiles(q.subject)).map((q) => ({
     iri: q.subject.value,
     label: one(q.subject, NS.rdfs + 'label')?.value,
     selector: one(q.subject, UM + 'selector')?.value,

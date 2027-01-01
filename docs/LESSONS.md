@@ -337,6 +337,25 @@ Read this file before starting work (AGENTS.md, "Self-improvement").
     A manifest that lists no tests is an error, and a test left out is a skip with its reason.
   - Check: `rdf-engine/conformance/manifest.ts` throws on a manifest without tests. Learned on #729.
 
+- **A warning does not hold an agent; a failed build does.** Agents ran `semblance check`, fixed what
+  it named, and shipped the HTML it did not. In the same app, with a build that refuses it, they
+  replaced the HTML without being asked.
+  - Do: for a rule that agents must keep, fail the command they treat as done, name the file and line,
+    and say what to write instead. Measure with an app that already breaks the rule, not only a new one.
+  - Learned on #731.
+
+- **A measure of agents miscounted three times.** It counted a refusal because the agent had searched
+  the package's source for the message, and HTML of the app's own twice: a subclass of a component under
+  its own slug, and a script that matched `<h2>` to read HTML it was given.
+  - Do: read the transcript or the page behind each verdict that is surprising, either way, before it
+    goes in a table, and score only runs that ended (`adhere.ts` refuses the others); fix the measure, then score every run again, the earlier ones too.
+  - Learned on #731.
+
+- **Editing a shell script while it runs breaks the run.** `sh` reads a script as it goes: four runs of
+  `bench/agents/run.sh` lost their last step to an edit.
+  - Do: put the body of a long script in `{ …; exit; }`, which is read whole first, as `run.sh` does now.
+  - Learned on #731.
+
 ## Ontology and vocabulary
 
 - **The translation check read only Turtle labels.** 45 English literals in SPARQL rules and their

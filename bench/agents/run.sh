@@ -6,10 +6,14 @@
 # The project it starts in is template/ with the packages of the tarballs installed. It sees no
 # instructions but the project's own: not this repository's AGENTS.md, and not the operator's.
 set -eu
+{ # read whole before it runs: a run takes minutes, and an edit meanwhile would break it
 here=$(cd "$(dirname "$0")" && pwd)
 agent=$1 brief=$2 dir=$3 tars=$4 model=${5:-}
-mkdir -p "$dir"; cp "$here"/template/* "$dir"/; cp "$here/data/$brief.ttl" "$dir/data.ttl"
-[ -f "$tars/AGENTS.md" ] && cp "$tars/AGENTS.md" "$dir/AGENTS.md"
+mkdir -p "$dir"; cp "$here"/template/* "$dir"/; [ -d "$here/seeds/$brief" ] && cp "$here/seeds/$brief"/* "$dir"/; cp "$here/data/$brief.ttl" "$dir/data.ttl"
+# Each agent reads the project's instructions under a name of its own.
+if [ -f "$tars/AGENTS.md" ]; then
+  if [ "$agent" = claude ]; then cp "$tars/AGENTS.md" "$dir/CLAUDE.md"; else cp "$tars/AGENTS.md" "$dir/AGENTS.md"; fi
+fi
 cd "$dir"
 npm install --no-audit --no-fund --prefer-offline --silent "$tars"/*.tgz
 npm install --no-audit --no-fund --prefer-offline --silent --save-dev vite typescript
@@ -24,3 +28,5 @@ else
   codex exec ${model:+-m "$model"} --sandbox workspace-write --skip-git-repo-check --ephemeral --ignore-user-config --json "$prompt" > run.jsonl 2> run.err < /dev/null || echo "agent exited $?" >> run.err
 fi
 npm run build > build.log 2>&1 || echo "build failed" >> build.log
+exit
+}

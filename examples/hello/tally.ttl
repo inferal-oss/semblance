@@ -1,3 +1,4 @@
+@prefix um: <https://semblance.dev/ns/unmanaged#> .
 @prefix sem: <https://semblance.dev/ns/core#> .
 @prefix c: <https://semblance.dev/ns/component#> .
 @prefix sty: <https://semblance.dev/ns/style#> .
@@ -16,6 +17,10 @@ ex:Tally a owl:Class ;
     rdfs:comment "A figure (c:value) with its label (c:label) and an optional unit (ex:unit)."@en ;
     sem:slug "ex-tally" .
 ex:unit a owl:DatatypeProperty ; rdfs:domain ex:Tally .
+
+# HTML of our own needs a reason: without one `semblance check` and `semblance build` refuse it. (c:Stat is
+# the component for a figure; this one is here to show how a component is made.)
+[] a um:Exception ; um:component ex:Tally ; um:because "It shows how a component of one's own is written." .
 
 ex:TallyRendering a sem:Rendering ; sem:targets ex:Tally ; sem:stratum 0 .
 ex:TallyRendering-sparql a sem:Rule ;

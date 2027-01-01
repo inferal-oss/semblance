@@ -1,3 +1,4 @@
+@prefix um: <https://semblance.dev/ns/unmanaged#> .
 @prefix sem: <https://semblance.dev/ns/core#> .
 @prefix c: <https://semblance.dev/ns/component#> .
 @prefix sty: <https://semblance.dev/ns/style#> .
@@ -117,6 +118,8 @@ WHERE { $event beh:node ?hit . ?el rdfhtml:hasChild* ?hit . ?el arc:message ?m .
 # arrives or changes evaluates that message alone.
 arc:List a owl:Class ; rdfs:subClassOf sem:Component ; sem:slug "ex-archive-list" ;
     rdfs:comment "A ret:Window shown as a list of its messages, newest last." .
+[] a um:Exception ; um:component arc:List ;
+    um:because "It places the members of a ret:Window one by one (sem:forEach ret:shows); the list components read c:item." .
 arc:message rdfs:comment "On a rendered entry: the message it shows." .
 arc:ListRendering a sem:Rendering ; sem:targets arc:List ; sem:stratum 0 ; sem:watches ret:loading , ret:missing .
 arc:ListRendering-sparql a sem:Rule ; sem:implements arc:ListRendering ; sem:construct """
@@ -169,14 +172,12 @@ WHERE {
 }""" .
 
 # --- the figures: from the fragments' nodes, never the messages --------------------------------------
-arc:Totals a owl:Class ; rdfs:subClassOf sem:Component ; sem:slug "ex-archive-totals" ;
-    rdfs:comment "The archive's figures, summed over its fragments' nodes." .
-arc:TotalsRendering a sem:Rendering ; sem:targets arc:Totals ; sem:stratum 0 ;
+arc:Totals a owl:Class ; rdfs:subClassOf c:Text ;
+    rdfs:comment "The archive's figures, summed over its fragments' nodes: a c:Text whose label a rule derives." .
+arc:TotalsRendering a sem:Rendering ; sem:targets arc:Totals ; sem:stratum -15 ; sem:inputOnly true ;
     sem:watchesAnywhere ret:count , ret:loaded , arc:starredCount .
 arc:TotalsRendering-sparql a sem:Rule ; sem:implements arc:TotalsRendering ; sem:construct """
-CONSTRUCT {
-  ?root a rdfhtml:P ; sem:renders $this ; rdfhtml:hasChild ?text . ?text a rdfhtml:Text ; rdfhtml:data ?line .
-}
+CONSTRUCT { $this c:label ?line }
 WHERE {
   $this a arc:Totals .
   OPTIONAL { SELECT (SUM(?c) AS ?all) (SUM(IF(?in, ?c, 0)) AS ?inMemory) (COUNT(?f) AS ?fragments)
@@ -184,8 +185,6 @@ WHERE {
   OPTIONAL { SELECT (SUM(?s) AS ?starred) WHERE { ?g ret:of arc:messages ; arc:starredCount ?s } }
   BIND(CONCAT(STR(COALESCE(?all, 0)), " messages in ", STR(COALESCE(?fragments, 0)), " fragments, ",
        STR(COALESCE(?inMemory, 0)), " in memory; ", STR(COALESCE(?starred, 0)), " starred") AS ?line)
-  BIND(IRI(CONCAT(STR($this), "/~root")) AS ?root)
-  BIND(IRI(CONCAT(STR($this), "/~text")) AS ?text)
 }""" .
 
 # --- how it works ------------------------------------------------------------------------------------

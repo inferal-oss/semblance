@@ -65,3 +65,21 @@ for i,(n,p,fs) in enumerate([('Essential',90,['Year-end accounts','Email support
 t += 'd:contact a d:Person ; rdfs:label "Sofia Lindqvist" ; d:role "Client lead" ; d:email "sofia@firm.example" ; d:online true .\n'
 for i,(w,m) in enumerate([('Sofia Lindqvist','Welcome! I will look after your account. Ask me anything here.'),('You','Thanks. Do you need the accounts of both years?'),('Sofia Lindqvist','Only last year\'s. A draft is fine too.')]): t += f'd:message{i+1} a d:Message ; d:from {q(w)} ; d:text {q(m)} ; d:at "2026-12-16T14:{i*4:02d}:00Z"^^xsd:dateTime ; d:order {i+1} .\n'
 write('intake', t)
+
+# A status page (#731): its own generator, so that the data above stays as it was.
+r = random.Random(11)
+t = 'd:announcement a d:Announcement ; d:html ' + q('<div class="promo"><h2>New region: <em>Lisbon</em></h2><p>Lower latency for <strong>southern Europe</strong>, from 1 February.</p><ul><li>Same prices</li><li>Move a project in one click</li></ul><a href="https://example.org/lisbon">Read more</a></div>') + ' .\n'
+W = {'ok': 'No problems', 'degraded': 'Slower than usual', 'down': 'Not available for a while'}
+for i, (n, st, up) in enumerate([('Website', 'ok', 99.98), ('API', 'degraded', 99.71), ('Builds', 'ok', 99.9), ('Databases', 'ok', 99.99), ('File storage', 'down', 98.6), ('Email', 'ok', 99.95)]):
+    t += f'd:service{i+1} a d:Service ; rdfs:label {q(n)} ; d:state {q(st)} ; d:uptime {up} ; d:order {i+1} .\n'
+    for k in range(30):
+        day = st if k == 29 else r.choice(['ok'] * 12 + ['degraded', 'down'])
+        t += f'd:service{i+1}-day{k+1} a d:Day ; d:service d:service{i+1} ; d:date "2026-12-{k+1:02d}"^^xsd:date ; d:state {q(day)} ; d:note {q(W[day])} ; d:order {k+1} .\n'
+I = [('File storage is not available', 5, '2026-12-30T07:40:00Z', None, None), ('API answers slowly', 2, '2026-12-30T06:10:00Z', None, None), ('Builds were queued for long', 3, '2026-12-19T13:00:00Z', 95, 4), ('Databases in one region restarted', 4, '2026-12-08T22:15:00Z', 12, 5), ('Email was delayed', 6, '2026-12-03T09:30:00Z', 240, 2)]
+U = ['We are looking into it.', 'We found the cause.', 'A fix is being rolled out.', 'It is resolved.']
+for i, (n, sv, a, m, stars) in enumerate(I):
+    t += f'd:incident{i+1} a d:Incident ; rdfs:label {q(n)} ; d:service d:service{sv} ; d:started "{a}"^^xsd:dateTime ; d:order {len(I)-i}' + (f' ; d:minutes {m} ; d:satisfaction {stars}' if m else '') + ' .\n'
+    for k, u in enumerate(U if m else U[:2]): t += f'd:incident{i+1}-update{k+1} a d:Update ; d:incident d:incident{i+1} ; rdfs:label {q(u)} ; d:afterMinutes {k*11} ; d:order {k+1} .\n'
+write('status', t)
+# The same data, for the app that has HTML of its own already (seeds/legacy).
+write('legacy', t)

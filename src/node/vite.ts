@@ -28,6 +28,11 @@ export interface SemblancePluginOptions {
   preloadAssets?: RegExp
   /** Worker processes for rendering (see BuildOptions.workers). */
   workers?: number
+  /**
+   * Whether HTML of the app's own (`semblance check`, src/check/html.ts) fails the build, and is said in
+   * the dev server's terminal (default: true).
+   */
+  check?: boolean
 }
 
 const NAME = 'semblance-ssr'
@@ -61,7 +66,46 @@ export function semblance(opts: SemblancePluginOptions = {}): Plugin[] {
       return `export default ${JSON.stringify(minifyTurtle(readFileSync(path!, 'utf8')))}`
     },
   }
-  return [turtle, linked(), subset(opts), site(opts)]
+  return [turtle, linked(), subset(opts), site(opts), checked(opts)]
+}
+
+/** Set by the `semblance build` command, which says the whole of the check itself. */
+export const CHECKING = Symbol.for('semblance.checking')
+
+/** HTML of the app's own fails `vite build`, and is said in the dev server's terminal, at its start and after each edit. */
+function checked(opts: SemblancePluginOptions): Plugin {
+  const path = resolve(opts.config ?? 'semblance.config.ts')
+  let disabled = false
+  const refused = async () => (existsSync(path) ? (await import('../check/cli.ts')).refusals(path) : [])
+  const plugin: Plugin = {
+    name: NAME + ':check',
+    configResolved(c) {
+      disabled = opts.check === false || !!c.build.ssr || c.plugins.find((p) => p.name === NAME + ':check') !== plugin
+    },
+    async buildStart() {
+      if (disabled || this.meta.watchMode || (globalThis as Record<symbol, unknown>)[CHECKING]) return
+      const lines = await refused()
+      if (lines.length) this.error(lines.join('\n'))
+    },
+    configureServer(server) {
+      if (disabled) return
+      let last = ''
+      let timer: ReturnType<typeof setTimeout> | undefined
+      const look = () => {
+        clearTimeout(timer)
+        timer = setTimeout(async () => {
+          const text = (await refused().catch(() => [])).join('\n')
+          if (text && text !== last) server.config.logger.error(text)
+          else if (!text && last) server.config.logger.info("semblance: no HTML of the app's own is left.")
+          last = text
+        }, 200)
+      }
+      look()
+      server.watcher.on('change', look)
+      server.httpServer?.once('close', () => clearTimeout(timer))
+    },
+  }
+  return plugin
 }
 
 /**

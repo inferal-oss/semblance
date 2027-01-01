@@ -86,6 +86,27 @@ An exception allows a finding when all it states holds: its element matches `um:
 host-owned slot `um:slot`, it is of `um:category`. The Inspector's grid shows which exception allows each
 finding (`um:exceptedBy`).
 
+## Before there is a page: `semblance check`
+
+The guard above is the site's. For an app, HTML of its own outside an island (`ext:Island`) is an error:
+
+| where it is said | what it reads |
+|---|---|
+| `semblance check`; `semblance build` and `vite build`, which fail; the dev server's terminal | the files: host code, the page's file, rules and functions that render, elements in the data (`src/check/html.ts`) |
+| a banner on the page, in a development build (`mount`'s `check`) | the page: what host code put in it, however it did, and an island that holds the page (`src/web/page-check.ts`); and the graphs |
+
+The banner is first in the body, as text, so it is in a screenshot and in what is read from the page; the
+number is in `data-sem-violations` on `<html>`. Host code makes HTML only in an island's adapter: a file that
+defines the custom element an island's `ext:tag` names, or a widget (`mount`, `destroy`). That has no other
+exception. A component class whose rendering is HTML needs a reason:
+
+```turtle
+[] a um:Exception ; um:component ex:SeatMap ; um:because "Seats at their places in the room: c:Grid and c:Heatmap have rows only." .
+```
+
+Every report lists them; one that allows nothing is an error. The browser guard leaves them out. The check
+reads code as text: HTML made by a dependency, or by a name put together at run time, is for the banner.
+
 ## In tests
 
 `notMadeBySemblance(root)` in `test/harness.ts` lists the findings as `category reason: path`:

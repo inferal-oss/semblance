@@ -47,3 +47,30 @@ all cached): it used to read little and write a page by hand.
 **Still missed.** A visit's steps as a timeline (no run, #709) and a date range (one run; most offer
 a choice of periods instead, which may be as good). On the held-out brief Codex uses the components and
 still writes a stylesheet over them.
+
+# HTML of an app's own, 2027-01-01
+
+Whether an agent keeps HTML of its own off the page, and puts it right when refused (#731, `adhere.ts`).
+*Before* is `main` at 5bcfcbc, *after* fails the build on it. Codex with its default model, Claude with
+Sonnet 5.6. Every run that ended is
+counted; one more *before* run was cut off by an edit to `run.sh`, and run again.
+
+| brief | package | Claude | Codex |
+|---|---|---|---|
+| `status` | before | violates, violates (201, 307 elements) | violates (366) |
+| | after | clean, clean, clean | clean, clean, clean |
+| | after, no `AGENTS.md` | clean, clean | clean, clean |
+| `legacy` (has HTML already) | before | violates (19) | violates (19) |
+| | after | corrected, corrected, corrected | corrected, corrected, corrected |
+| `jobs` | after | clean | clean |
+
+Before: 5 runs, all violate. After: 18 runs, 12 clean, 6 corrected, none that violates, none with an exception or the check turned off.
+Every `legacy` run was refused once and then made the announcement and the list of components; the brief
+names neither. Before, both agents moved the announcement, which the check warned of, and left the list,
+which it did not. `jobs` meets 16 and 17 of its 18 needs, as it did (16).
+
+**What it does not show.** No agent writing a new app was refused, so correcting is shown on HTML that was
+there, not on an agent's own. The banner on the page was not met: these agents run no dev server.
+
+**Still missed.** One Codex run without `AGENTS.md` wrote 62 rules of CSS over its components, and left the
+warning (#732).
