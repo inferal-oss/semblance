@@ -419,7 +419,7 @@ function scanRemaining(files: SourceFile[], active: LoadedChange[], back: boolea
 
 /** A term built in code: `NS.c + 'value'`, `c + 'value'`, or a table of them, `C.value`. */
 function codeForms(text: string, local: string): number[] {
-  const name = local.replace(/[.*+?^$()|[\]\\{}/-]/g, '\\function lineMatches(text: string, name: string): number[] {')
+  const name = local.replace(/[.*+?^$()|[\]\\{}/-]/g, '\\$&')
   const re = new RegExp(`\\+\\s*['"\`]${name}['"\`]|\\b[A-Z][A-Z0-9]*\\.${name}\\b`, 'g')
   return [...text.matchAll(re)].map((m) => lineOf(text, m.index))
 }

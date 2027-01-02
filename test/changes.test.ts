@@ -17,13 +17,16 @@ import { Runtime } from '../src/runtime.ts'
 const UI = 'https://example.org/changes-test#'
 const fixture = readFileSync(new URL('./fixtures/changes.ttl', import.meta.url), 'utf8')
 // Releases at commits on main: v0.1.0 holds the first change file (charts-on-shared-parts, #384), v0.3.0
-// the RDF editor's entry pages; what came after is unreleased. The example changes state no release.
+// the RDF editor's entry pages; what came after is unreleased, but for what a change file states itself
+// (chg:release, which each release writes): so 0.1.0's count is read from the records. The example changes
+// state no release.
 const TAGS = [
   { version: '0.1.0', commit: '0b050bb', date: '2026-11-11' },
   { version: '0.2.0', commit: '7b19fcf', date: '2026-11-16' },
   { version: '0.3.0', commit: '312868c', date: '2026-11-16' },
 ]
 const records = changeRecords({ tags: TAGS, extra: [fixture] })
+const FIRST = records.match(/ sem:slug "[^\n]* ; chg:releasedIn <https:\/\/semblance\.dev\/release\/0\.1\.0>/g)!.length
 const graph = `@prefix ui: <${UI}> . @prefix c: <${NS.c}> . @prefix change: <https://semblance.dev/change/> .
 ui:root a c:Stack ; c:children ( ui:log ui:rename ui:shape ui:converge ui:meaning ui:field ui:window ui:none ) .
 ui:log a c:ChangeLog ; c:of <https://semblance.dev/changes> .
@@ -70,7 +73,7 @@ describe('the change log, from the records', () => {
     expect(records).toMatch(/<https:\/\/semblance\.dev\/release\/0\.1\.0> a chg:Release ; [^\n]* ; chg:first true \./)
     expect(records.match(/a chg:Release ;[^\n]*chg:first true/g)).toHaveLength(1)
     expect(records).toMatch(/<https:\/\/semblance\.dev\/changes\/unreleased> a chg:Release ; [^\n]*chg:previous <https:\/\/semblance\.dev\/release\/0\.3\.0>/)
-    expect(records).toMatch(/<https:\/\/semblance\.dev\/change\/charts-on-shared-parts> sem:slug "charts-on-shared-parts" ; sem:order 0 ; chg:releasedIn <https:\/\/semblance\.dev\/release\/0\.1\.0>/)
+    expect(records).toMatch(/<https:\/\/semblance\.dev\/change\/charts-on-shared-parts> sem:slug "charts-on-shared-parts" ; sem:order \d+ ; chg:releasedIn <https:\/\/semblance\.dev\/release\/0\.1\.0>/)
     expect(records).toMatch(/<https:\/\/semblance\.dev\/change\/example-window-size> [^\n]*chg:releasedIn <https:\/\/semblance\.dev\/changes\/unreleased>/)
     // A version step from the history of ontology/versions.ttl, and one an unmerged change's migration states.
     expect(records).toMatch(/a chg:Step ; chg:of <https:\/\/semblance\.dev\/ns\/component#Field> ; sem:version 1 ; chg:releasedIn <https:\/\/semblance\.dev\/release\/0\.1\.0> ; sem:internal "new"/)
@@ -123,7 +126,7 @@ describe('changes as a page: what it shows', () => {
     const headings = [...log.querySelectorAll(':scope > div > section > h2, :scope > section > h2')].map((h) => h.textContent)
     expect(headings.slice(0, 4)).toEqual(['Unreleased', '0.3.0', '0.2.0', '0.1.0'])
     expect(log.textContent).toContain('Since 0.3.0')
-    expect(log.textContent).toContain('Released 2026-11-11, tag v0.1.0 · 1 change')
+    expect(log.textContent).toContain(`Released 2026-11-11, tag v0.1.0 · ${FIRST} change`)
     expect(log.querySelectorAll('a[href]').length).toBeGreaterThan(3)
   })
 
@@ -140,9 +143,10 @@ describe('changes as a page: what it shows', () => {
       expect(group!.textContent).toContain('A project that starts at 0.1.0 has nothing to move across them.')
       expect(group!.getAttribute('data-expanded')).toBe('false')
       expect(group!.querySelector('button')!.getAttribute('aria-expanded')).toBe('false')
-      // Its change is inside the group, not beside it.
-      expect(group!.querySelectorAll('[data-sem-c=linked-card]')).toHaveLength(1)
-      expect(first.querySelectorAll('[data-sem-c=linked-card]')).toHaveLength(1)
+      // Its changes are inside the group, not beside it.
+      expect(FIRST).toBeGreaterThan(0)
+      expect(group!.querySelectorAll('[data-sem-c=linked-card]').length).toBe(FIRST)
+      expect(first.querySelectorAll('[data-sem-c=linked-card]').length).toBe(FIRST)
       // The unreleased changes are not grouped.
       const unreleased = [...log.querySelectorAll('section')].find((s) => s.querySelector('h2')?.textContent === 'Unreleased')!
       expect(unreleased.querySelector('[data-sem-c=accordion-item]')).toBeNull()

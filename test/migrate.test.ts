@@ -149,6 +149,13 @@ ex:r sty:state ":not([data-sem-c=query-editor] *)" ; sty:part "[data-sem-c=\\"qu
     const r = await migrate({ files: [file('ex:a c:value 1 .'), { path: 'x.ts', text }], changes: renaming() })
     expect(r.findings.filter((f) => f.kind === 'manual').map((f) => f.line).sort()).toEqual([1, 2, 3, 4])
   })
+  it('reports a name that holds a dash or a dot, built in code (#659)', async () => {
+    const dashed = loadChanges([`${CHANGE}change:d a chg:Change ; ${body} ; chg:migrations ( change:d1 ) .
+change:d1 a mig:Migration ; mig:of c:Thing ; mig:from 1 ; mig:to 2 ; mig:renames [ mig:old c:a-b ; mig:new c:ab ] , [ mig:old <https://semblance.dev/ns/component#a.b> ; mig:new c:ac ] .`])
+    const text = `const a = NS.c + 'a-b'\nconst b = NS.c + 'a.b'\nconst d = C.a.b\nconst e = NS.c + 'axb'\n`
+    const r = await migrate({ files: [file('ex:a c:a-b 1 .'), { path: 'x.ts', text }], changes: dashed })
+    expect(r.findings.filter((f) => f.kind === 'manual').map((f) => f.line).sort()).toEqual([1, 2, 3])
+  })
   it('reaches a live example that relies on the framework\'s prefixes', async () => {
     const live = file(`ex:l c:original '''@prefix ex: <https://example.org/y#> .
 ex:a c:value 1 .
