@@ -1,3 +1,4 @@
+@prefix um: <https://semblance.dev/ns/unmanaged#> .
 @prefix sem: <https://semblance.dev/ns/core#> .
 @prefix c: <https://semblance.dev/ns/component#> .
 @prefix fs: <https://semblance.dev/ns/fullscreen#> .
@@ -118,6 +119,7 @@ ui:wn-layout-toolbar a ui:GridLayoutToolbar ;
 ui:wn-layout-floating-control a c:Segmented ;
     c:label "Desktop layout", "Розкладка стільниці"@uk, "Desktop-Anordnung"@de, "تخطيط سطح المكتب"@ar ;
     c:controls ui:desktop ; c:property c:tileLayout .
+[] a um:Exception ; um:component ui:GridLayoutToolbar ; um:because "It floats over the specimen's corner, which a toolbar has no property for." .
 [] a sty:StyleRule ; sty:appliesTo ui:GridLayoutToolbar ;
     sty:declares [ sty:property "position" ; sty:raw "fixed" ] ,
                  [ sty:property "inset-block-end" ; sty:raw "40px" ] ,

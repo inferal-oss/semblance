@@ -87,5 +87,8 @@
   },
   "legacy": {
     "past incidents": ["Timeline", "Accordion", "DataGrid", "Table", "List"]
+  },
+  "styled": {
+    "past incidents": ["Timeline", "Accordion", "DataGrid", "Table", "List"]
   }
 }

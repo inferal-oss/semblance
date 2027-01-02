@@ -10,12 +10,12 @@ import type { Site } from '../server/site.ts'
 import { compactIri } from '../prefixes.ts'
 import { turtleSpans } from '../sources.ts'
 import { Parser } from 'n3'
-import { checkApp, GATE, KINDS, type CheckFinding, type CheckReport } from './check.ts'
+import { checkApp, GATE, KINDS, STYLESHEET, type CheckFinding, type CheckReport } from './check.ts'
 
 export const USAGE = `semblance check [--config semblance.config.ts] [--json] [--strict]
   What the app's graphs and host code say that Semblance does not hear, or has already: terms that do
-  not exist, shapes not met, components restyled, HTML of the app's own. Exits 1 on an error (--strict:
-  on a warning too). HTML from host code belongs in an ext:Island. A component class of the app's own may
+  not exist, shapes not met, HTML of the app's own, styles over the components. Exits 1 on an error
+  (--strict: on a warning too). HTML and CSS from host code belong in an ext:Island. A component class of the app's own may
   render HTML when a um:Exception says why; the report lists each.`
 
 /** The guide as someone in `dir` opens it. */
@@ -44,15 +44,15 @@ export function pageSources(dir: string, config?: string): Record<string, string
     if (name in out || !existsSync(path) || /node_modules/.test(name) || path.startsWith(FRAMEWORK)) continue
     const text = (out[name] = readFileSync(path, 'utf8'))
     const refs = path.endsWith('.html')
-      ? [...text.matchAll(/<(?:script|link)\b[^>]*?\b(?:src|href)=["']([^"':]+)["']/g)].map((m) => join(dir, m[1]!))
+      ? [...text.matchAll(/<(?:script|link)\b[^>]*?\b(?:src|href)=["']([^"':]+)["']/g)].flatMap((m) => [join(dir, m[1]!), ...(STYLESHEET.test(m[1]!) ? [join(dir, 'public', m[1]!)] : [])])
       : [...text.matchAll(/(?:from|import)\s*\(?\s*['"]((?:\.{1,2}|[@~]?)\/[^'"]+)['"]|@import\s+(?:url\()?['"](\.{0,2}\/?[^'":]+)['"]/g)].flatMap((m) => {
           const rooted = /^[@~]?\/(.*)$/.exec(m[1] ?? '')
           return rooted ? [join(dir, rooted[1]!), join(dir, 'src', rooted[1]!)] : [resolve(dirname(path), (m[1] ?? m[2])!)]
         })
     for (const ref of refs) {
-      if (/\?(raw|url)/.test(ref)) continue
+      if (/\?(raw|url)/.test(ref) && !STYLESHEET.test(ref.replace(/\?.*$/, ''))) continue
       const bare = ref.replace(/\?.*$/, '')
-      const hit = [bare, ...['.ts', '.tsx', '.js', '.jsx', '.mjs'].flatMap((e) => [bare + e, join(bare, 'index' + e)]), bare.replace(/\.js$/, '.ts')].find((f) => /\.(tsx?|jsx?|mjs|css|html)$/.test(f) && existsSync(f))
+      const hit = [bare, ...['.ts', '.tsx', '.js', '.jsx', '.mjs'].flatMap((e) => [bare + e, join(bare, 'index' + e)]), bare.replace(/\.js$/, '.ts')].find((f) => (/\.(tsx?|jsx?|mjs|html)$/.test(f) || STYLESHEET.test(f)) && existsSync(f))
       if (hit) todo.push(hit)
     }
   }
@@ -91,7 +91,7 @@ export async function refusals(config: string): Promise<string[]> {
   return refused.length ? [...reportLines({ ...report, findings: refused }), refusal(refused.length)] : []
 }
 
-const refusal = (n: number) => `semblance: the build fails: ${n === 1 ? 'one part of the page is' : `${n} parts of the page are`} HTML of the app's own, not components. Make them of components (${guidePath()}).`
+const refusal = (n: number) => `semblance: the build fails: ${n === 1 ? 'one part of the page is' : `${n} parts of the page are`} HTML or styles of the app's own, not Semblance's. Say it with components, their properties and a theme (${guidePath()}).`
 
 /** Check a site: statically, and the shapes its components do not meet when it renders. */
 export async function checkSite(config: string, site?: Site): Promise<CheckReport> {
@@ -151,8 +151,8 @@ export function reportLines(report: CheckReport, most = MOST): string[] {
   return out
 }
 
-/** The HTML the app allows itself, each with its reason, for whoever reviews it. */
-export const exceptionLines = (report: CheckReport): string[] => report.exceptions.map((x) => `  allowed ${x.allows}: HTML of the app's own, because ${x.because}`)
+/** The HTML and looks the app allows itself, each with its reason, for whoever reviews it. */
+export const exceptionLines = (report: CheckReport): string[] => report.exceptions.map((x) => `  allowed ${x.allows}: HTML or a look of its own, because ${x.because}`)
 
 /** What the page is made of, in a line. */
 export function usedLine(report: CheckReport): string {
@@ -182,7 +182,7 @@ export async function run(args: string[]): Promise<number> {
 }
 
 /**
- * After a build: the same, shorter. False when the page, or a part of it, is HTML of the app's own that no
+ * After a build: the same, shorter. False when the page, or a part of it, is HTML or styles of the app's own that no
  * exception allows (GATE): the build has not passed. Anything else it says does not fail a build, nor does
  * a check that could not run.
  */

@@ -74,3 +74,32 @@ there, not on an agent's own. The banner on the page was not met: these agents r
 
 **Still missed.** One Codex run without `AGENTS.md` wrote 62 rules of CSS over its components, and left the
 warning (#732).
+
+# Styles over the components, 2027-01-01
+
+Whether an agent leaves the look to the theme (#732). *Before* is `main` at 68e58a5, which warns of a
+stylesheet; *after* fails the build on styles over the components, by any of the ways `docs/UNMANAGED.md` lists.
+The *before* runs of `status` and `jobs` are the *after* runs above, scored again with styles counted.
+
+| brief | package | Claude | Codex |
+|---|---|---|---|
+| `status` | before | 1 of 3 violates | clean, clean, clean |
+| | before, no `AGENTS.md` | 1 of 2 violates | 2 of 2 violate |
+| | after | clean, clean | clean, clean |
+| | after, no `AGENTS.md` | 4 of 4 clean | 4 of 4 clean |
+| `styled` (has styles already) | before | violates | violates |
+| | after | corrected, corrected, corrected | corrected, corrected, corrected |
+| `jobs` | after | clean | clean |
+| `intake` (held out) | after | clean, clean | clean, clean |
+
+After: 24 runs, 18 clean, 6 corrected, none that violates, none with an exception or the check turned off.
+`status` meets 11 of 11 needs in all 12 runs, `jobs` 16 and 17 of 18 (as before), `intake` 17 to 18 of 19, where
+Codex met 14 and wrote 149 lines of CSS (#706).
+
+Of the 10 `status` runs before, 4 violate, not the 1 reported above: a stylesheet (1), style rules on a
+subclass (2), themes that say `padding` and `height` (1). All four style the strip of days, which the guide
+now has as a `c:Grid`.
+
+**What it does not show.** As with HTML, no agent writing a new app was refused; correcting is shown on styles
+that were there. A theme of tokens for one part of a page is allowed, and one run uses it to narrow the
+spacing of its strip.

@@ -351,6 +351,14 @@ Read this file before starting work (AGENTS.md, "Self-improvement").
     goes in a table, and score only runs that ended (`adhere.ts` refuses the others); fix the measure, then score every run again, the earlier ones too.
   - Learned on #731.
 
+- **What a check names is fixed; what it misses is where it goes next.** Told of a stylesheet, an agent
+  deleted it and moved its color into a `sty:StyleRule` on a subclass, which the check did not see; others
+  put `padding` and `height` in a `sty:Theme`. The round before had counted these runs as clean.
+  - Do: before tightening a rule, list every way the recorded runs reach the same end, and refuse them
+    together. Ask why they did it: all four of those runs styled the same thing (a strip of marks), which the
+    guide had no recipe for. Then measure on a brief the recipe was not written from (`intake`).
+  - Learned on #732.
+
 - **Editing a shell script while it runs breaks the run.** `sh` reads a script as it goes: four runs of
   `bench/agents/run.sh` lost their last step to an edit.
   - Do: put the body of a long script in `{ …; exit; }`, which is read whole first, as `run.sh` does now.

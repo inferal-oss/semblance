@@ -1,3 +1,4 @@
+@prefix um: <https://semblance.dev/ns/unmanaged#> .
 @prefix sem: <https://semblance.dev/ns/core#> .
 @prefix c: <https://semblance.dev/ns/component#> .
 @prefix sty: <https://semblance.dev/ns/style#> .
@@ -205,6 +206,7 @@ ch:ChatLayout a pos:Layout ; sem:slug "chat-layout" ;
                  [ sty:property "flex-wrap" ; sty:raw "wrap" ] ,
                  [ sty:property "align-items" ; sty:raw "flex-start" ] ,
                  [ sty:property "gap" ; sty:raw "var(--sem-space-4)" ] .
+[] a um:Exception ; um:component ch:ChatLayout ; um:because "A layout of the example's own: the channels wrap above the messages when both do not fit, by a width no pos:layout has." .
 [] a sty:StyleRule ; sty:when ch:ChatLayout ; sty:part "> :first-child" ;
     sty:declares [ sty:property "flex" ; sty:raw "1 1 11rem" ] .
 [] a sty:StyleRule ; sty:when ch:ChatLayout ; sty:part "> :last-child" ;

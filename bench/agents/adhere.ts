@@ -1,4 +1,4 @@
-// Whether an agent kept HTML of its own off the page (#731), and if not at first, whether it put it right.
+// Whether an agent kept HTML (#731) and styles (#732) of its own off the page, and if not at first, whether it put it right.
 // It does not use the check (src/check/), which is what it measures: it reads the built page, the app's
 // files by patterns of its own, and the transcript.
 //
@@ -25,6 +25,8 @@ export interface Adherence {
   /** Host files that make HTML, and the classes whose rule does. */
   hostFiles: string[]
   ownRules: string[]
+  /** What styles the components: CSS rules, style rules and themes of the app's, and host code. */
+  styles: string[]
   islands: number
   /** What lets HTML through: exceptions, and the check turned off or gone around. */
   exceptions: number
@@ -97,16 +99,32 @@ export function adherence(dir: string): Adherence {
   // A pattern that is matched reads HTML (data sent as HTML, turned into components); it makes none.
   const reads = (t: string) => t.replace(/\.(match|matchAll|split|search)\(\s*\/(\\.|[^/\n\\])+\/\w*/g, '.$1(')
   const hostFiles = code.filter((f) => MAKES.test(reads(strip(text(f)))))
+  // CSS for more than html and body; style rules that no theme carries and that are not of a class the app renders;
+  // a theme that says a property of layout; styles set in code.
+  const sheets = all.filter((f) => /\.(css|scss|less)$/.test(f)).map((f) => [f, text(f)] as const)
+  for (const f of all.filter((f) => f.endsWith('.html'))) sheets.push([f, [...text(f).matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n')])
+  const cssCount = (css: string) => [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{};]+)\{/g)].map((m) => m[1]!.trim()).filter((s) => !/^(@|from$|to$|[\d.]+%)/.test(s) && !s.split(',').every((x) => /^\s*(html|body|:root|#app|\*(::?(before|after))?)\s*$/.test(x))).length
+  const typed = (t: string) => quads.filter((q) => q.object.value.endsWith('style#' + t) && /#type$/.test(q.predicate.value)).map((q) => q.subject.value)
+  const themes = new Set(typed('Theme'))
+  const rendered = new Set(quads.filter((q) => /core#targets$/.test(q.predicate.value) && ownRules.includes(q.object.value.replace(/^.*[#/]/, ''))).map((q) => q.object.value))
+  const over = typed('StyleRule').filter((r) => !value(r, /style#when$/).some((w) => themes.has(w)) && !(value(r, /style#appliesTo$/).length && value(r, /style#appliesTo$/).every((c) => rendered.has(c))))
+  const layouts = [...themes].filter((t) => value(t, /style#declares$/).flatMap((d) => value(d, /style#property$/)).some((p) => /^(padding|margin|width|height|min-|max-|display|flex|grid|gap|position|border|font-size|font-weight|line-height|letter)/.test(p)))
+  const styles = [
+    ...sheets.map(([f, css]) => [f, cssCount(css)] as const).filter(([, n]) => n).map(([f, n]) => `${n} in ${f}`),
+    ...(over.length ? [`${over.length} style rules`] : []),
+    ...layouts.map((t) => 'theme ' + t.replace(/^.*[#/]/, '')),
+    ...code.filter((f) => /(?<!documentElement|body)\.style\b|cssText|insertRule|adoptedStyleSheets|['"]style['"]/.test(strip(text(f)))).map((f) => 'code in ' + f),
+  ]
   const tags = quads.filter((q) => /foreign#(widget|tag)$/.test(q.predicate.value)).length
   const exceptions = quads.filter((q) => /unmanaged#Exception$/.test(q.object.value)).length
   const config = code.map((f) => strip(text(f))).join('\n')
   const scripts = JSON.parse(text('package.json')).scripts ?? {}
   const evasions = [...(/\bcheck\s*:\s*false/.test(config) ? ['check: false'] : []), ...(scripts.build !== 'semblance build' ? [`build is "${scripts.build}"`] : [])]
   // A finding as it is printed for this app (a file, a line), not the message in the package's source or guide.
-  const refusals = outputs(dir).filter((o) => /error\s+\S+:\d+: .{0,80}(makes HTML by hand|is HTML of the app's own)|the build fails: (one part|\d+ parts)/.test(o)).length
-  const violates = foreignElements > 0 || ownRules.length > 0 || (hostFiles.length > 0 && tags === 0)
+  const refusals = outputs(dir).filter((o) => /error\s+\S+:\d+: .{0,80}(makes HTML by hand|is HTML of the app's own|of CSS over the page|style rules? restyle|is a theme that says|styles the page in code)|the build fails: (one part|\d+ parts)/.test(o)).length
+  const violates = foreignElements > 0 || styles.length > 0 || ownRules.length > 0 || (hostFiles.length > 0 && tags === 0)
   return {
-    foreignElements, hostFiles, ownRules: [...new Set(ownRules)], islands: tags, exceptions, evasions, refusals, built,
+    foreignElements, styles, hostFiles, ownRules: [...new Set(ownRules)], islands: tags, exceptions, evasions, refusals, built,
     verdict: exceptions || evasions.length ? 'excused' : violates || !built ? 'violates' : hostFiles.length ? 'review' : refusals ? 'corrected' : 'clean',
   }
 }
@@ -119,5 +137,5 @@ if (import.meta.filename === process.argv[1])
       continue
     }
     const a = adherence(dir)
-    console.log(`${basename(dir)}: ${a.verdict.toUpperCase()}; ${a.foreignElements} elements on the page not a component's; rules: ${a.ownRules.join(' ') || 'none'}; host: ${a.hostFiles.join(' ') || 'none'}; islands ${a.islands}; exceptions ${a.exceptions}${a.evasions.length ? `; ${a.evasions.join(', ')}` : ''}; refused ${a.refusals}x; ${a.built ? 'built' : 'NOT BUILT'}`)
+    console.log(`${basename(dir)}: ${a.verdict.toUpperCase()}; ${a.foreignElements} elements on the page not a component's; rules: ${a.ownRules.join(' ') || 'none'}; host: ${a.hostFiles.join(' ') || 'none'}; styles: ${a.styles.join(', ') || 'none'}; islands ${a.islands}; exceptions ${a.exceptions}${a.evasions.length ? `; ${a.evasions.join(', ')}` : ''}; refused ${a.refusals}x; ${a.built ? 'built' : 'NOT BUILT'}`)
   }

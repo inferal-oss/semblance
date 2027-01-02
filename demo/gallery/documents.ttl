@@ -1,3 +1,4 @@
+@prefix um: <https://semblance.dev/ns/unmanaged#> .
 @prefix sem: <https://semblance.dev/ns/core#> .
 @prefix dnd: <https://semblance.dev/ns/dragdrop#> .
 @prefix file: <https://semblance.dev/ns/file#> .
@@ -168,6 +169,7 @@ WHERE {
 }""" .
 ui:KeyPointShape a sh:NodeShape ; sh:targetClass ui:KeyPoint ;
     sh:property [ sh:path rdf:value ; sh:maxLength 280 ; sh:message "A key point is one sentence (280 characters at most)." ] .
+[] a um:Exception ; um:component ui:KeyPoint ; um:because "A block type of the site's own, to show how one is made: its look is part of it." .
 [] a sty:StyleRule ; sty:appliesTo ui:KeyPoint ;
     sty:declares [ sty:property "padding" ; sty:raw "var(--sem-space-2) var(--sem-space-3)" ] ,
                  [ sty:property "border-inline-start" ; sty:raw "4px solid var(--sem-accent-9)" ] ,

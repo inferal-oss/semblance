@@ -6,11 +6,12 @@
 import type { Quad, Term } from '@rdfjs/types'
 import { Parser } from 'n3'
 import { adapterFiles, foreignNames, markupInCode, markupInPage, markupInText, ownMarkup } from './html.ts'
-import { NS, RDF_TYPE, RDFS_SUBCLASS, SEM, STY } from '../ns.ts'
+import { foreignTo, ownCss, ownStyles, stylesInCode, type OwnStyle } from './style.ts'
+import { NS, RDF_TYPE, RDFS_SUBCLASS, SEM } from '../ns.ts'
 import { turtleSpans } from '../sources.ts'
 
 /** Every kind of finding, in the order a report gives them: what has no effect, then what matters most to change. */
-export const KINDS = ['syntax', 'render', 'unknown-term', 'retired', 'shape', 'no-rows', 'view', 'island', 'by-hand', 'exception', 'few-components', 'rows', 'frame', 'restyle', 'css', 'not-a-property'] as const
+export const KINDS = ['syntax', 'render', 'unknown-term', 'retired', 'shape', 'no-rows', 'view', 'island', 'by-hand', 'exception', 'restyle', 'css', 'few-components', 'rows', 'frame', 'not-a-property'] as const
 
 export interface CheckFinding {
   kind: (typeof KINDS)[number]
@@ -33,9 +34,9 @@ export interface CheckInput {
 }
 
 /** What no build passes with (`semblance build`): a page, or a part of one, that is not Semblance's. */
-export const GATE: ReadonlySet<CheckFinding['kind']> = new Set(['by-hand', 'exception', 'island'])
+export const GATE: ReadonlySet<CheckFinding['kind']> = new Set(['by-hand', 'exception', 'island', 'restyle', 'css'])
 
-/** A component class of the app's own whose HTML its graph allows (um:Exception), and why. */
+/** A component class of the app's own whose HTML or look its graph allows (um:Exception), and why. */
 export interface CheckException {
   allows: string
   because: string
@@ -43,7 +44,7 @@ export interface CheckException {
 
 export interface CheckReport {
   findings: CheckFinding[]
-  /** The HTML of the app's own that it allows itself, for whoever reviews it. */
+  /** The HTML and looks of the app's own that it allows itself, for whoever reviews it. */
   exceptions: CheckException[]
   /** How many instances of each framework component class the graphs have, most first. */
   used: [name: string, count: number][]
@@ -79,17 +80,21 @@ const INSTEAD: [RegExp, string][] = [
   [/^(gap|row-gap|column-gap)$/, 'pos:gap'],
   [/^padding/, 'pos:inset'],
   [/^(max-)?width$|^margin/, 'pos:measure, or pos:gap on the container'],
-  [/^(display|flex|grid)/, 'pos:direction, pos:layout or c:Grid'],
+  [/^(display|flex|grid)/, 'pos:direction, pos:layout or c:Grid (c:columns and c:minWidth, for a strip of marks too)'],
   [/^(align|justify|place)-/, 'pos:align, pos:justify'],
   [/^overflow|^(max-)?height$/, 'pos:scroll'],
   [/^position$|^top$/, 'pos:sticky'],
   [/^text-align$/, 'pos:textAlign'],
   [/^(color|background|border-color|fill)/, 'sty:tone, sty:emphasis'],
   [/^(font|letter-spacing|line-height)/, 'sty:textStyle'],
+  [/^min-height$/, 'min-height on body, in CSS'],
   [/^box-shadow$/, 'sty:elevation'],
   [/^border-radius$|^--/, "the theme's tokens"],
 ]
 const instead = (properties: Iterable<string>) => [...new Set([...properties].flatMap((p) => INSTEAD.filter(([r]) => r.test(p)).map(([, say]) => say).slice(0, 1)))]
+
+/** A file of styles, whatever it is compiled from. */
+export const STYLESHEET = /\.(css|scss|sass|less|pcss|styl)$/
 
 /** Text to show, not a query to run. */
 const SHOWN = new Set([NS.rdfs + 'label', NS.rdfs + 'comment', ...['label', 'value', 'text', 'help'].map((n) => NS.c + n)])
@@ -313,25 +318,27 @@ export function checkApp({ ontology, graphs, sources = {}, root }: CheckInput): 
   }
 
   // --- styling that reaches into the framework -------------------------------------------------------
-  const restyled = new Map<string, { properties: Set<string>; rules: number; where?: { file?: string; line?: number } }>()
-  const reaches = /data-sem-|\.sem-/
-  for (const { q, file } of quads) {
-    if (q.predicate.value !== RDF_TYPE || q.object.value !== STY.StyleRule) continue
-    const rule = q.subject.value
-    // What a theme says of a component is the theme's to say.
-    if (values(rule, NS.sty + 'when').some((t) => [...types(t.value), ...(known.themes.has(t.value) ? [NS.sty + 'Theme'] : [])].includes(NS.sty + 'Theme'))) continue
-    const targets = values(rule, NS.sty + 'appliesTo').map((t) => t.value)
-    const inside = [...values(rule, NS.sty + 'part'), ...values(rule, NS.sty + 'state')].some((t) => reaches.test(t.value))
-    const framework = targets.filter((t) => known.terms.has(t) && isComponent(t))
-    if (!framework.length && !inside) continue
-    const key = framework.length ? framework.map(short).join(', ') : `the components inside ${targets.map(short).join(', ') || 'the page'}`
-    const entry = restyled.get(key) ?? restyled.set(key, { properties: new Set(), rules: 0, where: at(q.subject, file) }).get(key)!
-    entry.rules++
-    for (const d of values(rule, NS.sty + 'declares')) for (const p of values(d.value, NS.sty + 'property')) entry.properties.add(p.value)
+  const allPrefixes = new Map([...prefixes, ...[...own].map(([ns, p]) => [p, ns] as const)])
+  const styles = ownStyles(quads, (t) => known.themes.has(t))
+  const ownHtml = ownMarkup(quads, allPrefixes, new Set(styles.filter((o) => o.kind === 'restyle').flatMap((o) => o.of)))
+  const allowed = new Set(ownHtml.allowed.map((x) => x.component))
+  // A style rule is mostly a blank node: it is where its class is named.
+  const styledAt = (o: OwnStyle) => {
+    if (spans.has(o.subject)) return spans.get(o.subject)!
+    const text = graphs[o.file] ?? ''
+    const names = o.of.map((c) => short(c).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')
+    const i = names ? text.search(new RegExp(`sty:(?:appliesTo|when)\\s+(?:${names})(?![\\w-])`)) : text.search(/sty:part\s+"[^"]*(?:data-sem-|\.sem-)/)
+    return { file: o.file, ...(i >= 0 && { line: text.slice(0, i).split('\n').length }) }
   }
-  for (const [what, { properties, rules, where }] of restyled) {
-    const say = instead(properties)
-    add('restyle', 'warning', `${rules === 1 ? 'a style rule restyles' : `${rules} style rules restyle`} ${what} (${list([...properties], 5)}) in every theme${say.length ? `: say ${list(say, 5)} on the instance` : ''}; a brand is a sty:Theme`, where)
+  for (const o of styles) {
+    if (o.kind === 'restyle' && o.of.length && o.of.every((c) => allowed.has(c))) continue
+    const where = styledAt(o)
+    const say = instead(o.properties)
+    if (o.kind === 'theme') add('restyle', 'error', `${short(o.of[0]!)} is a theme that says ${list(o.properties, 5)}: a theme gives tokens, colors and fonts their values${say.length ? `. What these say is ${list(say, 5)}, on the instance` : ''}`, where)
+    else {
+      const what = o.of.length ? o.of.map(short).join(', ') : 'the page'
+      add('restyle', 'error', `${o.rules === 1 ? 'a style rule restyles' : `${o.rules} style rules restyle`} ${o.inside ? `the inside of ${what}` : what} (${list(o.properties, 5)}) in every theme. ${say.length ? `Say ${list(say, 5)} on the instance` : 'Remove it'}; a brand is a sty:Theme that gives the tokens values`, where)
+    }
   }
 
   // --- HTML of the app's own -----------------------------------------------------------------------
@@ -344,16 +351,22 @@ export function checkApp({ ontology, graphs, sources = {}, root }: CheckInput): 
   }
   const named = (tags: string[]) => list([...new Set(tags)].map((t) => `<${t}>`), 8)
 
-  const css: { file: string; text: string }[] = []
+  const css: { file: string; text: string; from: number }[] = []
+  const ids = new Set<string>()
   /** Every kind of element the host code makes that a component is. */
   const madeByHand = new Set<string>()
   for (const [file, text] of Object.entries(sources)) {
-    if (file.endsWith('.css')) {
-      css.push({ file, text })
+    if (STYLESHEET.test(file)) {
+      if (!adapters.has(file)) css.push({ file, text, from: 0 })
       continue
     }
     const page = file.endsWith('.html')
-    if (page) for (const m of text.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)) css.push({ file, text: m[1]! })
+    if (page) {
+      for (const m of text.matchAll(/(<style[^>]*>)([\s\S]*?)<\/style>/g)) css.push({ file, text: m[2]!, from: text.slice(0, m.index + m[1]!.length).split('\n').length - 1 })
+      for (const m of text.matchAll(/\bid=["']?([\w-]+)/g)) ids.add(m[1]!)
+    }
+    const styles = page || adapters.has(file) ? undefined : stylesInCode(text)
+    if (styles) add('css', 'error', `styles the page in code (${styles.how.join(', ')}): say it on the component (sty:tone, pos:gap, …) or in a sty:Theme. Only an ext:Island's adapter styles, and what is in it`, { file, line: styles.line })
     const markup = page ? markupInPage(text) : markupInCode(text, file)
     if (!markup.length) continue
     const tags = [...new Set(markup.flatMap((m) => m.tags))]
@@ -361,13 +374,13 @@ export function checkApp({ ontology, graphs, sources = {}, root }: CheckInput): 
     if (adapters.has(file)) continue
     add('by-hand', 'error', `makes HTML by hand${tags.length ? `, ${named(tags)}` : ''} (${[...new Set(markup.map((m) => m.how))].join(', ')}).${madeOf(tags)} ${page ? 'The page holds the element Semblance is mounted in, and nothing else.' : 'Only something that exists already (an editor, a map, a design system) is made by host code, in the adapter of an ext:Island.'}`, { file, line: Math.min(...markup.map((m) => m.line)) })
   }
-  for (const { file, text } of css) {
-    const bare = text.replace(/\/\*[\s\S]*?\*\//g, '')
-    const rules = [...bare.matchAll(/([^{};]+)\{([^{}]*)\}/g)].filter((m) => !/^\s*(@|from|to|\d)/.test(m[1]!))
-    if (rules.length < 3 && !reaches.test(bare)) continue
-    const properties = rules.flatMap((m) => [...m[2]!.matchAll(/(?:^|;)\s*([\w-]+)\s*:/g)].map((p) => p[1]!))
-    const reaching = rules.filter((m) => reaches.test(m[1]!)).length
-    add('css', 'warning', `${rules.length} rules of CSS${reaching ? `, ${reaching} of them reaching into Semblance's components` : ''}: the theme styles every component, in every theme, light and dark${instead(properties).length ? `. What these say is ${list(instead(properties), 6)}` : ''}`, { file })
+  const foreign = foreignTo([...adapters].map((f) => sources[f] ?? ''))
+  for (const { file, text, from } of css) {
+    const rules = ownCss(text, ids, foreign)
+    if (!rules.length) continue
+    const properties = rules.flatMap((r) => r.properties)
+    const say = instead(properties)
+    add('css', 'error', `${rules.length} ${rules.length === 1 ? 'rule' : 'rules'} of CSS over the page's components (${list([...new Set(rules.flatMap((r) => r.selectors))], 4)}). The theme styles every component, in every theme, light and dark${say.length ? `. What these say is ${list(say, 6)}` : ''}; colors and fonts of a brand are a sty:Theme. CSS is for html, body and the element Semblance is mounted in, or for what an ext:Island's adapter imports`, { file, line: from + rules[0]!.line })
   }
 
   // Markup in a text, which is shown as written.
@@ -377,7 +390,6 @@ export function checkApp({ ontology, graphs, sources = {}, root }: CheckInput): 
     if (shown.length) add('by-hand', 'warning', `${short(s)} has ${named(shown)} in its text, which is shown as written. Inline links, keys and code are components among its c:children`, spans.get(s))
   }
   // A rule or a function of the app's own that makes elements; and elements written as data.
-  const ownHtml = ownMarkup(quads, new Map([...prefixes, ...[...own].map(([ns, p]) => [p, ns] as const)]))
   const where = (x: { subject: string; file: string }) => spans.get(x.subject) ?? { file: x.file }
   for (const m of ownHtml.found) add('by-hand', 'error', `${m.component ? short(m.what) : 'the graph'} is HTML of the app's own${m.tags.length ? `, ${named(m.tags)}` : ''} (${m.how.join(', ')}).${madeOf(m.tags)} For a text or a state put together from data, subclass a component and derive its properties with a rule (sem:inputOnly)`, where(m))
   for (const x of ownHtml.wrong) add('exception', 'error', x.why === 'no reason' ? `the exception for ${short(x.component)} gives no reason: say um:because, what no component does` : `the exception for ${short(x.component)} allows nothing: its rendering makes no HTML. Remove it`, where(x))

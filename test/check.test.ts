@@ -71,17 +71,6 @@ describe('what has no effect', () => {
 })
 
 describe('what a component already does', () => {
-  it('reports a restyled component, and what to say instead', () => {
-    const { findings } = check('[] a sty:StyleRule ; sty:appliesTo c:Badge ; sty:declares [ sty:property "padding" ; sty:raw "4px" ] , [ sty:property "color" ; sty:raw "red" ] .')
-    expect(of(findings, 'restyle')).toHaveLength(1)
-    expect(findings[0]!.message).toMatch(/c:Badge.*pos:inset.*sty:tone/)
-  })
-
-  it("leaves a theme's rules and an own class's alone", () => {
-    expect(check('ex:Brand a sty:Theme . [] a sty:StyleRule ; sty:appliesTo c:Badge ; sty:when ex:Brand ; sty:declares [ sty:property "color" ; sty:raw "red" ] .').findings).toEqual([])
-    expect(check('ex:Gauge rdfs:subClassOf sem:Component . [] a sty:StyleRule ; sty:appliesTo ex:Gauge ; sty:declares [ sty:property "color" ; sty:raw "red" ] .').findings).toEqual([])
-  })
-
   it('reports a chart whose view is not maintained', () => {
     const chart = 'ex:c a c:LineChart ; c:label "CPU" ; c:view ex:v . ex:v sem:select "SELECT ?category ?value WHERE { ?s ex:at ?category ; ex:cpu ?value }" ; a sem:View'
     expect(of(check(chart + ' .').findings, 'view')[0]).toMatchObject({ severity: 'error', message: expect.stringContaining('iv:materialize iv:Graph') })
@@ -112,7 +101,7 @@ describe('what a component already does', () => {
     expect(of(check(editor, adapter).findings, 'island')).toMatchObject([{ severity: 'warning' }])
     expect(of(check('ex:page a ext:Island ; c:label "App" .', adapter).findings, 'island')).toMatchObject([{ severity: 'error' }])
     expect(of(findings, 'by-hand')[0]!.message).toMatch(/<table>.*<dialog>|<dialog>.*<table>/)
-    expect(of(findings, 'css')[0]!.message).toContain('1 of them reaching')
+    expect(of(findings, 'css')[0]).toMatchObject({ severity: 'error', message: expect.stringContaining('4 rules of CSS') })
   })
 
   it('leaves an island among components alone', () => {
@@ -183,7 +172,7 @@ createElement(App); const xs: Array<string> = []`
     const report = check(P + table + '[] a um:Exception ; um:component ex:Tile ; um:because "Seats at their places" .')
     expect(report.findings).toEqual([])
     expect(report.exceptions).toEqual([{ allows: 'ex:Tile', because: 'Seats at their places' }])
-    expect(exceptionLines(report)[0]).toContain("allowed ex:Tile: HTML of the app's own, because Seats")
+    expect(exceptionLines(report)[0]).toContain("allowed ex:Tile: HTML or a look of its own, because Seats")
   })
 
   it("allows host code's only in an island's adapter", () => {
@@ -205,6 +194,79 @@ createElement(App); const xs: Array<string> = []`
     expect(of(check(P + tile + '[] a um:Exception ; um:component ex:Tile ; um:because "x" .').findings, 'exception')[0]!.message).toContain('allows nothing')
     // The browser guard's are not this check's.
     expect(check(P + 'ex:x a um:Exception ; um:selector ".a" ; um:because "x" .').findings).toEqual([])
+  })
+})
+
+describe('styles over the components', () => {
+  const P = '@prefix um: <https://semblance.dev/ns/unmanaged#> . '
+  const styles = (turtle: string, sources?: Record<string, string>) => check(P + turtle, sources).findings.filter((f) => f.kind === 'css' || f.kind === 'restyle')
+  const rule = (on: string, css = 'padding', more = '') => `[] a sty:StyleRule ; ${on} ; ${more} sty:declares [ sty:property "${css}" ; sty:raw "1px" ] . `
+  const hero = 'ex:Hero rdfs:subClassOf c:Stack ; sem:slug "ex-hero" . '
+  const page = (css: string) => ({ 'index.html': '<body><div id="app"></div></body>', 'app.css': css })
+
+  it.each([
+    ['a component', rule('sty:appliesTo c:Button'), 'restyles c:Button (padding)'],
+    ['a subclass of one', hero + rule('sty:appliesTo ex:Hero', 'color'), 'sty:tone, sty:emphasis'],
+    ['the inside of one', hero + rule('sty:appliesTo ex:Hero', 'flex', 'sty:part "> button[type]" ;'), 'the inside of ex:Hero'],
+    ['a layout of its own', rule('sty:when ex:Wide', 'display'), 'restyles ex:Wide'],
+    ['any element of the framework', rule('sty:part "[data-sem-c=card]"'), 'the inside of the page'],
+    ['a theme as a stylesheet', 'ex:Brand a sty:Theme ; sty:declares [ sty:property "--sem-accent" ; sty:raw "red" ] , [ sty:property "padding-left" ; sty:raw "37px" ] .', 'ex:Brand is a theme that says padding-left'],
+  ])('refuses a style rule for %s', (_, turtle, says) => {
+    expect(styles(turtle)).toMatchObject([{ kind: 'restyle', severity: 'error', line: expect.any(Number), message: expect.stringContaining(says) }])
+  })
+
+  it.each([
+    ['a class', '.hero { padding: 1px }'],
+    ['a hook attribute of its own', '[data-status=Hero] { background: url(a.svg) }'],
+    ['an element inside the page', 'body button { color: red }'],
+    ['a rule nested in the body', 'body { margin: 0; .x { color: red } }'],
+    ['a rule for a phone', '@media (max-width: 400px) { #app > div { gap: 0 } }'],
+    ['a token of the theme', ':root { --sem-accent: red }'],
+    ['everything', '* { margin: 0 }'],
+  ])('refuses CSS for %s', (_, css) => {
+    expect(styles('ex:page a c:Stack .', page(css))).toMatchObject([{ kind: 'css', severity: 'error', file: 'app.css' }])
+  })
+
+  it.each([
+    ['el.style.padding = "3px"'],
+    ['el.style.setProperty("gap", x)'],
+    ['el.setAttribute("style", css)'],
+    ['document.adoptedStyleSheets = [sheet]'],
+    ['document.head.append(Object.assign(document.createElement("style"), { textContent: css }))'],
+    ['const head = `<style>.a { color: red }</style>`'],
+  ])('refuses styles in host code: %s', (code) => {
+    expect(styles('ex:page a c:Stack .', { 'main.ts': code })).toMatchObject([{ kind: 'css', severity: 'error', line: 1 }])
+  })
+
+  it("leaves the page's frame, a brand, and what the app renders itself alone", () => {
+    const frame = `@charset "utf-8"; @import "x.css"; @font-face { font-family: A; src: url(data:font/woff2;base64,a;b{c}) }
+      html, body { margin: 0; background: #fff } body:not(.x) { min-height: 100vh } #app { min-height: 100% } *, *::before { box-sizing: border-box }
+      @keyframes x { from { opacity: 0 } 50% { opacity: 1 } } @media print { body { background: none } }`
+    expect(styles('ex:page a c:Stack .', page(frame))).toEqual([])
+    expect(styles('ex:page a c:Stack .', { 'index.html': '<head><style>body { margin: 0 }</style></head><body><div id="app"></div></body>', 'main.ts': 'document.body.style.margin = "0"; // el.style.color = 1\nif (el.style.color === "red") go()' })).toEqual([])
+    const brand = 'ex:Brand a sty:Theme ; sty:declares [ sty:property "--sem-accent" ; sty:raw "red" ] , [ sty:property "font-family" ; sty:raw "serif" ] . '
+    expect(styles(brand + rule('sty:appliesTo c:Button ; sty:when ex:Brand') + rule('sty:appliesTo c:Button ; sty:when sty:Classic'))).toEqual([])
+    const tile = 'ex:Tile rdfs:subClassOf sem:Component . ex:r a sem:Rendering ; sem:targets ex:Tile . ex:Map rdfs:subClassOf ext:Island . '
+    expect(styles(tile + rule('sty:appliesTo ex:Tile', 'color', 'sty:part "strong" ;') + rule('sty:appliesTo ex:Map', 'color', 'sty:part ".sem-island-mount" ;'))).toEqual([])
+    // A class that only derives its properties is still the component it is.
+    expect(styles(hero + 'ex:r a sem:Rendering ; sem:targets ex:Hero ; sem:inputOnly true . ' + rule('sty:appliesTo ex:Hero'))).toHaveLength(1)
+  })
+
+  it("leaves an island's own styles to its adapter", () => {
+    const island = 'ex:page a c:Stack ; c:children ( ex:m ) . ex:m a ext:Island ; ext:adapter ext:Widget ; ext:widget "map" ; c:label "Map" .'
+    const map = "import './map.css'\nexport const map = { mount(el) { el.className = 'pin'; el.style.height = '9px'; return { update() {}, destroy() {} } } }"
+    expect(styles(island, { 'map.ts': map, 'map.css': '.x { color: red }' })).toEqual([])
+    // Imported by the page's script: the rules are the adapter's where it names their classes.
+    const sources = (css: string) => ({ 'main.ts': "import { map } from './map.ts'\nimport './all.css'", 'map.ts': map.replace("import './map.css'", ''), 'all.css': css })
+    expect(styles(island, sources('.pin--big { color: red }'))).toEqual([])
+    expect(styles(island, sources('.hero { color: red }'))).toHaveLength(1)
+  })
+
+  it('allows a look that is part of a class, when an exception gives the reason', () => {
+    const reason = '[] a um:Exception ; um:component ex:Hero ; um:because "Our block type" . '
+    expect(styles(hero + reason + rule('sty:appliesTo ex:Hero'))).toEqual([])
+    expect(check(P + hero + reason + rule('sty:appliesTo ex:Hero')).exceptions).toEqual([{ allows: 'ex:Hero', because: 'Our block type' }])
+    expect(of(check(P + hero + reason).findings, 'exception')[0]!.message).toContain('allows nothing')
   })
 })
 
@@ -240,7 +302,7 @@ ex:t a c:Text ; c:label "x" . ex:btn a c:Button . ex:spare a c:Button .`)
     expect(report.findings.map((f) => f.kind).sort()).toEqual(['render', 'unknown-term'])
   })
 
-  it("fails a build on HTML of the app's own, and on nothing else", async () => {
+  it("fails a build on HTML or styles of the app's own, and on nothing else", async () => {
     const build = async (turtle: string) => {
       const lines: string[] = []
       return { passed: await afterBuild(config, (l) => void lines.push(l), site(completeSource('@prefix um: <https://semblance.dev/ns/unmanaged#> . ' + EX + turtle))), said: lines.join('\n') }
@@ -249,6 +311,7 @@ ex:t a c:Text ; c:label "x" . ex:btn a c:Button . ex:spare a c:Button .`)
 ex:r-s a sem:Rule ; sem:implements ex:r ; sem:construct """CONSTRUCT { ?r a rdfhtml:P ; sem:renders $this } WHERE { $this a ex:Tile BIND(IRI(CONCAT(STR($this), "/~root")) AS ?r) }""" .`
     expect(await build(tile)).toMatchObject({ passed: false, said: expect.stringContaining('the build fails') })
     expect(await build(tile + ' [] a um:Exception ; um:component ex:Tile ; um:because "Seats" .')).toMatchObject({ passed: true, said: expect.stringContaining('allowed ex:Tile') })
+    expect(await build('ex:page a c:Stack . [] a sty:StyleRule ; sty:appliesTo c:Stack ; sty:declares [ sty:property "gap" ; sty:raw "1px" ] .')).toMatchObject({ passed: false, said: expect.stringMatching(/restyles c:Stack.*the build fails/s) })
     expect((await build('ex:page a c:Stack ; c:lable "x" .')).passed).toBe(true)
   })
 

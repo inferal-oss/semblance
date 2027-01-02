@@ -16,6 +16,12 @@ and from `semblance changes`.
   banner (`mount`'s `check: false` leaves that off). Make it of components; what exists already (an editor, a
   map) goes in an `ext:Island`. A component class of your own that renders HTML says why:
   `[] a um:Exception ; um:component ex:SeatMap ; um:because "…"`, which each report lists (#731).
+- **Breaking: a build fails on styles over the components** too, in the same places (#732): a stylesheet's rules
+  for more than `html`, `body` and the mount element, or that set a `--sem-*` token; a `sty:StyleRule` on a
+  component, a subclass of one or the inside of one; a `sty:Theme` that says more than tokens, colors and fonts;
+  styles set in host code. Say it with the components' properties, or in a theme that gives the tokens values.
+  Rules under a theme of your own, for what you render yourself, and for an island stay. A look that is part of
+  a class of your own says why: `um:component` and `um:because`, as above.
 - **Apps can be inspected by Semblance DevTools** (`packages/devtools`, a Chrome extension in development):
   `mount` puts an app in a registry on the page in every build but a production one; `devtools: true` or
   `false` says so either way. [docs/DEVTOOLS.md](docs/DEVTOOLS.md) has how to install it.

@@ -140,8 +140,9 @@ um:Island a um:Category ; sem:order 4 ; sem:slug "island" ; sty:tone sty:Success
 #
 # An exception can also allow a component class of the app's own (um:component) whose rendering is HTML it
 # writes itself, which `semblance check`, the build and the page's own check otherwise refuse
-# (src/check/html.ts). It needs a reason, and one that allows nothing is an error there too. HTML that host
-# code makes has no exception: it belongs in an island (ext:Island).
+# (src/check/html.ts), or a class whose look its style rules give (src/check/style.ts). It needs a reason,
+# and one that allows nothing is an error there too. HTML and CSS of host code have no exception: they
+# belong in an island (ext:Island).
 
 um:allowed a owl:DatatypeProperty ; rdfs:domain um:Category ; rdfs:range xsd:boolean ;
     rdfs:comment "On a category: its findings need no exception (foreign by design)."@en .
@@ -156,7 +157,7 @@ um:selector a owl:DatatypeProperty ; rdfs:domain um:Exception ;
 um:slot a owl:DatatypeProperty ; rdfs:domain um:Exception ;
     rdfs:comment "The name of the host-owned slot (sem:slot) the finding is in."@en .
 um:component a owl:ObjectProperty ; rdfs:domain um:Exception ;
-    rdfs:comment "A component class of the app's own whose rendering is HTML it writes itself (a rule or a function), which `semblance check` and `semblance build` otherwise refuse."@en .
+    rdfs:comment "What `semblance check` and `semblance build` otherwise refuse: a component class of the app's own whose rendering is HTML it writes itself (a rule or a function), or a class, or a value of sty:when, that the app's style rules style."@en .
 um:because a owl:DatatypeProperty ; rdfs:domain um:Exception ;
     rdfs:label "because"@en , "бо"@uk , "weil"@de , "لأن"@ar ;
     rdfs:comment "Why it is allowed."@en .

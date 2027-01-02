@@ -83,3 +83,4 @@ for i, (n, sv, a, m, stars) in enumerate(I):
 write('status', t)
 # The same data, for the app that has HTML of its own already (seeds/legacy).
 write('legacy', t)
+write('styled', t)

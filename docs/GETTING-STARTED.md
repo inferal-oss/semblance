@@ -149,8 +149,8 @@ npx semblance check
 
 It reports what has no effect (a term that does not exist, a shape not met, a grid with no rows) and
 what a component already does: one restyled, a table or a dialog built by hand, a page inside an island.
-`semblance build` says the same, shorter, when it is done, and fails on HTML of your own: in host code, in
-a rule, in `index.html`.
+`semblance build` says the same, shorter, when it is done, and fails on HTML of your own (in host code, in
+a rule, in `index.html`) and on styles over the components.
 
 ## A component of your own
 

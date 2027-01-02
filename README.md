@@ -79,8 +79,9 @@ await mount(document.getElementById('app')!, { root: 'https://example.org/hello#
 The interface is built with Semblance. Before any work on it, read
 `node_modules/@semblance-dev/semblance/guide/README.md`: find the component for each need there, and
 open its page under `guide/components/`. Pages are components in Turtle, not HTML or CSS from host
-code. Write no HTML of your own, in code, rules or labels: the build fails on it. Do not add a
-`um:Exception` to get past that without asking. Finish with `npx semblance check` and leave nothing
+code. Write no HTML of your own, in code, rules or labels, and no CSS or `sty:StyleRule` over the
+components or a subclass of one: the build fails on both. Do not add a `um:Exception` to get past that
+without asking. Finish with `npx semblance check` and leave nothing
 it reports.
 ```
 
