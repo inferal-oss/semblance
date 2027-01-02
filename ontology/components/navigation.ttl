@@ -105,7 +105,7 @@ WHERE {
   $this c:property ?property . FILTER(isIRI(?property))
   { $this c:options/rdf:rest*/rdf:first ?opt . FILTER(isIRI(?opt)) }
   UNION
-  { FILTER NOT EXISTS { $this c:options ?explicit } ?property rdfs:range ?range . ?opt a ?range . FILTER(isIRI(?opt)) }
+  { FILTER NOT EXISTS { $this c:options ?explicit } $this c:property/rdfs:range ?range . ?opt a ?range . FILTER(isIRI(?opt)) }
   OPTIONAL { ?pickedAt l10n:of ?opt ; l10n:help ?picked }
   OPTIONAL { FILTER(!BOUND(?picked)) ?opt c:help ?only FILTER(isLiteral(?only)) }
   BIND(STR(COALESCE(?picked, ?only)) AS ?help)
