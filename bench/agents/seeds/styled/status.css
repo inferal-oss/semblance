@@ -1,0 +1,4 @@
+body { margin: 0; }
+[data-status=services] { border: 1px solid #e4e3ed; border-radius: 12px; padding: 20px; background: #fcfcff; }
+[data-status=services] span { font-weight: 700; color: #221f39; }
+[data-status=promo] a { color: #ffd166; }

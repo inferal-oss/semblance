@@ -835,6 +835,7 @@ ui:galleryAside a c:Stack ; pos:direction pos:Column ; pos:gap tok:space-4 ; pos
 ui:Settings a pos:Layout ; sem:slug "settings" ;
     sty:declares [ sty:property "display" ; sty:raw "flex" ] ,
                  [ sty:property "flex-direction" ; sty:raw "column" ] .
+[] a um:Exception ; um:component ui:Settings ; um:because "A layout of the site's own: on a phone the settings stand in as many columns as fit, which no pos:layout does only there." .
 [] a sty:StyleRule ; sty:when ui:Settings ; sty:atWidth sty:CompactWidth ;
     sty:declares [ sty:property "display" ; sty:raw "grid" ] ,
                  [ sty:property "grid-template-columns" ; sty:raw "repeat(auto-fill, minmax(150px, 1fr))" ] .

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { completeSource } from '../src/sandbox.ts'
 import { mount, type MountedApp, type MountOptions } from '../src/web/mount.ts'
-import { VIOLATIONS_ATTRIBUTE, VIOLATIONS_TAG } from '../src/web/page-check.ts'
+import { sheetViolations, VIOLATIONS_ATTRIBUTE, VIOLATIONS_TAG } from '../src/web/page-check.ts'
 import { pageHost } from './harness.ts'
 
 // The page says what on it is HTML of the app's own (#731, src/web/page-check.ts): on the page, as text.
@@ -64,6 +64,22 @@ describe('the page', () => {
     one.app.unmount()
     const page = await open(`ex:page a c:Stack ; c:children ( ex:i ) . ex:i ${island}`, { widgets: widget('<nav></nav><h1>App</h1><table></table>') })
     await vi.waitFor(() => expect(page.banner()?.textContent).toContain('holds the page'), 3000)
+  })
+
+  it('says what styles go over the components, in the graph and in the stylesheets', async () => {
+    const text = 'ex:page a c:Stack ; c:children ( ex:t ) . ex:t a c:Text ; c:label "Hello" . '
+    const { banner } = await open(text + '[] a sty:StyleRule ; sty:appliesTo c:Text ; sty:declares [ sty:property "color" ; sty:raw "red" ] .')
+    await vi.waitFor(() => expect(banner()?.textContent).toMatch(/a style rule goes over Text: color.*Instead of CSS/s), 3000)
+    app!.unmount()
+    const clean = await open(text + 'ex:Brand a sty:Theme ; sty:declares [ sty:property "--sem-accent" ; sty:raw "red" ] . [] a sty:StyleRule ; sty:appliesTo c:Text ; sty:when ex:Brand ; sty:declares [ sty:property "color" ; sty:raw "red" ] .')
+    // linkedom has no CSSOM: the sheets are as a browser gives them.
+    const css = (selectorText: string, property = 'color') => ({ selectorText, style: [property] })
+    const sheets = (...rules: object[]) => Object.defineProperty(clean.doc, 'styleSheets', { configurable: true, value: [{ ownerNode: null, cssRules: rules }, { get cssRules() { throw new Error('another origin') } }] })
+    sheets(css('body'), css('.nowhere p'), css('*', 'box-sizing'))
+    expect(sheetViolations(clean.app.renderer)).toEqual([])
+    sheets({ cssRules: [css('#app p:hover')] }, css('button'))
+    expect(sheetViolations(clean.app.renderer)).toMatchObject([{ what: '1 rule of CSS over the page\'s components: #app p:hover' }])
+    await new Promise((ok) => setTimeout(ok, 700))
   })
 
   it('says nothing when told not to, nor in a production build', async () => {

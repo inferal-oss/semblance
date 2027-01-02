@@ -104,6 +104,15 @@ exception. A component class whose rendering is HTML needs a reason:
 [] a um:Exception ; um:component ex:SeatMap ; um:because "Seats at their places in the room: c:Grid and c:Heatmap have rows only." .
 ```
 
+**Styles over the components** are refused in the same places (`src/check/style.ts`), since they hold in the one
+theme they were written against: a stylesheet's rules for more than `html`, `body` and the mount element, or
+that set a `--sem-*` token; a `sty:StyleRule` on a component, a subclass of one, the inside of one, or a layout
+(`sty:when`) of the app's own; a `sty:Theme` that says more than tokens, colors and fonts; styles set by host
+code. The banner looks at which elements the page's stylesheets match. Allowed: rules under a theme of the
+app's own, those of a class that renders itself and of an island, and a stylesheet an island's adapter
+imports or whose classes it names. Where a look is part of a class or layout of the app's own, the same
+`um:component` and `um:because` say why.
+
 Every report lists them; one that allows nothing is an error. The browser guard leaves them out. The check
 reads code as text: HTML made by a dependency, or by a name put together at run time, is for the banner.
 

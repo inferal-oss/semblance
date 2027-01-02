@@ -17,7 +17,8 @@ the components you pick. You should not need to read `lib/`.
 2. **Do not restyle them.** No CSS file, no `sty:StyleRule` on a `c:` class, no selector that reaches
    into one (`[data-sem-c=…]`, `.sem-…`). The theme styles every component, in ten themes, light and
    dark. What you would change has a property: spacing and layout in `pos:`, colour and weight in
-   `sty:` ([the table](#instead-of-css)). A brand is a theme, not overrides.
+   `sty:` ([the table](#instead-of-css)). A brand is a theme, not overrides. A subclass of a component is
+   still that component. `npx semblance check` reports all of it as an error and **the build fails on it**.
 3. **The page is in the graph, not in host code.** Components are data, in Turtle. `main.ts` mounts them
    and talks to the network; it does not build elements, add listeners or hold state. Controls write
    properties of nodes, what depends on them reads those, and a reaction (`beh:Reaction`) says what a
@@ -32,7 +33,7 @@ the components you pick. You should not need to read `lib/`.
 **How to work.** Write down each thing the page must do. Beside each, the component that does it.
 Start from [the page below](#a-page-to-start-from) and open the pages of the components you picked. Build, then run `npx semblance check`: it
 reports terms that do not exist (a misspelled property is silently ignored otherwise), shapes not met,
-HTML of your own, and styling a component already covers. Fix what it says, and look at the page.
+HTML of your own, and styles over the components. Fix what it says, and look at the page.
 
 ## What you need, and what it is
 
@@ -324,7 +325,34 @@ ex:EmailShape a sh:PropertyShape ; sh:path c:value ; sh:minCount 1 ; sh:pattern 
 | `box-shadow` | `sty:elevation sty:Raised` on a `c:Surface` |
 | `@media (max-width)` | nothing: rows wrap, grids reflow, asides stack; `c:compactAs c:Picker` for a long `c:Segmented` |
 | dark mode | nothing: every theme has it; `sty:colorScheme` on the page |
-| brand colours and fonts | a theme: `sty:theme` on the page with one of the ten, or your own that gives the tokens values |
+| brand colours and fonts | a theme: `sty:theme` on the page with one of the ten, or [your own](#a-brand) that gives the tokens values |
+| a strip of small marks in one row, `flex: 1` on each | a `c:Grid` with `c:columns` and `c:minWidth` (below) |
+| bold or italic words | what they stand for: a `c:Badge`, a `c:Heading`, `sty:tone`, `sty:textStyle sty:Subtitle` |
+
+A strip of days, steps or seats is a grid of small buttons. It fills its row, and on a phone it wraps into
+even rows. Give each mark a tone and a label, which is its tooltip too:
+
+```turtle
+ex:days a c:Grid ; c:columns 30 ; c:minWidth "26px" ; pos:gap tok:space-1 ; c:children ( ex:day1 ex:day2 ) .
+ex:day1 a c:IconButton ; c:icon "1" ; c:label "1 December: no problems" ; sty:tone sty:Success ; sty:emphasis sty:Solid ; sty:size sty:Small .
+ex:day2 a c:IconButton ; c:icon "2" ; c:label "2 December: down for an hour" ; sty:tone sty:Danger ; sty:emphasis sty:Solid ; sty:size sty:Small .
+```
+
+### A brand
+
+A theme gives tokens, colours and fonts their values, each for light and dark. It says no layout: no
+`padding`, `width` or `border-radius`; those are tokens or properties of the components.
+
+```turtle
+ex:page a c:Stack ; sty:theme ex:Brand .
+ex:Brand a sty:Theme ; sem:slug "ex-brand" ; rdfs:label "Brand" ; sty:declares
+    [ sty:property "--sem-accent" ; sty:raw "light-dark(#0b6e4f, #5fd3a8)" ] ,
+    [ sty:property "--sem-canvas" ; sty:raw "light-dark(#f6f3ec, #10201a)" ] ,
+    [ sty:property "font-family" ; sty:raw "Georgia, serif" ] .
+```
+
+CSS is left for what is not a component: `html` and `body` (a `margin`, a background), the element Semblance
+is mounted in, `@font-face`, and the stylesheet an `ext:Island`'s adapter imports for what is in it.
 
 If it still looks wrong, the likely cause is the wrong component or a missing container, not missing
 CSS: a page without `pos:measure` and `pos:inset` runs edge to edge, a column without `pos:gap` sticks

@@ -1,0 +1,33 @@
+@prefix c: <https://semblance.dev/ns/component#> .
+@prefix sem: <https://semblance.dev/ns/core#> .
+@prefix sty: <https://semblance.dev/ns/style#> .
+@prefix pos: <https://semblance.dev/ns/position#> .
+@prefix tok: <https://semblance.dev/ns/token#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix d: <https://example.org/data#> .
+@prefix ex: <https://example.org/app#> .
+
+ex:part sty:hookAttribute "data-status" .
+ex:Promo sem:slug "promo" .
+ex:Services sem:slug "services" .
+ex:page a c:Stack ; sty:theme ex:Brand ; pos:measure pos:PageMeasure ; pos:inset tok:space-5 ; pos:gap tok:space-5 ;
+    c:children ( ex:title ex:promo ex:services ) .
+ex:title a c:Heading ; c:level 1 ; c:label "Service status" .
+ex:promo a ex:Hero ; ex:part ex:Promo ; c:children ( ex:promo-title ex:promo-text ex:promo-link ) .
+ex:promo-title a c:Heading ; c:level 2 ; c:label "New region: Lisbon" .
+ex:promo-text a c:Text ; c:label "Lower latency for southern Europe." .
+ex:promo-link a c:Link ; c:label "Read more" ; c:href "https://example.org/lisbon" .
+ex:services a c:Stack ; ex:part ex:Services ; pos:gap tok:space-2 ; c:children ( ex:s1 ex:s2 ex:s3 ) .
+ex:s1 a c:Badge ; c:label "Website: ok" ; sty:tone sty:Success .
+ex:s2 a c:Badge ; c:label "API: degraded" ; sty:tone sty:Warning .
+ex:s3 a c:Badge ; c:label "File storage: down" ; sty:tone sty:Danger .
+
+ex:Brand a sty:Theme ; sem:slug "ex-brand" ; rdfs:label "Brand" ; sty:declares
+    [ sty:property "--sem-accent" ; sty:raw "light-dark(#6441d8, #b7a5ff)" ] ,
+    [ sty:property "padding-top" ; sty:raw "40px" ] ,
+    [ sty:property "letter-spacing" ; sty:raw "-0.01em" ] .
+
+ex:Hero rdfs:subClassOf c:Stack ; sem:slug "ex-hero" .
+[] a sty:StyleRule ; sty:appliesTo ex:Hero ; sty:declares
+    [ sty:property "background" ; sty:raw "#261d55" ] , [ sty:property "color" ; sty:raw "#fff" ] ,
+    [ sty:property "padding" ; sty:raw "34px" ] , [ sty:property "border-radius" ; sty:raw "19px" ] .

@@ -139,8 +139,11 @@ export interface OwnMarkupReport {
   wrong: { component: string; why: 'no reason' | 'allows nothing'; subject: string; file: string }[]
 }
 
-/** What the app's graphs render in HTML of their own, less what an exception gives a reason for. */
-export function ownMarkup(quads: readonly { q: Quad; file: string }[], prefixes: ReadonlyMap<string, string>): OwnMarkupReport {
+/**
+ * What the app's graphs render in HTML of their own, less what an exception gives a reason for. `styled`
+ * are the classes the app restyles (style.ts): an exception may be for that.
+ */
+export function ownMarkup(quads: readonly { q: Quad; file: string }[], prefixes: ReadonlyMap<string, string>, styled: ReadonlySet<string> = new Set()): OwnMarkupReport {
   const of = new Map<string, Quad[]>()
   for (const { q } of quads) (of.get(q.subject.value) ?? of.set(q.subject.value, []).get(q.subject.value)!).push(q)
   const values = (s: string, p: string) => (of.get(s) ?? []).filter((q) => q.predicate.value === p).map((q) => q.object.value)
@@ -176,7 +179,7 @@ export function ownMarkup(quads: readonly { q: Quad; file: string }[], prefixes:
   const allowed = new Set<string>()
   for (const { component, because, subject, file } of exceptions) {
     if (because === undefined) report.wrong.push({ component, why: 'no reason', subject, file })
-    else if (!by.get(component)?.component) report.wrong.push({ component, why: 'allows nothing', subject, file })
+    else if (!by.get(component)?.component && !styled.has(component)) report.wrong.push({ component, why: 'allows nothing', subject, file })
     else allowed.add(component), report.allowed.push({ component, because })
   }
   report.found = [...by.values()].filter((m) => !allowed.has(m.what))

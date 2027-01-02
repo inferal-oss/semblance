@@ -1,3 +1,4 @@
+@prefix um: <https://semblance.dev/ns/unmanaged#> .
 @prefix sem: <https://semblance.dev/ns/core#> .
 @prefix c: <https://semblance.dev/ns/component#> .
 @prefix sty: <https://semblance.dev/ns/style#> .
@@ -630,6 +631,7 @@ ui:thf-fluent-palette-plan a c:Segmented ; c:controls ui:inputsDemo ; c:property
 ui:thf-fluent-palette-notify a c:ToggleSwitch ; c:label "Notify me" ; c:controls ui:inputsDemo ; c:property ui:inp-notify .
 
 # Frames are fixed to the viewport, for a desktop. On this page they stand in the flow of their tile.
+[] a um:Exception ; um:component c:Frame ; um:because "The specimen shows a frame in a tile; a frame is fixed to the viewport." .
 [] a sty:StyleRule ; sty:appliesTo c:Frame ; sty:state ":not([data-sem-c=desktop] *)" ;
     sty:declares [ sty:property "position" ; sty:raw "relative" ] ,
                  [ sty:property "z-index" ; sty:raw "auto" ] ,

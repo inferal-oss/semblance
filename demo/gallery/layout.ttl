@@ -1,3 +1,4 @@
+@prefix um: <https://semblance.dev/ns/unmanaged#> .
 @prefix sem: <https://semblance.dev/ns/core#> .
 @prefix c: <https://semblance.dev/ns/component#> .
 @prefix beh: <https://semblance.dev/ns/behaviour#> .
@@ -262,6 +263,7 @@ ui:LedgerColumns a pos:Layout ; sem:slug "ledger-columns" ;
                  [ sty:property "align-items" ; sty:raw "center" ] .
 # On a phone three columns leave the names a sliver: each row's name takes the whole row, and its
 # badge and price share two columns on the line below it, still lined up across the rows.
+[] a um:Exception ; um:component ui:LedgerColumns ; um:because "A layout of the specimen's own, to show that pos:layout takes one: a ledger's columns stack on a phone." .
 [] a sty:StyleRule ; sty:when ui:LedgerColumns ; sty:atWidth sty:CompactWidth ;
     sty:declares [ sty:property "grid-template-columns" ; sty:raw "minmax(0, 1fr) auto" ] .
 [] a sty:StyleRule ; sty:when ui:LedgerColumns ; sty:atWidth sty:CompactWidth ; sty:part "[data-sem-layout=subgrid]" ;
