@@ -8,7 +8,6 @@
 # What changed for whoever has to move with it: AGENTS.md, "When a component changes".
 
 change:after-paint a chg:Change ;
-    chg:release "0.1.0" ;
     rdfs:label "A part below what a change shows can come after the page has painted"@en ;
     chg:issue <https://github.com/inferal-oss/semblance/issues/716> ;
     chg:motivation """A change that shows a page evaluates all of it before the page is patched, also what is below

@@ -9,7 +9,6 @@
 # What changed for whoever has to move with it: AGENTS.md, "When a component changes".
 
 change:graphs-ahead-of-need a chg:Change ;
-    chg:release "0.1.0" ;
     rdfs:label "An app chooses how far ahead of need its graphs come in"@en ;
     chg:issue <https://github.com/inferal-oss/semblance/issues/712> ;
     chg:motivation """A page rendered beforehand loads the graphs it names, and the rest come in when something shown

@@ -42,6 +42,12 @@ and from `semblance changes`.
   `SILENT`. The WASM engine keeps an absolute IRI as written (`<http://a/b/../c>`), as the Rust one did.
 - **`LOAD` reads RDF/XML** (`application/rdf+xml`).
 - **A `c:Progress` is shown unless `c:active` is false.** One to be hidden until something starts says so.
+- **Graphs can come in ahead of need**: `ret:loadAhead` on the app's `ret:MemoryBudget` (`ret:Near`, `ret:Eager`),
+  with a host that passes `bring` to `anticipate`. Not given, graphs load when needed, as before (#712).
+- **A part below what a change shows can come after the page has painted**: `sem:afterPaint true` on it, with a
+  host that sets `Runtime.paintFirst` and calls `painted()` and `afterPaint()` (#716).
+- **`semblance migrate` reports a retired term whose name holds a `-` or a `.`** where code builds it
+  (`NS.c + 'a-b'`); it missed them (#659).
 
 ## 0.1.0 (2026-12-11)
 

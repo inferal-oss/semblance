@@ -95,6 +95,29 @@ function report(problems: Problem[]) {
   ontology/layers/retired.ttl, ontology/domains.ttl and the change file.`)
 }
 
+/** Changes stated as released in a version whose tag does not hold their file: a stamp copied from another change. */
+function misstamped(): string[] {
+  const git = (...args: string[]) => {
+    try {
+      return execFileSync('git', ['-C', root, ...args], { stdio: ['ignore', 'pipe', 'ignore'] }).toString().split('\n')
+    } catch {
+      return undefined
+    }
+  }
+  const held = new Map<string, Set<string> | undefined>()
+  return readdirSync(CHANGES).filter((f) => f.endsWith('.ttl')).flatMap((f) => {
+    const version = /chg:release "([^"]+)"/.exec(read(join(CHANGES, f)))?.[1]
+    if (!version) return []
+    // No tag yet (the release commit itself), or a clone without tags: nothing to hold it against.
+    if (!held.has(version)) {
+      const files = git('ls-tree', '--name-only', `v${version}`, 'ontology/changes/')
+      held.set(version, files && new Set(files))
+    }
+    const files = held.get(version)
+    return files && !files.has(`ontology/changes/${f}`) ? [`ontology/changes/${f} says ${version}`] : []
+  })
+}
+
 /** Unreleased changes as changelog lines: breaking first, as the changelog's entries are. */
 function changelog(): string {
   const unreleased = frameworkChanges().filter((c) => c.release === undefined)
@@ -146,6 +169,11 @@ if (positionals[0] === 'changelog') {
   const problems = check(state, base)
   if (problems.length) {
     report(problems)
+    process.exit(1)
+  }
+  const wrong = misstamped()
+  if (wrong.length) {
+    console.error(`Stated as released in a version whose tag does not hold them:\n${wrong.map((w) => '  ' + w).join('\n')}\n\nRemove their chg:release: npm run change -- release <version> states it when they ship.`)
     process.exit(1)
   }
   console.log(`Versions and terms match: ${state.versions.size} components, ${state.terms.current.size} terms, ${state.changes.length} changes.`)
