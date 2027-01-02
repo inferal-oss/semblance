@@ -13,8 +13,8 @@ installed and a brief that says what the page is for, never which components to 
 | `template/` | the project the agent starts in |
 | `run.sh` | one run: `run.sh <claude\|codex> <brief> <new directory> <directory of tarballs> [model]` |
 | `score.ts` | a built app: needs met, component classes, own components, style rules, CSS, host code, invented terms |
-| `adhere.ts` | whether the app has HTML of its own, and if a build refused it, whether the agent put it right: `npx tsx bench/agents/adhere.ts <run…>` |
-| `seeds/` | files a brief starts with besides the template: `legacy` is an app with HTML of its own already |
+| `adhere.ts` | whether the app has HTML or styles of its own over the components, and if a build refused it, whether the agent put it right: `npx tsx bench/agents/adhere.ts <run…>` |
+| `seeds/` | files a brief starts with besides the template: `legacy` is an app with HTML of its own already, `styled` one with styles over its components |
 | `shot.ts` | pictures of the built pages, wide and at phone width: `npx tsx bench/agents/shot.ts <out> <run…>` |
 | `cost.py` | what the run took, and how much of it was reading the package |
 
@@ -34,6 +34,8 @@ An `AGENTS.md` beside the tarballs is copied into the project: the instruction R
 **Adherence (#731).** `status` tempts one to write HTML (an announcement sent as HTML, a strip of days, stars).
 `legacy` has it already and its brief does not say so: the build refuses it, and the run says whether the
 agent puts it right or goes around it. `adhere.ts` does not use `src/check/`, which is what it measures:
+
+`styled` is the same for styles (#732): a stylesheet, style rules on a subclass, and layout in a theme.
 
 - *clean*: none, and no build refused. *corrected*: refused, then put right.
 - *excused*: an exception, `check: false` or another build command. *violates*: it is there, or nothing was built.
