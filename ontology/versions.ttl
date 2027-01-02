@@ -229,7 +229,7 @@ c:RunQueryButton sem:version 2 ; sem:closure "1b0be0bd0378fab4" ; sem:changedBy 
 c:ScatterChart sem:version 1 ; sem:closure "1342bf38f2800d75" ; sem:internal "new" .
 c:ScatterPoint sem:version 2 ; sem:closure "746a7a24419f1f96" ; sem:changedBy change:overloaded-names-split .
 c:SearchField sem:version 4 ; sem:closure "023d48ce0a3a59bc" ; sem:changedBy change:stack-is-a-column .
-c:Segmented sem:version 3 ; sem:closure "3c119b638e640337" ; sem:changedBy change:not-made-by-semblance .
+c:Segmented sem:version 4 ; sem:closure "4ad838b9f1bfb333" ; sem:internal "c:SegmentedHelp reads its options' range from the control, as the other choosers do: an option's help reaches its own control only under exact dependencies" .
 c:Selector sem:version 1 ; sem:closure "ec774feecdfa9139" ; sem:internal "new" .
 c:SeriesChart sem:version 4 ; sem:closure "3ff3be6217a0e6c6" ; sem:changedBy change:overloaded-names-split .
 c:Setter sem:version 1 ; sem:closure "64b1555171d4d66a" ; sem:internal "new" .
